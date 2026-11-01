@@ -108,7 +108,7 @@ o{end+1} = ' environment alone, SR = Inf no mechanical load applied.  Max-stress
 o{end+1} = ' linear ratios, Tsai-Hill/Tsai-Wu FI are quadratic -> compare criteria via SR.';
 o{end+1} = ' Mechanism-based = scenarios of the tab "Loads & environment" (linearised indices, FI = 1/SR).';
 o{end+1} = '';
-sfr = failSandwich(R,L,transpose(R.sigG(:,1)),transpose(R.sigG(:,2)),0,0);
+sfr = failSandwich(R,L,transpose(R.sigG(:,1)),transpose(R.sigG(:,2)),0,0,transpose(R.sigG(:,3)));
 if sfr.on
     o{end+1} = '--- SANDWICH FAILURE MODES (membrane and bending loads only, elastic estimates) ---';
     o{end+1} = sprintf(' Core thickness %.3f mm, distance between face centres %.3f mm.',sfr.tc,sfr.d);

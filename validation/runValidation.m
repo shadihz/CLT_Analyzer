@@ -512,12 +512,12 @@ rows(end+1,:) = rec('AB7 film adhesive counts as part of the face, not as a core
 TS = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','steeves2004.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true); nS = height(TS); ratS = zeros(nS,1); modeOK = true(nS,1); wrS = zeros(nS,1);
 codeS = {'M','C','W','I'};
 for kS = 1:nS
-    if startsWith(TS.specimen{kS},'K'), cS = [280 90 3.5 3.3]; else, cS = [120 44 1.45 1.6]; end
+    if startsWith(TS.specimen{kS},'K'), cS = [280 90 3.85 3.3]; else, cS = [120 44 1.45 1.6]; end
     [PS,~,imS] = sandwichBeamCollapse(35,TS.tf(kS),TS.c(kS),TS.L(kS),30e3,350,cS(1),cS(2),cS(3),cS(4));
     ratS(kS) = PS(imS)/TS.observed_N(kS); modeOK(kS) = strcmp(codeS{imS},TS.analytic_mode{kS}); wrS(kS) = PS(3)/TS.observed_N(kS);
 end
 keepS = ~strcmp(TS.observed_mode,'CC');                                               % H1 crushed the core: not one of the four modes, excluded by the paper's own formulae too
-rows(end+1,:) = rec('AC1 collapse formulae reproduce the published analytic/observed column: largest difference',0,max(abs(ratS(keepS) - TS.analytic_over_observed(keepS))),0.07,'K1, K2 differ 0.06 and C1-C3 0.03 with the published Table 1 data, not explained');
+rows(end+1,:) = rec('AC1 collapse formulae reproduce the published analytic/observed column: largest difference',0,max(abs(ratS(keepS) - TS.analytic_over_observed(keepS))),0.035,'H200 strength 3.85 MPa from Part I Table 1 (Part II gives 3.5); C1-C3 differ 0.03, not explained');
 rows(end+1,:) = rec('AC2 predicted mode equals the published predicted mode: beams that differ (of 28)',0,nnz(~modeOK(keepS)),0,'count');
 rows(end+1,:) = rec('AC3 predicted mode equals the OBSERVED mode: beams that differ (of 28; only G2, on the mode boundary)',1,nnz(keepS & ~cellfun(@(p,o) contains(o,p),TS.analytic_mode,TS.observed_mode)),0,'count; D2 failed in a mix of both');
 rows(end+1,:) = rec('AC4 predicted collapse load against measured: mean absolute error over 28 beams below 10 % (fraction)',0,mean(abs(ratS(keepS) - 1)),0.10,'measured data');
@@ -566,6 +566,43 @@ rows(end+1,:) = rec('AE5 average-stress formula equals the numerical mean of the
 mHT = plateHoleMesh(800,800,400,400,10,64,64,64,6); [PHT,qHT] = edgeTensionInput(Ri,Li,800,800,mHT); PHT.cut = [2 400 400 10 0]; PHT.map = [64 64 64 6]; RsHT = plateSolveHole(PHT); RcHT = plateRecover(RsHT,Ri,Li,defaultFail(),zeros(6,1));
 xT = 400 + 15; eT = hypot(RcHT.xc - 400,RcHT.yc - 400); [~,iT] = min(hypot(RcHT.xc - 400,RcHT.yc - xT)); xiT = 10/eT(iT);
 rows(end+1,:) = rec('AE6 isotropic plate: FE stress at 1.5 R on the line across the hole equals the polynomial used by the criteria',0.5*(2 + xiT^2 + 3*xiT^4),RcHT.Nx(iT)/qHT,0.03,'field ahead of the hole');
+
+%% AF. open-hole tests: Nuismer and Whitney, ASTM STP 593 (1975) Tables 1, 3, 4; d0 = 0.04 in, a0 = 0.15 in as published (fitted to other data, so these are predictions)
+TN = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','nuismer1975.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true); nN = height(TN); erN = zeros(nN,2); ksi = 6.894757e-3;
+mN = struct('graphite',[21.4 1.6 0.77 0.29],'glass',[5.6 1.2 0.6 0.26]); ktX = [0 0];
+for kN = 1:nN
+    pN = mN.(TN.material{kN}); MNw = isotropicMaterial('n',pN(1)*1e3*ksi,pN(4),1); MNw.E2 = pN(2)*1e3*ksi; MNw.G12 = pN(3)*1e3*ksi;
+    if strcmp(TN.layup{kN},'QI'), aN = [0 45 -45 90 90 -45 45 0]; else, aN = [0 90 0 90 90 0 90 0]; end
+    RN2 = cltAnalyze(MNw,makeLaminate(MNw,'n',aN,0.25),zeros(6,1),0,H); nsN = notchedStrength(RN2,TN.s0_ksi(kN),TN.d_in(kN),Inf,0.04,0.15);
+    erN(kN,:) = [nsN.PSC nsN.ASC]/TN.s_infinite_ksi(kN) - 1;
+    if strcmp(TN.layup{kN},'CP'), ktX(1 + strcmp(TN.material{kN},'graphite')) = nsN.KT; end
+end
+rows(end+1,:) = rec('AF1 orthotropic Kt, (0/90) glass, against the published value',3.74,ktX(1),0.005,'Nuismer and Whitney 1975');
+rows(end+1,:) = rec('AF2 orthotropic Kt, (0/90) graphite, against the published value',5.11,ktX(2),0.005,'Nuismer and Whitney 1975');
+rows(end+1,:) = rec('AF3 16 open-hole tests, point stress, published d0: mean absolute error (fraction)',0,mean(abs(erN(:,1))),0.15,sprintf('largest %.0f %%',100*max(abs(erN(:,1)))));
+rows(end+1,:) = rec('AF4 16 open-hole tests, average stress, published a0: mean absolute error (fraction)',0,mean(abs(erN(:,2))),0.15,sprintf('largest %.0f %%',100*max(abs(erN(:,2)))));
+dW = [3.175 6.35 12.7 25.4]; sW = [478 433 374 331];                                  % Wisnom and Hallett, Composites A 40 (2009) Table 1, IM7/8552 quasi-isotropic, thin ply blocks, W = 5 D
+frW = @(x,d) notchedStrength(Ri,1,d,5*d,x,1).PSC; d0G = logspace(-1,1.5,120); resW = arrayfun(@(x) norm(arrayfun(@(d) frW(x,d),dW)/norm(arrayfun(@(d) frW(x,d),dW)) - sW/norm(sW)),d0G); [~,iW] = min(resW); d0W = d0G(iW); fW = arrayfun(@(d) frW(d0W,d),dW); s0W = (sW*transpose(fW))/(fW*transpose(fW));
+rows(end+1,:) = rec('AF5 IM7/8552, D = 3.175 to 25.4 mm: least-squares fit of s0 and one d0, largest misfit (fraction): one fixed d0 cannot follow this size effect exactly',0,max(abs(s0W*fW./sW - 1)),0.08,sprintf('s0 = %.0f MPa, d0 = %.2f mm: a fit, not a prediction',s0W,d0W));
+
+%% AG. wrinkling tests: Fagerberg, J. Sandwich Struct. Mater. 6 (2004) Tables 1, C1, C2, loads per face [N/mm]; strip formula: Fagerberg and Zenkert, J. Sandwich Struct. Mater. 7 (2005) eq. 10
+TF = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','fagerberg2004.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+MfG = isotropicMaterial('fG',107,0.3,1); MfG.E2 = 15; MfG.G12 = 4.3; angG = {[0 90 90 0],[90 0 0 90]}; colG = {[4 5],[6 7]}; flagG = {TF.wrinkled_090,TF.wrinkled_900}; rP = []; rH = [];
+for kG = 1:height(TF)
+    McG = isotropicMaterial('cG',TF.Ec_MPa(kG)/1e3,0.25,1); McG.G12 = TF.Gc_MPa(kG)/1e3; McG.G13 = McG.G12; McG.G23 = McG.G12; McG.Ez = McG.E1; MG = twoMaterials(MfG,McG);
+    for lG = 1:2
+        LG = makeLaminate(MG,[1 1 1 1 2 1 1 1 1],[angG{lG} 0 angG{lG}],[0.25*ones(1,4) 50 0.25*ones(1,4)]); RG = cltAnalyze(MG,LG,zeros(6,1),0,H);
+        sG = failSandwich(RG,LG,-ones(1,18),zeros(1,18),0,0); pG = 1/sG.FI(strcmp(sG.name,'Wrinkling, layered face (no knock-down)')); hG = 1/sG.FI(strcmp(sG.name,'Face wrinkling'));
+        if flagG{lG}(kG), mG = mean(TF{kG,colG{lG}}); rP(end+1) = pG/mG; rH(end+1) = hG/mG; end %#ok<AGROW>
+    end
+end
+rows(end+1,:) = rec('AG1 Fagerberg wrinkling tests: layered-face formula / measured, mean (9 material combinations)',1,mean(rP),0.25,sprintf('range %.2f to %.2f; he reports a slight overestimate, no knock-down',min(rP),max(rP)));
+rows(end+1,:) = rec('AG2 same tests: the Hoff design formula stays on the safe side (largest predicted / measured below 1) (1 = yes)',1,double(max(rH) < 1),0,sprintf('range %.2f to %.2f',min(rH),max(rH)));
+LsG = makeLaminate(MG,[1 1 1 1 2 1 1 1 1],[0 90 90 0 0 0 90 90 0],[0.25*ones(1,4) 50 0.25*ones(1,4)]); RsG = cltAnalyze(MG,LsG,zeros(6,1),0,H);
+sU = failSandwich(RsG,LsG,-ones(1,18),zeros(1,18),0,0); sB = failSandwich(RsG,LsG,-ones(1,18),-ones(1,18),0,0); nmG = 'Wrinkling, layered face (no knock-down)';
+rows(end+1,:) = rec('AG3 strip formula: equal biaxial compression is no easier than the worst uniaxial direction of a square-symmetric face',max(sU.FI(strcmp(sU.name,nmG)),failSandwich(RsG,LsG,zeros(1,18),-ones(1,18),0,0).FI(strcmp(sU.name,nmG))),sB.FI(strcmp(sB.name,nmG)),0.35,'load is the same along every strip, stiffness is not');
+sS = failSandwich(RsG,LsG,zeros(1,18),zeros(1,18),0,0,ones(1,18));
+rows(end+1,:) = rec('AG4 strip formula: pure in-plane shear also wrinkles the face, on a diagonal strip (1 = yes)',1,double(sS.FI(strcmp(sS.name,nmG)) > 0),0,'shear was ignored before');
 
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;

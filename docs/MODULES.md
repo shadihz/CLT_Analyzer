@@ -24,7 +24,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `failCalc` | public | `[FI,SR,mode,FIm] = failCalc(sM,sH,eM,eH,mrow,Me,F,crit)` | Plane-stress first-ply failure for every ply surface (rows). |
 | `failEnvelope` | public | `[X,Y,psi,rad] = failEnvelope(M,L,H,F,crit)` | first-ply failure envelope in the (Nx,Ny) plane (Nxy = M = 0), by superposition |
 | `failMech` | public | `[FI,SR,mode,FIm] = failMech(sM,sH,eM,eH,mrow,Me,F)` | mechanism-based first-ply assessment (in-plane mechanisms 1-5 and 7) |
-| `failSandwich` | public | `sf = failSandwich(R,L,sgx,sgy,tau,press)` | FAILSANDWICH  sandwich failure modes that ply criteria cannot see (roadmap D3). Formulas: Hexcel, HexWeb Honeycomb Sandwich Design Technology. |
+| `failSandwich` | public | `sf = failSandwich(R,L,sgx,sgy,tau,press,sgxy)` | FAILSANDWICH  sandwich failure modes that ply criteria cannot see (roadmap D3). Formulas: Hexcel, HexWeb Honeycomb Sandwich Design Technology. |
 | `geomLe` | public | `le = geomLe(x,y,a,b,thdeg)` | embedded fibre length: distance from (x,y) along the fibre to the nearest plate edge (cut fibre end) |
 | `maxLimit` | private | `[FI,SR,mode] = maxLimit(xm,xh,At,Ac)` | limit criteria on 3 components (1, 2, 12) with tensile (At) / compressive (Ac) allowables |
 | `mechFI` | private | `FIm = mechFI(s,e,mrow,Me,F)` | linearised failure index of every mechanism for stresses s and strains e (ply axes), nr x 7 |

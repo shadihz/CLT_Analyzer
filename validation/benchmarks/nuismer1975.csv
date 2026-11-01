@@ -1,0 +1,17 @@
+specimen,material,layup,W_in,d_in,s_infinite_ksi,s0_ksi
+SHI01,glass,QI,0.996,0.100,32.7,46.4
+SHI03,glass,QI,0.998,0.297,26.4,46.4
+SHI06,glass,QI,1.994,0.596,22.7,46.4
+SHI10,glass,QI,2.992,0.997,20.0,46.4
+SHX01,glass,CP,0.996,0.101,42.8,61.3
+SHX03,glass,CP,0.995,0.303,33.4,61.3
+SHX06,glass,CP,1.991,0.595,26.9,61.3
+SHX10,glass,CP,2.978,1.003,22.8,61.3
+GHI01,graphite,QI,0.994,0.103,51.7,71.7
+GHI03,graphite,QI,1.000,0.301,42.1,71.7
+GHI06,graphite,QI,1.998,0.603,39.0,71.7
+GHI10,graphite,QI,2.997,1.003,32.4,71.7
+GHX01,graphite,CP,0.990,0.102,71.3,92.4
+GHX03,graphite,CP,0.987,0.300,53.8,92.4
+GHX06,graphite,CP,1.990,0.596,46.4,92.4
+GHX10,graphite,CP,2.994,1.009,52.6,92.4

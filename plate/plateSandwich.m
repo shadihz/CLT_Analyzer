@@ -9,7 +9,7 @@ for b = 1:numel(blk1)
         if k >= 1 && k < n, tau(:,b) = max(tau(:,b),hypot(Rec.txz(act,k),Rec.tyz(act,k))); end
     end
 end
-sf = failSandwich(R,L,Rec.sgx(act,:),Rec.sgy(act,:),tau,press);
+sf = failSandwich(R,L,Rec.sgx(act,:),Rec.sgy(act,:),tau,press,Rec.stxy(act,:));
 xa = Rec.xc(act); ya = Rec.yc(act); sf.x = xa(sf.at); sf.y = ya(sf.at);
 if nargin >= 7 && cw > 0 && Fpt > 0
     m = L.mat(ic(1)); Me = R.Me; c = sum(L.t(ic));
