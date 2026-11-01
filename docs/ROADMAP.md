@@ -53,10 +53,10 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 ## Phase D - Sandwich laminates (U): foams and other light materials in contact with laminates
 | ID | Item | Cost | Depends on | Notes |
 |---|---|---|---|---|
-| D1 | DONE (7 cores from data sheets; PET foam not yet). Core materials in the library: foams (PVC, PMI, PET), honeycomb, balsa, other light fillers: E3, G13, G23, density, core shear and compression strengths, thermal data | S | A1 | typical values with sources, replaceable |
-| D2 | DONE (core = material with Ez > 0; adhesive film not separate). Layer type "core" (and adhesive film) in the layer table, any stacking of laminates and cores; shear stiffness integrated through the thickness; shear correction suited to sandwich | M | A1, D1 | core shear governs deflection |
+| D1 | DONE (8 cores from data sheets, film adhesive). Core materials in the library: foams (PVC, PMI, PET), honeycomb, balsa, other light fillers: E3, G13, G23, density, core shear and compression strengths, thermal data | S | A1 | typical values with sources, replaceable |
+| D2 | DONE (core = material with Ez > 0; film adhesive is an ordinary layer). Layer type "core" (and adhesive film) in the layer table, any stacking of laminates and cores; shear stiffness integrated through the thickness; shear correction suited to sandwich | M | A1, D1 | core shear governs deflection |
 | D3 | DONE (wrinkling, intracell, crimping, core shear, crushing; debonding by the delamination index; dimpling formula of Hexcel). Sandwich failure modes: face rupture/yield, core shear, face wrinkling, intracell dimpling, indentation, face-core debonding, thermal mismatch | M-L | D2 | closed-form formulas first |
-| D4 | Validation: sandwich beam bending and shear (Allen), wrinkling formulas, published tests | M | A2 | |
+| D4 | DONE: 3-D solutions (Pagano, Zenkour), Allen beam, 28 beam tests (Steeves and Fleck 2004), one wrinkling test (Norris via Yu and Nakhla). Validation: sandwich beam bending and shear (Allen), wrinkling formulas, published tests | M | A2 | |
 | D5 | Refined theory for thick sandwiches (zigzag / layerwise) as accuracy option | XL | D2 | only if FSDT with sandwich shear correction misses the accuracy targets |
 
 ## Phase E - Physics extensions

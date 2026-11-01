@@ -31,6 +31,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `mechNames` | public | `names = mechNames()` |  |
 | `qf` | private | `R = qf(P,p,sm,sh)` | smallest R >= 0 with  f(R*sm + sh) = 1  for  f(s) = s'Ps + p's |
 | `quadSR` | private | `R = quadSR(a,b,c)` |  |
+| `sandwichBeamCollapse` | public | `[P,names,im] = sandwichBeamCollapse(b,tf,c,L,Ef,sf,Ec,Gc,sc,tc)` | SANDWICHBEAMCOLLAPSE  collapse loads of a sandwich beam in three-point bending (Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) 585-608, eqs 4-7). |
 
 ## gui_helpers
 
@@ -122,7 +123,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateQuadStrain` | private | `e6 = plateQuadStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centres (natural point 0,0) of a quadrilateral mesh; Ue = element DOF vectors (E x 20), |
 | `plateRecover` | public | `Rec = plateRecover(Res,R,L,F,NM)` | Element-centroid resultants, ply stresses, interlaminar stresses and failure indices. |
 | `plateRimStress` | public | `[Nt,xr,yr] = plateRimStress(Res,Rec)` | PLATERIMSTRESS  tangential membrane resultant along the hole or notch edge of a mapped mesh (roadmap A3). |
-| `plateSandwich` | public | `sf = plateSandwich(Rec,R,L,press)` | PLATESANDWICH  sandwich failure modes of a plate result (roadmap D3): failSandwich over all elements, core shear from the interlaminar shear at the face/core interfaces. |
+| `plateSandwich` | public | `sf = plateSandwich(Rec,R,L,press)` | PLATESANDWICH  sandwich failure modes of a plate result (roadmap D3): failSandwich over all elements, core shear from the interlaminar shear at each core's interfaces. |
 | `plateSingularities` | public | `sg = plateSingularities(P,Res)` | PLATESINGULARITIES  locations where local results depend on the mesh (roadmap A6, accuracy policy item 2). |
 | `plateSkewMesh` | public | `m = plateSkewMesh(C,sx,sy)` | PLATESKEWMESH  structured quadrilateral mesh of a plate with four straight edges (parallelogram, trapezoid, any convex or mildly non-convex quadrilateral), roadmap B2. |
 | `plateSolve` | public | `Res = plateSolve(P)` | P: a,b,nx,ny,ABD,As, cons(struct x1,y1,x2,y2,dof,row), press[p x1 y1 x2 y2], pts[x y Fx Fy Fz Mbx Mby], |

@@ -23,3 +23,18 @@ S1,sw,sxx,10,1.153,elasticity,0.16,Pagano 1970 Table 3
 S2,sw,sxx,20,1.110,elasticity,0.05,Pagano 1970 Table 3
 S3,sw,sxx,50,1.099,elasticity,0.02,Pagano 1970 Table 3
 S4,sw,sxx,100,1.098,elasticity,0.02,Pagano 1970 Table 3
+Z1,cp4,w,4,1.93676,elasticity,0.13,Zenkour 2007 Table 5 (4.49097) divided by pi^4 Q/1200 = 2.31881
+Z2,cp4,w,10,0.73699,elasticity,0.11,Zenkour 2007 Table 5 (1.70895) divided by pi^4 Q/1200 = 2.31881
+Z3,cp4,w,100,0.43461,elasticity,0.005,Zenkour 2007 Table 5 (1.00777) divided by pi^4 Q/1200 = 2.31881
+Z4,sw,w,4,7.59628,elasticity,0.04,Zenkour 2007 Table 3 (3.79814) times 2: E3 = 0.5 of the core in his normalisation
+Z5,sw,w,10,2.20044,elasticity,0.01,Zenkour 2007 Table 3 (1.10022) times 2
+Z6,sw,w,20,1.22646,elasticity,0.005,Zenkour 2007 Table 3 (0.61323) times 2
+Z7,sw,w,50,0.93496,elasticity,0.005,Zenkour 2007 Table 3 (0.46748) times 2
+Z8,sw,w,100,0.89286,elasticity,0.005,Zenkour 2007 Table 3 (0.44643) times 2
+U1,cp3rU,w,10,1.16899,elasticity,0.15,Zenkour 2007 Table 2 uniform load
+U2,cp3rU,w,20,0.77820,elasticity,0.06,Zenkour 2007 Table 2 uniform load
+U3,cp3rU,w,100,0.65071,elasticity,0.01,Zenkour 2007 Table 2 uniform load
+U4,cp3rU,sxx,100,0.77745,elasticity,0.01,Zenkour 2007 Table 2 uniform load
+V1,swU,w,10,3.3177,elasticity,0.01,paganoExact series (Zenkour 2007 Table 4 gives 3.5147: not used see CHANGELOG)
+V2,swU,w,100,1.3470,elasticity,0.005,paganoExact series (Zenkour 2007 Table 4 gives 1.4410: not used see CHANGELOG)
+V3,swU,sxx,100,1.6066,elasticity,0.01,paganoExact series (Zenkour 2007 Table 4 gives 1.7524: not used see CHANGELOG)

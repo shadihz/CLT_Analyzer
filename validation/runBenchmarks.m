@@ -18,16 +18,17 @@ for k = 1:n
     else
         q0 = 1e-3; dx = a/P.nx; dy = ba*a/P.ny; [Xn,Yn] = ndgrid(dx*(1:P.nx-1),dy*(1:P.ny-1));
         P.pts = [Xn(:) Yn(:) zeros(numel(Xn),2) q0*sin(pi*Xn(:)/a).*sin(pi*Yn(:)/(ba*a))*dx*dy zeros(numel(Xn),2)];
+        if endsWith(T.laminate{k},'U'), P.pts = zeros(0,7); P.press = [q0 0 0 a ba*a]; end   % uniform pressure through the normal load path
         Res = plateSolve(P); Rec = plateRecover(Res,R,L,defaultFail(),zeros(6,1));
         c = find(abs(Rec.xc - a/2) < dx & abs(Rec.yc - ba*a/2) < dy);    % four elements around the centre
         np = numel(th); r90 = 2*ceil((np + 1)/2);                        % top of the upper 90 degree layer
         switch q
-            case 'w', Got(k) = 100*E2*h^3/(q0*a^4)*max(abs(Res.w(:)));
+            case 'w', Got(k) = 100*E2*h^3/(q0*a^4)*abs(Res.w(P.nx/2 + 1,P.ny/2 + 1));   % at the centre: the published value; a uniform load on a long plate peaks elsewhere
             case 'sxx', Got(k) = abs(mean(Rec.sgx(c,2*np)))*h^2/(q0*a^2);
             case 'syy', Got(k) = abs(mean(Rec.sgy(c,r90)))*h^2/(q0*a^2);
         end
     end
-    if strcmp(T.theory{k},'elasticity'), Indep(k) = exactValue(q,th,S,ba,mp); else, Indep(k) = navierFSDT(q,th,S,ba,mp); end
+    if strcmp(T.theory{k},'elasticity'), Indep(k) = exactValue(q,th,S,ba,mp,endsWith(T.laminate{k},'U')); else, Indep(k) = navierFSDT(q,th,S,ba,mp); end
 end
 Err = abs(Got - T.reference)./T.reference; ErrRef = abs(Indep - T.reference)./T.reference; Pass = Err <= T.tolerance & ErrRef <= 0.003;
 results = addvars(T,Got,Err,Indep,ErrRef,Pass,'After','reference');
@@ -43,10 +44,12 @@ switch name
     case 'cp3r', th = [0 90 0]; ba = 3;
     case 'cp4', th = [0 90 90 0]; ba = 1;
     case 'sw', th = [0 NaN 0]; ba = 1;      % NaN = Pagano's core, faces h/10 each, core 0.8 h
+    case 'cp3rU', th = [0 90 0]; ba = 3;    % U = uniform load
+    case 'swU', th = [0 NaN 0]; ba = 1;
 end
 end
 
-function v = exactValue(q,th,S,ba,mp)
+function v = exactValue(q,th,S,ba,mp,uniform)
 nu = 0.25; El = mp(1); C = inv([1/El -nu/El -nu/El; -nu/El 1 -nu; -nu/El -nu 1]); np = numel(th); lay = struct('t',{},'C',{},'G44',{},'G55',{},'G66',{});
 isSw = any(isnan(th)); Cc = inv([25 -6.25 -0.5; -6.25 25 -0.5; -0.5 -0.5 2]);       % core: Exx = Eyy = 0.04, Ezz = 0.5, nu = 0.25 (Pagano eq. 40)
 for k = 1:np
@@ -56,6 +59,16 @@ for k = 1:np
     else, lay(k) = struct('t',tk,'C',C([2 1 3],[2 1 3]),'G44',mp(2),'G55',mp(3),'G66',mp(2)); end
 end
 sol = paganoExact(lay,S,ba); ku = ceil((np + 1)/2); zu = -1/2 + ku/np;
+if uniform                                    % double Fourier series of the uniform load, odd modes, value at the plate centre
+    v = 0;
+    for m = 1:2:min(79,5*S/pi)                    % higher modes vanish and overflow the transfer matrix
+        for n = 1:2:min(79,5*ba*S/pi)
+            sm = paganoExact(lay,S,ba,m,n); amp = 16/(pi^2*m*n)*sin(m*pi/2)*sin(n*pi/2);
+            if strcmp(q,'w'), v = v + amp*100*sm.w(0)/S^4; else, s = sm.sig(np,1/2); v = v + amp*s(1)/S^2; end
+        end
+    end
+    v = abs(v); return
+end
 switch q
     case 'w', v = 100*sol.w(0)/S^4;
     case 'sxx', s = sol.sig(np,1/2); v = abs(s(1))/S^2;

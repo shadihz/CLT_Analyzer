@@ -58,6 +58,7 @@ for i = 1:numel(M.name)
     o{end+1} = sprintf('   Xt=%g Xc=%g Yt=%g Yc=%g S=%g MPa   a1=%g a2=%g [1e-6/K]  b1=%g b2=%g', ...
         M.Xt(i),M.Xc(i),M.Yt(i),M.Yc(i),M.S(i),1e6*M.a1(i),1e6*M.a2(i),M.b1(i),M.b2(i)); %#ok<AGROW>
     o{end+1} = sprintf('   Tg0 = %g C  (0 = no degradation)',M.Tg0(i)); %#ok<AGROW>
+    if R.Me.Ez(i) > 0, o{end+1} = sprintf('   SANDWICH CORE: Ez=%g GPa  G13=%g G23=%g GPa  cell size %g mm (0 = solid)',R.Me.Ez(i),R.Me.G13(i),R.Me.G23(i),R.Me.cell(i)); end %#ok<AGROW>
     if H.on && H.degrade
         o{end+1} = sprintf('   environment-adjusted (retention %.3f, wet Tg %.1f C): E2=%.3f G12=%.3f GPa  Yt=%.1f Yc=%.1f S=%.1f MPa', ...
             H.factor(i),H.Tgw(i),R.Me.E2(i),R.Me.G12(i),R.Me.Yt(i),R.Me.Yc(i),R.Me.S(i)); %#ok<AGROW>

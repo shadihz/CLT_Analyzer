@@ -35,4 +35,6 @@ m.R71    = 'Rohacell 71 WF PMI foam';
 m.R110   = 'Rohacell 110 WF PMI foam';
 m.Nomex  = 'HexWeb HRH-10 1/8-3.0 Nomex honeycomb';
 m.Balsa  = 'BALTEK SB.100 balsa end grain';
+m.T92    = 'AIREX T92.100 PET foam';
+m.AF163  = '3M AF 163-2 film adhesive';
 end
