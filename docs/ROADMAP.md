@@ -1,0 +1,86 @@
+# CLT Analyzer - ROADMAP (future work)
+
+Cost: S small, M medium, L large, XL very large (solver-level). Origin: (U) user, (A) assistant. Tracking: CLT_remaining_work.xlsx sheet Roadmap.
+
+## User decisions (latest answers)
+- Sandwich: foams or other light materials in contact with laminates (face sheets). No reference picture exists; design from section D below.
+- MATLAB release: R2025b (current code needs R2019b or newer and is expected to run on R2025b; newer functions may be used per feature, check when adding).
+- Papers / test cases: none chosen yet -> the assistant proposes candidates by literature search, the user approves.
+- Mesh: triangles are NOT mandatory. WANTED: better meshes and an algorithm that detects a suitable mesh / optimises the mesh for the scenario (mesh advisor, adaptive refinement).
+- Visualisation: ANSYS-like. Interpreted as: deformed-shape display with scale factor, discrete contour bands and legend, undeformed edge overlay, nodal/element result queries and path plots, section cuts, animation of mode shapes, buckling modes, load steps (ramp) AND time-history playback (needs a transient solver, item E7).
+- Accuracy: the more accurate the better (see accuracy policy).
+
+## Accuracy policy (applies to every phase)
+1. Every plate result carries a discretisation-error estimate (convergence study / error indicator). Target: global quantities (deflection, frequency, buckling load) within 2 percent of the converged value, local stresses within 5 percent away from singularities.
+2. Singularities (point loads, point supports, re-entrant corners, hole edges on staircase meshes) are flagged: local values there depend on the mesh and must not be quoted.
+3. Model-form errors (first-order shear theory, linear material, first-ply failure) are listed separately and tested against benchmarks (A2); thick sandwich cases may need a refined theory (D5).
+4. A result is called validated only with a benchmark row in runValidation or a logged comparison with cited data.
+
+## Recommended order
+Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, A2 (literature search starts in sprint 1 in parallel).  Sprint 4: C2, C3, C5, D1-D3.  Later: B6 levels 2-3, D4-D5, E, F.
+
+## Phase A - Validation foundation and debugging (U)
+| ID | Item | Cost | Depends on | Notes |
+|---|---|---|---|---|
+| A1 | Transverse shear inputs per material (G13, G23) replacing G13 = G12, G23 = E2/2.8 (A) - DONE, awaiting user check; nu23 not an input | M | - | thick plates, interlaminar shear, REQUIRED by sandwich |
+| A2 | STARTED: runBenchmarks with Pagano 1970 Tables 1-3 (paganoExact reproduces them); failure envelopes and open-hole data open. Literature benchmark set with citations in validation/benchmarks (csv + source + tolerance) and `runBenchmarks` (U) | M-L | literature search | candidates to check: Pagano 3-D elasticity solutions, cross-ply plate deflection / frequency / buckling tables, World-Wide Failure Exercise envelopes, open-hole tension data. Every value from a cited source, none from memory |
+| A3 | DONE (rows Y). Plates with holes and notches: stress-concentration checks (U) | M | B3 | closed forms: isotropic infinite plate Kt = 3, orthotropic infinite plate (Lekhnitskii), finite-width corrections |
+| A4 | Mesh-convergence tool with Richardson error estimate and plot (A) | S-M | - | feeds the accuracy policy |
+| A5 | Debugging pass: headless smoke test of all examples, golden-result regression, GUI checklist (U) | S-M | - | part of `runAll` (F5) |
+| A6 | Accuracy report in the results text: estimated discretisation error, flagged singular locations (A) | S-M | A4 | |
+
+## Phase B - Mesh (U)
+| ID | Item | Cost | Depends on | Notes |
+|---|---|---|---|---|
+| B0 | Mesh abstraction layer: nodes, elements, boundary edges, element lookup, patch plots (A) | M | - | today constraints, loads, recovery and plots assume the structured grid |
+| B1 | Graded structured meshes (non-uniform spacing) | M | B0 | cheapest accuracy gain |
+| B2 | General quadrilaterals (skew, trapezoid, curved outlines), isoparametric MITC4 | L | B0 | |
+| B3 | Mapped O-grid meshes around circular holes and notches | L | B2 | exact circular boundary, enables A3 |
+| B4 | Triangular / unstructured meshes (delaunayTriangulation is base MATLAB), polygon outlines with holes, MITC3, patch recovery | XL | B0, B2 | only if B1-B3 are not enough |
+| B5 | Higher-order elements (Q8/Q9 with MITC) | L | B2 | accuracy per DOF |
+| B7 | DONE except general polygon cutouts and published notch Kt charts. V-NOTCHES and polygonal cutouts (triangle, slot, polygon) in the plate solver (U). Step 1 (M): triangular / polygon cutout by element masking like the existing shapes, flagged as staircase and tip singularity (indicative only). Step 2 (L): flanks and tip resolved by a conforming mesh (mapped / graded around the tip), notch-tip stress-intensity or Kt versus published values (Peterson charts, Neuber) | M / L | B0, B2 (step 2), B3 | sharp tip is a singularity: report notch stress intensity or a stress at a stated distance, never the peak element value; links to A3 and E1 |
+| B6 | MESH ADVISOR (U): level 1 scenario rules - detect holes, notches, point loads and supports, load/constraint edges and grade the mesh toward them; level 2 error-driven - coarse solve, error indicator (stress jump / recovery), regrade the mesh lines, repeat until the target error (accuracy policy) is met, with a convergence report; level 3 true local refinement (needs B4). GUI: Mesh = Uniform / Graded / Auto with target accuracy | M (L1) / L (L2) / XL (L3) | B0, B1, A4 | |
+
+## Phase C - ANSYS-like visualisation (U)
+| ID | Item | Cost | Depends on | Notes |
+|---|---|---|---|---|
+| C1 | z axis always vertical; true deformed shape with scale factor and undeformed-edge overlay; field as colour; discrete contour bands, legend, min/max markers (keep the height-map as an option) | M | - | |
+| C2 | Real thickness: extrude through the thickness, per-ply layers coloured by ply, angle or field value at a chosen z, thickness exaggeration, section cuts | M-L | C1 | |
+| C3 | Animation: mode shapes (oscillating cycle), buckling modes, load-step ramp, export GIF / MP4 (VideoWriter) | M | C1 | time history needs E7 |
+| C4 | Probe: value at (x, y) and line (path) plots (A) | S-M | - | needed to compare with sensors |
+| C5 | Result viewer features: nodal / element solution queries, worst-element list, clipping planes, view presets (A) | M | C1 | |
+
+## Phase D - Sandwich laminates (U): foams and other light materials in contact with laminates
+| ID | Item | Cost | Depends on | Notes |
+|---|---|---|---|---|
+| D1 | DONE (7 cores from data sheets; PET foam not yet). Core materials in the library: foams (PVC, PMI, PET), honeycomb, balsa, other light fillers: E3, G13, G23, density, core shear and compression strengths, thermal data | S | A1 | typical values with sources, replaceable |
+| D2 | DONE (core = material with Ez > 0; adhesive film not separate). Layer type "core" (and adhesive film) in the layer table, any stacking of laminates and cores; shear stiffness integrated through the thickness; shear correction suited to sandwich | M | A1, D1 | core shear governs deflection |
+| D3 | DONE (wrinkling, intracell, crimping, core shear, crushing; debonding by the delamination index; dimpling formula of Hexcel). Sandwich failure modes: face rupture/yield, core shear, face wrinkling, intracell dimpling, indentation, face-core debonding, thermal mismatch | M-L | D2 | closed-form formulas first |
+| D4 | Validation: sandwich beam bending and shear (Allen), wrinkling formulas, published tests | M | A2 | |
+| D5 | Refined theory for thick sandwiches (zigzag / layerwise) as accuracy option | XL | D2 | only if FSDT with sandwich shear correction misses the accuracy targets |
+
+## Phase E - Physics extensions
+| ID | Item | Cost | Depends on | Notes |
+|---|---|---|---|---|
+| E1 | Notched / open-hole strength: Whitney-Nuismer point-stress and average-stress criteria (A) | M | A3 | |
+| E2 | Progressive damage and last-ply failure (ply discount), ultimate load, knee point (A) | L | - | |
+| E3 | Nonlinear in-plane shear (Ramberg-Osgood) for +-45 tests (A) | M | - | |
+| E4 | Geometric nonlinearity (large deflection) (A) | L | - | |
+| E5 | Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |
+| E6 | Free-edge interlaminar stresses with a refined local model (A) | L | B1 | |
+| E7 | Transient dynamics (Newmark time integration) for time-history playback, ANSYS-like (U via C3) | L | C3 | |
+
+## Phase F - Productivity and quality (A)
+| ID | Item | Cost | Notes |
+|---|---|---|---|
+| F1 | Report export (Word / PDF) with model fingerprint | M | |
+| F2 | Batch and parametric studies, sensitivity, Monte Carlo, B-basis allowables | M-L | |
+| F3 | Layup optimisation with manufacturing rules | M-L | |
+| F4 | Material import from CSV with mean, SD and source | S-M | |
+| F5 | DONE. git repository, semantic versions, one command `runAll` (validation, dependency check, smoke test) | S | devtools/pkgtool.py already provides the static checks |
+| F6 | MATLAB MCP connection so the assistant can run tests directly | S (user side) | removes most of the manual loop |
+
+## Open questions
+1. Confirm the ANSYS-like interpretation above (including time-history playback).
+2. Which first benchmark cases to search for (suggest: simply supported cross-ply plate, open-hole tension, sandwich beam)?
+3. Preferred order of the sprints?

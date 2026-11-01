@@ -1,0 +1,2306 @@
+function CLT_Laminate_Analyzer()
+%CLT_LAMINATE_ANALYZER  Classical Laminate Theory (CLT) calculator with GUI  (v2)
+%
+%   Run:   >> CLT_Laminate_Analyzer
+%   Needs: MATLAB R2019b or newer (uifigure, uigridlayout, addStyle), base MATLAB only.
+%
+%   Features
+%     * Any number of plies, several materials (elastic, strength, CTE, CME)
+%     * Q, Qbar, A, B, D, inv(ABD), effective engineering constants
+%     * Automatic recognition: symmetric, antisymmetric, balanced, cross-ply,
+%       membrane/bending/fully/specially orthotropic, quasi-isotropic, couplings
+%     * Ply strains/stresses (laminate and material axes) for N and M loads
+%     * FAILURE: Max stress, Max strain, Tsai-Hill, Tsai-Wu, Hashin (first-ply
+%       failure index FI and strength ratio SR per ply), failure envelope Nx-Ny
+%     * HYGROTHERMAL: thermal + moisture strains, residual (cure) stresses,
+%       warpage of unsymmetric laminates, laminate CTE/CME, hot/wet property
+%       degradation (Chamis), strength vs. temperature for several moisture levels
+%     * Views: stacking sequence, exploded 3D fibre directions, top view with
+%       material axes, stress through thickness, directional stiffness
+%     * Embedded MATERIAL LIBRARY (27 materials: carbon, glass, aramid, boron,
+%       natural fibre, metals, GLARE ply, thermoplastics) - edit materialLibrary()
+%     * PLATE FE (FSDT/MITC4) with editable constraints: edges, segments, points
+%       at any coordinates, DOF-level control, click-to-place/delete, reactions
+%       + failure SCENARIOS: fibre rupture, kinking, matrix cracking/crushing, shear,
+%         delamination (interlaminar stresses), fibre pull-out, per-mechanism criteria
+%       + natural frequencies and linear buckling with the same constraints
+%       + ply stress / failure-index maps, pressure, patch, edge-line, point loads
+%     * 31 ready-made layup EXAMPLES (Load example... menu) incl. hybrids
+%
+%   Conventions
+%     * Layer 1 = BOTTOM ply (z = -h/2); last layer = TOP ply
+%     * Angle = rotation of fibre axis 1 from laminate x-axis, CCW positive
+%     * Units: E,G in GPa | strengths in MPa | t in mm | alpha in 1e-6/K
+%              beta = strain per unit moisture MASS FRACTION (m/m per m/m)
+%              A in N/mm | B in N | D in N.mm | N in N/mm | M in N.mm/mm
+%     * dT = T - Tsf (service minus stress-free temperature), moisture in % mass
+%     * Library data are typical literature values - replace with your own.
+%     * Tg0 per material (0 = no hot/wet degradation, e.g. metals).
+
+here = fileparts(mfilename('fullpath')); addpath(genpath(here));   % make the module folders visible
+S = struct('selM',[],'selL',[],'R',[],'L',[],'M',[],'H',[],'F',[],'libSel',[],'plt',[],'env',[],'selCut',[],'selC',[],'selP',[],'selQ',[],'rec',[],'eig',[]);
+deg = char(176);
+critNames = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based (scenarios)'};
+
+%% ------------------------------------------------------------ main window
+scr = get(groot,'ScreenSize');                              % window fits the screen (also with display scaling)
+wf = min(1480,round(0.96*scr(3))); hf = min(860,round(0.88*scr(4)));
+fig = uifigure('Name','Classical Laminate Theory - Laminate Analyzer v2', ...
+    'Position',[max(1,round((scr(3)-wf)/2)) max(1,round((scr(4)-hf)/2)) wf hf]);
+root = uigridlayout(fig,[2 2]);                             % row 1 = toolbar, row 2 = inputs | results
+root.RowHeight = {'fit','1x'}; root.ColumnWidth = {'0.34x','0.66x'};
+root.Padding = [6 6 6 6]; root.RowSpacing = 4;
+inputsW = {'0.34x','0.66x'};                                % column widths when the input panel is visible
+gTop = uigridlayout(root,[1 7]); gTop.Layout.Row = 1; gTop.Layout.Column = [1 2];
+gTop.ColumnWidth = {'fit','fit',110,'fit','fit','fit','1x'}; gTop.Padding = [0 0 0 0];
+btnInputs = uibutton(gTop,'state','Text','Hide input panel','Value',false,'ValueChangedFcn',@(~,~)toggleInputs());
+uilabel(gTop,'Text','Text size:');
+ddScale = uidropdown(gTop,'Items',{'Small','Normal','Large'},'ItemsData',[0.85 1 1.2], ...
+    'Value',ternary(scr(4) < 800,0.85,1),'ValueChangedFcn',@(~,~)applyScale());
+uibutton(gTop,'Text','Maximise window','ButtonPushedFcn',@(~,~)fitWindow());
+uibutton(gTop,'Text','Save model...','ButtonPushedFcn',@(~,~)saveModelGui());
+uibutton(gTop,'Text','Load model...','ButtonPushedFcn',@(~,~)loadModelGui());
+
+%% ------------------------------------------------------------ left column
+left = uigridlayout(root,[3 1]); left.Layout.Row = 2; left.Layout.Column = 1;
+left.RowHeight = {'1x','fit','fit'};
+left.Padding = [0 0 0 0]; left.RowSpacing = 4;
+inTabs = uitabgroup(left);
+tIn1 = uitab(inTabs,'Title','Laminate');
+tIn2 = uitab(inTabs,'Title','Loads & environment');
+tIn3 = uitab(inTabs,'Title','Failure settings');
+
+% ---- tab 1: materials + library + layers
+libAll = materialLibrary();
+libCats = [{'All categories'}, unique(libAll(:,1),'stable')'];
+g1 = uigridlayout(tIn1,[8 1]);
+g1.RowHeight = {'fit',135,'fit','fit','fit','fit','1x','fit'};
+g1.Padding = [4 4 4 4]; g1.RowSpacing = 4;
+
+uilabel(g1,'Text','1) Project materials  (scroll right: strengths, expansion data, Tg0)','FontWeight','bold');
+tblM = uitable(g1,'ColumnName',{'Name','E1 [GPa]','E2 [GPa]','G12 [GPa]','nu12','Xt [MPa]', ...
+    'Xc [MPa]','Yt [MPa]','Yc [MPa]','S [MPa]','alpha1 [1e-6/K]','alpha2 [1e-6/K]', ...
+    'beta1 [-]','beta2 [-]','Tg0 [C] (0=none)','rho [kg/m3]','Zt [MPa]','ILSS [MPa]','GIc [J/m2]','GIIc [J/m2]','G13 [GPa]','G23 [GPa]','Ez core [GPa] (0 = ply)','Cell [mm] (0 = solid)'}, ...
+    'ColumnEditable',true(1,24), ...
+    'ColumnFormat',[{'char'},repmat({'numeric'},1,23)], ...
+    'ColumnWidth',[{190},repmat({70},1,13),{90,85,70,75,75,80},{70,70,110,100}], ...
+    'CellEditCallback',@onEditM,'CellSelectionCallback',@onSelM);
+
+gM = uigridlayout(g1,[1 2]); gM.Padding = [0 0 0 0];
+uibutton(gM,'Text','New blank material','ButtonPushedFcn',@(~,~)addMat());
+uibutton(gM,'Text','Delete selected material','ButtonPushedFcn',@(~,~)delMat());
+
+gLib = uigridlayout(g1,[2 2]);
+gLib.ColumnWidth = {'0.8x','1.2x'}; gLib.RowHeight = {'fit','fit'}; gLib.Padding = [0 0 0 0];
+ddCat = uidropdown(gLib,'Items',libCats,'ValueChangedFcn',@(~,~)refreshLibList());
+ddLib = uidropdown(gLib,'Items',{'-'},'ItemsData',1,'ValueChangedFcn',@(~,~)updateLibInfo());
+uibutton(gLib,'Text','Add library material to project','FontWeight','bold', ...
+    'ButtonPushedFcn',@(~,~)addFromLibrary(ddLib.Value));
+uibutton(gLib,'Text','Browse full library...','ButtonPushedFcn',@(~,~)openLibrary());
+libInfo = uilabel(g1,'Text','','WordWrap','on','FontAngle','italic','FontSize',11);
+
+uilabel(g1,'Text','2) Layers   (row 1 = bottom ply)','FontWeight','bold');
+tblL = uitable(g1,'ColumnName',{'Material','Angle [deg]','Thickness [mm]'}, ...
+    'ColumnEditable',true(1,3), ...
+    'ColumnFormat',{{'x'},'numeric','numeric'}, ...
+    'ColumnWidth',{220,'auto','auto'}, ...
+    'CellEditCallback',@(~,~)analyze(),'CellSelectionCallback',@onSelL);
+
+gL = uigridlayout(g1,[1 5]); gL.Padding = [0 0 0 0];
+uibutton(gL,'Text','Add','ButtonPushedFcn',@(~,~)addLayer());
+uibutton(gL,'Text','Delete','ButtonPushedFcn',@(~,~)delLayer());
+uibutton(gL,'Text','Up','ButtonPushedFcn',@(~,~)moveLayer(-1));
+uibutton(gL,'Text','Down','ButtonPushedFcn',@(~,~)moveLayer(+1));
+uibutton(gL,'Text','Mirror','Tooltip','Append a mirrored copy of the stack on top (makes it symmetric)', ...
+    'ButtonPushedFcn',@(~,~)mirrorLayers());
+
+% ---- tab 2: loads and environment;  tab 3 (further down): failure criterion and mechanisms
+g2 = uigridlayout(tIn2,[8 1]);
+g2.RowHeight = {'fit','fit','fit','fit','fit','fit','fit','1x'};
+g2.Padding = [6 6 6 6]; g2.RowSpacing = 6;
+
+uilabel(g2,'Text','3) Applied mechanical loads   (N in N/mm, M in N.mm/mm)','FontWeight','bold');
+gLoad = uigridlayout(g2,[2 6]);
+gLoad.RowHeight = {'fit','fit'}; gLoad.Padding = [0 0 0 0];
+loadNames = {'Nx','Ny','Nxy','Mx','My','Mxy'};
+for ii = 1:6
+    uilabel(gLoad,'Text',loadNames{ii},'HorizontalAlignment','center');
+end
+ef = gobjects(1,6);
+for ii = 1:6
+    ef(ii) = uieditfield(gLoad,'numeric','Value',0,'ValueChangedFcn',@(~,~)analyze());
+end
+ef(1).Value = 100;
+
+uilabel(g2,'Text','4) Temperature & humidity (hygrothermal environment)','FontWeight','bold');
+cbHT = uicheckbox(g2,'Text','Include thermal / moisture strains (residual stresses, warpage)', ...
+    'Value',false,'ValueChangedFcn',@(~,~)analyze());
+gEnv = uigridlayout(g2,[3 2]);
+gEnv.ColumnWidth = {'1x',90}; gEnv.RowHeight = {'fit','fit','fit'}; gEnv.Padding = [0 0 0 0];
+uilabel(gEnv,'Text','Service temperature T [C]');
+edT = uieditfield(gEnv,'numeric','Value',23,'ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Stress-free temperature Tsf [C]  (cure)');
+edTsf = uieditfield(gEnv,'numeric','Value',177,'ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Moisture content M [% mass]');
+edM = uieditfield(gEnv,'numeric','Value',0,'Limits',[0 10],'ValueChangedFcn',@(~,~)analyze());
+cbDeg = uicheckbox(g2,'Text','Degrade matrix-dominated properties (E2,G12,G13,G23,Yt,Yc,S) with T and M (per-material Tg0)', ...
+    'Value',true,'ValueChangedFcn',@(~,~)analyze());
+envInfo = uilabel(g2,'Text','','WordWrap','on','FontAngle','italic');
+
+g3 = uigridlayout(tIn3,[6 1]); g3.RowHeight = {'fit','fit','fit','fit','fit','1x'}; g3.Padding = [6 6 6 6]; g3.RowSpacing = 6;
+uilabel(g3,'Text','5) Failure criterion  (used for envelopes and summary plots)','FontWeight','bold');
+gCrit = uigridlayout(g3,[1 3]);
+gCrit.ColumnWidth = {'1x','fit',70}; gCrit.Padding = [0 0 0 0];
+ddCrit = uidropdown(gCrit,'Items',critNames,'ItemsData',1:6,'Value',4, ...
+    'ValueChangedFcn',@(~,~)analyze());
+uilabel(gCrit,'Text','Tsai-Wu F12* =');
+edF12 = uieditfield(gCrit,'numeric','Value',-0.5,'ValueChangedFcn',@(~,~)analyze());
+
+uilabel(g3,'Text','6) Failure mechanisms  (criterion "Mechanism-based")','FontWeight','bold');
+mechNm = mechNames();
+mechOpts = {{'Max stress','Max strain','Hashin (stress + shear)'}, ...
+            {'Max stress','Max strain','Kinking (Budiansky-Fleck)'}, ...
+            {'Max stress','Max strain','Hashin (stress + shear)'}, ...
+            {'Max stress','Max strain','Quadratic (stress + shear)'}, ...
+            {'Max stress','Max strain'}, ...
+            {'Quadratic interlaminar (Brewer-Lagace)','Max interlaminar stress','Linear interaction','Fracture mechanics: G vs Gc (Benzeggagh-Kenane)'}, ...
+            {'Shear-lag development length'}};
+gMech = uigridlayout(g3,[7 3]); gMech.ColumnWidth = {26,'1x','1.3x'}; gMech.Padding = [0 0 0 0];
+gMech.RowHeight = repmat({'fit'},1,7); gMech.RowSpacing = 2;
+cbMech = gobjects(1,7); ddMech = gobjects(1,7);
+for ii = 1:7
+    cbMech(ii) = uicheckbox(gMech,'Text','','Value',true,'ValueChangedFcn',@(~,~)analyze());
+    uilabel(gMech,'Text',mechNm{ii},'WordWrap','on');
+    ddMech(ii) = uidropdown(gMech,'Items',mechOpts{ii},'ItemsData',1:numel(mechOpts{ii}),'ValueChangedFcn',@(~,~)analyze());
+end
+gMP = uigridlayout(g3,[6 3]); gMP.Padding = [0 0 0 0]; gMP.RowHeight = {'fit','fit','fit','fit','fit','fit'}; gMP.RowSpacing = 2;
+uilabel(gMP,'Text','kink phi0 [deg]'); uilabel(gMP,'Text','fibre d [um]'); uilabel(gMP,'Text','IFSS [MPa]');
+edPhi = uieditfield(gMP,'numeric','Value',2,'ValueChangedFcn',@(~,~)analyze());
+edD = uieditfield(gMP,'numeric','Value',7,'ValueChangedFcn',@(~,~)analyze());
+edIfss = uieditfield(gMP,'numeric','Value',60,'ValueChangedFcn',@(~,~)analyze());
+uilabel(gMP,'Text','Vf [-]'); uilabel(gMP,'Text','l_e [mm]'); uilabel(gMP,'Text','plate: geometric l_e');
+edVf = uieditfield(gMP,'numeric','Value',0.6,'ValueChangedFcn',@(~,~)analyze());
+edLe = uieditfield(gMP,'numeric','Value',0.1,'ValueChangedFcn',@(~,~)analyze());
+cbGeo = uicheckbox(gMP,'Text','','Value',false,'ValueChangedFcn',@(~,~)analyze());
+lbZl = uilabel(gMP,'Text','process zone [mm]'); lbZl.Layout.Row = 5; lbZl.Layout.Column = 1;
+lbEta = uilabel(gMP,'Text','BK exponent [-]'); lbEta.Layout.Row = 5; lbEta.Layout.Column = 2;
+edZl = uieditfield(gMP,'numeric','Value',0,'ValueChangedFcn',@(~,~)analyze()); edZl.Layout.Row = 6; edZl.Layout.Column = 1;
+edEta = uieditfield(gMP,'numeric','Value',1.45,'ValueChangedFcn',@(~,~)analyze()); edEta.Layout.Row = 6; edEta.Layout.Column = 2;
+
+% ---- bottom buttons + status
+gB = uigridlayout(left,[1 3]); gB.Padding = [0 0 0 0]; gB.ColumnWidth = {90,'1x',100};
+uibutton(gB,'Text','Analyze','FontWeight','bold','ButtonPushedFcn',@(~,~)analyze());
+exs0 = exampleLibrary();
+exItems = cell(1,numel(exs0)+1); exItems{1} = 'Load example...';
+for ii = 1:numel(exs0), exItems{ii+1} = sprintf('%d  %s',ii,exs0{ii}.title); end
+ddEx = uidropdown(gB,'Items',exItems,'ItemsData',0:numel(exs0),'ValueChangedFcn',@onExample);
+uibutton(gB,'Text','Export report','ButtonPushedFcn',@(~,~)exportReport());
+status = uilabel(left,'Text','Ready','WordWrap','on');
+
+%% ------------------------------------------------------------ right column
+tabs = uitabgroup(root); tabs.Layout.Row = 2; tabs.Layout.Column = 2;
+tabs.SelectionChangedFcn = @(~,~)onTabChange();
+tRes  = uitab(tabs,'Title','Results');
+tVis  = uitab(tabs,'Title','Layup / Fibre directions');
+tStr  = uitab(tabs,'Title','Ply strains & stresses');
+tFail = uitab(tabs,'Title','Failure analysis');
+tHyg  = uitab(tabs,'Title','Temperature & humidity effects');
+tSti  = uitab(tabs,'Title','Stiffness vs. direction');
+tPlt  = uitab(tabs,'Title','Plate & constraints');
+
+% Results
+gr = uigridlayout(tRes,[1 1]); gr.Padding = [4 4 4 4];
+txt = uitextarea(gr,'Editable','off','FontName','Courier New','FontSize',12);
+
+% Visualisation
+gv = uigridlayout(tVis,[3 2]);
+gv.RowHeight = {'fit','1x','1x'}; gv.ColumnWidth = {'1.5x','1x'};
+gc = uigridlayout(gv,[1 3]);
+gc.Layout.Row = 1; gc.Layout.Column = [1 2];
+gc.ColumnWidth = {'fit','1x','2x'}; gc.Padding = [0 0 0 0];
+uilabel(gc,'Text','Highlight layer:');
+ddSel = uidropdown(gc,'Items',{'All layers'},'ItemsData',0,'ValueChangedFcn',@(~,~)drawAll());
+uilabel(gc,'Text','Colour = fibre angle. Tip: click a row in the layer table to highlight it.', ...
+    'FontAngle','italic','WordWrap','on');
+ax3 = uiaxes(gv); ax3.Layout.Row = [2 3]; ax3.Layout.Column = 1;
+axS = uiaxes(gv); axS.Layout.Row = 2;      axS.Layout.Column = 2;
+axT = uiaxes(gv); axT.Layout.Row = 3;      axT.Layout.Column = 2;
+
+% Stresses
+gs = uigridlayout(tStr,[2 2]); gs.RowHeight = {'1x','1x'};
+tblS = uitable(gs); tblS.Layout.Row = 1; tblS.Layout.Column = [1 2];
+tblS.ColumnName = {'Layer','theta [deg]','Surface','z [mm]','eps_x','eps_y','gam_xy', ...
+    'sig_x [MPa]','sig_y [MPa]','tau_xy [MPa]','sig_1 [MPa]','sig_2 [MPa]','tau_12 [MPa]'};
+axSG = uiaxes(gs); axSG.Layout.Row = 2; axSG.Layout.Column = 1;
+axSM = uiaxes(gs); axSM.Layout.Row = 2; axSM.Layout.Column = 2;
+
+% Failure
+gf = uigridlayout(tFail,[5 2]); gf.RowHeight = {28,46,'0.7x','0.55x','1.2x'};
+gEnvCtl = uigridlayout(gf,[1 2]); gEnvCtl.Layout.Row = 1; gEnvCtl.Layout.Column = [1 2];
+gEnvCtl.ColumnWidth = {'fit','1x'}; gEnvCtl.Padding = [0 0 0 0];
+uilabel(gEnvCtl,'Text','Envelope view (laminate loads of the input panel):');
+ddEnv = uidropdown(gEnvCtl,'Items',{'All criteria (stacked strokes)','Selected criterion only', ...
+    'Difference to the selected criterion [%]','All criteria, zoomed to the selected one'},'ItemsData',1:4,'ValueChangedFcn',@(~,~)drawFailEnvelope());
+envNote = uilabel(gf,'Text','Criteria that agree give identical curves (they overlap).','FontAngle','italic','WordWrap','on', ...
+    'VerticalAlignment','top'); envNote.Layout.Row = 2; envNote.Layout.Column = [1 2];
+tblF = uitable(gf); tblF.Layout.Row = 3; tblF.Layout.Column = [1 2];
+tblF.ColumnName = {'Layer','theta [deg]','FI MaxStress','SR MaxStress','FI MaxStrain', ...
+    'SR MaxStrain','FI Tsai-Hill','SR Tsai-Hill','FI Tsai-Wu','SR Tsai-Wu','FI Hashin', ...
+    'SR Hashin','FI Mechanism','SR Mechanism','Critical mode (selected criterion)','Status (selected)'};
+tblMF = uitable(gf); tblMF.Layout.Row = 4; tblMF.Layout.Column = [1 2];
+tblMF.ColumnName = {'Layer','theta [deg]','Fibre tension','Fibre kinking/compr.','Matrix tension', ...
+    'Matrix compr.','In-plane shear','Fibre pull-out','Governing mechanism'};
+axFB = uiaxes(gf); axFB.Layout.Row = 5; axFB.Layout.Column = 1;
+axFE = uiaxes(gf); axFE.Layout.Row = 5; axFE.Layout.Column = 2;
+
+% Hygrothermal
+gh = uigridlayout(tHyg,[4 2]); gh.RowHeight = {28,40,'1x','1x'};
+gHc = uigridlayout(gh,[1 2]); gHc.Layout.Row = 1; gHc.Layout.Column = [1 2];
+gHc.ColumnWidth = {'fit','1x'}; gHc.Padding = [0 0 0 0];
+uilabel(gHc,'Text','Bottom-left plot:');
+ddHyg = uidropdown(gHc,'Items',{'Residual hygrothermal stress per ply','Failure mechanism indices vs temperature (applied load)', ...
+    'Failure mechanism indices vs moisture (applied load)'},'ItemsData',1:3,'ValueChangedFcn',@(~,~)drawHygro3());
+hyNote = uilabel(gh,'Text','Mechanism indices use the failure mechanisms set on the Failure settings tab; delamination is evaluated in the plate analysis only.', ...
+    'FontAngle','italic','WordWrap','on','VerticalAlignment','top'); hyNote.Layout.Row = 2; hyNote.Layout.Column = [1 2];
+axH1 = uiaxes(gh); axH1.Layout.Row = 3; axH1.Layout.Column = 1;
+axH2 = uiaxes(gh); axH2.Layout.Row = 3; axH2.Layout.Column = 2;
+axH3 = uiaxes(gh); axH3.Layout.Row = 4; axH3.Layout.Column = 1;
+axH4 = uiaxes(gh); axH4.Layout.Row = 4; axH4.Layout.Column = 2;
+
+% Directional stiffness
+gt = uigridlayout(tSti,[2 2]); gt.RowHeight = {'1.1x','1x'}; gt.ColumnWidth = {'1x','0.8x'};
+axE = uiaxes(gt); axE.Layout.Row = 1; axE.Layout.Column = [1 2];
+axP = uiaxes(gt); axP.Layout.Row = 2; axP.Layout.Column = 1;
+tblK = uitable(gt); tblK.Layout.Row = 2; tblK.Layout.Column = 2;
+tblK.ColumnName = {'Effective constant','Value'}; tblK.ColumnWidth = {'1x',90}; tblK.RowName = {};
+
+%% ------------------------------------------------------------ plate & constraints tab
+% LAYOUT   left: model definition in sub-tabs (Geometry & mesh | Supports | Loads | Analysis) with a fixed SOLVE bar;
+%          right: results (display toolbar, 2D map with its click tools, path row, 3D view with its own toolbar, report).
+% EXTENDING  a new capability gets its own section here (a sub-tab, or a block inside one) and one reader function
+%          (readGeometry / readSupports / readLoads / readAnalysis, further down) that returns the plate-input fields it
+%          owns; buildPlateInput merges the readers, so nothing else has to change. Keep labels short and never use
+%          WordWrap labels in rows with 'fit' height (they inflate the row in a narrow window).
+ctypes = {'Simply supported (hard)','Pinned / soft SS (w only)','Clamped','Fixed (all DOF)', ...
+    'Symmetry plane','Roller (in-plane normal)','In-plane fixed (u,v)','Free (no constraint)', ...
+    'Custom (use DOF flags)'};
+cregions = {'Left edge (x=0)','Right edge (x=a)','Bottom edge (y=0)','Top edge (y=b)','Segment / point'};
+presetNames = {'All edges simply supported (SSSS)','All edges clamped (CCCC)', ...
+    'Cantilever: left edge fixed','Left & right edges simply supported', ...
+    'Left clamped, right simply supported','Four corner point supports'};
+
+gp = uigridlayout(tPlt,[1 2]); gp.ColumnWidth = {'0.44x','0.56x'}; gp.Padding = [4 4 4 4];
+
+% ---- left column: model definition (sub-tabs) + fixed solve bar
+gPlM = uigridlayout(gp,[2 1]); gPlM.RowHeight = {'1x',68}; gPlM.Padding = [0 0 0 0]; gPlM.RowSpacing = 4;
+plTabs = uitabgroup(gPlM);
+tGeoP = uitab(plTabs,'Title','Geometry & mesh'); tSupP = uitab(plTabs,'Title','Supports');
+tLodP = uitab(plTabs,'Title','Loads');           tAnaP = uitab(plTabs,'Title','Analysis');
+gFoot = uigridlayout(gPlM,[2 1]); gFoot.Padding = [0 0 0 0]; gFoot.RowHeight = {30,'1x'}; gFoot.RowSpacing = 2;
+uibutton(gFoot,'Text','SOLVE PLATE','FontWeight','bold','ButtonPushedFcn',@(~,~)solvePlate());
+plStatus = uilabel(gFoot,'Text','Define supports and loads, then solve.','WordWrap','on');
+
+% ---- sub-tab 1: geometry & mesh (size, mesh, grading, cutouts)
+gG = uigridlayout(tGeoP,[10 1]); gG.RowHeight = {'fit','fit',36,'fit',120,'fit','fit','fit','fit','fit'};
+gG.Padding = [4 4 4 4]; gG.RowSpacing = 4; gG.Scrollable = 'on';
+uilabel(gG,'Text','Plate and mesh (uses the current laminate and environment)','FontWeight','bold');
+gGeo = uigridlayout(gG,[4 4]); gGeo.Padding = [0 0 0 0]; gGeo.RowHeight = {'fit','fit','fit','fit'};
+gGeo.ColumnWidth = {'fit','1x','fit','1x'};
+gradeItems = {'uniform','fine at start','fine at end','fine at both ends','fine in the middle'};
+gradeData = {'uniform','start','end','ends','centre'};
+uilabel(gGeo,'Text','a (x) [mm]');
+edA  = uieditfield(gGeo,'numeric','Value',300,'Limits',[1 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gGeo,'Text','b (y) [mm]');
+edB  = uieditfield(gGeo,'numeric','Value',200,'Limits',[1 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gGeo,'Text','elements nx');
+edNx = uieditfield(gGeo,'numeric','Value',24,'Limits',[2 100],'RoundFractionalValues','on', ...
+    'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gGeo,'Text','elements ny');
+edNy = uieditfield(gGeo,'numeric','Value',16,'Limits',[2 100],'RoundFractionalValues','on', ...
+    'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gGeo,'Text','grading in x');
+ddGx = uidropdown(gGeo,'Items',gradeItems,'ItemsData',gradeData,'Value','uniform','ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gGeo,'Text','grading in y');
+ddGy = uidropdown(gGeo,'Items',gradeItems,'ItemsData',gradeData,'Value','uniform','ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gGeo,'Text','size ratio');
+edGr = uieditfield(gGeo,'numeric','Value',3,'Limits',[1 50],'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gGeo,'Text',''); uilabel(gGeo,'Text','');
+lblMesh = uilabel(gG,'Text','','FontAngle','italic','WordWrap','on','VerticalAlignment','top');
+uilabel(gG,'Text','Cutouts (elements whose centre lies inside are removed)','FontWeight','bold');
+cutShapes = {'Rectangle','Circle','V-notch','V-notch left','V-notch right','V-notch bottom','V-notch top'};   % 'V-notch' = opens to the nearest edge
+tblCut = uitable(gG,'Data',cell(0,6),'ColumnName',{'On','Shape','x1 | xc | root x','y1 | yc | root y','x2 | radius | angle [deg]','y2 | root radius'}, ...
+    'ColumnEditable',true(1,6),'ColumnFormat',{'logical',cutShapes,'numeric','numeric','numeric','numeric'}, ...
+    'ColumnWidth',{32,85,90,90,105,70},'CellEditCallback',@(~,~)invalidatePlate(),'CellSelectionCallback',@onSelCut);
+gCut = uigridlayout(gG,[2 2]); gCut.Padding = [0 0 0 0]; gCut.RowHeight = {'fit','fit'};
+uibutton(gCut,'Text','Add rectangular cutout','ButtonPushedFcn',@(~,~)addCutout(1));
+uibutton(gCut,'Text','Add circular hole','ButtonPushedFcn',@(~,~)addCutout(2));
+uibutton(gCut,'Text','Delete selected cutout','ButtonPushedFcn',@(~,~)delCutout());
+ddCutPre = uidropdown(gCut,'Items',{'Cutout presets...','L-shaped plate','Plate with central opening', ...
+    'Plate with central circular hole','Notch at the left edge','V-notch at the left edge'},'ItemsData',0:5,'ValueChangedFcn',@(~,~)cutPreset());
+uilabel(gG,'Text','Mapped mesh around a circular hole or V-notch','FontWeight','bold');
+gMap = uigridlayout(gG,[3 4]); gMap.Padding = [0 0 0 0]; gMap.RowHeight = {'fit','fit','fit'}; gMap.ColumnWidth = {'fit','1x','fit','1x'};
+cbMap = uicheckbox(gMap,'Text','Exact mesh (one hole or one V-notch, no other cutout)','Value',false, ...
+    'Tooltip','Quadrilateral mesh that follows the circle or the notch exactly. A V-notch needs a root radius > 0. V-notch: the first two numbers below mean elements per flank and around the root. Results are plotted, probed and checked like the standard mesh. Not available yet: natural frequencies, buckling, edge line loads, in-plane patch loads.', ...
+    'ValueChangedFcn',@(~,~)onGeoChange());
+cbMap.Layout.Column = [1 4];
+uilabel(gMap,'Text','elements per x-side');
+edMn1 = uieditfield(gMap,'numeric','Value',24,'Limits',[4 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gMap,'Text','elements per y-side');
+edMn2 = uieditfield(gMap,'numeric','Value',16,'Limits',[4 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gMap,'Text','radial layers');
+edMnr = uieditfield(gMap,'numeric','Value',12,'Limits',[2 100],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gMap,'Text','radial grading');
+edMgr = uieditfield(gMap,'numeric','Value',1.5,'Limits',[0 10],'Tooltip','0 = uniform radial layers, larger values make the layers at the hole thinner','ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gG,'Text','Quadrilateral outline (parallelogram, trapezoid, any four straight edges)','FontWeight','bold');
+gQd = uigridlayout(gG,[4 4]); gQd.Padding = [0 0 0 0]; gQd.RowHeight = {'fit','fit','fit','fit'}; gQd.ColumnWidth = {'fit','1x','fit','1x'};
+cbQuad = uicheckbox(gQd,'Text','Four-sided plate: corner 1 = (0,0); corners counter-clockwise (uses nx, ny above, uniform)','Value',false, ...
+    'Tooltip','Structured quadrilateral mesh of the outline. Inclined edges: the support flags of that row refer to the edge frame [u_t u_n w b_t b_n] (t along the edge, n normal). Not available yet: cutouts, edge line loads, in-plane patch loads, natural frequencies, buckling, large deflection with inclined supports.', ...
+    'ValueChangedFcn',@(~,~)onGeoChange());
+cbQuad.Layout.Column = [1 4];
+uilabel(gQd,'Text','corner 2 x [mm]'); edQ2x = uieditfield(gQd,'numeric','Value',300,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gQd,'Text','corner 2 y [mm]'); edQ2y = uieditfield(gQd,'numeric','Value',0,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gQd,'Text','corner 3 x [mm]'); edQ3x = uieditfield(gQd,'numeric','Value',360,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gQd,'Text','corner 3 y [mm]'); edQ3y = uieditfield(gQd,'numeric','Value',200,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gQd,'Text','corner 4 x [mm]'); edQ4x = uieditfield(gQd,'numeric','Value',60,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gQd,'Text','corner 4 y [mm]'); edQ4y = uieditfield(gQd,'numeric','Value',200,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+
+% ---- sub-tab 2: supports (presets, constraint table, buttons)
+gS = uigridlayout(tSupP,[5 1]); gS.RowHeight = {'fit','fit','fit','1x','fit'}; gS.Padding = [4 4 4 4]; gS.RowSpacing = 4;
+uilabel(gS,'Text','Presets','FontWeight','bold');
+gPre = uigridlayout(gS,[1 3]); gPre.Padding = [0 0 0 0]; gPre.ColumnWidth = {'1x','fit','fit'};
+ddPre = uidropdown(gPre,'Items',presetNames,'ItemsData',1:numel(presetNames));
+bApply = uibutton(gPre,'Text','Apply','ButtonPushedFcn',@(~,~)applyPreset(ddPre.Value));
+bClear = uibutton(gPre,'Text','Clear all','ButtonPushedFcn',@(~,~)clearC());
+uilabel(gS,'Text','Constraints (table, buttons, or click on the map)','FontWeight','bold');
+tblC = uitable(gS,'Data',cell(0,12), ...
+    'ColumnName',{'On','Type','Region','x1 [mm]','y1 [mm]','x2 [mm]','y2 [mm]','u: x-disp','v: y-disp','w: z-disp','bx: rot-y','by: rot-x'}, ...
+    'ColumnEditable',true(1,12), ...
+    'ColumnFormat',{'logical',ctypes,cregions,'numeric','numeric','numeric','numeric', ...
+        'logical','logical','logical','logical','logical'}, ...
+    'ColumnWidth',{32,170,125,55,55,55,55,62,62,62,62,62}, ...
+    'CellEditCallback',@onEditC,'CellSelectionCallback',@onSelC);
+gCb = uigridlayout(gS,[2 3]); gCb.Padding = [0 0 0 0]; gCb.RowHeight = {'fit','fit'};
+uibutton(gCb,'Text','Add edge','ButtonPushedFcn',@(~,~)addEdgeC());
+uibutton(gCb,'Text','Add point','ButtonPushedFcn',@(~,~)addPointC());
+uibutton(gCb,'Text','Duplicate','ButtonPushedFcn',@(~,~)dupC());
+uibutton(gCb,'Text','Delete selected','ButtonPushedFcn',@(~,~)delC());
+uibutton(gCb,'Text','Guide ?','ButtonPushedFcn',@(~,~)showGuide());
+
+% ---- sub-tab 3: loads
+gLd = uigridlayout(tLodP,[8 1]); gLd.RowHeight = {'fit','fit','fit',110,'fit','fit',130,'fit'};
+gLd.Padding = [4 4 4 4]; gLd.RowSpacing = 4; gLd.Scrollable = 'on';
+uilabel(gLd,'Text','Plate loads: pressure and thermal (not the laminate loads)','FontWeight','bold');
+gPr = uigridlayout(gLd,[1 3]); gPr.Padding = [0 0 0 0]; gPr.ColumnWidth = {'fit','1x','fit'};
+uilabel(gPr,'Text','Pressure [MPa] (+z):');
+edP = uieditfield(gPr,'numeric','Value',0.001,'ValueChangedFcn',@(~,~)invalidatePlate());
+cbPHT = uicheckbox(gPr,'Text','add hygrothermal load','Value',false,'ValueChangedFcn',@(~,~)invalidatePlate());
+uilabel(gLd,'Text','Point loads','FontWeight','bold');
+tblP = uitable(gLd,'Data',cell(0,7),'ColumnName',{'x [mm]','y [mm]','Fx [N]','Fy [N]','Fz [N]','Mbx [N.mm]','Mby [N.mm]'}, ...
+    'ColumnEditable',true(1,7),'ColumnFormat',repmat({'numeric'},1,7), ...
+    'CellEditCallback',@(~,~)invalidatePlate(),'CellSelectionCallback',@onSelP);
+gPb = uigridlayout(gLd,[1 2]); gPb.Padding = [0 0 0 0];
+uibutton(gPb,'Text','Add point load','ButtonPushedFcn',@(~,~)addPointLoad());
+uibutton(gPb,'Text','Delete selected load','ButtonPushedFcn',@(~,~)delPointLoad());
+uilabel(gLd,'Text','Patch and edge line loads','FontWeight','bold');
+qtypes = {'Pressure patch (qz [MPa])','In-plane patch (qx,qy [MPa])','Edge line load (q [N/mm])'};
+tblQ = uitable(gLd,'Data',cell(0,10),'ColumnName',{'On','Type','Edge','x1 | s1','y1','x2 | s2','y2','qx','qy','qz'}, ...
+    'ColumnEditable',true(1,10), ...
+    'ColumnFormat',{'logical',qtypes,{'Left','Right','Bottom','Top'},'numeric','numeric','numeric','numeric', ...
+        'numeric','numeric','numeric'}, ...
+    'ColumnWidth',{32,190,65,55,55,55,55,55,55,55}, ...
+    'CellEditCallback',@(~,~)invalidatePlate(),'CellSelectionCallback',@onSelQ);
+gQb = uigridlayout(gLd,[1 3]); gQb.Padding = [0 0 0 0];
+uibutton(gQb,'Text','Add patch load','ButtonPushedFcn',@(~,~)addPatchLoad());
+uibutton(gQb,'Text','Add edge line load','ButtonPushedFcn',@(~,~)addEdgeLoad());
+uibutton(gQb,'Text','Delete selected','ButtonPushedFcn',@(~,~)delQLoad());
+
+% ---- sub-tab 4: analysis (static, eigen, solver options)
+gA = uigridlayout(tAnaP,[11 1]); gA.RowHeight = {'fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','1x'};
+gA.Padding = [4 4 4 4]; gA.RowSpacing = 4;
+uilabel(gA,'Text','Static analysis','FontWeight','bold');
+uibutton(gA,'Text','Solve static: pressure and loads, with failure check','ButtonPushedFcn',@(~,~)solvePlate());
+uilabel(gA,'Text','Eigen-analysis (supports; buckling uses the loads as reference)','FontWeight','bold');
+gEig = uigridlayout(gA,[2 2]); gEig.Padding = [0 0 0 0]; gEig.RowHeight = {'fit','fit'};
+uilabel(gEig,'Text','modes:');
+edNm = uieditfield(gEig,'numeric','Value',6,'Limits',[1 20],'RoundFractionalValues','on');
+uibutton(gEig,'Text','Natural frequencies','ButtonPushedFcn',@(~,~)runModal());
+uibutton(gEig,'Text','Buckling load factor','ButtonPushedFcn',@(~,~)runBuckling());
+uilabel(gA,'Text','Mesh convergence (static)','FontWeight','bold');
+uibutton(gA,'Text','Convergence study: current mesh x1, x2, x4 (Richardson)','Tooltip', ...
+    'Solves the model on the current mesh and on meshes with every element split in 2 x 2 and 4 x 4, and estimates the remaining discretisation error of deflection, strain energy and failure index. The finest mesh is limited to 40000 elements.', ...
+    'ButtonPushedFcn',@(~,~)runConvergence());
+uilabel(gA,'Text','Solver options','FontWeight','bold');
+cbStab = uicheckbox(gA,'Text','stabilise in-plane','Value',true,'ValueChangedFcn',@(~,~)invalidatePlate());
+cbNL = uicheckbox(gA,'Text','large deflection (geometric nonlinearity, von Karman)','Value',false,'ValueChangedFcn',@(~,~)invalidatePlate());
+gNL = uigridlayout(gA,[1 2]); gNL.Padding = [22 0 0 0]; gNL.ColumnWidth = {'fit','1x'};
+uilabel(gNL,'Text','load steps:');
+edNLsteps = uieditfield(gNL,'numeric','Value',10,'Limits',[1 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)invalidatePlate());
+
+% ---- right column: results
+gpr = uigridlayout(gp,[8 1]); gpr.RowHeight = {'fit','fit','fit','1.2x','fit','fit','1.1x','0.55x'};
+gpr.Padding = [0 0 0 0]; gpr.RowSpacing = 4;
+gFld = uigridlayout(gpr,[1 5]); gFld.Padding = [0 0 0 0]; gFld.ColumnWidth = {'fit','2x','fit','1.3x','1x'};
+uilabel(gFld,'Text','Show:');
+ddField = uidropdown(gFld,'Items',{'w (deflection) [mm]','u [mm]','v [mm]','beta_x [rad]','beta_y [rad]', ...
+    'Nx [N/mm]','Ny [N/mm]','Nxy [N/mm]','Mx [N.mm/mm]','My [N.mm/mm]','Mxy [N.mm/mm]', ...
+    'sigma_1 (fibre) [MPa]','sigma_2 (transverse) [MPa]','tau_12 [MPa]', ...
+    'sigma_x [MPa]','sigma_y [MPa]','tau_xy [MPa]', ...
+    'Failure index of selected ply','Failure index - max over all plies','Critical ply number', ...
+    'Strength ratio SR (min, cap 10)','Eigen mode shape (normalised)', ...
+    'Delamination index (max over interfaces)','tau_xz at critical interface [MPa]', ...
+    'tau_yz at critical interface [MPa]','sigma_z (peel) at critical interface [MPa]', ...
+    'Governing mechanism no. (1-7, mechanism criterion)', ...
+    'Energy release rate G at critical interface [J/m2]','Mode mixity GII/G at critical interface [-]'}, ...
+    'ItemsData',1:29,'ValueChangedFcn',@(~,~)refreshPlateAll());
+uilabel(gFld,'Text','Ply:');
+ddPly = uidropdown(gFld,'Items',{'Critical ply (per element)'},'ItemsData',0,'ValueChangedFcn',@(~,~)refreshPlateAll());
+ddSurf = uidropdown(gFld,'Items',{'Bottom surface','Top surface'},'ItemsData',[1 2],'ValueChangedFcn',@(~,~)refreshPlateAll());
+gFld2 = uigridlayout(gpr,[1 3]); gFld2.Padding = [0 0 0 0]; gFld2.ColumnWidth = {'1.5x','fit','1.5x'};
+ddCS = uidropdown(gFld2,'Items',{'Colours: consistent','Colours: full range','Colours: symmetric about 0'}, ...
+    'ItemsData',1:3,'ValueChangedFcn',@(~,~)refreshPlateAll());
+uilabel(gFld2,'Text','Eigen mode:');
+ddEig = uidropdown(gFld2,'Items',{'(run Natural frequencies or Buckling first)'},'ItemsData',1,'Enable','off', ...
+    'ValueChangedFcn',@(~,~)onEigMode());
+gClk = uigridlayout(gpr,[1 3]); gClk.Padding = [0 0 0 0]; gClk.ColumnWidth = {'1.7x','1.2x','fit'};
+ddMode = uidropdown(gClk,'Items',{'Click on plate: read value (probe)','Click on plate: place point constraint', ...
+    'Click on plate: delete nearest constraint','Click on plate: add point load'}, ...
+    'ItemsData',1:4,'Value',1);
+ddPlace = uidropdown(gClk,'Items',ctypes([2 3 4 7]),'Value',ctypes{2});
+cbSnap = uicheckbox(gClk,'Text','snap to node','Value',true);
+axPl  = uiaxes(gpr);
+gFld3 = uigridlayout(gpr,[1 6]); gFld3.Padding = [0 0 0 0]; gFld3.ColumnWidth = {'fit',50,50,50,50,'1x'};
+uilabel(gFld3,'Text','Path (x1,y1)-(x2,y2):');
+edPx1 = uieditfield(gFld3,'numeric','Value',0); edPy1 = uieditfield(gFld3,'numeric','Value',50);
+edPx2 = uieditfield(gFld3,'numeric','Value',100); edPy2 = uieditfield(gFld3,'numeric','Value',50);
+uibutton(gFld3,'Text','Plot field along path','ButtonPushedFcn',@(~,~)plotAlongPath());
+gFld4 = uigridlayout(gpr,[1 6]); gFld4.Padding = [0 0 0 0]; gFld4.ColumnWidth = {'fit','1x','fit',55,'fit','fit'};
+uilabel(gFld4,'Text','3D view:');
+ddView3 = uidropdown(gFld4,'Items',{'True deformed shape (z vertical)','Height map (z = field)'},'ItemsData',1:2,'ValueChangedFcn',@(~,~)drawDeformed());
+uilabel(gFld4,'Text','Scale (0 = auto):');
+edScale3 = uieditfield(gFld4,'numeric','Value',0,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)drawDeformed());
+chkBands = uicheckbox(gFld4,'Text','Bands','Value',true,'ValueChangedFcn',@(~,~)drawDeformed());
+chkMark  = uicheckbox(gFld4,'Text','Min/max','Value',true,'ValueChangedFcn',@(~,~)drawDeformed());
+axPl3 = uiaxes(gpr);
+txtPl = uitextarea(gpr,'Editable','off','FontName','Courier New','FontSize',11);
+axPl.ButtonDownFcn = @(~,~)onPlateClick();
+try, disableDefaultInteractivity(axPl); catch, end %#ok<NOCOMMA>
+
+%% ------------------------------------------------------------ start-up data
+lib0 = materialLibrary(); nm0 = matNames();
+tblM.Data = [lib0(strcmp(lib0(:,2),nm0.T300),[2:23 25 26]); lib0(strcmp(lib0(:,2),nm0.Egl),[2:23 25 26])];
+updateFormats();
+refreshLibList();
+updateMeshInfo();
+loadExample(1);
+applyPreset(1);
+applyTooltips();
+tidyAxes();
+applyScale();
+
+%% =========================================================== nested helpers
+    function updateFormats()
+        nm = tblM.Data(:,1)';
+        tblL.ColumnFormat = {nm,'numeric','numeric'};
+    end
+
+    function onSelM(~,event)
+        if isempty(event.Indices), S.selM = []; else, S.selM = unique(event.Indices(:,1)); end
+    end
+
+    function onSelL(~,event)
+        if isempty(event.Indices), S.selL = []; else, S.selL = unique(event.Indices(:,1)); end
+        if ~isempty(S.R) && isscalar(S.selL) && S.selL <= numel(S.L.t) ...
+                && numel(ddSel.ItemsData) > S.selL
+            ddSel.Value = S.selL;
+            drawAll();
+        end
+    end
+
+    function onEditM(~,event)
+        r = event.Indices(1);
+        if event.Indices(2) == 1
+            oldName = event.PreviousData; newName = event.NewData;
+            dm = tblM.Data;
+            if isempty(newName) || sum(strcmp(dm(:,1),newName)) > 1
+                dm{r,1} = oldName; tblM.Data = dm;
+                uialert(fig,'Material names must be unique and non-empty.','Name');
+                return
+            end
+            updateFormats();
+            dl = tblL.Data;
+            if ~isempty(dl)
+                dl(strcmp(dl(:,1),oldName),1) = {newName};
+                tblL.Data = dl;
+            end
+        end
+        analyze();
+    end
+
+    function addMat()
+        dm = tblM.Data; n = size(dm,1)+1;
+        while any(strcmp(dm(:,1),sprintf('Material %d',n))), n = n+1; end
+        dm(end+1,:) = {sprintf('Material %d',n),100,10,5,0.3,1000,600,40,150,60,0,30,0,0.3,150,1600,40,60,200,700,5,3.6,0,0};
+        tblM.Data = dm; updateFormats();
+    end
+
+    function delMat()
+        dm = tblM.Data; rows = S.selM;
+        if isempty(rows), uialert(fig,'Select a material row first.','Delete'); return; end
+        if numel(rows) >= size(dm,1), uialert(fig,'At least one material is required.','Delete'); return; end
+        if any(ismember(dm(rows,1),tblL.Data(:,1)))
+            uialert(fig,'That material is used by one or more layers.','Delete'); return;
+        end
+        dm(rows,:) = []; tblM.Data = dm; S.selM = []; updateFormats(); analyze();
+    end
+
+    function addLayer()
+        dl = tblL.Data;
+        if isempty(dl)
+            dl = {tblM.Data{1,1},0,0.125};
+        else
+            if isempty(S.selL), pos = size(dl,1); else, pos = max(S.selL); end
+            new = {dl{pos,1},0,dl{pos,3}};
+            dl = [dl(1:pos,:); new; dl(pos+1:end,:)];
+        end
+        tblL.Data = dl; analyze();
+    end
+
+    function delLayer()
+        dl = tblL.Data;
+        if isempty(S.selL), uialert(fig,'Select a layer row first.','Delete'); return; end
+        dl(S.selL,:) = []; tblL.Data = dl; S.selL = []; analyze();
+    end
+
+    function moveLayer(dirn)
+        dl = tblL.Data;
+        if ~isscalar(S.selL), uialert(fig,'Select exactly one layer row.','Move'); return; end
+        r1 = S.selL; r2 = r1 + dirn;
+        if r2 < 1 || r2 > size(dl,1), return; end
+        dl([r1 r2],:) = dl([r2 r1],:);
+        tblL.Data = dl;
+        try, tblL.Selection = [r2 1]; S.selL = r2; catch, S.selL = []; end %#ok<NOCOMMA>
+        analyze();
+    end
+
+    function mirrorLayers()
+        dl = tblL.Data;
+        if isempty(dl), return; end
+        tblL.Data = [dl; flipud(dl)]; analyze();
+    end
+
+    function onExample(~,~)
+        k = ddEx.Value;
+        if k > 0, loadExample(k); end
+        ddEx.Value = 0;
+    end
+
+    function loadExample(k)
+        exs = exampleLibrary(); e = exs{k}; n = numel(e.ang);
+        nms = e.mats; if ischar(nms), nms = repmat({nms},1,n); end
+        un = unique(nms);
+        for q = 1:numel(un), ensureMaterial(un{q}); end
+        if numel(nms) ~= n, error('Example definition: material list length mismatch.'); end
+        tt = e.t; if isscalar(tt), tt = repmat(tt,1,n); end
+        dl = cell(n,3);
+        for q = 1:n, dl(q,:) = {nms{q},e.ang(q),tt(q)}; end
+        tblL.Data = dl; S.selL = [];
+        for q = 1:6, ef(q).Value = e.loads(q); end
+        cbHT.Value = logical(e.env(1)); edT.Value = e.env(2); edTsf.Value = e.env(3);
+        edM.Value = e.env(4); cbDeg.Value = logical(e.env(5));
+        analyze();
+    end
+
+    function ensureMaterial(name)
+        % add a library material to the project if it is not already there
+        dm = tblM.Data;
+        if any(strcmp(dm(:,1),name)), return; end
+        id = find(strcmp(libAll(:,2),name),1);
+        if isempty(id), error('Library material not found: %s',name); end
+        dm(end+1,:) = libAll(id,[2:23 25 26]); tblM.Data = dm; updateFormats();
+    end
+
+    function refreshLibList()
+        cg = ddCat.Value;
+        if strcmp(cg,libCats{1}), ids = 1:size(libAll,1); else, ids = find(strcmp(libAll(:,1),cg))'; end
+        ddLib.ItemsData = []; ddLib.Items = libAll(ids,2)'; ddLib.ItemsData = ids;
+        ddLib.Value = ids(1);
+        updateLibInfo();
+    end
+
+    function updateLibInfo()
+        libInfo.Text = libSummary(libAll(ddLib.Value,:));
+    end
+
+    function addFromLibrary(ids)
+        dm = tblM.Data; added = 0; skipped = 0;
+        for id = ids(:)'
+            if any(strcmp(dm(:,1),libAll{id,2})), skipped = skipped + 1; continue; end
+            dm(end+1,:) = libAll(id,[2:23 25 26]); added = added + 1; %#ok<AGROW>
+        end
+        tblM.Data = dm; updateFormats();
+        analyze();
+        status.Text = sprintf('%d material(s) added from library (%d already in project). Check Tg0 and strengths.',added,skipped);
+        status.FontColor = [0 0.5 0];
+    end
+
+    function openLibrary()
+        S.libSel = [];
+        dlg = uifigure('Name','Material library (typical / illustrative data)','Position',figPos(1250,540));
+        gd = uigridlayout(dlg,[3 1]); gd.RowHeight = {'fit','1x','fit'};
+        uilabel(gd,'Text',['Select rows (Ctrl/Shift for several) and press "Add selected". Values are typical ' ...
+            'literature/datasheet-level numbers - verify with supplier or test data before real design.'],'WordWrap','on');
+        uitable(gd,'Data',libAll,'ColumnEditable',false, ...
+            'ColumnName',{'Category','Name','E1','E2','G12','nu12','Xt','Xc','Yt','Yc','S','a1','a2','b1','b2','Tg0','rho','Zt','ILSS','GIc','GIIc','G13','G23','Notes','Ez','Cell'}, ...
+            'ColumnWidth',[{150,250},repmat({60},1,21),{420,60,60}], ...
+            'CellSelectionCallback',@(~,ev)setLibSel(ev));
+        uibutton(gd,'Text','Add selected to project','FontWeight','bold', ...
+            'ButtonPushedFcn',@(~,~)addSelectedClose(dlg));
+    end
+
+    function setLibSel(ev)
+        if isempty(ev.Indices), S.libSel = []; else, S.libSel = unique(ev.Indices(:,1))'; end
+    end
+
+    function addSelectedClose(dlg)
+        if isempty(S.libSel), return; end
+        addFromLibrary(S.libSel);
+        delete(dlg);
+    end
+
+    function exportReport()
+        [f,p] = uiputfile('CLT_report.txt','Save report');
+        if isequal(f,0), return; end
+        fid = fopen(fullfile(p,f),'w');
+        fprintf(fid,'%s\n',txt.Value{:});
+        fclose(fid);
+        status.Text = ['Report saved to ' fullfile(p,f)]; status.FontColor = [0 0.5 0];
+    end
+
+%% ------------------------------------------------------------ main analysis
+    function analyze()
+        try
+            [Mt,Lt] = readInputs();
+            Hc = readEnv(); Fc = readFail();
+            Ld = zeros(6,1);
+            for q = 1:6, Ld(q) = ef(q).Value; end
+            Rs = cltAnalyze(Mt,Lt,Ld,0,Hc);
+            Rs.cls = classifyLaminate(Rs,Lt);
+            Rs.fail = failAll(Rs,Fc);
+            S.R = Rs; S.L = Lt; S.M = Mt; S.H = Hc; S.F = Fc;
+            txt.Value = splitlines(buildReport(Rs,Lt,Mt,Ld));
+            updateEnvInfo();
+            refreshDropdown();
+            drawAll();
+            fillStressTab();
+            fillFailTab();
+            drawHygro();
+            drawStiffness();
+            plateAfterAnalysis();
+            if Rs.H.on && Rs.H.aboveTg
+                status.Text = 'Analysis OK - WARNING: service T is above the (wet) glass transition temperature!';
+                status.FontColor = [0.8 0.4 0];
+            else
+                status.Text = 'Analysis OK'; status.FontColor = [0 0.5 0];
+            end
+        catch ME
+            status.Text = ['Warning: ' ME.message]; status.FontColor = [0.75 0 0];
+        end
+    end
+
+    function updateEnvInfo()
+        Hr = S.R.H;
+        if Hr.on
+            used = unique(S.L.mat);
+            txt1 = sprintf('dT = %+.1f K,  moisture = %.2f %%',Hr.dT,Hr.Mc);
+            if Hr.degrade
+                [fm,im] = min(Hr.factor(used));
+                txt1 = [txt1 sprintf(',  lowest matrix-property retention = %.3f (%s)',fm,S.M.name{used(im)})];
+            end
+            envInfo.Text = txt1;
+        else
+            envInfo.Text = 'Environment OFF: dry, nominal properties, no thermal/moisture strains.';
+        end
+    end
+
+    function [Mt,Lt] = readInputs()
+        dm = tblM.Data; dl = tblL.Data;
+        if isempty(dm), error('Define at least one material.'); end
+        if isempty(dl), error('Define at least one layer.'); end
+        col = @(j) cell2mat(dm(:,j));
+        Mt.name = dm(:,1);
+        if numel(unique(Mt.name)) ~= numel(Mt.name), error('Material names must be unique.'); end
+        Mt.E1 = col(2); Mt.E2 = col(3); Mt.G12 = col(4); Mt.nu12 = col(5);
+        Mt.Xt = col(6); Mt.Xc = col(7); Mt.Yt = col(8); Mt.Yc = col(9); Mt.S = col(10);
+        Mt.a1 = col(11)*1e-6; Mt.a2 = col(12)*1e-6; Mt.b1 = col(13); Mt.b2 = col(14);
+        Mt.Tg0 = col(15); Mt.rho = col(16); Mt.Zt = col(17); Mt.ILSS = col(18); Mt.GIc = col(19)*1e-3; Mt.GIIc = col(20)*1e-3;   % J/m2 -> N/mm
+        Mt.G13 = col(21); Mt.G23 = col(22);              % transverse shear moduli [GPa]
+        Mt.Ez = col(23); Mt.cell = col(24);              % sandwich core: through-thickness modulus [GPa], cell size [mm]; 0 = ordinary ply, solid core
+        pos = [Mt.E1;Mt.E2;Mt.G12;Mt.G13;Mt.G23;Mt.Xt;Mt.Xc;Mt.Yt;Mt.Yc;Mt.S];
+        allv = [pos;Mt.nu12;Mt.a1;Mt.a2;Mt.b1;Mt.b2;Mt.Tg0;Mt.rho;Mt.Zt;Mt.ILSS;Mt.GIc;Mt.GIIc];
+        if any(~isfinite(allv)) || any(~isfinite([Mt.Ez;Mt.cell])) || any([Mt.Ez;Mt.cell] < 0) || any(pos <= 0) || any(Mt.Tg0 < 0) || any(Mt.rho < 0) || any([Mt.Zt;Mt.ILSS;Mt.GIc;Mt.GIIc] <= 0)
+            error('Moduli and strengths must be positive numbers (use positive values for compressive strengths).');
+        end
+        if any(Mt.nu12.^2 .* Mt.E2 ./ Mt.E1 >= 1)
+            error('Material is not admissible (nu12^2*E2/E1 must be < 1).');
+        end
+        n = size(dl,1);
+        Lt.mat = zeros(n,1);
+        for q = 1:n
+            id = find(strcmp(Mt.name,dl{q,1}),1);
+            if isempty(id), error('Layer %d uses an unknown material.',q); end
+            Lt.mat(q) = id;
+        end
+        Lt.th = cell2mat(dl(:,2)); Lt.t = cell2mat(dl(:,3));
+        if numel(Lt.th) ~= n || numel(Lt.t) ~= n || any(~isfinite([Lt.th;Lt.t])) || any(Lt.t <= 0)
+            error('Angles must be numeric and thicknesses positive.');
+        end
+    end
+
+    function Hc = readEnv()
+        Hc = struct('on',logical(cbHT.Value),'T',edT.Value,'Tsf',edTsf.Value, ...
+            'Mc',edM.Value,'Tref',23,'degrade',logical(cbDeg.Value));
+        if Hc.Mc < 0, error('Moisture content must be >= 0.'); end
+    end
+
+    function Fc = readFail()
+        Fc.crit = ddCrit.Value; Fc.f12 = edF12.Value;
+        if abs(Fc.f12) >= 1, error('Tsai-Wu F12* must satisfy |F12*| < 1.'); end
+        Fc.mech = struct('on',arrayfun(@(h) logical(h.Value),cbMech),'crit',arrayfun(@(h) h.Value,ddMech), ...
+            'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value,'vf',edVf.Value,'le',edLe.Value,'geo',logical(cbGeo.Value),'zl',edZl.Value,'eta',edEta.Value);
+        if Fc.mech.d <= 0 || Fc.mech.ifss <= 0 || Fc.mech.le <= 0 || Fc.mech.vf <= 0 || Fc.mech.vf > 1 || Fc.mech.phi0 < 0 || Fc.mech.zl < 0 || Fc.mech.eta <= 0
+            error('Scenario parameters: d, IFSS, l_e > 0, 0 < Vf <= 1, phi0 >= 0, process zone >= 0, BK exponent > 0.');
+        end
+    end
+
+    function refreshDropdown()
+        n = numel(S.L.t); old = ddSel.Value;
+        items = [{'All layers'}, arrayfun(@(q) sprintf('Layer %d (%g%s)',q,S.L.th(q),deg),1:n,'UniformOutput',false)];
+        ddSel.ItemsData = []; ddSel.Items = items; ddSel.ItemsData = 0:n;
+        if isnumeric(old) && old <= n, ddSel.Value = old; else, ddSel.Value = 0; end
+    end
+
+%% ------------------------------------------------------------ drawing
+    function drawAll()
+        if isempty(S.R), return; end
+        drawStack(); draw3D(); drawTop();
+    end
+
+    function drawStack()
+        ax = axS; cla(ax); hold(ax,'on');
+        Lt = S.L; z = S.R.z; n = numel(Lt.t);
+        fs = max(6,min(10,180/n));
+        for q = 1:n
+            rectangle(ax,'Position',[0 z(q) 1 Lt.t(q)],'FaceColor',angColor(Lt.th(q)), ...
+                'EdgeColor',[.2 .2 .2]);
+            text(ax,0.5,z(q)+Lt.t(q)/2,sprintf('L%d: %g%s (m%d)',q,Lt.th(q),deg,Lt.mat(q)), ...
+                'HorizontalAlignment','center','FontSize',fs);
+        end
+        plot(ax,[0 1],[0 0],'k--');
+        text(ax,1.02,0,'mid-plane','FontSize',8);
+        ax.XLim = [0 1.3]; ax.YLim = [z(1)-0.05*S.R.h, z(end)+0.05*S.R.h];
+        ax.XTick = []; box(ax,'on');
+        ylabel(ax,'z [mm]'); title(ax,'Stacking sequence (side view)');
+        hold(ax,'off');
+    end
+
+    function draw3D()
+        ax = ax3; cla(ax); hold(ax,'on');
+        Lt = S.L; n = numel(Lt.t); sel = ddSel.Value;
+        gap = min(0.25,2/n);
+        for q = 1:n
+            zk = (q-1)*gap; c = angColor(Lt.th(q));
+            isSel = (sel == 0) || (sel == q);
+            if isSel, fa = 0.55; ec = [.15 .15 .15]; else, fa = 0.06; ec = [.7 .7 .7]; c = [.8 .8 .8]; end
+            patch(ax,'XData',[-.5 .5 .5 -.5],'YData',[-.5 -.5 .5 .5],'ZData',zk*ones(1,4), ...
+                'FaceColor',c,'FaceAlpha',fa,'EdgeColor',ec,'LineWidth',1+(sel==q));
+            if isSel
+                XY = fibreLines(Lt.th(q),0.1);
+                if ~isempty(XY)
+                    plot3(ax,XY(:,1),XY(:,2),(zk+0.004)*ones(size(XY,1),1),'Color',0.45*c,'LineWidth',1.1);
+                end
+                quiver3(ax,0,0,zk+0.006,0.38*cosd(Lt.th(q)),0.38*sind(Lt.th(q)),0,0, ...
+                    'Color','k','LineWidth',2,'MaxHeadSize',0.6);
+                text(ax,0.62,-0.5,zk,sprintf('L%d  %g%s',q,Lt.th(q),deg),'FontSize',9);
+            end
+        end
+        quiver3(ax,-.8,-.8,0,.35,0,0,0,'r','LineWidth',2,'MaxHeadSize',.6);
+        quiver3(ax,-.8,-.8,0,0,.35,0,0,'Color',[0 .5 0],'LineWidth',2,'MaxHeadSize',.6);
+        text(ax,-.42,-.8,0,'x','Color','r','FontWeight','bold');
+        text(ax,-.8,-.42,0,'y','Color',[0 .5 0],'FontWeight','bold');
+        ax.DataAspectRatio = [1 1 1];
+        ax.XLim = [-.95 .95]; ax.YLim = [-.95 .95]; ax.ZLim = [-0.1 (n-1)*gap+0.15];
+        ax.ZTick = (0:n-1)*gap;
+        ax.ZTickLabel = arrayfun(@(q) sprintf('L%d',q),1:n,'UniformOutput',false);
+        xlabel(ax,'x'); ylabel(ax,'y'); zlabel(ax,'layer (exploded, not to scale)');
+        title(ax,'Exploded view - fibre direction of each layer (arrow = axis 1)');
+        grid(ax,'on'); box(ax,'on'); view(ax,-35,28);
+        hold(ax,'off');
+    end
+
+    function drawTop()
+        ax = axT; cla(ax); hold(ax,'on');
+        Lt = S.L; n = numel(Lt.t); sel = ddSel.Value;
+        rectangle(ax,'Position',[-.5 -.5 1 1],'EdgeColor','k','LineWidth',1.5);
+        if sel == 0
+            for q = 1:n
+                c = 0.6*angColor(Lt.th(q)); L0 = 0.45;
+                quiver(ax,0,0,L0*cosd(Lt.th(q)),L0*sind(Lt.th(q)),0,'Color',c,'LineWidth',2,'MaxHeadSize',.4);
+                text(ax,0.5*cosd(Lt.th(q)),0.5*sind(Lt.th(q)),sprintf('L%d',q),'Color',c,'FontSize',8, ...
+                    'HorizontalAlignment','center');
+            end
+            title(ax,'All fibre directions (top view)');
+        else
+            th = Lt.th(sel); c = angColor(th);
+            XY = fibreLines(th,0.06);
+            if ~isempty(XY), plot(ax,XY(:,1),XY(:,2),'Color',0.6*c,'LineWidth',1); end
+            quiver(ax,0,0,.45*cosd(th),.45*sind(th),0,'r','LineWidth',2.5,'MaxHeadSize',.5);
+            quiver(ax,0,0,-.3*sind(th),.3*cosd(th),0,'b','LineWidth',2.5,'MaxHeadSize',.5);
+            text(ax,.47*cosd(th),.47*sind(th),'1 (fibre)','Color','r','FontWeight','bold');
+            text(ax,-.32*sind(th),.32*cosd(th),'2','Color','b','FontWeight','bold');
+            title(ax,sprintf('Layer %d: %g%s   (%s, t = %g mm)',sel,th,deg, ...
+                S.M.name{Lt.mat(sel)},Lt.t(sel)));
+        end
+        quiver(ax,-.75,-.75,.3,0,0,'k','LineWidth',1.5,'MaxHeadSize',.6);
+        quiver(ax,-.75,-.75,0,.3,0,'k','LineWidth',1.5,'MaxHeadSize',.6);
+        text(ax,-.42,-.75,'x','FontWeight','bold'); text(ax,-.75,-.42,'y','FontWeight','bold');
+        axis(ax,'equal'); ax.XLim = [-.85 .85]; ax.YLim = [-.85 .85];
+        ax.XTick = []; ax.YTick = []; box(ax,'on');
+        hold(ax,'off');
+    end
+
+    function fillStressTab()
+        Rs = S.R; Lt = S.L; n2 = 2*numel(Lt.t);
+        sg = @(x) sprintf('%.5g',x*(abs(x) > 1e-10));   % text cells (numeric cells show 4 decimals everywhere); noise below 1e-10 shown as 0
+        data = cell(n2,13);
+        for r = 1:n2
+            k = Rs.layer(r);
+            data(r,:) = {sprintf('%d',k),sprintf('%g',Lt.th(k)),Rs.surf{r},sg(Rs.zpts(r)), ...
+                sg(Rs.epsG(r,1)),sg(Rs.epsG(r,2)),sg(Rs.epsG(r,3)), ...
+                sg(Rs.sigG(r,1)),sg(Rs.sigG(r,2)),sg(Rs.sigG(r,3)), ...
+                sg(Rs.sigM(r,1)),sg(Rs.sigM(r,2)),sg(Rs.sigM(r,3))};
+        end
+        tblS.Data = data;
+        try, removeStyle(tblS); addStyle(tblS,uistyle('HorizontalAlignment','right'),'column',[1 2 4:13]); catch, end %#ok<NOCOMMA>
+        plotThrough(axSG,Rs,Rs.sigG,{'sigma_x','sigma_y','tau_xy'},'Total stresses in laminate axes (x,y)');
+        plotThrough(axSM,Rs,Rs.sigM,{'sigma_1','sigma_2','tau_12'},'Total stresses in ply axes (1,2)');
+    end
+
+    function plotThrough(ax,Rs,Sg,names,ttl)
+        cla(ax); hold(ax,'on');
+        n = numel(Rs.layer)/2; cols = lines(3);
+        for q = 1:3
+            sb = Sg(1:2:end,q)'; st = Sg(2:2:end,q)';
+            X = [sb; st; nan(1,n)]; Y = [Rs.z(1:end-1)'; Rs.z(2:end)'; nan(1,n)];
+            plot(ax,X(:),Y(:),'Color',cols(q,:),'LineWidth',1.6,'DisplayName',names{q});
+        end
+        h0 = yline(ax,0,'k:'); h0.HandleVisibility = 'off';
+        styleLegend(ax,3); grid(ax,'on'); box(ax,'on');
+        xlabel(ax,'Stress [MPa]'); ylabel(ax,'z [mm]'); title(ax,ttl);
+        hold(ax,'off');
+    end
+
+%% ------------------------------------------------------------ failure tab
+    function fillFailTab()
+        Fa = S.R.fail; Lt = S.L; Fc = S.F; n = numel(Lt.t); c = Fc.crit;
+        sg = @(x) sprintf('%.4g',x*(abs(x) > 1e-10)); mn = mechNames();
+        data = cell(n,16); failRows = []; mdata = cell(n,9);
+        for k = 1:n
+            rr = 2*(k-1)+[1 2];
+            [~,jj] = max(Fa.FI(rr,c)); cr = rr(jj);
+            isF = Fa.plyFI(k,c) >= 1;
+            if isF, failRows(end+1) = k; end %#ok<AGROW>
+            vals = cell(1,12);
+            for cc = 1:6, vals{2*cc-1} = sg(Fa.plyFI(k,cc)); vals{2*cc} = sg(Fa.plySR(k,cc)); end
+            data(k,:) = [{sprintf('%d',k),sprintf('%g',Lt.th(k))},vals,{Fa.mode{cr,c},ternary(isF,'FAILED','ok')}];
+            row = {sprintf('%d',k),sprintf('%g',Lt.th(k))};
+            for mm = [1 2 3 4 5 7]
+                if Fc.mech.on(mm), row{end+1} = sg(Fa.mechPly(k,mm)); else, row{end+1} = 'off'; end %#ok<AGROW>
+            end
+            [mx,im] = max(Fa.mechPly(k,:));
+            if mx > 0, row{end+1} = mn{im}; else, row{end+1} = '-'; end
+            mdata(k,:) = row;
+        end
+        tblF.Data = data; tblMF.Data = mdata;
+        try
+            removeStyle(tblF); removeStyle(tblMF);
+            addStyle(tblF,uistyle('HorizontalAlignment','right'),'column',1:14); addStyle(tblMF,uistyle('HorizontalAlignment','right'),'column',1:8);
+            if ~isempty(failRows)
+                addStyle(tblF,uistyle('BackgroundColor',[1 .78 .78]),'row',failRows);
+            end
+        catch
+        end
+        cla(axFB); hold(axFB,'on');
+        barSafe(axFB,Fa.plyFI);
+        h1 = yline(axFB,1,'r-','FI = 1','LabelHorizontalAlignment','left','LabelVerticalAlignment','bottom'); h1.HandleVisibility = 'off';
+        axFB.XTick = 1:n; ylim(axFB,anchoredLimits(Fa.plyFI,1.2));
+        legend(axFB,Fa.names); styleLegend(axFB,3);
+        xlabel(axFB,'Layer'); ylabel(axFB,'Failure index FI');
+        title(axFB,'Failure index per ply (FI >= 1: failed)'); grid(axFB,'on'); box(axFB,'on');
+        hold(axFB,'off');
+        envs = cell(1,6);
+        for cc = 1:6
+            [X,Y,psi,rad] = failEnvelope(S.M,S.L,S.H,Fc,cc);
+            envs{cc} = struct('X',X,'Y',Y,'psi',psi,'rad',rad);
+        end
+        S.env = envs;
+        drawFailEnvelope();
+    end
+
+    function drawFailEnvelope()
+        % views: 1 all criteria (stacked strokes), 2 selected only, 3 % difference to the selected one,
+        %        4 all criteria zoomed to the selected one
+        if isempty(S.env) || isempty(S.R), return; end
+        Fa = S.R.fail; c = S.F.crit; ax = axFE; cla(ax); hold(ax,'on'); view_ = ddEnv.Value;
+        names = Fa.names; cols = lines(6); styles = {'-','--',':','-.','-','--'}; mk = {'o','s','^','d','v','p'};
+        rad = zeros(6,numel(S.env{1}.rad));
+        for cc = 1:6, rad(cc,:) = S.env{cc}.rad(:)'; end
+        lbl = coincidenceLabels(rad,names); notes = lbl(~strcmp(lbl,names));
+        if isempty(notes)
+            envNote.Text = 'No two criteria coincide.';
+        else
+            envNote.Text = ['Overlapping curves: ' strjoin(notes,'   |   ')];
+        end
+        if view_ == 3
+            psi = S.env{1}.psi; ref = S.env{c}.rad;
+            for cc = [1:c-1, c+1:6]
+                plot(ax,psi,100*(S.env{cc}.rad./ref - 1),styles{cc},'Color',cols(cc,:),'LineWidth',1.8, ...
+                    'DisplayName',names{cc});
+            end
+            h0 = yline(ax,0,'k-'); h0.HandleVisibility = 'off';
+            axis(ax,'normal'); xlim(ax,[0 360]); grid(ax,'on'); box(ax,'on'); styleLegend(ax,3);
+            xlabel(ax,'load direction angle in the (Nx,Ny) plane [deg]');
+            ylabel(ax,'capacity relative to the selected criterion [%]');
+            title(ax,sprintf('Difference to "%s" (0 %% = identical)',names{c}),'Interpreter','none');
+            hold(ax,'off'); return
+        end
+        if view_ == 2, order = c; else, order = [setdiff(1:6,c), c]; end
+        w = linspace(6,1.5,numel(order));
+        for q = 1:numel(order)
+            cc = order(q); e = S.env{cc};
+            plot(ax,e.X,e.Y,styles{cc},'Color',cols(cc,:),'LineWidth',w(q),'DisplayName',names{cc});
+            ind = 1:10:numel(e.X);
+            plot(ax,e.X(ind),e.Y(ind),mk{cc},'Color',cols(cc,:),'MarkerSize',5,'HandleVisibility','off');
+        end
+        plot(ax,S.R.loads(1),S.R.loads(2),'kp','MarkerFaceColor','y','MarkerSize',12,'DisplayName','Applied (Nx,Ny)');
+        h2 = xline(ax,0,'k:'); h2.HandleVisibility = 'off';
+        h3 = yline(ax,0,'k:'); h3.HandleVisibility = 'off';
+        axis(ax,'equal'); grid(ax,'on'); box(ax,'on');
+        if view_ == 4
+            e = S.env{c}; rx = [min(e.X) max(e.X)]; ry = [min(e.Y) max(e.Y)];
+            px = max(0.15*diff(rx),1); py = max(0.15*diff(ry),1);
+            xlim(ax,rx + [-px px]); ylim(ax,ry + [-py py]);
+        end
+        styleLegend(ax,3);
+        xlabel(ax,'Nx at first-ply failure [N/mm]'); ylabel(ax,'Ny at first-ply failure [N/mm]');
+        title(ax,'First-ply failure envelope (Nxy = M = 0)');
+        hold(ax,'off');
+    end
+
+%% ------------------------------------------------------------ temperature & humidity tab
+    function drawHygro()
+        Hc = S.H; Mt = S.M; Lt = S.L; Fc = S.F; n = numel(Lt.t);
+        Ms = unique([0 0.5 1 1.5 Hc.Mc]); cols = lines(numel(Ms));
+
+        % (1) matrix-property retention vs T and M (most critical material of the layup)
+        ax = axH1; cla(ax); hold(ax,'on');
+        used = unique(Lt.mat); okm = used(Mt.Tg0(used) > Hc.Tref);
+        if isempty(okm)
+            text(ax,0.5,0.5,'No material in the layup has Tg0 > 23 C - degradation model not applicable', ...
+                'Units','normalized','HorizontalAlignment','center');
+            ax.XTick = []; ax.YTick = []; Tmax = 150; title(ax,'Matrix-dominated property retention');
+        else
+            ax.XTickMode = 'auto'; ax.YTickMode = 'auto';
+            [Tgc,ic] = min(Mt.Tg0(okm)); Tmax = Tgc - 10;
+            Tv = linspace(-50,Tgc+20,120);
+            for q = 1:numel(Ms)
+                f = zeros(size(Tv));
+                for j = 1:numel(Tv), f(j) = retention(Tv(j),Ms(q),Tgc,Hc.Tref); end
+                plot(ax,Tv,f,'Color',cols(q,:),'LineWidth',1.8,'DisplayName',sprintf('M = %g %%',Ms(q)));
+            end
+            if Hc.on, xl = xline(ax,Hc.T,'k:','current T'); xl.HandleVisibility = 'off'; end
+            grid(ax,'on'); box(ax,'on'); styleLegend(ax,4);
+            xlabel(ax,sprintf('Temperature [C]   (%s, Tg0 = %g C)',Mt.name{okm(ic)},Tgc),'Interpreter','none');
+            ylabel(ax,'Retention of E2, G12, G13, G23, Yt, Yc, S [-]'); title(ax,'Hot/wet retention (Chamis)');
+            ylim(ax,[0 1.05]);
+        end
+        hold(ax,'off');
+
+        % (2) first-ply failure laminate strength vs T for several moisture levels
+        ax = axH2; cla(ax); hold(ax,'on');
+        allv = []; Ts = linspace(-50,Tmax,14);
+        for q = 1:numel(Ms)
+            tens = zeros(size(Ts)); comp = tens;
+            for j = 1:numel(Ts)
+                Hx = Hc; Hx.on = true; Hx.T = Ts(j); Hx.Mc = Ms(q);
+                R1 = cltAnalyze(Mt,Lt,[1;0;0;0;0;0],0,Hx);
+                [~,sp] = failCalc(R1.sigMm,R1.sigMh,R1.epsMm,R1.epsMh,R1.mrow,R1.Me,Fc,Fc.crit);
+                [~,sn] = failCalc(-R1.sigMm,R1.sigMh,-R1.epsMm,R1.epsMh,R1.mrow,R1.Me,Fc,Fc.crit);
+                tens(j) = min(sp)/R1.h; comp(j) = min(sn)/R1.h;
+            end
+            plot(ax,Ts,tens,'-','Color',cols(q,:),'LineWidth',1.8,'DisplayName',sprintf('M = %g %%',Ms(q)));
+            plot(ax,Ts,comp,'--','Color',cols(q,:),'LineWidth',1.8,'HandleVisibility','off');
+            allv = [allv tens comp]; %#ok<AGROW>
+        end
+        grid(ax,'on'); box(ax,'on'); styleLegend(ax,4); ylim(ax,anchoredLimits(allv,1));
+        xlabel(ax,'Temperature [C]   (solid: tension, dashed: compression)'); ylabel(ax,'First-ply failure strength Nx / h [MPa]');
+        title(ax,sprintf('Uniaxial strength vs T (%s)',critNames{Fc.crit}));
+        hold(ax,'off');
+
+        drawHygro3();                                          % bottom-left plot (selectable)
+
+        % (4) failure envelope: reference vs current environment
+        ax = axH4; cla(ax); hold(ax,'on');
+        Hr = Hc; Hr.on = false; Hr.degrade = false;
+        [X0,Y0] = failEnvelope(Mt,Lt,Hr,Fc,Fc.crit);
+        plot(ax,X0,Y0,'k-','LineWidth',1.8,'DisplayName','Reference: dry, no thermal effects');
+        if Hc.on
+            [X1,Y1] = failEnvelope(Mt,Lt,Hc,Fc,Fc.crit);
+            plot(ax,X1,Y1,'r-','LineWidth',1.8,'DisplayName','Current environment');
+        end
+        plot(ax,S.R.loads(1),S.R.loads(2),'kp','MarkerFaceColor','y','MarkerSize',12,'DisplayName','Applied (Nx,Ny)');
+        h2 = xline(ax,0,'k:'); h2.HandleVisibility = 'off';
+        h3 = yline(ax,0,'k:'); h3.HandleVisibility = 'off';
+        axis(ax,'equal'); grid(ax,'on'); box(ax,'on'); styleLegend(ax,2);
+        xlabel(ax,'Nx [N/mm]'); ylabel(ax,'Ny [N/mm]');
+        title(ax,sprintf('Reference vs environment (%s)',critNames{Fc.crit}));
+        hold(ax,'off');
+    end
+
+    function drawHygro3()
+        % bottom-left plot of the temperature & humidity tab: residual stress per ply OR failure-mechanism
+        % indices (applied load + environment) versus temperature / moisture
+        if isempty(S.R), return; end
+        Hc = S.H; Mt = S.M; Lt = S.L; Fc = S.F; n = numel(Lt.t); ax = axH3; cla(ax); hold(ax,'on');
+        v = ddHyg.Value;
+        if v == 1
+            if Hc.on
+                sm = zeros(n,3);
+                for k = 1:n, sm(k,:) = mean(S.R.sigMh(2*k-1:2*k,:),1); end
+                ax.XTickMode = 'auto'; ax.YTickMode = 'auto';
+                barSafe(ax,sm); ax.XTick = 1:n;
+                legend(ax,{'sigma_1','sigma_2','tau_12'}); styleLegend(ax,3);
+                xlabel(ax,'Layer'); ylabel(ax,'Stress [MPa]');
+                title(ax,'Residual hygrothermal stress per ply');
+                grid(ax,'on'); box(ax,'on');
+            else
+                text(ax,0.5,0.5,'Enable "Include thermal / moisture strains" (Loads & environment tab)', ...
+                    'Units','normalized','HorizontalAlignment','center');
+                ax.XTick = []; ax.YTick = [];
+                title(ax,'Residual hygrothermal stress per ply'); box(ax,'on');
+            end
+            hold(ax,'off'); return
+        end
+        ids = [1 2 3 4 5 7]; ids = ids(Fc.mech.on(ids)); mn = mechNames(); cols = lines(7);
+        if isempty(ids)
+            text(ax,0.5,0.5,'Switch on at least one failure mechanism (Failure settings tab)', ...
+                'Units','normalized','HorizontalAlignment','center');
+            ax.XTick = []; ax.YTick = []; title(ax,'Failure mechanism indices'); box(ax,'on'); hold(ax,'off'); return
+        end
+        ax.XTickMode = 'auto'; ax.YTickMode = 'auto';
+        if v == 2
+            used = unique(Lt.mat); okm = used(Mt.Tg0(used) > Hc.Tref);
+            if isempty(okm), Tmax = 150; else, Tmax = min(Mt.Tg0(okm)) - 10; end
+            xs = linspace(-50,Tmax,14);
+        else
+            xs = linspace(0,3,13);
+        end
+        idx = zeros(numel(xs),7);
+        for j = 1:numel(xs)
+            Hx = Hc; Hx.on = true;
+            if v == 2, Hx.T = xs(j); else, Hx.Mc = xs(j); end
+            R1 = cltAnalyze(Mt,Lt,S.R.loads,0,Hx);
+            [~,~,~,fim] = failMech(R1.sigMm,R1.sigMh,R1.epsMm,R1.epsMh,R1.mrow,R1.Me,Fc);
+            idx(j,:) = max(fim,[],1);
+        end
+        for q = ids
+            plot(ax,xs,idx(:,q),'-o','Color',cols(q,:),'LineWidth',1.6,'MarkerSize',4,'DisplayName',mn{q});
+        end
+        plot(ax,xs,max(idx(:,ids),[],2),'k--','LineWidth',1.8,'DisplayName','governing (max)');
+        h1 = yline(ax,1,'r-','FI = 1','LabelHorizontalAlignment','left','LabelVerticalAlignment','bottom'); h1.HandleVisibility = 'off';
+        if Hc.on
+            if v == 2, cur = Hc.T; else, cur = Hc.Mc; end
+            hx = xline(ax,cur,'k:','current'); hx.HandleVisibility = 'off';
+        end
+        ylim(ax,anchoredLimits(idx(:,ids),1.2)); grid(ax,'on'); box(ax,'on'); styleLegend(ax,3);
+        if v == 2
+            xlabel(ax,sprintf('Temperature [C]   (moisture %.2g %%, applied load)',Hc.Mc));
+            title(ax,'Mechanism indices vs temperature');
+        else
+            xlabel(ax,sprintf('Moisture content [%% mass]   (T = %g C, applied load)',Hc.T));
+            title(ax,'Mechanism indices vs moisture');
+        end
+        ylabel(ax,'Failure index (linearised)'); hold(ax,'off');
+    end
+
+    function drawStiffness()
+        psi = 0:5:180; n = numel(psi);
+        Ex = zeros(1,n); Exf = Ex; Gx = Ex; nx = Ex;
+        for q = 1:n
+            Ri = cltAnalyze(S.M,S.L,zeros(6,1),-psi(q),S.H);   % direction psi <=> rotate laminate by -psi
+            Ex(q) = Ri.Ex/1e3; Exf(q) = Ri.Exf/1e3; Gx(q) = Ri.Gxy/1e3; nx(q) = Ri.nuxy;
+        end
+        ax = axE; cE = lines(4);
+        yyaxis(ax,'left'); cla(ax); yyaxis(ax,'right'); cla(ax); yyaxis(ax,'left'); hold(ax,'on');
+        plot(ax,psi,Ex,'-','Color',cE(1,:),'LineWidth',1.8,'DisplayName','E membrane [GPa]');
+        plot(ax,psi,Exf,'--','Color',cE(2,:),'LineWidth',1.8,'DisplayName','E flexural [GPa]');
+        plot(ax,psi,Gx,'-','Color',cE(3,:),'LineWidth',1.8,'DisplayName','G membrane [GPa]');
+        ylabel(ax,'Modulus [GPa]'); ylim(ax,anchoredLimits([Ex Exf Gx],0));
+        yyaxis(ax,'right'); hold(ax,'on');
+        plot(ax,psi,nx,':','Color',cE(4,:),'LineWidth',2,'DisplayName','Poisson ratio nu_xy [-] (right axis)');
+        ylabel(ax,'Poisson ratio [-]'); ylim(ax,[min(0,1.1*min(nx)) max(0.5,1.1*max(nx))]);
+        try, ax.YAxis(1).Color = [0 0 0]; ax.YAxis(2).Color = cE(4,:); catch, end %#ok<NOCOMMA>
+        yyaxis(ax,'left');
+        xlabel(ax,'Direction from the laminate x-axis [deg]'); grid(ax,'on'); box(ax,'on'); xlim(ax,[0 180]);
+        title(ax,'Effective laminate constants vs. direction'); styleLegend(ax,4); hold(ax,'off');
+
+        ax = axP; cla(ax); hold(ax,'on');
+        p2 = [psi psi+180]; E2 = [Ex Ex]; E3 = [Exf Exf]; lm = 1.1*max([E2 E3]);
+        plot(ax,E2.*cosd(p2),E2.*sind(p2),'-','Color',cE(1,:),'LineWidth',2,'DisplayName','E membrane');
+        plot(ax,E3.*cosd(p2),E3.*sind(p2),'--','Color',cE(2,:),'LineWidth',1.6,'DisplayName','E flexural');
+        plot(ax,[0 lm],[0 0],'k:','HandleVisibility','off'); plot(ax,[0 0],[0 lm],'k:','HandleVisibility','off');
+        axis(ax,'equal'); grid(ax,'on'); box(ax,'on');
+        xlabel(ax,'E along x [GPa]'); ylabel(ax,'E along y [GPa]');
+        title(ax,'Directional Young''s modulus'); styleLegend(ax,2); hold(ax,'off');
+
+        Rk = S.R;
+        tblK.Data = {'Ex membrane [GPa]',round(Rk.Ex/1e3,3); 'Ey membrane [GPa]',round(Rk.Ey/1e3,3); ...
+            'Gxy membrane [GPa]',round(Rk.Gxy/1e3,3); 'nu_xy [-]',round(Rk.nuxy,4); 'nu_yx [-]',round(Rk.nuyx,4); ...
+            'Ex flexural [GPa]',round(Rk.Exf/1e3,3); 'Ey flexural [GPa]',round(Rk.Eyf/1e3,3); ...
+            'Gxy flexural [GPa]',round(Rk.Gxyf/1e3,3); 'nu_xy flexural [-]',round(Rk.nuxyf,4); ...
+            'alpha_x [1e-6/K]',round(1e6*Rk.alphaLam(1),3); 'alpha_y [1e-6/K]',round(1e6*Rk.alphaLam(2),3); ...
+            'Thickness h [mm]',round(Rk.h,4)};
+    end
+
+%% ------------------------------------------------------------ plate & constraints
+    function xy = edgeXY(ri)
+        A = edA.Value; B = edB.Value;
+        E = [0 0 0 B; A 0 A B; 0 0 A 0; 0 B A B];
+        if cbQuad.Value, C_ = quadCorners(); E = [C_(1,:) C_(4,:); C_(2,:) C_(3,:); C_(1,:) C_(2,:); C_(4,:) C_(3,:)]; end
+        xy = E(ri,:);
+    end
+
+    function C = quadCorners()
+        % corner coordinates of the four-sided outline (corner 1 at the origin)
+        C = [0 0; edQ2x.Value edQ2y.Value; edQ3x.Value edQ3y.Value; edQ4x.Value edQ4y.Value];
+    end
+
+    function o = orientG(xy)
+        % edge orientation for the support flags: inclined edges of a quadrilateral use the edge frame (flags of a horizontal edge)
+        o = orientOf(xy);
+        if o == 'p' && cbQuad.Value && hypot(xy(3) - xy(1),xy(4) - xy(2)) > 1e-9, o = 'h'; end
+    end
+
+    function ri = matchEdgeG(xy,A,B)
+        if ~cbQuad.Value, ri = matchEdge(xy,A,B); return; end
+        ri = 5;
+        for k_ = 1:4
+            e_ = edgeXY(k_); tl_ = 1e-9*max(1,max(abs(e_)));
+            if all(abs(xy - e_) < tl_) || all(abs(xy([3 4 1 2]) - e_) < tl_), ri = k_; return; end
+        end
+    end
+
+    function rowC = makeCRow(type,region,xy,fl)
+        rowC = {true,type,region,xy(1),xy(2),xy(3),xy(4),logical(fl(1)),logical(fl(2)), ...
+            logical(fl(3)),logical(fl(4)),logical(fl(5))};
+    end
+
+    function addEdgeC()
+        dc = tblC.Data;
+        xy = edgeXY(1);
+        dc(end+1,:) = makeCRow(ctypes{1},cregions{1},xy,typeFlags(ctypes{1},orientG(xy)));
+        tblC.Data = dc; invalidatePlate();
+    end
+
+    function addPointC()
+        dc = tblC.Data; xy = [edA.Value/2 edB.Value/2 edA.Value/2 edB.Value/2];
+        dc(end+1,:) = makeCRow(ctypes{2},cregions{5},xy,typeFlags(ctypes{2},'p'));
+        tblC.Data = dc; invalidatePlate();
+    end
+
+    function dupC()
+        dc = tblC.Data;
+        if isempty(S.selC), uialert(fig,'Select constraint row(s) first.','Duplicate'); return; end
+        tblC.Data = [dc; dc(S.selC,:)]; invalidatePlate();
+    end
+
+    function delC()
+        dc = tblC.Data;
+        if isempty(S.selC), uialert(fig,'Select constraint row(s) first.','Delete'); return; end
+        dc(S.selC,:) = []; tblC.Data = dc; S.selC = []; invalidatePlate();
+    end
+
+    function clearC()
+        tblC.Data = cell(0,12); S.selC = []; invalidatePlate();
+    end
+
+    function applyPreset(k)
+        dc = cell(0,12); a_ = edA.Value; b_ = edB.Value;
+        edge = @(ty,ri) makeCRow(ctypes{ty},cregions{ri},edgeXY(ri),typeFlags(ctypes{ty},orientG(edgeXY(ri))));
+        pnt  = @(ty,x,y) makeCRow(ctypes{ty},cregions{5},[x y x y],typeFlags(ctypes{ty},'p'));
+        switch k
+            case 1, for ri = 1:4, dc(end+1,:) = edge(1,ri); end %#ok<AGROW>
+            case 2, for ri = 1:4, dc(end+1,:) = edge(3,ri); end %#ok<AGROW>
+            case 3, dc(end+1,:) = edge(4,1);
+            case 4, dc(end+1,:) = edge(1,1); dc(end+1,:) = edge(1,2);
+            case 5, dc(end+1,:) = edge(3,1); dc(end+1,:) = edge(1,2);
+            case 6
+                for xx = [0 a_], for yy = [0 b_], dc(end+1,:) = pnt(2,xx,yy); end, end %#ok<AGROW>
+        end
+        tblC.Data = dc; S.selC = []; invalidatePlate();
+    end
+
+    function onGeoChange()
+        if cbQuad.Value                                              % four-sided outline: a, b = bounding box; the mapped hole mesh is off
+            if cbMap.Value, cbMap.Value = false; end
+            C_ = quadCorners(); edA.Value = max(1,max(C_(:,1))); edB.Value = max(1,max(C_(:,2))); edA.Enable = 'off'; edB.Enable = 'off';
+        else
+            edA.Enable = 'on'; edB.Enable = 'on';
+        end
+        A = edA.Value; B = edB.Value; dc = tblC.Data;
+        for r = 1:size(dc,1)
+            ri = find(strcmp(cregions,dc{r,3}),1);
+            if ri <= 4
+                dc(r,4:7) = num2cell(edgeXY(ri));
+                if ~strcmp(dc{r,2},ctypes{end}), dc(r,8:12) = num2cell(typeFlags(dc{r,2},orientG(edgeXY(ri)))); end   % flags follow the edge orientation
+            end
+        end
+        tblC.Data = dc; %#ok<NASGU>
+        invalidatePlate();
+        updateMeshInfo();
+    end
+
+    function onEditC(~,ev)
+        r = ev.Indices(1); c = ev.Indices(2); dc = tblC.Data;
+        A = edA.Value; B = edB.Value;
+        if c == 3
+            ri = find(strcmp(cregions,dc{r,3}),1);
+            if ri <= 4, dc(r,4:7) = num2cell(edgeXY(ri)); end
+        end
+        if c >= 4 && c <= 7
+            xy = cell2mat(dc(r,4:7)); dc{r,3} = cregions{matchEdgeG(xy,A,B)};
+        end
+        if any(c == 2:7) && ~strcmp(dc{r,2},ctypes{end})
+            dc(r,8:12) = num2cell(typeFlags(dc{r,2},orientG(cell2mat(dc(r,4:7)))));
+        end
+        if c >= 8 && c <= 12, dc{r,2} = ctypes{end}; end
+        tblC.Data = dc; invalidatePlate();
+    end
+
+    function onSelC(~,ev)
+        if isempty(ev.Indices), S.selC = []; else, S.selC = unique(ev.Indices(:,1))'; end
+        refreshPlatePlots();
+    end
+
+    function addCutout(shape)
+        dcu = tblCut.Data; A = edA.Value; B = edB.Value;
+        if shape == 1
+            dcu(end+1,:) = {true,cutShapes{1},A/3,B/3,2*A/3,2*B/3};
+        else
+            dcu(end+1,:) = {true,cutShapes{2},A/2,B/2,min(A,B)/6,0};
+        end
+        tblCut.Data = dcu; invalidatePlate();
+    end
+
+    function ed = notchEdge(shape)
+        % edge code of plateNotchOutline: 1 bottom, 2 right, 3 top, 4 left, 0 nearest
+        ed = sum((1:4).*strcmp(shape,{'V-notch bottom','V-notch right','V-notch top','V-notch left'}));
+    end
+
+    function delCutout()
+        dcu = tblCut.Data;
+        if isempty(S.selCut), uialert(fig,'Select a cutout row first.','Delete'); return; end
+        dcu(S.selCut,:) = []; tblCut.Data = dcu; S.selCut = []; invalidatePlate();
+    end
+
+    function onSelCut(~,ev)
+        if isempty(ev.Indices), S.selCut = []; else, S.selCut = unique(ev.Indices(:,1))'; end
+    end
+
+    function cutPreset()
+        k = ddCutPre.Value; A = edA.Value; B = edB.Value; dcu = cell(0,6);
+        switch k
+            case 1, dcu(end+1,:) = {true,cutShapes{1},A/2,B/2,A,B};                    % top-right quarter removed
+            case 2, dcu(end+1,:) = {true,cutShapes{1},0.35*A,0.35*B,0.65*A,0.65*B};
+            case 3, dcu(end+1,:) = {true,cutShapes{2},A/2,B/2,min(A,B)/5,0};
+            case 4, dcu(end+1,:) = {true,cutShapes{1},0,0.4*B,0.2*A,0.6*B};
+            case 5, dcu(end+1,:) = {true,cutShapes{4},0.2*A,B/2,60,0.01*A};            % root point, opening angle, root radius
+        end
+        ddCutPre.Value = 0;
+        if k > 0, tblCut.Data = dcu; invalidatePlate(); end
+    end
+
+    function onSelP(~,ev)
+        if isempty(ev.Indices), S.selP = []; else, S.selP = unique(ev.Indices(:,1))'; end
+    end
+
+    function addPointLoad()
+        dp = tblP.Data; dp(end+1,:) = {edA.Value/2,edB.Value/2,0,0,100,0,0};
+        tblP.Data = dp; invalidatePlate();
+    end
+
+    function delPointLoad()
+        dp = tblP.Data;
+        if isempty(S.selP), uialert(fig,'Select a load row first.','Delete'); return; end
+        dp(S.selP,:) = []; tblP.Data = dp; S.selP = []; invalidatePlate();
+    end
+
+    function [v,kind] = probeField()
+        % displayed static field as numbers for plateProbe ([] for eigen mode shapes or before a solve)
+        v = []; kind = ''; f = ddField.Value;
+        if isempty(S.plt) || f == 22, return; end
+        Res = S.plt;
+        if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; v = flds{f}; kind = 'node';
+        else, v = elemField(f); kind = 'elem'; end
+    end
+
+    function probeAt(x,y)
+        [v,kind] = probeField();
+        if isempty(v), return; end
+        if isfield(S.plt,'quad') && S.plt.quad, o = plateProbeQ(S.plt,v,kind,[x y]); else, o = plateProbe(S.plt,v,kind,[x y]); end
+        info = plateFieldInfo(ddField.Value);
+        if isnan(o.v)
+            plStatus.Text = sprintf('Probe at (%.4g, %.4g): no value (cutout, outside, or not defined there).',x,y);
+        else
+            how = 'interpolated nodal value'; if strcmp(kind,'elem'), how = sprintf('value of element %d (centroid value)',o.elem); end
+            plStatus.Text = sprintf('Probe at (%.4g, %.4g): %s = %.5g %s  [%s]',x,y,info.name,o.v,info.unit,how);
+        end
+        if isfield(S,'probeH') && ~isempty(S.probeH) && isgraphics(S.probeH), delete(S.probeH); end
+        hold(axPl,'on'); S.probeH = plot(axPl,x,y,'k+','MarkerSize',12,'LineWidth',1.5); hold(axPl,'off');   % hold on: plot() would clear the map
+    end
+
+    function plotAlongPath()
+        [v,kind] = probeField();
+        if isempty(v), uialert(fig,'Solve the plate first (static result field; eigen mode shapes are not supported).','Path plot'); return; end
+        p1 = [edPx1.Value edPy1.Value]; p2 = [edPx2.Value edPy2.Value];
+        if norm(p2 - p1) == 0, uialert(fig,'The two path points are identical.','Path plot'); return; end
+        if isfield(S.plt,'quad') && S.plt.quad, o = plateProbeQ(S.plt,v,kind,p1,p2,201); else, o = plateProbe(S.plt,v,kind,p1,p2,201); end
+        info = plateFieldInfo(ddField.Value);
+        fh = figure('Name','Field along path','NumberTitle','off','Position',figPos(820,460));
+        ax = axes(fh); plot(ax,o.s,o.v,'b-','LineWidth',1.5); grid(ax,'on');
+        xlabel(ax,sprintf('distance along the path from (%.4g, %.4g) to (%.4g, %.4g) [mm]',p1,p2));
+        ylabel(ax,sprintf('%s [%s]',info.name,info.unit));
+        tt_ = fieldTitle(ddField.Value); if strcmp(kind,'elem'), tt_ = [tt_ '  (element centroid values: staircase)']; end
+        title(ax,tt_,'Interpreter','none');
+        if all(isnan(o.v)), text(ax,0.5,0.5,'path outside the plate or inside a cutout','Units','normalized','HorizontalAlignment','center'); end
+        fh.UserData = o;
+    end
+
+    function onPlateClick()
+        cp = axPl.CurrentPoint; x = cp(1,1); y = cp(1,2); A = edA.Value; B = edB.Value;
+        if x < 0 || x > A || y < 0 || y > B, return; end
+        if cbQuad.Value, C_ = quadCorners(); if ~inpolygon(x,y,C_(:,1),C_(:,2)), return; end, end
+        mode = ddMode.Value;
+        if mode == 1, probeAt(x,y); return; end
+        if cbQuad.Value && mode == 2                                  % point constraints must lie on a mesh node
+            mq_ = plateSkewMesh(quadCorners(),linspace(0,1,round(edNx.Value) + 1),linspace(0,1,round(edNy.Value) + 1));
+            [~,iq_] = min(hypot(mq_.X(:,1) - x,mq_.X(:,2) - y)); x = mq_.X(iq_,1); y = mq_.X(iq_,2);
+        elseif mode ~= 3 && cbSnap.Value && ~cbQuad.Value
+            [gxs,gys] = gridLines(); [~,ixs] = min(abs(gxs-x)); [~,iys] = min(abs(gys-y)); x = gxs(ixs); y = gys(iys);
+        end
+        switch mode
+            case 2      % place point constraint of chosen type
+                ty = ddPlace.Value; dc = tblC.Data;
+                dc(end+1,:) = makeCRow(ty,cregions{5},[x y x y],typeFlags(ty,'p'));
+                tblC.Data = dc;
+            case 3      % delete nearest constraint
+                dc = tblC.Data; best = 0; bd = 0.05*max(A,B);
+                for r = 1:size(dc,1)
+                    d = ptSegDist([x y],cell2mat(dc(r,4:7)));
+                    if d < bd, bd = d; best = r; end
+                end
+                if best > 0, dc(best,:) = []; tblC.Data = dc; S.selC = []; end
+            case 4      % add point load
+                dp = tblP.Data; dp(end+1,:) = {x,y,0,0,100,0,0}; tblP.Data = dp;
+        end
+        invalidatePlate();
+    end
+
+    function invalidatePlate()
+        S.plt = []; S.rec = []; S.eig = [];
+        if ddField.Value == 22, ddField.Value = 1; end
+        ddEig.ItemsData = []; ddEig.Items = {'(run Natural frequencies or Buckling first)'}; ddEig.ItemsData = 1; ddEig.Enable = 'off';
+        txtPl.Value = {'Model changed - press SOLVE PLATE.'};
+        plStatus.Text = 'Model changed - press SOLVE PLATE.'; plStatus.FontColor = [0 0 0];
+        updateMeshInfo(); refreshPlatePlots(); drawDeformed();
+    end
+
+    function plateAfterAnalysis()
+        % called after every laminate analysis: keep the plate solution if the stiffness is unchanged
+        refreshPlyDropdown();
+        if ~isempty(S.plt) && isequal(plateSignature(),S.plt.sig)
+            recoverPlate(); refreshPlatePlots(); drawDeformed(); showPlateText();
+        else
+            invalidatePlate();
+        end
+    end
+
+    function sg = plateSignature()
+        sg = [S.R.ABD(:); hygroNM(); reshape(shearStiffness(S.R,S.L,5/6),[],1)];
+    end
+
+    function NM = hygroNM()
+        NM = zeros(6,1);
+        if cbPHT.Value && S.R.H.on, NM = S.R.ABD*[S.R.eps0h; S.R.kaph]; end
+    end
+
+    function refreshPlyDropdown()
+        n = numel(S.L.t); old = ddPly.Value;
+        items = [{'Critical ply (per element)'}, arrayfun(@(q) sprintf('Layer %d (%g%s)',q,S.L.th(q),deg),1:n,'UniformOutput',false)];
+        ddPly.ItemsData = []; ddPly.Items = items; ddPly.ItemsData = 0:n;
+        if isnumeric(old) && old <= n, ddPly.Value = old; else, ddPly.Value = 0; end
+    end
+
+    function recoverPlate()
+        S.rec = plateRecover(S.plt,S.R,S.L,S.F,hygroNM());
+    end
+
+    function addPatchLoad()
+        dq = tblQ.Data; A = edA.Value; B = edB.Value;
+        dq(end+1,:) = {true,qtypes{1},'Left',A/3,B/3,2*A/3,2*B/3,0,0,0.002};
+        tblQ.Data = dq; invalidatePlate();
+    end
+
+    function addEdgeLoad()
+        dq = tblQ.Data;
+        dq(end+1,:) = {true,qtypes{3},'Right',0,0,0,0,10,0,0};
+        tblQ.Data = dq; invalidatePlate();
+    end
+
+    function delQLoad()
+        dq = tblQ.Data;
+        if isempty(S.selQ), uialert(fig,'Select a distributed-load row first.','Delete'); return; end
+        dq(S.selQ,:) = []; tblQ.Data = dq; S.selQ = []; invalidatePlate();
+    end
+
+    function onSelQ(~,ev)
+        if isempty(ev.Indices), S.selQ = []; else, S.selQ = unique(ev.Indices(:,1))'; end
+    end
+
+    function [xs,ys] = gridLines()
+        % node lines of the mesh as set in the geometry panel (uniform or graded)
+        A = edA.Value; B = edB.Value; nx = round(edNx.Value); ny = round(edNy.Value);
+        xs = gradedLines(A,nx,edGr.Value,ddGx.Value); ys = gradedLines(B,ny,edGr.Value,ddGy.Value);
+    end
+
+    function Pin = buildPlateInput()
+        % assembles the plate input from the section readers; a new capability adds a reader here
+        if isempty(S.R), error('Run the laminate analysis first (Analyze).'); end
+        Pin = mergeStruct(readGeometry(),readSupports());
+        Pin = mergeStruct(Pin,readLoads(Pin.a,Pin.b));
+        Pin = mergeStruct(Pin,readAnalysis());
+        Pin.ABD = S.R.ABD; Pin.As = shearStiffness(S.R,S.L,5/6); Pin.I = plateInertia(S.R,S.L,S.M);   % laminate
+    end
+
+    function g = readGeometry()
+        % Geometry & mesh tab: plate size, mesh, grading, cutouts
+        A = edA.Value; B = edB.Value;
+        g.a = A; g.b = B; g.nx = round(edNx.Value); g.ny = round(edNy.Value);
+        g.xs = []; g.ys = [];                          % empty = uniform mesh
+        if ~strcmp(ddGx.Value,'uniform'), g.xs = gradedLines(A,g.nx,edGr.Value,ddGx.Value); end
+        if ~strcmp(ddGy.Value,'uniform'), g.ys = gradedLines(B,g.ny,edGr.Value,ddGy.Value); end
+        g.cut = zeros(0,6); dcu = tblCut.Data;
+        for r = 1:size(dcu,1)
+            if ~dcu{r,1}, continue; end
+            v = cell2mat(dcu(r,3:6));
+            if strcmp(dcu{r,2},cutShapes{1}), g.cut(end+1,:) = [1 v 0]; elseif startsWith(dcu{r,2},'V-notch'), g.cut(end+1,:) = [3 v notchEdge(dcu{r,2})]; else, g.cut(end+1,:) = [2 v(1) v(2) v(3) 0 0]; end %#ok<AGROW>
+        end
+        g.mapOn = logical(cbMap.Value); g.map = [round(edMn1.Value) round(edMn2.Value) round(edMnr.Value) edMgr.Value];   % mapped hole mesh (roadmap B3)
+        g.quadOn = logical(cbQuad.Value);                          % four-sided outline (roadmap B2): mapOn also true, so the quadrilateral-result paths are used
+        if g.quadOn, g.mapOn = true; g.corners = quadCorners(); g.map = [g.nx g.ny]; end
+    end
+
+    function s = readSupports()
+        % Supports tab: constraint table -> constraint segments with DOF flags
+        dc = tblC.Data; s.cons = struct('x1',{},'y1',{},'x2',{},'y2',{},'dof',{},'row',{});
+        for r = 1:size(dc,1)
+            if ~dc{r,1}, continue; end
+            fl = logical(cell2mat(dc(r,8:12)));
+            if ~any(fl), continue; end
+            xy = cell2mat(dc(r,4:7));
+            cr_ = struct('x1',xy(1),'y1',xy(2),'x2',xy(3),'y2',xy(4),'dof',fl,'row',r);
+            if cbQuad.Value                                        % inclined edge: flags are in the edge frame (see plateSolveQ)
+                tg_ = [];
+                if strcmp(orientOf(xy),'p') && hypot(xy(3) - xy(1),xy(4) - xy(2)) > 1e-9, tg_ = [xy(3) - xy(1) xy(4) - xy(2)]/hypot(xy(3) - xy(1),xy(4) - xy(2)); end
+                cr_.tang = tg_;
+                if isempty(s.cons), s.cons = repmat(cr_,1,0); end
+            end
+            s.cons(end+1) = cr_;
+        end
+    end
+
+    function l = readLoads(A,B)
+        % Loads tab: pressure, point loads, patch and edge line loads, hygrothermal resultants
+        dp = tblP.Data;
+        if isempty(dp), l.pts = zeros(0,7); else, l.pts = cell2mat(dp); end
+        if edP.Value ~= 0, l.press = [edP.Value 0 0 A B]; else, l.press = zeros(0,5); end
+        l.ipatch = zeros(0,6); l.lines = zeros(0,6);
+        dq = tblQ.Data;
+        for r = 1:size(dq,1)
+            if ~dq{r,1}, continue; end
+            v = cell2mat(dq(r,4:10)); ty = dq{r,2};
+            rect = [min(v(1),v(3)) min(v(2),v(4)) max(v(1),v(3)) max(v(2),v(4))];
+            if startsWith(ty,'Pressure')
+                l.press(end+1,:) = [v(7) rect]; %#ok<AGROW>
+            elseif startsWith(ty,'In-plane')
+                l.ipatch(end+1,:) = [v(5) v(6) rect]; %#ok<AGROW>
+            else
+                ed = find(strcmp({'Left','Right','Bottom','Top'},dq{r,3}),1);
+                l.lines(end+1,:) = [ed v(1) v(3) v(5) v(6) v(7)]; %#ok<AGROW>
+            end
+        end
+        l.NM = hygroNM();
+    end
+
+    function an = readAnalysis()
+        % Analysis tab: solver options
+        an.stab = cbStab.Value;
+        an.nlin = struct('on',logical(cbNL.Value),'steps',round(edNLsteps.Value),'tol',1e-6,'maxit',30);   % large-deflection analysis
+    end
+
+    function updateMeshInfo()
+        % one-line mesh summary under the mesh controls (element count, DOF, element sizes, aspect ratio)
+        if cbQuad.Value
+            lblMesh.Text = sprintf('Quadrilateral outline: %d x %d = %d elements, %d DOF (uniform; grading and the grid snap are not used).',round(edNx.Value),round(edNy.Value),round(edNx.Value)*round(edNy.Value),5*(round(edNx.Value) + 1)*(round(edNy.Value) + 1));
+            lblMesh.FontColor = [0.25 0.25 0.25]; return;
+        end
+        if cbMap.Value
+            around_ = 2*(round(edMn1.Value) + round(edMn2.Value)); dcu = tblCut.Data; isN_ = size(dcu,1) == 1 && startsWith(dcu{1,2},'V-notch');
+            if isN_, around_ = 2*round(edMn1.Value) + round(edMn2.Value); end
+            lblMesh.Text = sprintf('Mapped mesh: %d elements, %d DOF (the grid above, nx and ny, is not used while the mapped mesh is on).',around_*round(edMnr.Value),5*(around_ + isN_)*(round(edMnr.Value) + 1));
+            lblMesh.FontColor = [0.25 0.25 0.25]; return;
+        end
+        [xs,ys] = gridLines(); nx = numel(xs) - 1; ny = numel(ys) - 1; dxv = diff(xs); dyv = diff(ys);
+        ar = max(max(dxv)/min(dyv),max(dyv)/min(dxv));
+        t = sprintf('%d x %d = %d elements, %d DOF | element size x %.3g..%.3g mm, y %.3g..%.3g mm | max aspect ratio %.1f', ...
+            nx,ny,nx*ny,5*(nx+1)*(ny+1),min(dxv),max(dxv),min(dyv),max(dyv),ar);
+        if ar > 5
+            t = [t ' - slender elements: refine or reduce the grading'];
+            lblMesh.FontColor = [0.75 0.3 0];
+        else
+            lblMesh.FontColor = [0.25 0.25 0.25];
+        end
+        lblMesh.Text = t;
+    end
+
+    function solvePlate()
+        try
+            Pin = buildPlateInput();
+            plStatus.Text = 'Solving...'; drawnow;
+            if Pin.quadOn && (~isempty(Pin.lines) || ~isempty(Pin.ipatch)), error('Edge line loads and in-plane patch loads are not available on the quadrilateral plate yet.'); end
+            tic; if Pin.quadOn, Res = plateSolveSkew(Pin); elseif Pin.mapOn, Res = plateSolveHole(Pin); else, Res = plateSolve(Pin); end; Res.tt = toc;
+            Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:)];
+            S.plt = Res; S.Pin = Pin; recoverPlate(); restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),Pin.cons)); S.resLin = [];
+            if Pin.nlin.on                                      % large deflection: also solve linearly to show how wrong the linear result would be
+                Pl = Pin; Pl.nlin.on = false; if Pin.quadOn, S.resLin = plateSolveSkew(Pl); elseif Pin.mapOn, S.resLin = plateSolveHole(Pl); else, S.resLin = plateSolve(Pl); end; S.lin = plateLinearityCheck(S.resLin,S.R.h,restr);
+                S.lin.overActual = 100*(max(abs(S.resLin.w(:)))/max(abs(Res.w(:))) - 1);
+            else
+                S.lin = plateLinearityCheck(Res,S.R.h,restr);
+            end
+            S.ff = plateFailureLoad(Res,S.rec,S.R,S.L,S.F,hygroNM());   % first-ply failure load (history based for large deflection)
+            refreshPlatePlots(); drawDeformed(); showPlateText();
+            plStatus.Text = sprintf('Solved in %.2f s (%d DOF).',Res.tt,Res.nd); plStatus.FontColor = [0 0.5 0];
+            if isfield(Res,'nl')                                % large-deflection result: say how wrong the linear one would be
+                plStatus.Text = sprintf('Solved (large deflection, %d load steps) in %.2f s (%d DOF); the linear solution would be %.0f %% too large.',Res.nl.steps,Res.tt,Res.nd,S.lin.overActual);
+            elseif S.lin.level > 0                              % model-form warning: linear theory out of range
+                lc = [0.8 0.4 0; 0.75 0 0]; plStatus.Text = [plStatus.Text ' ' S.lin.short]; plStatus.FontColor = lc(S.lin.level,:);
+            end
+        catch ME
+            plStatus.Text = ['Warning: ' ME.message]; plStatus.FontColor = [0.75 0 0];
+        end
+    end
+
+    function showPlateText()
+        Res = S.plt; Rec = S.rec;
+        o = {};
+        if isfield(Res,'quad') && Res.quad
+            if isfield(Res,'notch')
+                o{end+1} = sprintf('Plate %g x %g mm with a V-notch (root at %g, %g; opening %g deg; root radius %g), MAPPED mesh: %d quadrilateral elements, %d DOF, minimum element angle %.1f deg, FSDT/MITC4, solve %.2f s', ...
+                    Res.a,Res.b,Res.notch,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.tt);
+            elseif isempty(Res.hole)
+                o{end+1} = sprintf('Quadrilateral plate (bounding box %g x %g mm): %d quadrilateral elements, %d DOF, element angles %.1f..%.1f deg, FSDT/MITC4, solve %.2f s', ...
+                    Res.a,Res.b,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.quality.maxAngle,Res.tt);
+            else
+                o{end+1} = sprintf('Plate %g x %g mm with a circular hole (centre %g, %g; radius %g), MAPPED mesh: %d quadrilateral elements, %d DOF, minimum element angle %.1f deg, FSDT/MITC4, solve %.2f s', ...
+                    Res.a,Res.b,Res.hole,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.tt);
+            end
+            if isfield(Res.mesh,'nr') && all(isfinite(Rec.Nx))
+                [Nt_,xr_,yr_] = plateRimStress(Res,Rec); [Ntm_,ir_] = max(abs(Nt_));
+                if Ntm_ > 1e-9, o{end+1} = sprintf('Edge of the hole / notch: largest tangential membrane resultant |N_t| = %.4g N/mm (mean stress %.4g MPa) at (%.2f, %.2f), extrapolated to the edge. Divide by your nominal resultant for Kt.',Ntm_,Ntm_/S.R.h,xr_(ir_),yr_(ir_)); end   % zero in pure bending
+            end
+        else
+            o{end+1} = sprintf('Plate %g x %g mm, mesh %d x %d, %d DOF, FSDT/MITC4, solve %.2f s', ...
+                Res.a,Res.b,Res.nx,Res.ny,Res.nd,Res.tt);
+        end
+        o{end+1} = sprintf('Constrained DOFs: %d direct + %d interpolated (off-node) constraint rows',Res.nfixed,Res.nmpc);
+        [~,iw] = max(abs(Res.w(:))); [ia,ja] = ind2sub(size(Res.w),iw);
+        o{end+1} = sprintf('max |w| = %.5g mm at x = %.1f, y = %.1f   (w range %.4g ... %.4g)', ...
+            abs(Res.w(iw)),Res.X(ia,ja),Res.Y(ia,ja),min(Res.w(:)),max(Res.w(:)));
+        o{end+1} = sprintf('max |u| = %.4g mm, max |v| = %.4g mm',max(abs(Res.u(:))),max(abs(Res.v(:))));
+        if isfield(Res,'nl') && isfield(S,'resLin') && ~isempty(S.resLin)
+            o{end+1} = ''; wn = max(abs(Res.w(:)));
+            o{end+1} = sprintf('*** LARGE-DEFLECTION ANALYSIS (von Karman): %d load steps, at most %d Newton iterations per step. max |w| = %.4g mm = %.2g x thickness; the LINEAR solution would give %.4g mm (%.0f %% too large). ***', ...
+                Res.nl.steps,Res.nl.maxIter,wn,wn/S.R.h,max(abs(S.resLin.w(:))),S.lin.overActual);
+            ks = unique(round(linspace(2,numel(Res.nl.lambda),min(10,numel(Res.nl.lambda)-1))));
+            o{end+1} = ['    load factor : max |w| [mm]   ' strjoin(arrayfun(@(k) sprintf('%.2f: %.3g',Res.nl.lambda(k),Res.nl.wmax(k)),ks,'UniformOutput',false),'   ')];
+        elseif isfield(S,'lin') && ~isempty(S.lin) && S.lin.level > 0, o{end+1} = ''; o{end+1} = ['*** ' S.lin.text ' ***']; end
+        o{end+1} = '';
+        o{end+1} = sprintf('FAILURE CHECK (%s, ply stresses at element centroids, both ply surfaces):',critNames{S.F.crit});
+        [fm,ie] = max(Rec.FImax); [sm,is] = min(Rec.SRmin); pl = Rec.crit(ie);
+        o{end+1} = sprintf('  max FI = %.3f  in element %d at (x=%.1f, y=%.1f), ply %d (%g%s)  -> %s', ...
+            fm,ie,Rec.xc(ie),Rec.yc(ie),pl,S.L.th(pl),deg,ternary(fm >= 1,'FAILED','safe'));
+        if isfield(Res,'nl') && isfield(S,'ff') && ~isempty(S.ff)       % large deflection: a scaled strength ratio would be wrong
+            if isfinite(S.ff.lambda)
+                o{end+1} = sprintf('  first-ply failure at load factor %.3f (%.0f %% of the applied load), from the load history because the response is nonlinear%s', ...
+                    S.ff.lambda,100*S.ff.lambda,ternary(S.ff.exact,'',' (extrapolated below the first load step: use more load steps)'));
+            else
+                o{end+1} = sprintf('  no first-ply failure up to the applied load (largest failure index %.3f at the full load)',S.ff.FIfull);
+            end
+        elseif isfinite(sm)
+            o{end+1} = sprintf('  min strength ratio SR = %.3f (all loads scaled together, valid for the linear analysis) at (x=%.1f, y=%.1f)',sm,Rec.xc(is),Rec.yc(is));
+        end
+        if fm >= 1 && isfield(S,'ff') && ~isempty(S.ff) && isfinite(S.ff.lambda)
+            o{end+1} = sprintf('  *** THE LAMINATE FAILS at %.0f %% of the applied load. The deformed shape and the stresses shown for the full load are HYPOTHETICAL (an intact elastic laminate); after the first ply fails the real plate behaves differently (progressive damage is not modelled). ***',100*S.ff.lambda);
+        end
+        o = [o, plateStrainReport(Rec,S.R,S.L)];
+        o{end+1} = sprintf('  failed elements: %d of %d',nnz(Rec.FImax >= 1),nnz(~isnan(Rec.FImax)));
+        if S.F.crit == 6 && Rec.mechGov(ie) > 0
+            mnn = mechNames(); o{end+1} = sprintf('  governing mechanism at the worst element: %s',mnn{Rec.mechGov(ie)});
+        end
+        if numel(S.L.t) > 1
+            [dm_,id_] = max(Rec.delMax);
+            o{end+1} = sprintf('  delamination index (interlaminar, indicative) max = %.3f at (x=%.1f, y=%.1f), interface between layers %d/%d', ...
+                dm_,Rec.xc(id_),Rec.yc(id_),Rec.delIf(id_),Rec.delIf(id_)+1);
+            Gtot = Rec.GI + Rec.GII; [gm_,ig_] = max(max(Gtot,[],2));
+            o{end+1} = sprintf('  max interface energy release rate G = %.2f J/m2 at (x=%.1f, y=%.1f)  (estimate; process zone = ply thickness unless set)', ...
+                1e3*gm_,Rec.xc(ig_),Rec.yc(ig_));
+        end
+        o{end+1} = '';
+        if isfield(S,'Pin') && ~isempty(S.Pin)                 % accuracy report (roadmap A6)
+            locs = {'max failure index',Rec.xc(ie),Rec.yc(ie)};
+            if numel(S.L.t) > 1, locs(end+1,:) = {'max delamination index',Rec.xc(id_),Rec.yc(id_)}; end
+            cvu = [];                                          % a convergence study counts only for the model it was run on
+            if isfield(S,'cv') && ~isempty(S.cv) && isfield(S,'cvPin') && isequaln(S.cvPin,S.Pin), cvu = S.cv; end
+            if isfield(Res,'quad') && Res.quad
+                acc = plateAccuracyQ(S.Pin,Res,S.R.h,S.lin,cvu,locs);
+            else
+                acc = plateAccuracy(S.Pin,Res,S.R.h,S.lin,cvu,locs);
+            end
+            o = [o, acc.lines];
+            o{end+1} = '';
+        end
+        o{end+1} = 'Support reactions (force exerted by the support on the plate):';
+        o{end+1} = '  row   Rx[N]        Ry[N]        Rz[N]        Mbx[N.mm]    Mby[N.mm]';
+        for q = 1:numel(Res.consRow)
+            o{end+1} = sprintf('  C%-2d %12.4g %12.4g %12.4g %12.4g %12.4g',Res.consRow(q),Res.react(q,:)); %#ok<AGROW>
+        end
+        o{end+1} = sprintf('Sum of loads    Fx,Fy,Fz = %.4g, %.4g, %.4g N',Res.sumLoad);
+        o{end+1} = sprintf('Sum of reactions Rx,Ry,Rz = %.4g, %.4g, %.4g N',Res.sumReact);
+        sp = Res.springF; sc = max(norm(Res.sumLoad),1e-12);
+        if norm(sp) > 0, o{end+1} = sprintf('Weak stabilisation springs carry Fx,Fy = %.3g, %.3g N (should be ~0)',sp); end
+        o{end+1} = sprintf('Equilibrium error (all force components) = %.2e %% of the load',100*norm(Res.sumLoad + Res.sumReact + [sp 0])/sc);
+        for q = 1:numel(Res.warn), o{end+1} = ['WARNING: ' Res.warn{q}]; end %#ok<AGROW>
+        if any(S.R.Me.Ez(S.L.mat) > 0)
+            pr_ = 0; if ~isempty(S.Pin.press), pr_ = max(abs(S.Pin.press(:,1))); end
+            sfp = plateSandwich(Rec,S.R,S.L,pr_);
+            o{end+1} = 'SANDWICH FAILURE MODES (elastic estimates, worst element; shear factor from the equilibrium shear stress):';
+            for q = 1:numel(sfp.name), o{end+1} = sprintf('  %-34s FI = %8.3f at (%.1f, %.1f)  [%s]',sfp.name{q},sfp.FI(q),sfp.x(q),sfp.y(q),ternary(sfp.FI(q) >= 1,'FAILED','safe')); end %#ok<AGROW>
+            for q = 1:numel(sfp.note), o{end+1} = ['  NOTE: ' sfp.note{q}]; end %#ok<AGROW>
+            o{end+1} = '  Ply criteria do not apply to the core; debonding: delamination index at the face/core interface. Point loads are not included in core crushing.';
+        end
+        txtPl.Value = o;
+    end
+
+    function v = elemField(code)
+        Rec = S.rec; E = numel(Rec.Nx); k = ddPly.Value; sf = ddSurf.Value;
+        switch code
+            case 6,  v = Rec.Nx;
+            case 7,  v = Rec.Ny;
+            case 8,  v = Rec.Nxy;
+            case 9,  v = Rec.Mx;
+            case 10, v = Rec.My;
+            case 11, v = Rec.Mxy;
+            case {12,13,14,15,16,17}
+                if k == 0, ply = Rec.crit; else, ply = k*ones(E,1); end
+                lin = sub2ind([E size(Rec.sg1,2)],(1:E)',2*(ply-1)+sf);
+                arr = {Rec.sg1,Rec.sg2,Rec.st12,Rec.sgx,Rec.sgy,Rec.stxy};
+                a_ = arr{code-11}; v = a_(lin);
+            case 18
+                if k == 0, v = Rec.FImax; else, v = Rec.FIply(:,k); end
+            case 19, v = Rec.FImax;
+            case 20, v = Rec.crit;
+            case 23, v = Rec.delMax;
+            case {24,25,26}
+                if isempty(Rec.txz), v = zeros(E,1);
+                else
+                    lin = sub2ind(size(Rec.txz),(1:E)',Rec.delIf);
+                    arr = {Rec.txz,Rec.tyz,Rec.sz}; a_ = arr{code-23}; v = a_(lin);
+                end
+            case 27, v = Rec.mechGov;
+            case {28,29}
+                if isempty(Rec.GI), v = zeros(E,1);
+                else
+                    lin = sub2ind(size(Rec.GI),(1:E)',Rec.delIf); Gt = Rec.GI + Rec.GII;
+                    if code == 28, a_ = 1e3*Gt; else, a_ = Rec.GII./max(Gt,realmin); end
+                    v = a_(lin);
+                end
+            otherwise, v = min(Rec.SRmin,10);
+        end
+    end
+
+    function refreshPlateAll()
+        % single entry point used by all view controls: 2D map + 3D height map stay in sync
+        refreshPlatePlots(); drawDeformed();
+    end
+
+    function lim = fieldLimits(code,v)
+        % colour / z limits of field "code" according to the colour-scale dropdown (module: plateColorLimits)
+        info = plateFieldInfo(code);
+        ref = plateGroupRef(code,S.plt,S.rec);
+        nmax = max(1,numel(S.L.t)); if code == 27, nmax = 7; end
+        lim = plateColorLimits(v(:),info.kind,ddCS.Value,ref,nmax);
+    end
+
+    function refreshPlatePlots()
+        ax = axPl; cla(ax); try, colorbar(ax,'off'); catch, end %#ok<NOCOMMA>
+        A = edA.Value; B = edB.Value; hold(ax,'on');
+        if ddField.Value == 22 && ~isempty(S.eig)
+            Eg = S.eig; contourf(ax,Eg.X,Eg.Y,Eg.W(:,:,ddEig.Value),20,'LineStyle','none');
+            colormap(ax,'jet'); colorbar(ax); title(ax,Eg.titles{ddEig.Value},'Interpreter','none');
+        elseif isempty(S.plt)
+            if cbQuad.Value
+                try
+                    mq_ = plateSkewMesh(quadCorners(),linspace(0,1,round(edNx.Value) + 1),linspace(0,1,round(edNy.Value) + 1));
+                    patch(ax,'Faces',mq_.quads,'Vertices',mq_.X,'FaceColor','none','EdgeColor',[.8 .8 .8]);
+                catch, end %#ok<NOCOMMA>
+            else
+                [gxs,gys] = gridLines();
+                for xv = gxs, plot(ax,[xv xv],[0 B],'-','Color',[.88 .88 .88]); end
+                for yv = gys, plot(ax,[0 A],[yv yv],'-','Color',[.88 .88 .88]); end
+            end
+            title(ax,sprintf('Model: constraints and loads  (uniform pressure %g MPa)',edP.Value));
+        else
+            Res = S.plt; f = ddField.Value; if f == 22, f = 1; end
+            if f <= 5
+                flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; v = flds{f};
+            else
+                v = elemField(f);
+            end
+            lim = fieldLimits(f,v);
+            quadRes = isfield(Res,'quad') && Res.quad;
+            if f <= 5 && ~quadRes
+                contourf(ax,Res.X,Res.Y,v,linspace(lim(1),lim(2),21),'LineStyle','none');
+            else
+                fcol = 'flat'; if f <= 5, fcol = 'interp'; end                   % nodal fields on a quadrilateral mesh: smooth colours
+                patch(ax,'Faces',Res.nodes,'Vertices',[Res.X(:) Res.Y(:)],'FaceVertexCData',v(:), ...
+                    'FaceColor',fcol,'EdgeColor','none');
+            end
+            if f >= 18 && f ~= 24 && f ~= 25 && f ~= 26, colormap(ax,'jet'); else, colormap(ax,'parula'); end
+            caxis(ax,lim); colorbar(ax);
+            tt_ = ddField.Items{f};
+            if f >= 12 && f <= 17
+                if ddPly.Value == 0, tt_ = [tt_ ' - critical ply']; else, tt_ = [tt_ sprintf(' - layer %d',ddPly.Value)]; end
+                tt_ = [tt_ ', ' lower(ddSurf.Items{ddSurf.Value})];
+            end
+            vv = v(isfinite(v)); ref_ = plateGroupRef(f,Res,S.rec);
+            if ddCS.Value == 1 && ref_ > 0 && ~isempty(vv) && max(abs(vv)) <= 1e-6*ref_
+                tt_ = [tt_ '  (~0: numerical noise, colours neutral)'];
+            end
+            title(ax,tt_,'Interpreter','none');
+        end
+        if cbQuad.Value, C_ = quadCorners(); plot(ax,C_([1:4 1],1),C_([1:4 1],2),'k-','LineWidth',1.5); else, plot(ax,[0 A A 0 0],[0 0 B B 0],'k-','LineWidth',1.5); end
+        dcu = tblCut.Data;                                                  % cutouts (removed regions)
+        for r = 1:size(dcu,1)
+            if ~dcu{r,1}, continue; end
+            v = cell2mat(dcu(r,3:6));
+            if strcmp(dcu{r,2},cutShapes{1})
+                xr = [min(v(1),v(3)) max(v(1),v(3)) max(v(1),v(3)) min(v(1),v(3))];
+                yr = [min(v(2),v(4)) min(v(2),v(4)) max(v(2),v(4)) max(v(2),v(4))];
+            elseif startsWith(dcu{r,2},'V-notch')
+                try, gn_ = plateNotchOutline(A,B,v(1),v(2),v(3),v(4),notchEdge(dcu{r,2})); xr = gn_.poly(:,1)'; yr = gn_.poly(:,2)'; catch, continue; end   % invalid while typing: not drawn, solve reports it
+            else
+                tc = linspace(0,2*pi,73); xr = v(1) + v(3)*cos(tc); yr = v(2) + v(3)*sin(tc);
+            end
+            patch(ax,xr,yr,[0.85 0.85 0.85],'EdgeColor',[0.4 0.4 0.4],'LineWidth',1.2);
+        end
+        % distributed loads
+        dq = tblQ.Data;
+        for r = 1:size(dq,1)
+            if ~dq{r,1}, continue; end
+            v = cell2mat(dq(r,4:10)); ty = dq{r,2};
+            if startsWith(ty,'Edge')
+                ed = find(strcmp({'Left','Right','Bottom','Top'},dq{r,3}),1);
+                if v(1) == 0 && v(3) == 0, s1 = 0; s2 = []; else, s1 = min(v(1),v(3)); s2 = max(v(1),v(3)); end
+                if ed <= 2, Lt_ = B; else, Lt_ = A; end
+                if isempty(s2), s2 = Lt_; end
+                switch ed
+                    case 1, xx = [0 0]; yy = [s1 s2];
+                    case 2, xx = [A A]; yy = [s1 s2];
+                    case 3, xx = [s1 s2]; yy = [0 0];
+                    otherwise, xx = [s1 s2]; yy = [B B];
+                end
+                plot(ax,xx,yy,'-','Color',[0.85 0 0.55],'LineWidth',5);
+                text(ax,mean(xx),mean(yy),sprintf(' q=(%g,%g,%g)',v(5),v(6),v(7)),'FontSize',8,'Color',[0.85 0 0.55]);
+            else
+                x1 = min(v(1),v(3)); x2 = max(v(1),v(3)); y1 = min(v(2),v(4)); y2 = max(v(2),v(4));
+                patch(ax,[x1 x2 x2 x1],[y1 y1 y2 y2],[1 .7 .2],'FaceAlpha',0.25,'EdgeColor',[.9 .5 0],'LineStyle','--');
+                if startsWith(ty,'Pressure'), lab = sprintf('p=%g',v(7)); else, lab = sprintf('q=(%g,%g)',v(5),v(6)); end
+                text(ax,(x1+x2)/2,(y1+y2)/2,lab,'HorizontalAlignment','center','FontSize',8,'Color',[.7 .35 0]);
+            end
+        end
+        % constraints
+        dc = tblC.Data;
+        for r = 1:size(dc,1)
+            if ~dc{r,1}, continue; end
+            xy = cell2mat(dc(r,4:7)); fl = cell2mat(dc(r,8:12)); col = consColor(dc{r,2});
+            sel = ismember(r,S.selC);
+            if hypot(xy(3)-xy(1),xy(4)-xy(2)) < 1e-9*max(A,B)
+                if all(fl), mk = 's'; elseif isequal(fl,[0 0 1 0 0]), mk = '^'; elseif ~any(fl), mk = 'o'; else, mk = 'd'; end
+                if sel, plot(ax,xy(1),xy(2),'o','MarkerSize',20,'Color',[1 .8 0],'LineWidth',2); end
+                plot(ax,xy(1),xy(2),mk,'MarkerSize',10,'MarkerFaceColor',col,'MarkerEdgeColor','k');
+            else
+                if sel, plot(ax,xy([1 3]),xy([2 4]),'-','Color',[1 .85 0],'LineWidth',10); end
+                plot(ax,xy([1 3]),xy([2 4]),'-','Color',col,'LineWidth',3.5);
+            end
+            mid = [mean(xy([1 3])) mean(xy([2 4]))]; dv = mid - [A B]/2;            % label just outside the plate
+            if norm(dv) > 0, dv = dv/norm(dv); end
+            lp = mid + 0.05*max(A,B)*dv;
+            text(ax,lp(1),lp(2),sprintf('C%d',r),'FontSize',9,'FontWeight','bold','Color',0.7*col, ...
+                'BackgroundColor','w','EdgeColor',col,'Margin',1,'HorizontalAlignment','center');
+        end
+        % point loads
+        dp = tblP.Data;
+        for r = 1:size(dp,1)
+            plot(ax,dp{r,1},dp{r,2},'rp','MarkerSize',12,'MarkerFaceColor','y');
+            text(ax,dp{r,1},dp{r,2},sprintf('  Fz=%g',dp{r,5}),'FontSize',8,'Color',[.7 0 0]);
+        end
+        axis(ax,'equal'); xlim(ax,[-0.08*A 1.08*A]); ylim(ax,[-0.1*B 1.1*B]); box(ax,'on');
+        xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]');
+        hold(ax,'off');
+        set(ax.Children,'HitTest','off');
+    end
+
+    function runModal()
+        try
+            Pin = buildPlateInput(); Pin.analysis = 'modal'; Pin.nmodes = max(1,round(edNm.Value));
+            if Pin.mapOn, error('Natural frequencies are not available on the mapped hole mesh or the quadrilateral plate yet: switch it off (Geometry & mesh).'); end
+            if Pin.I(1) <= 0, error('Densities are missing (rho = 0): set rho [kg/m3] in the materials table.'); end
+            plStatus.Text = 'Computing natural frequencies...'; drawnow;
+            tic; Res = plateSolve(Pin); tt = toc; Mo = Res.modal;
+            if isempty(Mo.f), error('No elastic modes found (check constraints).'); end
+            titles = arrayfun(@(k) sprintf('Mode %d: f = %.2f Hz (%s)',k,Mo.f(k),Mo.type{k}),1:numel(Mo.f),'UniformOutput',false);
+            S.eig = struct('kind','modal','X',Res.X,'Y',Res.Y,'W',Mo.W,'titles',{titles},'val',Mo.f, ...
+                'nrigid',Mo.nrigid,'tt',tt,'ref',[]);
+            afterEigen();
+        catch ME
+            plStatus.Text = ['Warning: ' ME.message]; plStatus.FontColor = [0.75 0 0];
+        end
+    end
+
+    function runConvergence()
+        % mesh-convergence study of the current static model (current mesh = coarsest level)
+        try
+            if isempty(S.R), error('Run the laminate analysis first (Analyze).'); end
+            Pin = buildPlateInput(); PinCmp = Pin; Pin.analysis = 'static';
+            plStatus.Text = 'Convergence study running (three meshes)...'; plStatus.FontColor = [0 0 0]; drawnow;
+            if Pin.mapOn, cv = plateHoleConvergence(Pin,[1 2 4],S.R,S.L,S.F); else, cv = plateConvergence(Pin,[1 2 4],S.R,S.L,S.F); end
+            S.cv = cv; S.cvPin = PinCmp; showConvergence(cv);
+            plStatus.Text = sprintf('Convergence study done in %.1f s.',cv.tt); plStatus.FontColor = [0 0.5 0];
+        catch ME
+            plStatus.Text = ['Convergence study: ' ME.message]; plStatus.FontColor = [0.75 0 0];
+            uialert(fig,ME.message,'Convergence study');
+        end
+    end
+
+    function showConvergence(cv)
+        % report in the text area and a two-panel figure (trend, estimated error)
+        o = {}; nq = size(cv.val,1);
+        o{end+1} = sprintf('MESH CONVERGENCE STUDY (static, element splitting x%s)',strjoin(string(cv.mult),', x'));
+        o{end+1} = sprintf('meshes %s | elements %s | DOF %s | solve time %.1f s',strjoin(compose('%dx%d',[cv.nx' cv.ny']),'  '), ...
+            mat2str(cv.nel),mat2str(cv.dof),cv.tt);
+        o{end+1} = '';
+        for k = 1:nq
+            e = cv.est(k);
+            o{end+1} = sprintf('%s  (%s quantity, target %.0f %%)',cv.name{k},cv.kind{k},100*cv.target(k)); %#ok<AGROW>
+            o{end+1} = sprintf('   values on the three meshes: %.6g   %.6g   %.6g',cv.val(k,:)); %#ok<AGROW>
+            if e.ok
+                o{end+1} = sprintf('   observed order %.2f, extrapolated value %.6g, estimated error of the finest mesh %.2g %%', ...
+                    e.p,e.fext,100*e.err); %#ok<AGROW>
+            else
+                o{end+1} = sprintf('   no Richardson estimate: %s (%s)',e.status,e.msg); %#ok<AGROW>
+                if strcmp(e.status,'oscillating'), o{end+1} = sprintf('   spread of the three values: %.2g %%',100*e.bound); end %#ok<AGROW>
+            end
+            if ~isempty(e.msg) && e.ok, o{end+1} = ['   note: ' e.msg]; end %#ok<AGROW>
+            if cv.pass(k), o{end+1} = '   VERDICT: converged within the target'; else, o{end+1} = '   VERDICT: NOT converged within the target - refine the mesh or do not quote this value'; end %#ok<AGROW>
+            o{end+1} = ''; %#ok<AGROW>
+        end
+        if ~isempty(cv.note), o{end+1} = ['NOTE: ' cv.note]; end
+        o{end+1} = 'Accuracy policy: global quantities (deflection, energy) within 2 %, local stresses within 5 % away from singularities.';
+        o{end+1} = 'A failure index at a clamped edge, point load, point support or re-entrant corner may never converge: do not quote it.';
+        o{end+1} = 'This study covers the DISCRETISATION error only; model-form errors (linear theory, first-order shear, first-ply failure) are separate.';
+        txtPl.Value = o;
+        fh = figure('Name','Mesh convergence','NumberTitle','off','Position',figPos(900,420));
+        tl = tiledlayout(fh,1,2,'TileSpacing','compact'); cols = lines(nq);
+        ax1 = nexttile(tl); hold(ax1,'on');
+        for k = 1:nq, plot(ax1,cv.h,cv.val(k,:)/cv.val(k,end),'-o','Color',cols(k,:),'LineWidth',1.5,'DisplayName',cv.name{k}); end
+        set(ax1,'XScale','log'); grid(ax1,'on'); xlabel(ax1,'mean element size [mm]'); ylabel(ax1,'value / value on the finest mesh');
+        title(ax1,'trend with mesh refinement'); legend(ax1,'Location','southwest');
+        ax2 = nexttile(tl); hold(ax2,'on'); anyEst = false;
+        for k = 1:nq
+            if cv.est(k).ok && cv.est(k).err > 0
+                er = abs(cv.val(k,:) - cv.est(k).fext)/abs(cv.est(k).fext); er(er == 0) = NaN; anyEst = true;
+                plot(ax2,cv.h,er,'-o','Color',cols(k,:),'LineWidth',1.5,'DisplayName',cv.name{k});
+            end
+        end
+        if anyEst
+            set(ax2,'XScale','log','YScale','log'); yline(ax2,0.02,'k--','2 %','HandleVisibility','off'); yline(ax2,0.05,'k:','5 %','HandleVisibility','off');
+            legend(ax2,'Location','northwest');
+        else
+            text(ax2,0.5,0.5,'no Richardson estimate (sequences not monotone)','Units','normalized','HorizontalAlignment','center');
+        end
+        grid(ax2,'on'); xlabel(ax2,'mean element size [mm]'); ylabel(ax2,'estimated relative error'); title(ax2,'Richardson error estimate');
+    end
+
+    function runBuckling()
+        try
+            Pin = buildPlateInput(); Pin.analysis = 'buckle'; Pin.nmodes = max(1,round(edNm.Value));
+            if Pin.mapOn, error('Buckling is not available on the mapped hole mesh or the quadrilateral plate yet: switch it off (Geometry & mesh).'); end
+            plStatus.Text = 'Computing buckling modes...'; drawnow;
+            tic; Res = plateSolve(Pin); Res.tt = toc;
+            Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:)];
+            S.plt = Res; recoverPlate();
+            Bk = Res.buck;
+            if isempty(Bk.lambda)
+                error(['No buckling mode for this reference load: the in-plane prestress is tensile everywhere ' ...
+                    '(or zero). Apply compression / shear, or reverse the load direction.']);
+            end
+            titles = arrayfun(@(k) sprintf('Buckling mode %d: load factor = %.4g',k,Bk.lambda(k)),1:numel(Bk.lambda),'UniformOutput',false);
+            S.eig = struct('kind','buckle','X',Res.X,'Y',Res.Y,'W',Bk.W,'titles',{titles},'val',Bk.lambda, ...
+                'nrigid',0,'tt',Res.tt,'ref',Bk.N0ext);
+            afterEigen();
+        catch ME
+            plStatus.Text = ['Warning: ' ME.message]; plStatus.FontColor = [0.75 0 0];
+        end
+    end
+
+    function afterEigen()
+        n_ = numel(S.eig.val);
+        ddEig.ItemsData = []; ddEig.Items = S.eig.titles; ddEig.ItemsData = 1:n_; ddEig.Value = 1; ddEig.Enable = 'on';
+        ddField.Value = 22;
+        refreshPlatePlots(); drawDeformed(); showEigenText();
+        plStatus.Text = sprintf('%s analysis done in %.2f s.',S.eig.kind,S.eig.tt); plStatus.FontColor = [0 0.5 0];
+    end
+
+    function showEigenText()
+        Eg = S.eig; o = {};
+        if strcmp(Eg.kind,'modal')
+            o{end+1} = sprintf('NATURAL FREQUENCIES (plate %g x %g mm, mesh %d x %d, %.2f s)',edA.Value,edB.Value,round(edNx.Value),round(edNy.Value),Eg.tt);
+            o{end+1} = '  mode   f [Hz]      omega [rad/s]   type';
+            for q = 1:numel(Eg.val)
+                tp = strtok(Eg.titles{q}(strfind(Eg.titles{q},'(')+1:end),')');
+                o{end+1} = sprintf('  %3d  %10.3f  %12.2f    %s',q,Eg.val(q),2*pi*Eg.val(q),tp); %#ok<AGROW>
+            end
+            if Eg.nrigid > 0
+                o{end+1} = sprintf('  (%d rigid-body mode(s) with f < 0.01 Hz were removed: model is partly free)',Eg.nrigid);
+            end
+            o{end+1} = '  Mode shapes: choose "Eigen mode shape" in the Show list; pick the mode in the Mode list.';
+            o{end+1} = '  Mass includes rotary inertia; hygrothermal loading and prestress are not included.';
+        else
+            o{end+1} = sprintf('BUCKLING (linear eigenvalue, reference = applied plate loads, %.2f s)',Eg.tt);
+            o{end+1} = sprintf('  reference prestress extremes: Nx min = %.4g, Ny min = %.4g N/mm, |Nxy| max = %.4g N/mm', ...
+                Eg.ref(1),Eg.ref(2),Eg.ref(3));
+            o{end+1} = '  mode   load factor (critical load = factor x reference load)';
+            for q = 1:numel(Eg.val)
+                o{end+1} = sprintf('  %3d   %12.5g',q,Eg.val(q)); %#ok<AGROW>
+            end
+            o{end+1} = '  A factor < 1 means the reference load already exceeds the critical load.';
+            o{end+1} = '  Thermal/moisture prestress (if enabled) is scaled together with the mechanical loads.';
+        end
+        txtPl.Value = o;
+    end
+
+    function onEigMode()
+        refreshPlatePlots(); drawDeformed();
+    end
+
+    %% ---- MODULE: model save / load (file handling lives in the folder modelio)
+    function m = collectModel()
+        % every user input of the window in one struct (no results, no handles)
+        in.materials = tblM.Data; in.layers = tblL.Data;
+        in.loads = arrayfun(@(h) h.Value,ef);
+        in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value);
+        in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
+            'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
+            'vf',edVf.Value,'le',edLe.Value,'geo',cbGeo.Value,'zl',edZl.Value,'eta',edEta.Value);
+        in.plate = struct('a',edA.Value,'b',edB.Value,'nx',edNx.Value,'ny',edNy.Value,'p',edP.Value, ...
+            'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
+            'map',[cbMap.Value edMn1.Value edMn2.Value edMnr.Value edMgr.Value], ...
+            'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value]);
+        in.constraints = tblC.Data; in.pointLoads = tblP.Data; in.distLoads = tblQ.Data; in.cutouts = tblCut.Data;
+        in.view = struct('colour',ddCS.Value,'envView',ddEnv.Value);
+        m = struct('inputs',in,'results',collectResults(),'notes','');
+    end
+
+    function r = collectResults()
+        % key numbers of the current analysis, used to prove reproducibility after loading
+        r = struct('lam',[],'plate',[]);
+        if ~isempty(S.R)
+            r.lam = struct('Ex',S.R.Ex,'Ey',S.R.Ey,'Gxy',S.R.Gxy,'nuxy',S.R.nuxy,'h',S.R.h, ...
+                'maxFI',max(S.R.fail.FI,[],1));
+        end
+        if ~isempty(S.plt) && ~isempty(S.rec)
+            r.plate = struct('wmax',max(abs(S.plt.w(:))),'FImax',max(S.rec.FImax));
+        end
+    end
+
+    function saveModelGui()
+        if isempty(S.R), uialert(fig,'Run the analysis first (Analyze).','Save model'); return; end
+        [f,p] = uiputfile('*.mat','Save model','model.mat'); if isequal(f,0), return; end
+        m = collectModel();
+        answ = inputdlg('Note for this model (specimen, data source, purpose):','Save model',[3 60],{''});
+        if ~isempty(answ), m.notes = strjoin(cellstr(answ{1}),' '); end
+        try
+            m = saveModel(fullfile(p,f),m);
+            status.Text = sprintf('Model saved: %s  (input hash %s...)',f,m.meta.hash(1:12)); status.FontColor = [0 0.5 0];
+        catch ME
+            uialert(fig,ME.message,'Save model');
+        end
+    end
+
+    function loadModelGui()
+        [f,p] = uigetfile('*.mat','Load model'); if isequal(f,0), return; end
+        try
+            m = loadModel(fullfile(p,f));
+        catch ME
+            uialert(fig,ME.message,'Load model'); return;
+        end
+        applyModel(m);
+        uialert(fig,strjoin(modelSummary(m),newline),'Model loaded','Icon','info');
+    end
+
+    function applyModel(m)
+        in = m.inputs;
+        try
+            dm0 = in.materials;
+            if size(dm0,2) == 20     % model saved before the G13/G23 inputs existed: legacy estimates G13 = G12, G23 = E2/2.8
+                for r0 = 1:size(dm0,1), dm0(r0,21:22) = {dm0{r0,4}, dm0{r0,3}/2.8}; end
+            end
+            if size(dm0,2) == 22, dm0(:,23:24) = {0};  end                   % model saved before the sandwich core inputs existed
+            tblM.Data = dm0; updateFormats(); tblL.Data = in.layers;
+            for q = 1:6, ef(q).Value = in.loads(q); end
+            cbHT.Value = logical(in.env.on); edT.Value = in.env.T; edTsf.Value = in.env.Tsf;
+            edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
+            ddCrit.Value = in.fail.crit; edF12.Value = in.fail.f12;
+            for q = 1:7, cbMech(q).Value = logical(in.fail.mechOn(q)); ddMech(q).Value = in.fail.mechCrit(q); end
+            edPhi.Value = in.fail.phi0; edD.Value = in.fail.d; edIfss.Value = in.fail.ifss; edVf.Value = in.fail.vf;
+            edLe.Value = in.fail.le; cbGeo.Value = logical(in.fail.geo); edZl.Value = in.fail.zl; edEta.Value = in.fail.eta;
+            edA.Value = in.plate.a; edB.Value = in.plate.b; edNx.Value = in.plate.nx; edNy.Value = in.plate.ny;
+            edP.Value = in.plate.p; cbPHT.Value = logical(in.plate.hygro); cbStab.Value = logical(in.plate.stab);
+            if isfield(in.plate,'gx'), ddGx.Value = in.plate.gx; ddGy.Value = in.plate.gy; edGr.Value = in.plate.gr; else, ddGx.Value = 'uniform'; ddGy.Value = 'uniform'; end   % old models: uniform mesh
+            if isfield(in.plate,'map'), cbMap.Value = logical(in.plate.map(1)); edMn1.Value = in.plate.map(2); edMn2.Value = in.plate.map(3); edMnr.Value = in.plate.map(4); edMgr.Value = in.plate.map(5); else, cbMap.Value = false; end   % old models: standard mesh
+            if isfield(in.plate,'quad'), q_ = in.plate.quad; cbQuad.Value = logical(q_(1)); edQ2x.Value = q_(2); edQ2y.Value = q_(3); edQ3x.Value = q_(4); edQ3y.Value = q_(5); edQ4x.Value = q_(6); edQ4y.Value = q_(7); else, cbQuad.Value = false; end
+            if cbQuad.Value, edA.Enable = 'off'; edB.Enable = 'off'; else, edA.Enable = 'on'; edB.Enable = 'on'; end
+            tblC.Data = in.constraints; tblP.Data = in.pointLoads; tblQ.Data = in.distLoads;
+            if isfield(in,'cutouts'), tblCut.Data = in.cutouts; else, tblCut.Data = cell(0,6); end
+            ddCS.Value = in.view.colour; ddEnv.Value = in.view.envView;
+        catch ME
+            uialert(fig,['The file does not fit this program version: ' ME.message],'Load model'); return;
+        end
+        S.selM = []; S.selL = []; S.selC = []; S.selP = []; S.selQ = []; S.selCut = [];
+        analyze();
+        msg = 'Model loaded.'; now_ = collectResults();
+        if ~isempty(m.results.lam) && ~isempty(S.R)
+            d = compareResults(m.results.lam,now_.lam);
+            msg = sprintf('%s Laminate results reproduce the saved ones (max relative deviation %.1e).',msg,d);
+        end
+        if ~isempty(m.results.plate)
+            solvePlate(); now_ = collectResults();
+            if ~isempty(now_.plate)
+                msg = sprintf('%s Plate results: max deviation %.1e.',msg,compareResults(m.results.plate,now_.plate));
+            end
+        end
+        status.Text = msg; status.FontColor = [0 0.5 0];
+    end
+
+    function toggleInputs()
+        % hide / show the laminate input panel to give the results more room
+        if btnInputs.Value
+            left.Visible = 'off'; root.ColumnWidth = {0,'1x'}; btnInputs.Text = 'Show input panel';
+        else
+            left.Visible = 'on'; root.ColumnWidth = inputsW; btnInputs.Text = 'Hide input panel';
+        end
+    end
+
+    function onTabChange()
+        % the plate tab needs the width: hide the inputs there, show them again on the other tabs
+        btnInputs.Value = (tabs.SelectedTab == tPlt); toggleInputs();
+    end
+
+    function fitWindow()
+        try, fig.WindowState = 'maximized'; catch
+            s_ = get(groot,'ScreenSize'); fig.Position = [1 1 s_(3) s_(4)-40];
+        end
+    end
+
+    function applyScale()
+        % scale all text of the window (default 0.85 on screens lower than 800 px)
+        sc = ddScale.Value; hs = findall(fig,'-property','FontSize');
+        for k = 1:numel(hs)
+            try
+                if ~isappdata(hs(k),'baseFS'), setappdata(hs(k),'baseFS',hs(k).FontSize); end
+                hs(k).FontSize = max(6,round(getappdata(hs(k),'baseFS')*sc));
+            catch
+            end
+        end
+    end
+
+    function tidyAxes()
+        % titles left-aligned and not larger than the labels, so the axes toolbar does not hide them
+        hs = [axS ax3 axT axSG axSM axFB axFE axH1 axH2 axH3 axH4 axE axP axPl axPl3];
+        for k = 1:numel(hs)
+            try, hs(k).TitleHorizontalAlignment = 'left'; catch, end %#ok<NOCOMMA>
+            try, hs(k).TitleFontSizeMultiplier = 1; catch, end %#ok<NOCOMMA>
+        end
+    end
+
+    function showGuide()
+        dlg = uifigure('Name','Plate & constraints - guide','Position',figPos(860,660));
+        gg = uigridlayout(dlg,[1 1]);
+        uitextarea(gg,'Value',plateGuideText(),'Editable','off','FontName','Courier New','FontSize',12);
+    end
+
+    function applyTooltips()
+        % all hover texts in ONE place: tooltipTable() (text-matched controls) + direct handles below
+        tt = tooltipTable();
+        for q = 1:size(tt,1)
+            h = findall(fig,'Text',tt{q,1});
+            for k = 1:numel(h), try, h(k).Tooltip = tt{q,2}; catch, end, end %#ok<NOCOMMA>
+        end
+        direct = {tblC,['Constraint table. A tick means that motion is LOCKED.' newline ...
+                'u: displacement along x | v: along y | w: along z (deflection)' newline ...
+                'bx: rotation of the normal in the x-z plane (about y) | by: in the y-z plane (about x)' newline ...
+                'bz (in-plane rotation) is not modelled. Editing a tick switches Type to Custom.']; ...
+            tblP,'Point loads: x,y position; Fx,Fy,Fz forces [N]; Mbx,Mby moments [N.mm] conjugate to bx,by'; ...
+            tblCut,'Cutouts: rectangles (corners x1,y1,x2,y2), circles (centre xc,yc and radius in the third value) or V-notches (root point x,y, opening angle in deg, root radius; the shape names the notched edge, plain V-notch opens to the nearest edge). Elements whose centre lies inside are removed; constrain the new edges yourself'; ...
+            ddCutPre,'Ready-made non-rectangular shapes (replace the cutout table)'; ...
+            tblQ,'Patch pressure / in-plane patch (corners x1,y1,x2,y2) and edge line loads (s1..s2 along the edge; 0..0 = whole edge)'; ...
+            tblM,'Project materials. Scroll right for strengths, expansion coefficients, Tg0, density, Zt and ILSS'; ...
+            tblL,'Layers from bottom (row 1) to top: material, fibre angle from x [deg], thickness [mm]'; ...
+            edA,'Plate length along x [mm]'; edB,'Plate width along y [mm]'; ...
+            edNx,'Elements along x (2-100)'; edNy,'Elements along y (2-100)'; ...
+            ddGx,'Mesh grading along x: small elements where the stresses change fastest (edges, supports, loads, holes)'; ddGy,'Mesh grading along y'; edGr,'Ratio of the largest to the smallest element along a graded direction (1 = uniform, 3-6 is typical; more than about 10 makes elements slender)'; ...
+            edP,'Uniform pressure [MPa = N/mm^2], positive along +z'; edNm,'Number of eigen modes to compute (1-20)'; ...
+            ddPre,'Standard support layouts. Press Apply preset to use the selected one'; ...
+            ddMode,'What a mouse click on the plate view does'; ...
+            ddPlace,'Constraint type created when click mode = place point constraint'; ...
+            cbSnap,'Round the clicked position to the nearest mesh node'; ...
+            ddField,'Field shown in the 2D map and in the 3D height map'; ...
+            ddView3,'True deformed shape: displacements times the scale factor, equal axes, colour = selected field. Height map: z = selected field'; edScale3,'Factor applied to the displacements in the deformed view; 0 = automatic (largest displacement = 10 percent of the longer side)'; chkBands,'Discrete colour bands instead of a smooth colour scale'; chkMark,'Mark the largest and smallest value of the displayed field (stress extremes often sit at singularities: mesh dependent)'; ...
+            cbNL,'Geometrically nonlinear static analysis (von Karman: membrane stretching, moderate rotations). Needed when the deflection exceeds a fraction of the thickness. Not available together with hygrothermal loads.'; edNLsteps,'Number of equal load steps (a step that does not converge is halved automatically)'; ...
+            edPx1,'Path start x [mm]'; edPy1,'Path start y [mm]'; edPx2,'Path end x [mm]'; edPy2,'Path end y [mm]'; ...
+            ddCS,'Consistent: calm colours for almost-constant fields. Full range: min..max. Symmetric: centred on zero'; ...
+            ddPly,'Ply used by the ply-stress fields (Critical ply = worst ply in each element)'; ...
+            ddSurf,'Bottom or top surface of the selected ply'; ...
+            ddEig,'Eigen mode shown after a frequency or buckling analysis'; ...
+            ddCrit,'Failure criterion used for failure indices, envelopes and plate maps'; ...
+            ddEnv,'All criteria / selected only / % difference of every criterion to the selected one (reveals small differences)'; ...
+            edF12,'Tsai-Wu interaction factor F12* (normally -0.5, |F12*| < 1)'; ...
+            cbHT,'Switch the thermal / moisture environment on (strains, residual stress, degradation)'; ...
+            cbDeg,'Reduce matrix-dominated properties with temperature and moisture (needs Tg0 > 23 in the material table)'};
+        for q = 1:size(direct,1)
+            try, direct{q,1}.Tooltip = direct{q,2}; catch, end %#ok<NOCOMMA>
+        end
+    end
+
+    function tt_ = fieldTitle(f)
+        % title text of field f (name + unit + ply/surface for ply-based fields)
+        tt_ = ddField.Items{f};
+        if f >= 12 && f <= 17
+            if ddPly.Value == 0, tt_ = [tt_ ' - critical ply']; else, tt_ = [tt_ sprintf(' - layer %d',ddPly.Value)]; end
+            tt_ = [tt_ ', ' lower(ddSurf.Items{ddSurf.Value})];
+        end
+    end
+
+    function cmName = fieldColormap(f)
+        if f >= 18 && f ~= 24 && f ~= 25 && f ~= 26, cmName = 'jet'; else, cmName = 'parula'; end
+    end
+
+    function drawTrueDeformed(f)
+        % true deformed shape: nodes moved by scale*(u,v,w), colour = selected field, undeformed outline dashed, z vertical
+        ax = axPl3; Res = S.plt; info = plateFieldInfo(f);
+        if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Cn = flds{f};
+        elseif isfield(Res,'quad') && Res.quad, Cn = elem2nodeQ(elemField(f),Res.nodes,numel(Res.X));
+        else, Cn = elem2node(elemField(f),Res.nx,Res.ny); end
+        s = plateDeformScale(Res,edScale3.Value);
+        V = [reshape(Res.X + s*Res.u,[],1) reshape(Res.Y + s*Res.v,[],1) reshape(s*Res.w,[],1)];
+        act = true(size(Res.nodes,1),1); if isfield(Res,'active'), act = logical(Res.active(:)); end
+        lim = fieldLimits(f,Cn); if ~(lim(2) > lim(1)), lim = lim(1) + [-1 1]; end
+        hP = patch(ax,'Faces',Res.nodes(act,:),'Vertices',V,'FaceVertexCData',Cn(:),'FaceColor','interp', ...
+            'EdgeColor',[.5 .5 .5],'EdgeAlpha',0.25);
+        hP.Annotation.LegendInformation.IconDisplayStyle = 'off';      % keep the surface out of the legend
+        hold(ax,'on');
+        Eb = plateBoundary(Res); xn = Res.X(:); yn = Res.Y(:);
+        px = [xn(Eb(:,1)) xn(Eb(:,2)) NaN(size(Eb,1),1)]'; py = [yn(Eb(:,1)) yn(Eb(:,2)) NaN(size(Eb,1),1)]';
+        plot3(ax,px(:),py(:),zeros(numel(px),1),'k--','LineWidth',1,'DisplayName','undeformed outline');
+        if chkMark.Value
+            used = false(numel(Cn),1); nd = Res.nodes(act,:); used(nd(:)) = true; Cu = Cn(:); Cu(~used) = NaN;
+            [vmx,imx] = max(Cu); [vmn,imn] = min(Cu);
+            plot3(ax,V(imx,1),V(imx,2),V(imx,3),'^','MarkerSize',9,'MarkerFaceColor','w','MarkerEdgeColor','k', ...
+                'DisplayName',sprintf('max %.4g',vmx));
+            plot3(ax,V(imn,1),V(imn,2),V(imn,3),'v','MarkerSize',9,'MarkerFaceColor','k','MarkerEdgeColor','w', ...
+                'DisplayName',sprintf('min %.4g',vmn));
+        end
+        hold(ax,'off');
+        nb = 256; if chkBands.Value, nb = 12; end
+        colormap(ax,feval(fieldColormap(f),nb)); caxis(ax,lim);
+        cb = colorbar(ax); cb.Label.String = sprintf('%s [%s]',info.name,info.unit); cb.Label.Interpreter = 'none';
+        view(ax,-35,30); ax.CameraUpVector = [0 0 1]; daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
+        ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
+        xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'z [mm]');
+        styleLegend(ax,3);
+        tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ ' (nodal average)']; end
+        title(ax,sprintf('%s | deformed shape, displacements x %.4g',tt_,s),'Interpreter','none');
+    end
+
+    function drawDeformed()
+        % 3D height map of the SAME field that is selected in the "Show" list
+        ax = axPl3; cla(ax); try, colorbar(ax,'off'); catch, end %#ok<NOCOMMA>
+        ax.XLimMode = 'auto'; ax.YLimMode = 'auto'; ax.ZLimMode = 'auto'; daspect(ax,'auto'); try, legend(ax,'off'); catch, end %#ok<NOCOMMA>
+        f = ddField.Value;
+        if f == 22 && ~isempty(S.eig)
+            Eg = S.eig; ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
+            Wm = Eg.W(:,:,ddEig.Value);
+            surf(ax,Eg.X,Eg.Y,Wm,Wm,'EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
+            colormap(ax,'jet'); caxis(ax,[-1 1]); zlim(ax,[-1.1 1.1]); colorbar(ax);
+            view(ax,-35,30); grid(ax,'on'); box(ax,'on');
+            xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'normalised mode shape [-]');
+            title(ax,Eg.titles{ddEig.Value},'Interpreter','none'); return;
+        end
+        if isempty(S.plt)
+            text(ax,0.5,0.5,'Solve the plate to see the 3D map of the selected field','Units','normalized','HorizontalAlignment','center');
+            ax.XTick = []; ax.YTick = []; ax.ZTick = []; title(ax,'3D field map'); return;
+        end
+        if f == 22, f = 1; end
+        if ddView3.Value == 1, drawTrueDeformed(f); return; end
+        Res = S.plt; info = plateFieldInfo(f); quadRes = isfield(Res,'quad') && Res.quad;
+        if f <= 5
+            flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Z = flds{f};
+        elseif quadRes
+            Z = elem2nodeQ(elemField(f),Res.nodes,numel(Res.X));
+        else
+            Z = elem2node(elemField(f),Res.nx,Res.ny);        % element values averaged to the nodes
+        end
+        lim = fieldLimits(f,Z);
+        ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
+        if quadRes
+            patch(ax,'Faces',Res.nodes,'Vertices',[Res.X(:) Res.Y(:) Z(:)],'FaceVertexCData',Z(:),'FaceColor','interp','EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
+        else
+            surf(ax,Res.X,Res.Y,Z,Z,'EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
+        end
+        colormap(ax,fieldColormap(f)); caxis(ax,lim); zlim(ax,lim); colorbar(ax);
+        view(ax,-35,30); grid(ax,'on'); box(ax,'on');
+        xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,sprintf('%s [%s]',info.name,info.unit),'Interpreter','none');
+        tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ ' (nodal average)']; end
+        title(ax,tt_,'Interpreter','none');
+    end
+
+end   % ============================ end of main function ======================

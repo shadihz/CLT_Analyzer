@@ -1,0 +1,25 @@
+id,laminate,quantity,a_h,reference,theory,tolerance,source
+P1,cp3r,w,4,2.82,elasticity,0.25,Pagano 1970 Table 2
+P2,cp3r,w,10,0.919,elasticity,0.15,Pagano 1970 Table 2
+P3,cp3r,w,20,0.610,elasticity,0.06,Pagano 1970 Table 2
+P4,cp3r,w,50,0.520,elasticity,0.01,Pagano 1970 Table 2
+P5,cp3r,w,100,0.508,elasticity,0.005,Pagano 1970 Table 2
+P6,cp3,sxx,10,0.590,elasticity,0.15,Pagano 1970 Table 1
+P7,cp3,sxx,20,0.552,elasticity,0.05,Pagano 1970 Table 1
+P8,cp3,sxx,50,0.541,elasticity,0.01,Pagano 1970 Table 1
+P9,cp3,sxx,100,0.539,elasticity,0.005,Pagano 1970 Table 1
+P10,cp3,syy,20,0.210,elasticity,0.1,Pagano 1970 Table 1
+P11,cp3,syy,100,0.181,elasticity,0.01,Pagano 1970 Table 1
+B1,cp4,w,10,0.6628,FSDT,0.005,Reddy and Chao 1981 via Natarajan et al. arXiv:1312.4032 Table 2
+B2,cp4,sxx,10,0.4989,FSDT,0.005,Reddy and Chao 1981 via Natarajan et al. arXiv:1312.4032 Table 2
+B3,cp4,syy,10,0.3615,FSDT,0.005,Reddy and Chao 1981 via Natarajan et al. arXiv:1312.4032 Table 2
+B4,cp4,w,100,0.4337,FSDT,0.005,Reddy and Chao 1981 via Natarajan et al. arXiv:1312.4032 Table 2
+B5,cp4,sxx,100,0.5382,FSDT,0.005,Reddy and Chao 1981 via Natarajan et al. arXiv:1312.4032 Table 2
+B6,cp4,syy,100,0.2705,FSDT,0.005,Reddy and Chao 1981 via Natarajan et al. arXiv:1312.4032 Table 2
+B13,cp4,freq,10,15.1426,FSDT,0.005,FSDT reference [34] via Natarajan et al. arXiv:1312.4032 Table 6
+B14,cp4,freq,20,17.6596,FSDT,0.005,FSDT reference [34] via Natarajan et al. arXiv:1312.4032 Table 6
+B15,cp4,freq,50,18.6742,FSDT,0.005,FSDT reference [34] via Natarajan et al. arXiv:1312.4032 Table 6
+S1,sw,sxx,10,1.153,elasticity,0.16,Pagano 1970 Table 3
+S2,sw,sxx,20,1.110,elasticity,0.05,Pagano 1970 Table 3
+S3,sw,sxx,50,1.099,elasticity,0.02,Pagano 1970 Table 3
+S4,sw,sxx,100,1.098,elasticity,0.02,Pagano 1970 Table 3

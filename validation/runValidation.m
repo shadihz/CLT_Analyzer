@@ -1,0 +1,565 @@
+function results = runValidation(verbose)
+% RUNVALIDATION  benchmarks of the calculation modules against closed-form / textbook solutions (no GUI).
+%   results = runValidation;        prints a PASS/FAIL table and returns it as a table (keep the output
+%   variable, otherwise MATLAB prints the table a second time).
+%   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
+%   section "E. your own data" - see validation/README_validation.md.
+if nargin < 1, verbose = true; end
+addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
+rows = cell(0,7); H = defaultEnv(); F = defaultFail();
+M = libraryMaterial('T300/5208 carbon/epoxy'); nm = M.name{1};
+E1 = M.E1*1e3; E2 = M.E2*1e3; G12 = M.G12*1e3; n12 = M.nu12;
+
+%% A. laminate theory
+L = makeLaminate(M,nm,[0 45 -45 90 90 -45 45 0],0.125);
+R = cltAnalyze(M,L,zeros(6,1),0,H);
+rows(end+1,:) = rec('A1 quasi-isotropic laminate: Gxy = Ex/(2(1+nu_xy))',R.Ex/(2*(1+R.nuxy)),R.Gxy,1e-6,'closed-form property');
+rows(end+1,:) = rec('A2 quasi-isotropic laminate: Ey/Ex',1,R.Ey/R.Ex,1e-6,'closed-form property');
+rows(end+1,:) = rec('A3 symmetric laminate: |B|/(h|A|)',0,norm(R.B)/(R.h*norm(R.A)),1e-9,'B = 0 (absolute)');
+for th = [15 30 45 60 75]
+    c = cosd(th); s = sind(th);
+    Eth = 1/(c^4/E1 + (1/G12 - 2*n12/E1)*s^2*c^2 + s^4/E2);
+    Rt = cltAnalyze(M,makeLaminate(M,nm,th,1),zeros(6,1),0,H);
+    rows(end+1,:) = rec(sprintf('A4 off-axis modulus Ex at %d deg [MPa]',th),Eth,Rt.Ex,1e-6,'textbook off-axis formula'); %#ok<AGROW>
+end
+R0 = cltAnalyze(M,makeLaminate(M,nm,0,1),zeros(6,1),0,H);
+R90 = cltAnalyze(M,makeLaminate(M,nm,90,1),zeros(6,1),0,H);
+rows(end+1,:) = rec('A5 UD [0]: laminate alpha_x = alpha_1',M.a1,R0.alphaLam(1),1e-9,'free thermal expansion');
+rows(end+1,:) = rec('A6 UD [0]: laminate alpha_y = alpha_2',M.a2,R0.alphaLam(2),1e-9,'free thermal expansion');
+rows(end+1,:) = rec('A7 UD [90]: laminate alpha_x = alpha_2',M.a2,R90.alphaLam(1),1e-9,'free thermal expansion');
+Miso = isotropicMaterial('iso',70,0.3,2700); Eiso = 70e3; nu = 0.3; h = 2;
+Ri = cltAnalyze(Miso,makeLaminate(Miso,'iso',0,h),zeros(6,1),0,H);
+Dx = Eiso*h^3/(12*(1-nu^2));
+rows(end+1,:) = rec('A8 isotropic plate: A11 [N/mm]',Eiso*h/(1-nu^2),Ri.A(1,1),1e-9,'closed form');
+rows(end+1,:) = rec('A9 isotropic plate: D11 [N.mm]',Dx,Ri.D(1,1),1e-9,'closed form');
+rows(end+1,:) = rec('A10 isotropic plate: D12/D11 = nu',nu,Ri.D(1,2)/Ri.D(1,1),1e-9,'closed form');
+
+%% B. failure criteria reproduce the strengths (FI = 1 for the strength load; worst of the 6 criteria)
+cases = {'UD [0] tension  Nx = Xt*h',0,[M.Xt 0 0 0 0 0]; 'UD [0] compression  Nx = -Xc*h',0,[-M.Xc 0 0 0 0 0]; ...
+         'UD [90] tension  Nx = Yt*h',90,[M.Yt 0 0 0 0 0]; 'UD [90] compression  Nx = -Yc*h',90,[-M.Yc 0 0 0 0 0]; ...
+         'UD [0] shear  Nxy = S*h',0,[0 0 M.S 0 0 0]};
+for k = 1:size(cases,1)
+    Rc = cltAnalyze(M,makeLaminate(M,nm,cases{k,2},1),cases{k,3}(:),0,H);
+    fi = max(failAll(Rc,F).FI,[],1);
+    rows(end+1,:) = rec(sprintf('B%d FI = 1 at the strength: %s',k,cases{k,1}),0,max(abs(fi-1)),1e-9,'max deviation over 6 criteria (absolute)'); %#ok<AGROW>
+end
+
+%% C. plate finite elements (isotropic square plate, simply supported on all edges)
+a = 100; b = 100; rho = 2700e-12;                       % rho in tonne/mm^3
+Li = makeLaminate(Miso,'iso',0,h);
+P = ssPlateInput(Ri,Li,a,b,16,16); P.press = [1 0 0 a b];
+Res = plateSolve(P);
+rows(end+1,:) = rec('C1 uniform pressure: w_center, 16x16 mesh [mm]',0.00406*a^4/Dx,Res.w(9,9),0.015,'thin-plate series solution');
+rows(end+1,:) = rec('C2 vertical equilibrium |loads + reactions|/|loads|',0,abs(Res.sumLoad(3)+Res.sumReact(3))/abs(Res.sumLoad(3)),1e-6,'absolute');
+P = ssPlateInput(Ri,Li,a,b,32,32); P.press = [1 0 0 a b]; Res = plateSolve(P);
+rows(end+1,:) = rec('C3 uniform pressure: w_center, 32x32 mesh [mm]',0.00406*a^4/Dx,Res.w(17,17),0.01,'mesh refinement');
+P = ssPlateInput(Ri,Li,a,b,16,16); P.analysis = 'modal'; P.nmodes = 3; P.stab = false; P.I = [rho*h 0 rho*h^3/12];
+Res = plateSolve(P);
+f1 = (pi/2)*(1/a^2 + 1/b^2)*sqrt(Dx/(rho*h));
+rows(end+1,:) = rec('C4 first natural frequency [Hz]',f1,Res.modal.f(1),0.015,'thin-plate formula');
+P = ssPlateInput(Ri,Li,a,b,16,16); P.analysis = 'buckle'; P.nmodes = 2;
+P.lines = [1 0 0 1 0 0; 2 0 0 -1 0 0];                 % unit compression Nx on the left/right edges
+Res = plateSolve(P);
+rows(end+1,:) = rec('C5 buckling load factor (Ncr per 1 N/mm)',4*pi^2*Dx/b^2,Res.buck.lambda(1),0.015,'Ncr = 4 pi^2 D / b^2');
+
+%% C (continued). other supports, loads, stress recovery, interlaminar shear, off-node constraints
+Fs = defaultFail(1); NM0 = zeros(6,1);
+P = ssPlateInput(Ri,Li,a,b,16,16,'Clamped'); P.press = [1 0 0 a b]; Res = plateSolve(P);
+rows(end+1,:) = rec('C6 clamped plate, uniform pressure: w_center [mm]',0.00126*a^4/Dx,Res.w(9,9),0.03,'thin-plate (Timoshenko) coefficient 0.00126');
+P = ssPlateInput(Ri,Li,a,b,16,16); P.pts = [a/2 b/2 0 0 1000 0 0]; Res = plateSolve(P);
+rows(end+1,:) = rec('C7 point load P = 1000 N at the centre: w_center [mm]',0.01160*1000*a^2/Dx,Res.w(9,9),0.03,'thin-plate (Timoshenko) coefficient 0.01160');
+P = ssPlateInput(Ri,Li,a,b,16,16); P.press = [1 0 0 a b]; Res = plateSolve(P);
+Rec = plateRecover(Res,Ri,Li,Fs,NM0); ie = [120 121 136 137];            % the four elements around the centre
+rows(end+1,:) = rec('C8 bending stress sigma_x at the centre surface [MPa]',6*0.0479*a^2/h^2,mean(abs(Rec.sgx(ie,1))),0.03,'Mx = 0.0479 q a^2 (nu = 0.3)');
+Mi0 = isotropicMaterial('iso0',70,0,2700); Li0 = makeLaminate(Mi0,'iso0',[0 0],1);   % 2 plies, nu = 0
+Ri0 = cltAnalyze(Mi0,Li0,zeros(6,1),0,H);
+P = ssPlateInput(Ri0,Li0,a,b,16,16); P.cons = P.cons(1:2); P.press = [1 0 0 a b];   % supports left/right only
+Res = plateSolve(P); Rec = plateRecover(Res,Ri0,Li0,Fs,NM0);
+ie = 4 + 7*16; xc = 3.5*(a/16);                                          % element 4 of the centre row
+rows(end+1,:) = rec('C9 interlaminar shear tau_xz at the mid interface [MPa]',1.5*(a/2 - xc)/h,abs(Rec.txz(ie,1)),0.05,'beam theory 1.5 Q/h (cylindrical bending)');
+P = ssPlateInput(Ri0,Li0,a,b,15,16); P.cons = P.cons(1:2);
+P.cons(3) = struct('x1',a/2,'y1',0,'x2',a/2,'y2',b,'dof',typeFlags('Pinned / soft SS (w only)','v'),'row',3);
+P.press = [1 0 0 a b]; Res = plateSolve(P);
+rows(end+1,:) = rec('C10 line support BETWEEN mesh nodes (x = 50, mesh 15): reaction [N]',0.625*a*b,abs(Res.react(3,3)),0.02,'two-span continuous strip: R = 5/8 q a b (nu = 0)');
+
+%% E. hygrothermal residual stress (closed form, symmetric [A/B/A], equibiaxial, dT = -100 K)
+MA = isotropicMaterial('A',70,0.33,0); MB = isotropicMaterial('B',200,0.30,0);
+Mh = twoMaterials(MA,MB); Mh.a1 = [23e-6; 12e-6]; Mh.a2 = Mh.a1;
+Lh = makeLaminate(Mh,{'A','B','A'},[0 0 0],[1 2 1]);
+Hh = defaultEnv(); Hh.on = true; Hh.T = 23; Hh.Tsf = 123;
+Rh = cltAnalyze(Mh,Lh,zeros(6,1),0,Hh); dT = -100;
+EpA = 70e3/(1-0.33); EpB = 200e3/(1-0.30);
+epsf = (EpA*23e-6*dT*2 + EpB*12e-6*dT*2)/(EpA*2 + EpB*2);
+rows(end+1,:) = rec('E1 residual stress in the A plies [MPa]',EpA*(epsf - 23e-6*dT),Rh.sigMh(1,1),1e-6,'free laminate strain, force balance');
+rows(end+1,:) = rec('E2 residual stress in the B ply [MPa]',EpB*(epsf - 12e-6*dT),Rh.sigMh(3,1),1e-6,'free laminate strain, force balance');
+
+%% G. model files (save / load / input fingerprint)
+in.materials = {'mat',1.5,[1 2 3]}; in.layers = {'mat',45,0.125; 'mat',-45,0.125}; in.loads = [100 0 0 0 0 0];
+mdl = struct('inputs',in,'results',struct('lam',struct('Ex',1234.5,'maxFI',[0.1 0.2])),'notes','round-trip test');
+tmp = [tempname '.mat']; mdl = saveModel(tmp,mdl); back = loadModel(tmp); delete(tmp);
+rows(end+1,:) = rec('G1 save/load round trip keeps every input',1,double(isequaln(mdl.inputs,back.inputs)),0,'inputs identical');
+rows(end+1,:) = rec('G2 input hash is stable after loading',1,double(strcmp(modelHash(back.inputs),mdl.meta.hash)),0,'SHA-256 of the inputs');
+in2 = in; in2.loads(1) = 100.001;
+rows(end+1,:) = rec('G3 hash changes when one input changes',1,double(~strcmp(modelHash(in2),mdl.meta.hash)),0,'');
+r2 = mdl.results; r2.lam.Ex = r2.lam.Ex*1.01;
+rows(end+1,:) = rec('G4 compareResults detects a 1 % change',0.01,compareResults(mdl.results,r2),1e-9,'relative deviation');
+
+%% H. cutouts (non-rectangular plates)
+P = ssPlateInput(Ri,Li,a,b,16,16);                           % full plate with four edge constraints
+P.cons(2) = struct('x1',a/2,'y1',0,'x2',a/2,'y2',b,'dof',typeFlags('Simply supported (hard)','v'),'row',2);
+P.cons(3).x2 = a/2; P.cons(4).x2 = a/2;                      % supports follow the new outline
+P.cut = [1 a/2 0 a b]; P.press = [1 0 0 a b];                % remove the half x > 50
+ResC = plateSolve(P);
+P2 = ssPlateInput(Ri,Li,a/2,b,8,16); P2.press = [1 0 0 a/2 b]; ResS = plateSolve(P2);
+rows(end+1,:) = rec('H1 cutout x > 50 equals a 50 x 100 plate: w at (25,50) [mm]',ResS.w(5,9),ResC.w(5,9),1e-8,'identical mesh size');
+rows(end+1,:) = rec('H2 pressure acts on the remaining plate only [N]',(a/2)*b,ResC.sumLoad(3),1e-9,'q x remaining area');
+rows(end+1,:) = rec('H3 vertical equilibrium with a cutout',0,abs(ResC.sumLoad(3)+ResC.sumReact(3))/abs(ResC.sumLoad(3)),1e-6,'absolute');
+P = ssPlateInput(Ri,Li,a,b,32,32); P.cut = [2 a/2 b/2 20 0]; ResH = plateSolve(P);
+[ii,jj] = ndgrid(1:32,1:32); inside = ((ii-0.5)*(a/32) - a/2).^2 + ((jj-0.5)*(b/32) - b/2).^2 <= 20^2;
+rows(end+1,:) = rec('H4 circular hole: removed elements = elements with the centre inside',nnz(inside),32*32 - nnz(ResH.active),0,'exact count');
+rows(end+1,:) = rec('H5 circular hole r = 20: removed area [mm2]',pi*20^2,a*b - nnz(ResH.active)*(a/32)*(b/32),0.06,'staircase approximation');
+P = ssPlateInput(Ri,Li,a,b,16,16,'Clamped'); P.lines = [2 0 0 0 100 0];     % in-plane shear on the right edge, no in-plane support
+accepted = true; try, plateSolve(P); catch ME, accepted = ~contains(ME.message,'In-plane loads'); end
+rows(end+1,:) = rec('H6 in-plane load without any in-plane constraint is rejected',1,double(~accepted),0,'must stop with a message');
+P = ssPlateInput(Ri,Li,a,b,16,16,'Fixed (all DOF)'); P.lines = [2 0 0 0 100 0]; ResF = plateSolve(P);
+rows(end+1,:) = rec('H7 in-plane load on fixed edges: force equilibrium',0,norm(ResF.sumLoad + ResF.sumReact + [ResF.springF 0])/norm(ResF.sumLoad),1e-6,'all force components (absolute)');
+
+%% I. transverse shear inputs G13, G23 (roadmap A1): shear stiffness As = kappa * sum(Qshear * t)
+hI = 2; kp = 5/6; MI = M; MI.G13 = 5; MI.G23 = 3;             % GPa, deliberately different from G12 and E2/2.8
+AsI = @(Mx,ang,Hx) shearStiffness(cltAnalyze(Mx,makeLaminate(Mx,nm,ang,hI),zeros(6,1),0,Hx),makeLaminate(Mx,nm,ang,hI),kp);
+A0 = AsI(MI,0,H); A90 = AsI(MI,90,H); A45 = AsI(MI,45,H);
+rows(end+1,:) = rec('I1 [0] ply: As(1,1) = kappa*G13*h [N/mm]',kp*5e3*hI,A0(1,1),1e-9,'closed form');
+rows(end+1,:) = rec('I2 [90] ply: As(1,1) = kappa*G23*h [N/mm]',kp*3e3*hI,A90(1,1),1e-9,'closed form');
+rows(end+1,:) = rec('I3 [45] ply: As(1,2) = kappa*(G13-G23)*c*s*h [N/mm]',kp*(5e3-3e3)*0.5*hI,A45(1,2),1e-9,'closed form');
+ML = rmfield(MI,{'G13','G23'}); AL = AsI(ML,0,H);               % material set without the new fields (old models, own code)
+rows(end+1,:) = rec('I4 legacy material set: As(1,1) uses G13 = G12 [N/mm]',kp*M.G12*1e3*hI,AL(1,1),1e-9,'backward compatibility');
+rows(end+1,:) = rec('I5 legacy material set: As(2,2) uses G23 = E2/2.8 [N/mm]',kp*M.E2*1e3/2.8*hI,AL(2,2),1e-9,'backward compatibility');
+HI = defaultEnv(); HI.on = true; HI.T = 120; HI.Tsf = 23; HI.Mc = 1; HI.degrade = true;
+RI = cltAnalyze(MI,makeLaminate(MI,nm,0,hI),zeros(6,1),0,HI); AH = shearStiffness(RI,makeLaminate(MI,nm,0,hI),kp);
+rows(end+1,:) = rec('I6 hot/wet: shear stiffness retention = matrix retention factor',RI.H.factor(1),AH(1,1)/A0(1,1),1e-9,'G13 degrades like G12');
+libI = materialLibrary(); metI = strcmp(libI(:,1),'Metals (isotropic)');
+rows(end+1,:) = rec('I7 library: materials with G13 or G23 not positive',0,nnz(cell2mat(libI(:,22)) <= 0 | cell2mat(libI(:,23)) <= 0),0,'count');
+rows(end+1,:) = rec('I8 library metals: G13 = G23 = G12 (max deviation [GPa])',0,max(max(abs([cell2mat(libI(metI,22)) cell2mat(libI(metI,23))] - cell2mat(libI(metI,5))))),1e-12,'isotropy');
+
+%% J. probe and path values (roadmap C4)
+PJ = ssPlateInput(Ri,Li,a,b,16,16); PJ.press = [1 0 0 a b]; ResJ = plateSolve(PJ);
+vlin = ResJ.X + 2*ResJ.Y;                                      % linear nodal field
+o1 = plateProbe(ResJ,vlin,'node',[33.3 71.1]);
+rows(end+1,:) = rec('J1 probe of a linear nodal field at (33.3, 71.1)',33.3 + 2*71.1,o1.v,1e-12,'bilinear interpolation is exact for linear fields');
+o2 = plateProbe(ResJ,vlin,'node',[0 0],[a b],11);
+rows(end+1,:) = rec('J2 path probe: field at the end of the diagonal',a + 2*b,o2.v(end),1e-12,'end point of the path');
+rows(end+1,:) = rec('J3 path probe: path length [mm]',hypot(a,b),o2.s(end),1e-12,'distance along the path');
+vcx = mean(ResJ.X(ResJ.nodes),2);                              % element field = x of the element centroid
+o3 = plateProbe(ResJ,vcx,'elem',[33.3 71.1]);
+rows(end+1,:) = rec('J4 element probe returns the value of the element containing the point',(floor(33.3/(a/16)) + 0.5)*(a/16),o3.v,1e-12,'centroid x of that element');
+o4 = plateProbe(ResH,double(ResH.active),'elem',[a/2 b/2]);    % centre of the circular hole of check H4
+rows(end+1,:) = rec('J5 probe inside a cutout gives no value (NaN)',1,double(isnan(o4.v)),0,'removed element');
+o5 = plateProbe(ResJ,vlin,'node',[a + 5 b/2]);
+rows(end+1,:) = rec('J6 probe outside the plate gives no value (NaN)',1,double(isnan(o5.v)),0,'outside the plate');
+
+%% K. deformed-shape helpers (roadmap C1)
+rows(end+1,:) = rec('K1 boundary edges of a 16 x 16 plate without cutout',64,size(plateBoundary(ResJ),1),0,'2(nx+ny)');
+actH = reshape(logical(ResH.active(:)),ResH.nx,ResH.ny);
+nEdgeH = sum(actH(:,1)) + sum(actH(:,end)) + sum(actH(1,:)) + sum(actH(end,:)) + nnz(xor(actH(1:end-1,:),actH(2:end,:))) + nnz(xor(actH(:,1:end-1),actH(:,2:end)));
+rows(end+1,:) = rec('K2 boundary edges of the plate with a circular hole',nEdgeH,size(plateBoundary(ResH),1),0,'outer edges + active/removed transitions (independent count)');
+rows(end+1,:) = rec('K3 automatic deformation scale: largest displacement = 10 % of the longer side',0.1*max(a,b)/max(abs(ResJ.w(:))),plateDeformScale(ResJ,0),1e-9,'closed form');
+rows(end+1,:) = rec('K4 explicit deformation scale is used as given',5,plateDeformScale(ResJ,5),0,'exact');
+
+%% L. in-plane stiffness and in-plane load (membrane part of the plate solver)
+aL = 150; bL = 100; qL = 10; GL = Eiso/(2*(1+nu)); kapL = 10*(1+nu)/(12+11*nu); IL = h*bL^3/12;
+PL = ssPlateInput(Ri,Li,aL,bL,60,40);
+PL.cons = struct('x1',0,'y1',0,'x2',0,'y2',bL,'dof',[true false true true true],'row',1); PL.lines = [2 0 0 qL 0 0];
+ResL = plateSolve(PL);
+rows(end+1,:) = rec('L1 in-plane tension: end displacement u = q a/(E h) [mm]',qL*aL/(Eiso*h),mean(ResL.u(end,:)),1e-4,'closed form (free lateral contraction)');
+rows(end+1,:) = rec('L2 in-plane tension: support reaction Rx = -q b [N]',-qL*bL,sum(ResL.react(:,1)),1e-4,'force equilibrium');
+PL.cons = struct('x1',0,'y1',0,'x2',0,'y2',bL,'dof',typeFlags('Fixed (all DOF)','v'),'row',1); PL.lines = [2 0 0 0 qL 0];
+ResL = plateSolve(PL);
+dTim = qL*bL*aL^3/(3*Eiso*IL) + qL*bL*aL/(kapL*GL*h*bL);
+rows(end+1,:) = rec('L3 in-plane cantilever, end shear: tip v vs Timoshenko beam [mm]',dTim,mean(ResL.v(end,:)),0.02,'beam theory with shear deformation (deep beam, a/b = 1.5)');
+
+%% M. mesh layer (B0) and graded meshes (B1)
+tg = gradedLines(100,16,4,'ends');
+rows(end+1,:) = rec('M1 graded node lines: largest / smallest element = ratio',4,max(diff(tg))/min(diff(tg)),1e-12,'closed form');
+rows(end+1,:) = rec('M2 graded node lines end exactly at the plate length [mm]',100,tg(end),1e-12,'closed form');
+xg = gradedLines(a,16,3,'ends'); yg = gradedLines(b,16,3,'ends'); xcg = gradedLines(a,16,3,'centre'); ycg = gradedLines(b,16,3,'centre');
+mU = plateMesh(struct('a',a,'b',b,'nx',16,'ny',16));
+rows(end+1,:) = rec('M3 uniform mesh needs one element matrix only (distinct element sizes)',1,size(mU.sizes,1),0,'mesh layer');
+mG = plateMesh(struct('a',a,'b',b,'nx',16,'ny',16,'xs',xg,'ys',yg));
+[~,~,xiG,~] = plateLocate(mG,xg(5) + 0.25*(xg(6) - xg(5)),50);
+rows(end+1,:) = rec('M4 point lookup on a graded mesh: local coordinate xi of a point at 1/4 of element 5',-0.5,xiG,1e-12,'closed form');
+PG = ssPlateInput(Ri,Li,a,b,16,16); PG.xs = xg; PG.ys = yg; PG.press = [1 0 0 a b]; ResG = plateSolve(PG);
+rows(end+1,:) = rec('M5 graded mesh, uniform pressure: w_center [mm]',0.00406*a^4/Dx,ResG.w(9,9),0.015,'thin-plate series solution');
+rows(end+1,:) = rec('M6 graded mesh: vertical equilibrium |loads + reactions|/|loads|',0,abs(ResG.sumLoad(3)+ResG.sumReact(3))/abs(ResG.sumLoad(3)),1e-6,'absolute (every node on a support is constrained)');
+aM = 150; bM = 100; qM = 10;
+PG = ssPlateInput(Ri,Li,aM,bM,24,16); PG.xs = gradedLines(aM,24,4,'ends'); PG.ys = gradedLines(bM,16,4,'centre');
+PG.cons = struct('x1',0,'y1',0,'x2',0,'y2',bM,'dof',[true false true true true],'row',1); PG.lines = [2 0 0 qM 0 0];
+ResG = plateSolve(PG);
+rows(end+1,:) = rec('M7 graded mesh, in-plane tension (patch test): u = q a/(E h) [mm]',qM*aM/(Eiso*h),mean(ResG.u(end,:)),1e-5,'uniform strain is reproduced on any mesh');
+PG = ssPlateInput(Ri,Li,a,b,16,16); PG.xs = xg; PG.ys = yg; PG.analysis = 'modal'; PG.nmodes = 3; PG.stab = false; PG.I = [rho*h 0 rho*h^3/12];
+ResG = plateSolve(PG);
+rows(end+1,:) = rec('M8 graded mesh: first natural frequency [Hz]',(pi/2)*(1/a^2 + 1/b^2)*sqrt(Dx/(rho*h)),ResG.modal.f(1),0.015,'thin-plate formula');
+PG = ssPlateInput(Ri,Li,a,b,16,16); PG.xs = xg; PG.ys = yg; PG.analysis = 'buckle'; PG.nmodes = 2; PG.lines = [1 0 0 1 0 0; 2 0 0 -1 0 0];
+ResG = plateSolve(PG);
+rows(end+1,:) = rec('M9 graded mesh: buckling load factor (Ncr per 1 N/mm)',4*pi^2*Dx/b^2,ResG.buck.lambda(1),0.015,'Ncr = 4 pi^2 D / b^2');
+PG = ssPlateInput(Ri,Li,a,b,16,16); PG.xs = xcg; PG.ys = ycg; PG.press = [1 0 0 a b]; ResG = plateSolve(PG); RecG = plateRecover(ResG,Ri,Li,Fs,NM0);
+rows(end+1,:) = rec('M10 graded mesh: bending stress sigma_x at the centre surface [MPa]',6*0.0479*a^2/h^2,mean(abs(RecG.sgx([120 121 136 137],1))),0.03,'Mx = 0.0479 q a^2 (nu = 0.3)');
+PG = ssPlateInput(Ri0,Li0,a,b,16,16); PG.cons = PG.cons(1:2); PG.xs = xg; PG.press = [1 0 0 a b];
+ResG = plateSolve(PG); RecG = plateRecover(ResG,Ri0,Li0,Fs,NM0); ieG = 4 + 7*16;
+rows(end+1,:) = rec('M11 graded mesh: interlaminar shear tau_xz at the mid interface [MPa]',1.5*(a/2 - RecG.xc(ieG))/h,abs(RecG.txz(ieG,1)),0.05,'beam theory 1.5 Q/h (cylindrical bending), 3-point derivative');
+PG = ssPlateInput(Ri0,Li0,a,b,15,16); PG.cons = PG.cons(1:2); PG.xs = gradedLines(a,15,3,'ends');
+PG.cons(3) = struct('x1',a/2,'y1',0,'x2',a/2,'y2',b,'dof',typeFlags('Pinned / soft SS (w only)','v'),'row',3);
+PG.press = [1 0 0 a b]; ResG = plateSolve(PG);
+rows(end+1,:) = rec('M12 graded mesh: line support BETWEEN nodes, reaction [N]',0.625*a*b,abs(ResG.react(3,3)),0.02,'two-span continuous strip: R = 5/8 q a b (nu = 0)');
+
+%% N. GUI helpers
+mg = mergeStruct(struct('a',1,'b',2),struct('b',3,'c',4));
+rows(end+1,:) = rec('N1 mergeStruct: later fields overwrite, others are kept (a + b + c)',1 + 3 + 4,mg.a + mg.b + mg.c,0,'GUI plate-input assembly');
+
+%% O. linearity check (accuracy policy: model-form error)
+cLin = plateLinearityCheck(ResJ,h);
+rows(end+1,:) = rec('O1 linearity check: ratio = max |w| / thickness',max(abs(ResJ.w(:)))/h,cLin.ratio,1e-12,'definition');
+rows(end+1,:) = rec('O2 linearity check: w = 4 h is flagged NOT VALID (level 2)',2,cLin.level,0,'level');
+rows(end+1,:) = rec('O3 linearity check, held edges: w = 0.3 h is a caution (level 1)',1,plateLinearityCheck(struct('w',[0 0.3*h]),h).level,0,'level');
+rows(end+1,:) = rec('O4 linearity check, held edges: w = 0.1 h is fine (level 0)',0,plateLinearityCheck(struct('w',[0 0.1*h]),h).level,0,'level');
+rows(end+1,:) = rec('O5 linearity check, free in-plane edges: w = 1 h is a caution (level 1)',1,plateLinearityCheck(struct('w',[0 1*h]),h,false).level,0,'calibrated limits');
+rows(end+1,:) = rec('O6 linearity check, free in-plane edges: w = 2 h is NOT VALID (level 2)',2,plateLinearityCheck(struct('w',[0 2*h]),h,false).level,0,'calibrated limits');
+
+%% P. mesh-convergence tool (roadmap A4)
+eR = richardsonEstimate(10 + 3*[4 2 1].^2,2);                     % f = f_inf + C h^p with p = 2, f_inf = 10
+rows(end+1,:) = rec('P1 Richardson: observed order of an exact h^2 sequence',2,eR.p,1e-10,'closed form');
+rows(end+1,:) = rec('P2 Richardson: extrapolated value of an exact h^2 sequence',10,eR.fext,1e-10,'closed form');
+rows(end+1,:) = rec('P3 Richardson: an up-and-down sequence is flagged oscillating',1,double(strcmp(richardsonEstimate([1 3 2],2).status,'oscillating')),0,'no estimate');
+rows(end+1,:) = rec('P4 Richardson: a growing change is flagged diverging',1,double(strcmp(richardsonEstimate([1 2 4],2).status,'diverging')),0,'no estimate');
+ssP = ssPlateInput(Ri,Li,a,b,8,8); ssP.press = [1 0 0 a b];
+cvS = plateConvergence(ssP,[1 2 4]);
+rows(end+1,:) = rec('P5 convergence study, SS plate: observed order of max |w|',2,cvS.est(1).p,0.25,'MITC4 deflection converges with order 2');
+rows(end+1,:) = rec('P6 convergence study, SS plate: extrapolated max |w| vs thin-plate series [mm]',0.00406*a^4/Dx,cvS.est(1).fext,0.005,'thin-plate series (shear adds about 0.3 %)');
+rows(end+1,:) = rec('P7 convergence study, SS plate: global quantities pass the 2 percent target',2,nnz(cvS.pass),0,'max |w| and strain energy');
+bigP = ssP; bigP.nx = 60; bigP.ny = 60; tryBig = 0;
+try, plateConvergence(bigP,[1 2 4]); catch, tryBig = 1; end
+rows(end+1,:) = rec('P8 convergence study refuses a finest mesh above 40000 elements',1,tryBig,0,'safety limit');
+
+%% Q. accuracy report (roadmap A6)
+PQ = ssPlateInput(Ri,Li,a,b,16,16); sg0 = plateSingularities(PQ,plateSolve(PQ));
+rows(end+1,:) = rec('Q1 singularities: a plain simply supported plate has none',0,numel(sg0),0,'count');
+PQ.cut = [1 50 50 100 100]; ResQ = plateSolve(PQ); sgL = plateSingularities(PQ,ResQ);
+rows(end+1,:) = rec('Q2 singularities: an L-shaped plate has exactly one re-entrant corner',1,numel(sgL),0,'count');
+rows(end+1,:) = rec('Q3 singularities: the L-shape corner is at (50, 50) [mm]',0,hypot(sgL(1).x - 50,sgL(1).y - 50),1e-9,'location');
+PQ.cut = [1 37.5 37.5 62.5 62.5]; sgO = plateSingularities(PQ,plateSolve(PQ));
+rows(end+1,:) = rec('Q4 singularities: a central rectangular opening has four re-entrant corners',4,numel(sgO),0,'count');
+PQ = ssPlateInput(Ri,Li,a,b,32,32); PQ.cut = [2 50 50 20 0]; sgH = plateSingularities(PQ,plateSolve(PQ));
+rows(end+1,:) = rec('Q5 singularities: a circular hole is ONE entry (staircase corners are not listed)',1,numel(sgH),0,'count');
+rows(end+1,:) = rec('Q6 singularities: removed area of the hole against the exact circle',(124*(a/32)^2 - pi*400)/(pi*400),sgH(1).dev,1e-9,'124 removed elements (check H4)');
+PQ = ssPlateInput(Ri,Li,a,b,16,16); PQ.pts = [30 40 0 0 100 0 0]; sgP = plateSingularities(PQ,plateSolve(PQ));
+rows(end+1,:) = rec('Q7 singularities: a point load is flagged at its position (distance [mm])',0,hypot(sgP(1).x - 30,sgP(1).y - 40),1e-9,'location');
+PQ = ssPlateInput(Ri,Li,a,b,16,16); PQ.cut = [1 50 50 100 100]; ResQ = plateSolve(PQ);
+accQ = plateAccuracy(PQ,ResQ,h,plateLinearityCheck(ResQ,h,false),[],{'near',51,51;'far',10,10});
+rows(end+1,:) = rec('Q8 accuracy report: a maximum 1.4 mm from the re-entrant corner is NEAR, one far away is not',1,double(accQ.near(1) && ~accQ.near(2)),0,'within 3 element sizes');
+rows(end+1,:) = rec('Q9 accuracy report without a convergence study asks for one',1,double(any(contains(string(accQ.lines),'Convergence study'))),0,'text');
+ResS = plateSolve(ssP); accC = plateAccuracy(ssP,ResS,h,plateLinearityCheck(ResS,h,false),cvS,cell(0,3));
+rows(end+1,:) = rec('Q10 accuracy report with a convergence study quotes the extrapolated comparison',1,double(any(contains(string(accC.lines),'extrapolated'))),0,'text');
+
+%% R. geometrically nonlinear plate analysis (roadmap E4): large deflection, von Karman
+Dnl = Ri.ABD(4,4); A11nl = Ri.ABD(1,1); Lnl = 100; bnl = 10;
+fS = typeFlags('Simply supported (hard)','v'); fS(1) = true;                 % immovable simply supported ends
+consS = struct('x1',{0,Lnl,0,0},'y1',{0,0,0,bnl},'x2',{0,Lnl,Lnl,Lnl},'y2',{bnl,bnl,0,bnl}, ...
+    'dof',{fS,fS,typeFlags('Symmetry plane','h'),typeFlags('Symmetry plane','h')},'row',{1,2,3,4});
+stripP = @(q) struct('a',Lnl,'b',bnl,'nx',40,'ny',2,'xs',[],'ys',[],'ABD',Ri.ABD,'As',shearStiffness(Ri,Li,5/6),'press',[q 0 0 Lnl bnl], ...
+    'pts',zeros(0,7),'ipatch',zeros(0,6),'lines',zeros(0,6),'NM',zeros(6,1),'stab',true,'analysis','static','nmodes',3,'I',[0 0 0],'cons',consS);
+qS = @(wl) wl*h*384*Dnl/(5*Lnl^4);                                         % pressure with a linear centre deflection of wl * h
+Pnl = stripP(qS(0.01)); Rlin = plateSolve(Pnl); Pnl.nlin = struct('on',true,'steps',1,'tol',1e-10,'maxit',30); Rnl = plateSolve(Pnl);
+rows(end+1,:) = rec('R1 small load: the nonlinear solution equals the linear one (w_lin = 0.01 h)',max(abs(Rlin.w(:))),max(abs(Rnl.w(:))),2e-3,'limit of vanishing load');
+for wl = [0.5 4]
+    [wex,Nex] = stripImmovable(qS(wl),Lnl,Dnl,A11nl);
+    Pnl = stripP(qS(wl)); Pnl.nlin = struct('on',true,'steps',8,'tol',1e-8,'maxit',30); Rnl = plateSolve(Pnl);
+    rows(end+1,:) = rec(sprintf('R2 strip with immovable ends, w_lin = %.1f h: centre deflection [mm]',wl),wex,max(abs(Rnl.w(:))),0.005,'exact closed-form large-deflection solution'); %#ok<AGROW>
+end
+rows(end+1,:) = rec('R3 strip, w_lin = 4 h: Newton iterations per load step stay small (<= 8: 1, else 0)',1,double(Rnl.nl.maxIter <= 8),0,'consistent tangent');
+rows(end+1,:) = rec('R4 strip, w_lin = 4 h: vertical equilibrium |loads + reactions|/|loads|',0,abs(Rnl.sumLoad(3) + Rnl.sumReact(3))/abs(Rnl.sumLoad(3)),1e-6,'absolute');
+RecN = plateRecover(Rnl,Ri,Li,Fs,NM0);
+rows(end+1,:) = rec('R5 strip, w_lin = 4 h: membrane force Nx from stress recovery [N/mm]',Nex,mean(RecN.Nx),0.01,'exact axial force of the strip');
+% live cross-check of the calibration table of plateLinearityCheck: square plate, held edges, w_lin = 1 h
+xyC = [0 0 0 a; a 0 a a; 0 0 a 0; 0 a a a]; orC = 'vvhh'; consC = struct('x1',{},'y1',{},'x2',{},'y2',{},'dof',{},'row',{});
+for kk = 1:4, flC = typeFlags('Simply supported (hard)',orC(kk)); flC(1:2) = true; consC(end+1) = struct('x1',xyC(kk,1),'y1',xyC(kk,2),'x2',xyC(kk,3),'y2',xyC(kk,4),'dof',flC,'row',kk); end %#ok<AGROW>
+Pc = ssPlateInput(Ri,Li,a,a,20,20); Pc.cons = consC; Pc.press = [1e-3 0 0 a a]; w1 = max(abs(plateSolve(Pc).w(:)));
+Pc.press(1) = 1e-3*h/w1; wlinC = max(abs(plateSolve(Pc).w(:))); Pc.nlin = struct('on',true,'steps',12,'tol',1e-8,'maxit',40); wnlC = max(abs(plateSolve(Pc).w(:)));
+cLin = plateLinearityCheck(struct('w',wlinC),h,true);
+rows(end+1,:) = rec('R6 calibration: linear overestimate at w_lin = 1 h, held edges [percent] (table vs live solver)',100*(wlinC/wnlC - 1),cLin.over,0.1,'re-calibrate plateLinearityCheck if this fails');
+
+%% S. strain report, first-ply failure load and clamped-edge flag (from the investigation of the large-deflection results)
+Pq = stripP(qS(4)); Pq.nlin = struct('on',true,'steps',8,'tol',1e-8,'maxit',30); Rq = plateSolve(Pq); Rcq = plateRecover(Rq,Ri,Li,Fs,NM0);
+icq = find(abs(Rcq.xc - 50) < 1.3 & abs(Rcq.yc - 5) < 3,1); kq = sqrt(Nex/Dnl); wppq = -qS(4)/Nex + qS(4)/Nex/cosh(kq*Lnl/2);
+rows(end+1,:) = rec('S1 ply strains of the large-deflection strip: membrane strain at the centre = N/A11 (exact N)',Nex/A11nl,(Rcq.ep1(icq,1) + Rcq.ep1(icq,2))/2,2e-3,'exact closed form');
+rows(end+1,:) = rec('S2 ply strains of the large-deflection strip: bending strain at the centre = (h/2)|w''''| (exact)',h/2*abs(wppq),abs(Rcq.ep1(icq,2) - Rcq.ep1(icq,1))/2,5e-3,'exact closed form');
+Mwk = isotropicMaterial('weak',70,0.3,2700); Mwk.Xt = 40; Mwk.Xc = 40; Mwk.Yt = 40; Mwk.Yc = 40; Mwk.S = 25;
+Lwk = makeLaminate(Mwk,'weak',0,h); Rwk = cltAnalyze(Mwk,Lwk,zeros(6,1),0,H);       % same stiffness as Ri, low strength: fails early
+Rw = plateSolve(Pq); Rcw = plateRecover(Rw,Rwk,Lwk,Fs,NM0); ffw = plateFailureLoad(Rw,Rcw,Rwk,Lwk,Fs,NM0);
+Pw2 = stripP(qS(4)*ffw.lambda); Pw2.nlin = Pq.nlin; fiw = max(plateRecover(plateSolve(Pw2),Rwk,Lwk,Fs,NM0).FImax);
+rows(end+1,:) = rec('S3 large deflection: failure index when the strip is re-solved at the load found by plateFailureLoad',1,fiw,0.03,'load-history interpolation');
+Pw3 = Pq; Pw3.nlin = []; Rwl = plateSolve(Pw3); Rcwl = plateRecover(Rwl,Rwk,Lwk,Fs,NM0); ffl = plateFailureLoad(Rwl,Rcwl,Rwk,Lwk,Fs,NM0);
+fil = max(plateRecover(plateSolve(stripP(qS(4)*ffl.lambda)),Rwk,Lwk,Fs,NM0).FImax);
+rows(end+1,:) = rec('S4 linear analysis: failure index when the strip is re-solved at the load found by plateFailureLoad',1,fil,1e-6,'strength ratio');
+xyF = [0 0 0 a; a 0 a a; 0 0 a 0; 0 a a a]; orF = 'vvhh'; consF = struct('x1',{},'y1',{},'x2',{},'y2',{},'dof',{},'row',{});
+for kk = 1:4, consF(end+1) = struct('x1',xyF(kk,1),'y1',xyF(kk,2),'x2',xyF(kk,3),'y2',xyF(kk,4),'dof',typeFlags('Fixed (all DOF)',orF(kk)),'row',kk); end %#ok<AGROW>
+PF = ssPlateInput(Ri,Li,a,a,16,16); PF.cons = consF; PF.press = [0.001 0 0 a a]; ResF = plateSolve(PF);
+accF = plateAccuracy(PF,ResF,h,plateLinearityCheck(ResF,h,true),[],{'near',50,1;'centre',50,50});
+rows(end+1,:) = rec('S5 accuracy report: a maximum 1 mm from a clamped edge is NEAR, one in the centre is not',1,double(accF.near(1) && ~accF.near(2)),0,'clamped-edge boundary layer');
+rows(end+1,:) = rec('S6 accuracy report mentions the clamped-edge boundary layer',1,double(any(contains(string(accF.lines),'clamped / fixed edges'))),0,'text');
+
+%% T. general quadrilateral plates and meshes that follow a circular hole (roadmap B2 / B3)
+mS = plateMesh(ssPlateInput(Ri,Li,a,b,16,16)); [XS,YS] = ndgrid(mS.xs,mS.ys); mQ = plateQuadMesh([XS(:) YS(:)],mS.nodes);
+PS = ssPlateInput(Ri,Li,a,b,16,16); PS.press = [1 0 0 a b]; RsS = plateSolve(PS);
+RqS = plateSolveQ(struct('mesh',mQ,'ABD',PS.ABD,'As',PS.As,'cons',PS.cons,'press',PS.press));
+rows(end+1,:) = rec('T1 quad solver on a rectangular mesh equals plateSolve: max |w| difference / max |w|',0,max(abs(RqS.w - RsS.w(:)))/max(abs(RsS.w(:))),1e-9,'same element, same constraints');
+rows(end+1,:) = rec('T2 quad solver: vertical equilibrium |loads + reactions|/|loads|',0,abs(RqS.sumLoad(3) + RqS.sumReact(3))/abs(RqS.sumLoad(3)),1e-10,'absolute');
+rng(1); Xd = mQ.X; inQ = Xd(:,1) > 1e-9 & Xd(:,1) < a-1e-9 & Xd(:,2) > 1e-9 & Xd(:,2) < b-1e-9; Xd(inQ,:) = Xd(inQ,:) + 0.28*a/16*(2*rand(nnz(inQ),2) - 1);
+mD = plateQuadMesh(Xd,mQ.quads); KD = plateQuadAssemble(struct('mesh',mD,'ABD',PS.ABD,'As',PS.As)); dIQ = reshape(5*(find(inQ)-1)' + (1:5)',[],1); kxq = 1e-3;
+patchF = {@(x,y)[0 0 .5*kxq*x^2 -kxq*x 0],@(x,y)[0 0 kxq*x*y -kxq*y -kxq*x],@(x,y)[1e-3*x 2e-4*y 0 0 0]}; patchN = {'constant curvature','constant twist','constant membrane strain'};
+for kq = 1:3
+    UQ = zeros(5*mD.nn,1); for nq = 1:mD.nn, UQ(5*(nq-1) + (1:5)) = patchF{kq}(Xd(nq,1),Xd(nq,2)); end
+    RQ = KD*UQ; rows(end+1,:) = rec(sprintf('T%d patch test on a distorted mesh: %s (interior residual / max force)',2+kq,patchN{kq}),0,max(abs(RQ(dIQ)))/max(abs(RQ)),1e-9,'MITC4 passes the patch tests'); %#ok<AGROW>
+end
+exQ = exampleLibrary(); eQ = exQ{1}; nQ = numel(eQ.ang); nmsQ = eQ.mats; if ischar(nmsQ), nmsQ = repmat({nmsQ},1,nQ); end
+ttQ = eQ.t; if isscalar(ttQ), ttQ = repmat(ttQ,1,nQ); end
+MQ = libraryMaterial(unique(nmsQ,'stable')); LQ = makeLaminate(MQ,nmsQ,eQ.ang,ttQ); RQl = cltAnalyze(MQ,LQ,zeros(6,1),0,H); AQ = 300; BQ = 200; qQ = 0.101325;
+xyQ = [0 0 0 BQ; AQ 0 AQ BQ; 0 0 AQ 0; 0 BQ AQ BQ]; orQ = 'vvhh'; consQ = struct('x1',{},'y1',{},'x2',{},'y2',{},'dof',{},'row',{});
+for kq = 1:4, consQ(end+1) = struct('x1',xyQ(kq,1),'y1',xyQ(kq,2),'x2',xyQ(kq,3),'y2',xyQ(kq,4),'dof',typeFlags('Fixed (all DOF)',orQ(kq)),'row',kq); end %#ok<AGROW>
+mH = plateHoleMesh(AQ,BQ,150,100,100/3,48,32,24,1.5);
+rows(end+1,:) = rec('T6 hole mesh: total element area against the plate minus the circle',AQ*BQ - pi*(100/3)^2,sum(mH.area),1e-4,'polygonal circle, error about 2e-5');
+rows(end+1,:) = rec('T7 hole mesh: all elements valid and the smallest angle is at least 30 degrees (1 = yes)',1,double(mH.minJ > 0 && mH.minAngle >= 30),0,'mesh quality');
+RhQ = plateSolveQ(struct('mesh',mH,'ABD',RQl.ABD,'As',shearStiffness(RQl,LQ,5/6),'cons',consQ,'press',[qQ 0 0 AQ BQ]));
+rows(end+1,:) = rec('T8 clamped plate with a circular hole, 1 atm: max deflection against the independent Python model [mm]',86.1173,max(abs(RhQ.w)),1e-4,'devtools/fe_quad.py, same mesh');
+rows(end+1,:) = rec('T9 the same against the converged limit of the exact-geometry mesh sequence (85.91 mm)',85.91,max(abs(RhQ.w)),0.003,'0.24 % discretisation error expected');
+rows(end+1,:) = rec('T10 hole plate: vertical equilibrium |loads + reactions|/|loads|',0,abs(RhQ.sumLoad(3) + RhQ.sumReact(3))/abs(RhQ.sumLoad(3)),1e-10,'absolute');
+
+%% U. stresses, strains and failure indices on quadrilateral meshes (roadmap B3 stage S2)
+FU = defaultFail(); PU = ssPlateInput(Ri,Li,a,b,16,16); PU.press = [1 0 0 a b]; mU = plateMesh(PU); [XU,YU] = ndgrid(mU.xs,mU.ys); mUq = plateQuadMesh([XU(:) YU(:)],mU.nodes);
+RsU = plateSolve(PU); RqU = plateSolveQ(struct('mesh',mUq,'ABD',PU.ABD,'As',PU.As,'cons',PU.cons,'press',PU.press));
+PU = ssPlateInput(RQl,LQ,a,b,16,16); PU.press = [0.2 0 0 a b]; mU = plateMesh(PU); [XU,YU] = ndgrid(mU.xs,mU.ys); mUq = plateQuadMesh([XU(:) YU(:)],mU.nodes);   % start-up laminate (8 plies)
+RsU = plateSolve(PU); RqU = plateSolveQ(struct('mesh',mUq,'ABD',PU.ABD,'As',PU.As,'cons',PU.cons,'press',PU.press));
+RecS = plateRecover(RsU,RQl,LQ,FU,zeros(6,1)); RecQ = plateRecover(RqU,RQl,LQ,FU,zeros(6,1));
+rows(end+1,:) = rec('U1 quad recovery: ply stresses sigma_x equal the structured recovery (max difference / max)',0,max(abs(RecQ.sgx(:) - RecS.sgx(:)))/max(abs(RecS.sgx(:))),1e-8,'same element, same strains');
+rows(end+1,:) = rec('U2 quad recovery: ply-axis strains equal the structured recovery (max difference / max)',0,max(abs(RecQ.ep1(:) - RecS.ep1(:)))/max(abs(RecS.ep1(:))),1e-8,'strain report basis');
+rows(end+1,:) = rec('U3 quad recovery: maximum failure index equals the structured recovery',max(RecS.FImax),max(RecQ.FImax),1e-8,'same criterion');
+rows(end+1,:) = rec('U4 quad recovery: interlaminar shear tau_xz close to the structured recovery (relative 2-norm)',0,norm(RecQ.txz(:) - RecS.txz(:))/norm(RecS.txz(:)),0.08,'different derivative stencil (least squares over vertex neighbours)');
+RecH = plateRecover(RhQ,RQl,LQ,FU,zeros(6,1));
+PU.NM = [40 15 5 300 120 20]'; PU.press = zeros(0,5); RsN = plateSolve(PU); RqN = plateSolveQ(struct('mesh',mUq,'ABD',PU.ABD,'As',PU.As,'cons',PU.cons,'NM',PU.NM));
+rows(end+1,:) = rec('U6 quad solver with hygrothermal resultants equals plateSolve: max |w| difference / max |w|',0,max(abs(RqN.w - RsN.w(:)))/max(abs(RsN.w(:))),1e-9,'load = int B''*NM dA');
+RecN = plateRecover(RqN,RQl,LQ,FU,PU.NM); RecNs = plateRecover(RsN,RQl,LQ,FU,PU.NM);
+rows(end+1,:) = rec('U7 hygrothermal recovery on the quad mesh equals the structured recovery (max FI)',max(RecNs.FImax),max(RecN.FImax),1e-8,'stress = Qbar*(strain - free strain)');
+rows(end+1,:) = rec('U5 quad recovery on the hole mesh: all values finite (1 = yes)',1,double(all(isfinite(RecH.FImax)) && all(isfinite(RecH.txz(:))) && all(isfinite(RecH.sg1(:)))),0,'no NaN from the gradient operator');
+
+
+%% V. large deflection on quadrilateral meshes (roadmap B3 stage S5)
+PV = ssPlateInput(RQl,LQ,AQ,BQ,30,20,'Fixed (all DOF)'); PV.press = [qQ 0 0 AQ BQ]; PV.nlin = struct('on',true,'steps',6,'tol',1e-6,'maxit',30);
+mV = plateMesh(PV); [XV,YV] = ndgrid(mV.xs,mV.ys); mVq = plateQuadMesh([XV(:) YV(:)],mV.nodes);
+RsV = plateSolve(PV); RqV = plateSolveQ(struct('mesh',mVq,'ABD',PV.ABD,'As',PV.As,'cons',PV.cons,'press',PV.press,'nlin',PV.nlin));
+rows(end+1,:) = rec('V1 large deflection, quad solver on a rectangular mesh equals plateSolve: max |w| difference / max |w|',0,max(abs(RqV.w - RsV.w(:)))/max(abs(RsV.w(:))),1e-7,'same element, same Newton scheme');
+RecVs = plateRecover(RsV,RQl,LQ,FU,zeros(6,1)); RecVq = plateRecover(RqV,RQl,LQ,FU,zeros(6,1)); ffV = plateFailureLoad(RsV,RecVs,RQl,LQ,FU,zeros(6,1)); ffVq = plateFailureLoad(RqV,RecVq,RQl,LQ,FU,zeros(6,1));
+rows(end+1,:) = rec('V2 large deflection, first-ply failure load factor on the quad mesh equals the structured one',ffV.lambda,ffVq.lambda,1e-6,'load history based');
+rows(end+1,:) = rec('V3 large deflection on the quad mesh: vertical equilibrium |loads + reactions|/|loads|',0,abs(RqV.sumLoad(3) + RqV.sumReact(3))/abs(RqV.sumLoad(3)),1e-6,'internal force vector at the solution');
+PH = struct('a',AQ,'b',BQ,'ABD',PV.ABD,'As',PV.As,'cons',consQ,'press',PV.press,'pts',zeros(0,7),'lines',zeros(0,6),'ipatch',zeros(0,6),'NM',zeros(6,1),'stab',true,'cut',[2 150 100 100/3 0],'map',[24 16 12 1.5],'nlin',PV.nlin);
+RhN = plateSolveHole(PH); PH.nlin.on = false; RhL = plateSolveHole(PH);
+rows(end+1,:) = rec('V4 hole plate, large deflection: max |w| well below the linear value (stiffening, ratio < 0.1) (1 = yes)',1,double(max(abs(RhN.w))/max(abs(RhL.w)) < 0.1),0,'membrane action');
+rows(end+1,:) = rec('V5 hole plate, large deflection: max |w| [mm] on the 24-16-12 mesh (regression value from the converged study, 4.4349 +- 0.5 %)',4.4349,max(abs(RhN.w)),0.005,'Richardson limit 4.4349 (order 1.7)');
+
+%% W. plates with four straight edges: skew / rotated outlines and inclined supports (roadmap B2)
+PW = ssPlateInput(Ri,Li,100,100,16,16); PW.press = [0.01 -1e4 -1e4 1e4 1e4]; PW.pts = zeros(0,7); PW.lines = zeros(0,6); PW.ipatch = zeros(0,6); PW.map = [16 16];
+edW = [1 2;2 3;4 3;1 4]; wmx = zeros(1,4); eqW = 0;
+for kW = 1:4
+    skW = [0 0 30 30]; rtW = [0 25 0 0]; nW = [16 16 16 32];
+    CW = [0 0;100 0;100 + 100*tand(skW(kW)) 100;100*tand(skW(kW)) 100]; RW = [cosd(rtW(kW)) -sind(rtW(kW));sind(rtW(kW)) cosd(rtW(kW))]; CW = CW*transpose(RW) + [7 3];
+    PW.corners = CW; PW.map = [nW(kW) nW(kW)]; PW.cons = struct('x1',{},'y1',{},'x2',{},'y2',{},'dof',{},'row',{},'tang',{});
+    for qW = 1:4, p1 = CW(edW(qW,1),:); p2 = CW(edW(qW,2),:); PW.cons(end+1) = struct('x1',p1(1),'y1',p1(2),'x2',p2(1),'y2',p2(2),'dof',[0 0 1 1 0],'row',qW,'tang',(p2 - p1)/norm(p2 - p1)); end %#ok<AGROW>
+    RsW = plateSolveSkew(PW); wmx(kW) = max(abs(RsW.w)); eqW = max(eqW,abs(RsW.sumLoad(3) + RsW.sumReact(3))/abs(RsW.sumLoad(3)));
+end
+PW0 = ssPlateInput(Ri,Li,100,100,16,16); PW0.press = [0.01 0 0 100 100]; RsW0 = plateSolve(PW0);
+rows(end+1,:) = rec('W1 square outline through the skew solver equals plateSolve: max |w| difference / max |w|',0,abs(wmx(1) - max(abs(RsW0.w(:))))/max(abs(RsW0.w(:))),1e-6,'same element and mesh');
+rows(end+1,:) = rec('W2 rotated square (25 deg) with inclined supports equals the unrotated one: relative difference of max |w|',0,abs(wmx(2)/wmx(1) - 1),1e-9,'rotation invariance');
+rows(end+1,:) = rec('W3 skew plate (30 deg): vertical equilibrium |loads + reactions|/|loads| (all four cases)',0,eqW,1e-10,'absolute');
+rows(end+1,:) = rec('W4 skew plate (30 deg): max |w| changes by under 2 % when the mesh is doubled (16 to 32)',0,abs(wmx(4)/wmx(3) - 1),0.02,'mesh convergence');
+
+%% X. V-notches (roadmap B7). Sources: Williams, J. Appl. Mech. 19 (1952) 526-528, symmetric eigenvalue equation sin(lam*w) + lam*sin(w) = 0, w = material angle
+gX = plateNotchOutline(400,400,40,200,60,0); fracX = polyarea(gX.poly(:,1),gX.poly(:,2));
+rows(end+1,:) = rec('X1 V-notch outline: removed area equals depth^2*tan(alpha/2) for a sharp notch',40^2*tand(30),fracX,1e-12,'closed form');
+PX = ssPlateInput(Ri,Li,400,400,100,100); PX.cut = [3 40 200 60 0]; PX.press = [0.001 0 0 400 400]; RsX = plateSolve(PX);
+rows(end+1,:) = rec('X2 masked V-notch: removed element area within 5 % of the notch area on a 4 mm grid',fracX,(160000/1e4)*nnz(~RsX.active),0.05,'staircase, indicative');
+sgX = plateSingularities(PX,RsX);
+rows(end+1,:) = rec('X3 masked V-notch: reported as one notch entry, no staircase corners listed',1,numel(sgX),0,'accuracy report');
+mX = plateNotchMesh(800,400,400,8,60,1,24,24,48,5); gX1 = plateNotchOutline(800,400,400,8,60,1); thX = deg2rad(120);
+aX = (gX1.M2(1) - 400 + gX1.tg2(1) - 400)*gX1.tg2(2) + (thX - sin(thX))/2;    % trapezoid from the mouth to the tangent chord + circular segment of the root
+rows(end+1,:) = rec('X4 conforming notch mesh: mesh area equals plate minus exact notch area',800*400 - aX,sum(mX.area),1e-6,'flanks exact, root faceted');
+PXn = edgeTensionInput(Ri,Li,800,400,mX); PXn.cut = [3 400 8 60 1]; PXn.map = [24 24 48 5]; RnX = plateSolveHole(PXn);
+rows(end+1,:) = rec('X5 notched plate in tension: equilibrium |Fx + Rx|/|Fx|',0,abs(RnX.sumLoad(1) + RnX.sumReact(1))/abs(RnX.sumLoad(1)),1e-9,'absolute');
+RcX = plateRecover(RnX,Ri,Li,defaultFail(),zeros(6,1));
+rows(end+1,:) = rec('X6 notched plate in tension: peak stress lies at the notch root (distance < 1 root radius) (1 = yes)',1,double(notchPeakAtRoot(RnX,RcX,[400 8],1)),0,'edge extrapolation');
+for alX = [90 120]
+    mX = plateNotchMesh(800,400,400,8,alX,0.02,48,24,96,9); PXn = edgeTensionInput(Ri,Li,800,400,mX); PXn.cut = [3 400 8 alX 0.02]; PXn.map = [48 24 96 9];
+    RnX = plateSolveHole(PXn); RcX = plateRecover(RnX,Ri,Li,defaultFail(),zeros(6,1));
+    wX = 2*pi - deg2rad(alX); lamX = fzero(@(l) sin(l*wX) + l*sin(wX),[0.45 0.75]);
+    eX = floor((mX.nth - 1)/2)*mX.nr + (1:mX.nr)'; rX = mX.yc(eX) - 8; okX = rX > 0.16 & rX < 1.2; pX = polyfit(log(rX(okX)),log(RcX.Nx(eX(okX))),1);
+    rows(end+1,:) = rec(sprintf('X7 %d deg notch, near-sharp root: stress exponent ahead of the tip equals the Williams exponent lambda - 1',alX),lamX - 1,pX(1),0.02,'Williams 1952 eigenvalue equation'); %#ok<AGROW>
+end
+
+%% Y. stress concentration at holes, edge value by plateRimStress (roadmap A3). Sources: Heywood / Lekhnitskii / Tan formulas as given by
+%    Deghboudj, Satha, Boukhedena, U.P.B. Sci. Bull. D 78(4) 2016, eqs 2-5; Kirsch infinite plate Kt = 3
+ktI = [holeKt(Ri,Li,800,800,10,[32 32 64 6]) holeKt(Ri,Li,800,800,10,[64 64 128 6])];
+rows(end+1,:) = rec('Y1 isotropic plate, d/W = 1/40: Kt close to Kirsch 3 (+ small finite-width term from Heywood)',(2 + (1 - 1/40)^3)/(1 - 1/40),ktI(2),0.02,'Heywood gross-section');
+rows(end+1,:) = rec('Y2 isotropic Kt: change under mesh doubling below 1 %',0,abs(ktI(2)/ktI(1) - 1),0.01,'convergence');
+for dW = [0.2 0.3 0.5]
+    rows(end+1,:) = rec(sprintf('Y3 isotropic finite width d/W = %.1f: Kt gross equals Heywood',dW),(2 + (1 - dW)^3)/(1 - dW),holeKt(Ri,Li,400,100,dW*50,[64 16 32 3]),0.025,'Heywood, Deghboudj eq 5'); %#ok<AGROW>
+end
+MoY = isotropicMaterial('orthoY',140,0.3,0); MoY.E2 = 10; MoY.G12 = 5; MoY.G13 = 5; MoY.G23 = 4; LcY = makeLaminate(MoY,{'orthoY','orthoY','orthoY','orthoY'},[0 90 90 0],0.5); RcY = cltAnalyze(MoY,LcY,zeros(6,1),0,H);
+KlY = 1 + sqrt(2*(sqrt(RcY.Ex/RcY.Ey) - RcY.nuxy) + RcY.Ex/RcY.Gxy);
+rows(end+1,:) = rec('Y4 cross-ply [0/90]s, large plate: Kt equals Lekhnitskii',KlY,holeKt(RcY,LcY,800,800,10,[32 32 64 6]),0.03,'Lekhnitskii, Deghboudj eq 4');
+LoY = makeLaminate(MoY,'orthoY',0,2); RoY = cltAnalyze(MoY,LoY,zeros(6,1),0,H); KlU = 1 + sqrt(2*(sqrt(140/10) - 0.3) + 140/5);
+rows(end+1,:) = rec('Y5 unidirectional 0 deg, large plate: Kt equals Lekhnitskii',KlU,holeKt(RoY,LoY,800,800,10,[64 64 64 6]),0.04,'steepest gradient, slowest convergence');
+
+
+%% Z. fixes from the audit: sign flips under residual stress, plate hygrothermal switch, input checks on quadrilateral meshes; literature benchmarks
+MZ = isotropicMaterial('z',100,0.3,0); MZ.Xt = 1500; MZ.Xc = 1000; MZ.Yt = 40; MZ.Yc = 246; MZ.S = 68; FZ = defaultFail(); zz3 = zeros(1,3); srZ = zeros(2,2);
+for cZ = 1:2
+    [~,srZ(cZ,1)] = failCalc([0 10 0],[0 -30 0],zz3,zz3,1,MZ,FZ,2*cZ + 1); [~,srZ(cZ,2)] = failCalc([0 -10 0],[0 30 0],zz3,zz3,1,MZ,FZ,2*cZ + 1);
+end
+rows(end+1,:) = rec('Z1 Tsai-Hill SR, residual -30 and load +10 MPa: sign flips, Yt governs (30 + 40)/10',7,srZ(1,1),1e-9,'closed form');
+rows(end+1,:) = rec('Z2 Tsai-Hill SR, residual +30 and load -10 MPa: sign flips, Yc governs (30 + 246)/10',27.6,srZ(1,2),1e-9,'closed form');
+rows(end+1,:) = rec('Z3 Hashin SR, residual -30 and load +10 MPa: Yt governs',7,srZ(2,1),1e-9,'closed form');
+lamZ = 0:0.001:60; fiZ = arrayfun(@(l) failCalc(-l*[0 10 0] + [0 30 0],zz3,zz3,zz3,1,MZ,FZ,5),lamZ);
+rows(end+1,:) = rec('Z4 Hashin SR, residual +30 and load -10 MPa equals the scan of its own failure index',lamZ(find(fiZ >= 1,1)),srZ(2,2),1e-3,'scan step 0.001');
+HZ = H; HZ.on = true; HZ.Tsf = HZ.T + 100; RZ = cltAnalyze(Miso,Li,zeros(6,1),0,HZ); PZ = ssPlateInput(RZ,Li,100,100,8,8); PZ.press = [1e-3 0 0 100 100]; RsZ = plateSolve(PZ);
+RcZ = plateRecover(RsZ,RZ,Li,defaultFail(),zeros(6,1)); RcZ0 = plateRecover(RsZ,Ri,Li,defaultFail(),zeros(6,1));
+rows(end+1,:) = rec('Z5 environment on, hygrothermal load not applied to the plate: ply stress equals the environment-off value (max difference / max)',0,max(abs(RcZ.sgx(:) - RcZ0.sgx(:)))/max(abs(RcZ0.sgx(:))),1e-9,'recovery consistent with NM = 0');
+consZ = struct('x1',{0,100,0,0},'y1',{0,0,0,100},'x2',{0,100,100,100},'y2',{100,100,0,100},'dof',{[0 0 1 1 1]},'row',{1,2,3,4});
+PZq = struct('a',100,'b',100,'ABD',Ri.ABD,'As',shearStiffness(Ri,Li,5/6),'cons',consZ,'press',zeros(0,5),'pts',[100 50 1000 0 0 0 0],'lines',zeros(0,6),'ipatch',zeros(0,6),'NM',zeros(6,1),'stab',true,'cut',[2 50 50 20 0],'map',[8 8 4 1]);
+idZ = {'plateSolveQ:inplane','plateSolveQ:singular','plateSolveQ:line'}; PZc = {PZq,PZq,PZq};
+PZc{2}.cons = consZ([]); PZc{2}.pts = [50 10 0 0 1 0 0];
+PZc{3}.cons = struct('x1',{13},'y1',{1.5},'x2',{13},'y2',{98.5},'dof',{[1 1 1 1 1]},'row',{1}); PZc{3}.pts = zeros(0,7); PZc{3}.press = [1e-3 0 0 100 100];
+txZ = {'in-plane load held only by the stabilisation springs','no supports','support line that touches no nodes'};
+for kZ = 1:3
+    gotZ = ''; wS = warning('off','MATLAB:nearlySingularMatrix'); try, plateSolveHole(PZc{kZ}); catch eZ, gotZ = eZ.identifier; end; warning(wS);
+    rows(end+1,:) = rec(sprintf('Z%d quadrilateral mesh rejects: %s (1 = yes)',5 + kZ,txZ{kZ}),1,double(strcmp(gotZ,idZ{kZ})),0,'same protection as plateSolve'); %#ok<AGROW>
+end
+PZw = PZq; PZw.cons = consZ; PZw.pts = [50 50 0 0 5 0 0]; RzW = plateSolveHole(PZw);
+rows(end+1,:) = rec('Z9 point load inside the hole produces a warning (1 = yes)',1,double(numel(RzW.warn) == 1),0,'moved to the hole edge');
+gZ = plateNotchOutline(300,200,180,100,30,1,4);
+rows(end+1,:) = rec('Z11 deep notch with a chosen edge: depth from the left edge [mm]',180,gZ.depth,0,'root at x = 180');
+PZn = PZq; PZn.a = 300; PZn.b = 200; PZn.cut = [3 180 100 30 1 4]; PZn.map = [16 12 12 3]; PZn.pts = zeros(0,7); PZn.press = [1e-3 0 0 300 200];
+PZn.cons = struct('x1',{300,0,0},'y1',{0,0,200},'x2',{300,300,300},'y2',{200,0,200},'dof',{[1 1 1 1 1]},'row',{1,2,3}); RzN = plateSolveHole(PZn);
+rows(end+1,:) = rec('Z12 deep notch from the left, conforming mesh: mesh area equals plate minus notch (0.1 % facets allowed)',300*200 - polyarea(gZ.poly(:,1),gZ.poly(:,2)),sum(RzN.mesh.area),1e-3,'opens to the left edge');
+rows(end+1,:) = rec('Z13 deep notch from the left: no support warnings on plate edges (count)',0,numel(RzN.warn),0,'the edge rows follow mesh lines');
+gotZ = ''; try, retention(23,25,180,23); catch eZ, gotZ = eZ.identifier; end
+rows(end+1,:) = rec('Z14 moisture above 10 % is refused (1 = yes)',1,double(strcmp(gotZ,'retention:moisture')),0,'Chamis parabola turns upward');
+fZ = [tempname '.csv']; writematrix([0 0; 1 2; 2 4.4],fZ); evalc('oZ = compareWithExperiment(fZ,@(x) 2*x);'); close(gcf); delete(fZ);
+rows(end+1,:) = rec('Z15 experiment comparison with a 0,0 data row: MAPE [%] over the other rows',100*mean([0 0.4/4.4]),oZ.mape,1e-9,'residuals 0 and 0.4, divided by the measured values');
+PZe = PZq; PZe.cut = zeros(0,5); gotZ = ''; try, plateHoleConvergence(PZe,[1 2 4]); catch eZ, gotZ = eZ.identifier; end
+rows(end+1,:) = rec('Z16 convergence study with the mapped mesh and no cutout gives the clear solver message (1 = yes)',1,double(strcmp(gotZ,'plateSolveHole:cut')),0,'input check');
+PZl = PZc{3}; PZl.cons = struct('x1',{0,100,0,0,0},'y1',{0,0,0,100,0},'x2',{0,100,100,100,100},'y2',{100,100,0,100,100},'dof',{[1 1 1 1 1]},'row',{1,2,3,4,5}); RzL = plateSolveHole(PZl);
+rows(end+1,:) = rec('Z17 diagonal support line that passes the hole: warning about the gap (1 = yes)',1,double(numel(RzL.warn) == 1),0,'acts only at some nodes');
+bZ = runBenchmarks(false);
+rows(end+1,:) = rec('Z10 literature benchmarks (runBenchmarks): rows that fail',0,nnz(~bZ.Pass),0,'validation/benchmarks/benchmarks.csv');
+
+%% AA. sandwich plates (roadmap D1-D3). Exact solution = paganoExact, which reproduces Pagano 1970 Tables 1-3; formulas of failSandwich: Hexcel, HexWeb Honeycomb Sandwich Design Technology
+MA = isotropicMaterial('fA',250,0.25,1000); MA.E2 = 10; MA.G12 = 5; MA.G13 = 5; MA.G23 = 2; McA = isotropicMaterial('cA',0.4,0.25,100); McA.G12 = 0.16; McA.G13 = 0.6; McA.G23 = 0.6; McA.Ez = 5;
+MSw = twoMaterials(MA,McA); LA = makeLaminate(MSw,{'fA','cA','fA'},[0 0 0],[0.1 0.8 0.1]); RA = cltAnalyze(MSw,LA,zeros(6,1),0,H);
+Cf = inv([1/25 -0.01 -0.01; -0.01 1 -0.25; -0.01 -0.25 1]); Cc = inv([25 -6.25 -0.5; -6.25 25 -0.5; -0.5 -0.5 2]);
+layA = [struct('t',0.1,'C',Cf,'G44',0.2,'G55',0.5,'G66',0.5), struct('t',0.8,'C',Cc,'G44',0.06,'G55',0.06,'G66',0.016), struct('t',0.1,'C',Cf,'G44',0.2,'G55',0.5,'G66',0.5)];
+SA = [4 10 20 100]; tolA = [0.04 0.01 0.005 0.005]; q0A = 1e-3;
+for kA = 1:4
+    aA = SA(kA); PA = ssPlateInput(RA,LA,aA,aA,40,40); dA = aA/40; [XA,YA] = ndgrid(dA*(1:39),dA*(1:39));
+    PA.pts = [XA(:) YA(:) zeros(numel(XA),2) q0A*sin(pi*XA(:)/aA).*sin(pi*YA(:)/aA)*dA^2 zeros(numel(XA),2)]; RsA = plateSolve(PA); sA = paganoExact(layA,aA,1);
+    rows(end+1,:) = rec(sprintf('AA1 sandwich plate a/h = %d: max |w| against the exact solution (normalised)',aA),100*sA.w(0)/aA^4,100*1e4/(q0A*aA^4)*max(abs(RsA.w(:))),tolA(kA),'equilibrium shear stiffness; 5/6 gave -29 % at a/h = 10'); %#ok<AGROW>
+end
+RcA = plateRecover(RsA,RA,LA,defaultFail(),zeros(6,1)); sgA = sA.sig(2,0);
+rows(end+1,:) = rec('AA2 sandwich plate a/h = 100: core shear stress from the interface recovery against the exact one (Pagano Table 3: 0.324)',abs(sgA(4))/aA,max(abs(RcA.txz(:,1)))/(q0A*aA),0.02,'equilibrium recovery');
+Mh = isotropicMaterial('hA',70,0.3,1); Mh.Ez = 70; Lh = makeLaminate(Mh,'hA',0,2); Rh = cltAnalyze(Mh,Lh,zeros(6,1),0,H); Ah = shearStiffness(Rh,Lh,5/6);
+rows(end+1,:) = rec('AA3 equilibrium shear factor of one homogeneous layer is 5/6',5/6,Ah(1,1)/(Mh.G12*1e3*2),1e-12,'closed form');
+LA2 = makeLaminate(MSw,{'fA','cA','fA'},[0 0 0],[0.1 0.8 0.1]); M0 = MSw; M0.Ez = [0;0]; R0A = cltAnalyze(M0,LA2,zeros(6,1),0,H);
+rows(end+1,:) = rec('AA4 no core material: stiffness stays 5/6 of the sum of G*t (nothing changes for ordinary laminates)',5/6*(0.2*5e3 + 0.8*600),[1 0]*shearStiffness(R0A,LA2,5/6)*[1;0],1e-12,'closed form');
+MF = isotropicMaterial('Al',70,0.3,2700); MC = libraryMaterial(matNames().H100); MC.name = {'H100'}; f0 = fieldnames(MF); MC = orderfields(MC,f0); MS = twoMaterials(MF,MC);
+LS = makeLaminate(MS,{'Al','H100','Al'},[0 0 0],[0.5 20 0.5]); RS = cltAnalyze(MS,LS,zeros(6,1),0,H); sg6 = -100*ones(1,6); sfA = failSandwich(RS,LS,sg6,0*sg6,0.8,1);
+fiA = @(n) sfA.FI(strcmp(sfA.name,n));
+rows(end+1,:) = rec('AA5 face wrinkling: FI = 100/(0.5*(35*135*70000)^(1/3)) against the design formula',100/(0.5*(35*135*70e3)^(1/3)),fiA('Face wrinkling'),1e-9,'Hexcel');
+rows(end+1,:) = rec('AA6 core shear: FI = tau/S of Divinycell H100',0.8/1.6,fiA('Core shear'),1e-12,'data sheet S = 1.6 MPa');
+rows(end+1,:) = rec('AA7 core crushing: FI = pressure/compressive strength of Divinycell H100',1/2,fiA('Core crushing (surface pressure)'),1e-12,'data sheet 2.0 MPa');
+rows(end+1,:) = rec('AA8 shear crimping: FI = sum of face resultants / (tc Gc)',(100*0.5 + 100*0.5)/(20*35),fiA('Shear crimping'),1e-12,'Hexcel');
+rows(end+1,:) = rec('AA9 solid core has no intracell buckling mode (count)',0,nnz(strcmp(sfA.name,'Intracell buckling')),0,'cell size 0');
+MN = libraryMaterial(matNames().Nomex); MN.name = {'Nx'}; MN = orderfields(MN,f0); MS2 = twoMaterials(MF,MN); LN = makeLaminate(MS2,{'Al','Nx','Al'},[0 0 0],[0.5 20 0.5]); RN = cltAnalyze(MS2,LN,zeros(6,1),0,H); sfN = failSandwich(RN,LN,sg6,0*sg6,0,0);
+rows(end+1,:) = rec('AA10 honeycomb: intracell buckling FI = 100/(2*Ef*(tf/s)^2)',100/(2*70e3*(0.5/3.175)^2),sfN.FI(strcmp(sfN.name,'Intracell buckling')),1e-3,'Hexcel; Ef from the face stiffness with nu');
+rows(end+1,:) = rec('AA11 laminate without a core: sandwich check is off (1 = yes)',1,double(~failSandwich(Ri,Li,[0 0],[0 0],0,0).on),0,'ordinary laminates unchanged');
+LSp = makeLaminate(MS,{'Al','H100','Al'},[0 0 0],[0.5 20 0.5]); PSp = ssPlateInput(RS,LSp,300,200,20,20); PSp.press = [1e-3 0 0 300 200]; RpS = plateSolve(PSp); sfP = plateSandwich(plateRecover(RpS,RS,LSp,defaultFail(),zeros(6,1)),RS,LSp,1e-3);
+rows(end+1,:) = rec('AA12 plate sandwich check: core shear FI within 50 % of the strip estimate q*b/(2*d*S)',1e-3*200/(2*20.5*1.6),sfP.FI(strcmp(sfP.name,'Core shear')),0.5,'a plate carries the load both ways, so below the strip value');
+
+%% D. material library sanity
+lib = materialLibrary(); bad = 0;
+for k = 1:size(lib,1)
+    v = cell2mat(lib(k,[3:5 7:11 17:21]));
+    if any(v <= 0) || lib{k,6}^2*lib{k,4}/lib{k,3} >= 1, bad = bad + 1; end
+end
+rows(end+1,:) = rec('D1 library: materials with non-physical data',0,bad,0,'count');
+
+%% F. your own data - add rows here, e.g.
+%   rows(end+1,:) = rec('F1 my tensile test, Ex [MPa]',measuredEx,computedEx,0.05,'source: lab report 12');
+
+results = cell2table(rows,'VariableNames',{'Test','Expected','Got','Error','Tolerance','Pass','Note'});
+if verbose
+    fprintf('\n%-70s %12s %12s %9s %7s\n','Test','Expected','Got','Error','Result');
+    for k = 1:size(rows,1)
+        fprintf('%-70s %12.5g %12.5g %9.2e %7s\n',rows{k,1},rows{k,2},rows{k,3},rows{k,4},ternary(rows{k,6},'PASS','FAIL'));
+    end
+    fprintf('\n%d of %d checks passed.\n',nnz([rows{:,6}]),size(rows,1));
+end
+end
+
+function [w,N] = stripImmovable(q,L,D,A11)
+% exact centre deflection w and axial force N [N/mm] of a strip (cylindrical bending) with immovable simply supported ends under
+% the pressure q: D w'''' - N w'' = q with the compatibility condition N/A11 = (1/2L) int w'^2 dx (Timoshenko type solution)
+wp = @(x,N) q/(2*N)*(L - 2*x) + q/(N*sqrt(N/D))*sinh(sqrt(N/D)*(x - L/2))/cosh(sqrt(N/D)*L/2);
+g = @(s) exp(s)/A11 - integral(@(x) wp(x,exp(s)).^2,0,L)/(2*L);
+N = exp(fzero(g,[log(1e-6) log(1e7)])); k = sqrt(N/D);
+w = q*L^2/(8*N) + q/(N*k^2)*(1/cosh(k*L/2) - 1);
+end
+
+function [P,q] = edgeTensionInput(R,L,a,b,m)
+% in-plane tension q [N/mm] on the edge x = a of a mapped mesh by consistent nodal forces; edge x = 0 held in x, w and rotations locked on both
+q = 10; c = struct('x1',{0,0,a},'y1',{0,0,0},'x2',{0,0,a},'y2',{b,0,b},'dof',{[1 0 1 1 1],[1 1 1 1 1],[0 0 1 1 1]},'row',{1,2,3});
+idn = find(abs(m.X(:,1) - a) < 1e-9); [ys,o] = sort(m.X(idn,2)); idn = idn(o); dy = diff(ys); tr = ([dy;0] + [0;dy])/2;
+P = struct('a',a,'b',b,'ABD',R.ABD,'As',shearStiffness(R,L,5/6),'cons',c,'press',zeros(0,5),'pts',[m.X(idn,:) q*tr zeros(numel(idn),4)],'lines',zeros(0,6),'ipatch',zeros(0,6),'NM',zeros(6,1),'stab',false);
+end
+
+function K = holeKt(R,L,a,b,r,map)
+% gross-section stress concentration factor at the edge of a central hole under tension along x
+m = plateHoleMesh(a,b,a/2,b/2,r,map(1),map(2),map(3),map(4)); [P,q] = edgeTensionInput(R,L,a,b,m); P.cut = [2 a/2 b/2 r 0]; P.map = map;
+Res = plateSolveHole(P); K = max(plateRimStress(Res,plateRecover(Res,R,L,defaultFail(),zeros(6,1))))/q;
+end
+
+function tf = notchPeakAtRoot(Res,Rec,root,rho)
+[Nt,xr,yr] = plateRimStress(Res,Rec); [~,i] = max(Nt); tf = hypot(xr(i) - root(1),yr(i) - root(2)) < rho;
+end
+
+function row = rec(name,expected,got,tol,note)
+assert(isscalar(got) && isscalar(expected),'rec: check "%s" must give one number',name);
+if expected == 0, err = abs(got); else, err = abs(got - expected)/abs(expected); end
+row = {name,expected,got,err,tol,err <= tol,note};
+end
+
+function P = ssPlateInput(R,L,a,b,nx,ny,type)
+% plate input of plateSolve: constraint type (default simply supported hard) on all four edges, no loads
+if nargin < 7, type = 'Simply supported (hard)'; end
+P.a = a; P.b = b; P.nx = nx; P.ny = ny; P.ABD = R.ABD; P.As = shearStiffness(R,L,5/6);
+xy = [0 0 0 b; a 0 a b; 0 0 a 0; 0 b a b]; orient = 'vvhh';
+P.cons = struct('x1',{},'y1',{},'x2',{},'y2',{},'dof',{},'row',{});
+for k = 1:4
+    P.cons(end+1) = struct('x1',xy(k,1),'y1',xy(k,2),'x2',xy(k,3),'y2',xy(k,4), ...
+        'dof',typeFlags(type,orient(k)),'row',k);
+end
+P.press = zeros(0,5); P.pts = zeros(0,7); P.ipatch = zeros(0,6); P.lines = zeros(0,6);
+P.NM = zeros(6,1); P.stab = true; P.analysis = 'static'; P.nmodes = 3; P.I = [0 0 0];
+end
+
+function M = twoMaterials(M1,M2)
+% concatenate two single-material structs into one material set
+M = M1; f = fieldnames(M1);
+for k = 1:numel(f)
+    if strcmp(f{k},'name'), M.name = [M1.name; M2.name]; else, M.(f{k}) = [M1.(f{k}); M2.(f{k})]; end
+end
+end

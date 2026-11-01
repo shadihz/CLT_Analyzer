@@ -1,0 +1,973 @@
+Key,Title,Value
+E01|Ex,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",69675.7409166481
+E01|Ey,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",69675.7409166481
+E01|Gxy,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",26880.4310856924
+E01|nuxy,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.296030943375279
+E01|h,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",1
+E01|eps0x,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.00430565927327396
+E01|eps0y,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",-0.00127460837651981
+E01|gam0xy,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",-4.6363032660698e-37
+E01|kapx,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",-2.72841909783965e-20
+E01|kapy,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",1.85391928009875e-19
+E01|kapxy,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",-5.48110198742311e-20
+E01|minSR_c1,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.979082151785169
+E01|minSR_c2,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.901951338726836
+E01|minSR_c3,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.967399038236701
+E01|minSR_c4,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.920396741123457
+E01|minSR_c5,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.979082151785169
+E01|minSR_c6,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.979082151785169
+E01|maxFI_c1,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",1.02136475287257
+E01|maxFI_c2,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",1.10870726286805
+E01|maxFI_c3,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",1.06853486546432
+E01|maxFI_c4,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",1.10648390254315
+E01|maxFI_c5,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",1.04318595841044
+E01|maxFI_c6,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",1.02136475287257
+E01|maxMech1,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.519416247858037
+E01|maxMech2,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.146176553945275
+E01|maxMech3,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",1.02136475287257
+E01|maxMech4,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.00290297147985486
+E01|maxMech5,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.58838998601502
+E01|maxMech6,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0
+E01|maxMech7,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.378741014063152
+E02|Ex,"Basic | Cross-ply [0/90/0] - biaxial load",124531.819132149
+E02|Ey,"Basic | Cross-ply [0/90/0] - biaxial load",67433.8295381176
+E02|Gxy,"Basic | Cross-ply [0/90/0] - biaxial load",7170
+E02|nuxy,"Basic | Cross-ply [0/90/0] - biaxial load",0.0429166666666667
+E02|h,"Basic | Cross-ply [0/90/0] - biaxial load",0.375
+E02|eps0x,"Basic | Cross-ply [0/90/0] - biaxial load",0.00419080755846888
+E02|eps0y,"Basic | Cross-ply [0/90/0] - biaxial load",0.00377069436425028
+E02|gam0xy,"Basic | Cross-ply [0/90/0] - biaxial load",0
+E02|kapx,"Basic | Cross-ply [0/90/0] - biaxial load",0
+E02|kapy,"Basic | Cross-ply [0/90/0] - biaxial load",0
+E02|kapxy,"Basic | Cross-ply [0/90/0] - biaxial load",0
+E02|minSR_c1,"Basic | Cross-ply [0/90/0] - biaxial load",0.736890123012921
+E02|minSR_c2,"Basic | Cross-ply [0/90/0] - biaxial load",0.926669881985683
+E02|minSR_c3,"Basic | Cross-ply [0/90/0] - biaxial load",0.699949596382882
+E02|minSR_c4,"Basic | Cross-ply [0/90/0] - biaxial load",0.75048538481116
+E02|minSR_c5,"Basic | Cross-ply [0/90/0] - biaxial load",0.736890123012921
+E02|minSR_c6,"Basic | Cross-ply [0/90/0] - biaxial load",0.736890123012921
+E02|maxFI_c1,"Basic | Cross-ply [0/90/0] - biaxial load",1.35705442205047
+E02|maxFI_c2,"Basic | Cross-ply [0/90/0] - biaxial load",1.07913294630574
+E02|maxFI_c3,"Basic | Cross-ply [0/90/0] - biaxial load",2.04111025691908
+E02|maxFI_c4,"Basic | Cross-ply [0/90/0] - biaxial load",1.39766050568162
+E02|maxFI_c5,"Basic | Cross-ply [0/90/0] - biaxial load",1.84159670440674
+E02|maxFI_c6,"Basic | Cross-ply [0/90/0] - biaxial load",1.35705442205047
+E02|maxMech1,"Basic | Cross-ply [0/90/0] - biaxial load",0.51523927437266
+E02|maxMech2,"Basic | Cross-ply [0/90/0] - biaxial load",0
+E02|maxMech3,"Basic | Cross-ply [0/90/0] - biaxial load",1.35705442205047
+E02|maxMech4,"Basic | Cross-ply [0/90/0] - biaxial load",0
+E02|maxMech5,"Basic | Cross-ply [0/90/0] - biaxial load",0
+E02|maxMech6,"Basic | Cross-ply [0/90/0] - biaxial load",0
+E02|maxMech7,"Basic | Cross-ply [0/90/0] - biaxial load",0.375695304230065
+E03|Ex,"Basic | Angle-ply [45/-45]s - in-plane shear",25050.5677139373
+E03|Ey,"Basic | Angle-ply [45/-45]s - in-plane shear",25050.5677139373
+E03|Gxy,"Basic | Angle-ply [45/-45]s - in-plane shear",46590.8621713847
+E03|nuxy,"Basic | Angle-ply [45/-45]s - in-plane shear",0.746901514221566
+E03|h,"Basic | Angle-ply [45/-45]s - in-plane shear",0.5
+E03|eps0x,"Basic | Angle-ply [45/-45]s - in-plane shear",0
+E03|eps0y,"Basic | Angle-ply [45/-45]s - in-plane shear",0
+E03|gam0xy,"Basic | Angle-ply [45/-45]s - in-plane shear",0.00643903087469059
+E03|kapx,"Basic | Angle-ply [45/-45]s - in-plane shear",0
+E03|kapy,"Basic | Angle-ply [45/-45]s - in-plane shear",0
+E03|kapxy,"Basic | Angle-ply [45/-45]s - in-plane shear",0
+E03|minSR_c1,"Basic | Angle-ply [45/-45]s - in-plane shear",1.66785329018339
+E03|minSR_c2,"Basic | Angle-ply [45/-45]s - in-plane shear",1.20623591382226
+E03|minSR_c3,"Basic | Angle-ply [45/-45]s - in-plane shear",1.3960538660301
+E03|minSR_c4,"Basic | Angle-ply [45/-45]s - in-plane shear",1.17298708376487
+E03|minSR_c5,"Basic | Angle-ply [45/-45]s - in-plane shear",1.66785329018339
+E03|minSR_c6,"Basic | Angle-ply [45/-45]s - in-plane shear",1.66785329018339
+E03|maxFI_c1,"Basic | Angle-ply [45/-45]s - in-plane shear",0.599573119461871
+E03|maxFI_c2,"Basic | Angle-ply [45/-45]s - in-plane shear",0.829025225116413
+E03|maxFI_c3,"Basic | Angle-ply [45/-45]s - in-plane shear",0.513092478973646
+E03|maxFI_c4,"Basic | Angle-ply [45/-45]s - in-plane shear",0.800842518614763
+E03|maxFI_c5,"Basic | Angle-ply [45/-45]s - in-plane shear",0.359487925581239
+E03|maxFI_c6,"Basic | Angle-ply [45/-45]s - in-plane shear",0.599573119461871
+E03|maxMech1,"Basic | Angle-ply [45/-45]s - in-plane shear",0.384011383481017
+E03|maxMech2,"Basic | Angle-ply [45/-45]s - in-plane shear",0.384011383481017
+E03|maxMech3,"Basic | Angle-ply [45/-45]s - in-plane shear",0.599573119461871
+E03|maxMech4,"Basic | Angle-ply [45/-45]s - in-plane shear",0.0974915641401417
+E03|maxMech5,"Basic | Angle-ply [45/-45]s - in-plane shear",0
+E03|maxMech6,"Basic | Angle-ply [45/-45]s - in-plane shear",0
+E03|maxMech7,"Basic | Angle-ply [45/-45]s - in-plane shear",0.280008300454908
+E04|Ex,"Basic | Unidirectional [0]8 - longitudinal tension",181000
+E04|Ey,"Basic | Unidirectional [0]8 - longitudinal tension",10300
+E04|Gxy,"Basic | Unidirectional [0]8 - longitudinal tension",7170
+E04|nuxy,"Basic | Unidirectional [0]8 - longitudinal tension",0.28
+E04|h,"Basic | Unidirectional [0]8 - longitudinal tension",1
+E04|eps0x,"Basic | Unidirectional [0]8 - longitudinal tension",0.00497237569060774
+E04|eps0y,"Basic | Unidirectional [0]8 - longitudinal tension",-0.00139226519337017
+E04|gam0xy,"Basic | Unidirectional [0]8 - longitudinal tension",0
+E04|kapx,"Basic | Unidirectional [0]8 - longitudinal tension",6.04895456699439e-19
+E04|kapy,"Basic | Unidirectional [0]8 - longitudinal tension",-3.33284799655845e-19
+E04|kapxy,"Basic | Unidirectional [0]8 - longitudinal tension",0
+E04|minSR_c1,"Basic | Unidirectional [0]8 - longitudinal tension",1.66666666666667
+E04|minSR_c2,"Basic | Unidirectional [0]8 - longitudinal tension",1.66666666666667
+E04|minSR_c3,"Basic | Unidirectional [0]8 - longitudinal tension",1.66666666666667
+E04|minSR_c4,"Basic | Unidirectional [0]8 - longitudinal tension",1.66666666666667
+E04|minSR_c5,"Basic | Unidirectional [0]8 - longitudinal tension",1.66666666666667
+E04|minSR_c6,"Basic | Unidirectional [0]8 - longitudinal tension",1.66666666666667
+E04|maxFI_c1,"Basic | Unidirectional [0]8 - longitudinal tension",0.6
+E04|maxFI_c2,"Basic | Unidirectional [0]8 - longitudinal tension",0.6
+E04|maxFI_c3,"Basic | Unidirectional [0]8 - longitudinal tension",0.36
+E04|maxFI_c4,"Basic | Unidirectional [0]8 - longitudinal tension",0.36
+E04|maxFI_c5,"Basic | Unidirectional [0]8 - longitudinal tension",0.36
+E04|maxFI_c6,"Basic | Unidirectional [0]8 - longitudinal tension",0.6
+E04|maxMech1,"Basic | Unidirectional [0]8 - longitudinal tension",0.6
+E04|maxMech2,"Basic | Unidirectional [0]8 - longitudinal tension",0
+E04|maxMech3,"Basic | Unidirectional [0]8 - longitudinal tension",1.33226762955019e-16
+E04|maxMech4,"Basic | Unidirectional [0]8 - longitudinal tension",0
+E04|maxMech5,"Basic | Unidirectional [0]8 - longitudinal tension",0
+E04|maxMech6,"Basic | Unidirectional [0]8 - longitudinal tension",0
+E04|maxMech7,"Basic | Unidirectional [0]8 - longitudinal tension",0.4375
+E05|Ex,"Basic | Unidirectional [90]8 - transverse tension (matrix)",10300
+E05|Ey,"Basic | Unidirectional [90]8 - transverse tension (matrix)",181000
+E05|Gxy,"Basic | Unidirectional [90]8 - transverse tension (matrix)",7170
+E05|nuxy,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0.0159337016574586
+E05|h,"Basic | Unidirectional [90]8 - transverse tension (matrix)",1
+E05|eps0x,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0.0029126213592233
+E05|eps0y,"Basic | Unidirectional [90]8 - transverse tension (matrix)",-4.64088397790055e-05
+E05|gam0xy,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0
+E05|kapx,"Basic | Unidirectional [90]8 - transverse tension (matrix)",4.64052280006791e-21
+E05|kapy,"Basic | Unidirectional [90]8 - transverse tension (matrix)",-1.11094933218615e-20
+E05|kapxy,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0
+E05|minSR_c1,"Basic | Unidirectional [90]8 - transverse tension (matrix)",1.33333333333333
+E05|minSR_c2,"Basic | Unidirectional [90]8 - transverse tension (matrix)",1.33333333333333
+E05|minSR_c3,"Basic | Unidirectional [90]8 - transverse tension (matrix)",1.33333333333333
+E05|minSR_c4,"Basic | Unidirectional [90]8 - transverse tension (matrix)",1.33333333333333
+E05|minSR_c5,"Basic | Unidirectional [90]8 - transverse tension (matrix)",1.33333333333333
+E05|minSR_c6,"Basic | Unidirectional [90]8 - transverse tension (matrix)",1.33333333333333
+E05|maxFI_c1,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0.75
+E05|maxFI_c2,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0.75
+E05|maxFI_c3,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0.5625
+E05|maxFI_c4,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0.719512195121951
+E05|maxFI_c5,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0.5625
+E05|maxFI_c6,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0.75
+E05|maxMech1,"Basic | Unidirectional [90]8 - transverse tension (matrix)",1.1842378929335e-18
+E05|maxMech2,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0
+E05|maxMech3,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0.75
+E05|maxMech4,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0
+E05|maxMech5,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0
+E05|maxMech6,"Basic | Unidirectional [90]8 - transverse tension (matrix)",0
+E05|maxMech7,"Basic | Unidirectional [90]8 - transverse tension (matrix)",8.63506796930677e-19
+E06|Ex,"Basic | [+-45]2s tension test (in-plane shear)",25050.5677139373
+E06|Ey,"Basic | [+-45]2s tension test (in-plane shear)",25050.5677139373
+E06|Gxy,"Basic | [+-45]2s tension test (in-plane shear)",46590.8621713847
+E06|nuxy,"Basic | [+-45]2s tension test (in-plane shear)",0.746901514221566
+E06|h,"Basic | [+-45]2s tension test (in-plane shear)",1
+E06|eps0x,"Basic | [+-45]2s tension test (in-plane shear)",0.00399192549813406
+E06|eps0y,"Basic | [+-45]2s tension test (in-plane shear)",-0.00298157519921601
+E06|gam0xy,"Basic | [+-45]2s tension test (in-plane shear)",2.11267503950139e-37
+E06|kapx,"Basic | [+-45]2s tension test (in-plane shear)",1.35822199662335e-18
+E06|kapy,"Basic | [+-45]2s tension test (in-plane shear)",-1.29548592682841e-18
+E06|kapxy,"Basic | [+-45]2s tension test (in-plane shear)",-2.16452831196171e-20
+E06|minSR_c1,"Basic | [+-45]2s tension test (in-plane shear)",1.36
+E06|minSR_c2,"Basic | [+-45]2s tension test (in-plane shear)",1.36
+E06|minSR_c3,"Basic | [+-45]2s tension test (in-plane shear)",1.32195721076684
+E06|minSR_c4,"Basic | [+-45]2s tension test (in-plane shear)",1.23228199327608
+E06|minSR_c5,"Basic | [+-45]2s tension test (in-plane shear)",1.32612624629662
+E06|minSR_c6,"Basic | [+-45]2s tension test (in-plane shear)",1.36
+E06|maxFI_c1,"Basic | [+-45]2s tension test (in-plane shear)",0.735294117647059
+E06|maxFI_c2,"Basic | [+-45]2s tension test (in-plane shear)",0.735294117647059
+E06|maxFI_c3,"Basic | [+-45]2s tension test (in-plane shear)",0.572222860215302
+E06|maxFI_c4,"Basic | [+-45]2s tension test (in-plane shear)",0.684936702231741
+E06|maxFI_c5,"Basic | [+-45]2s tension test (in-plane shear)",0.568630641863661
+E06|maxFI_c6,"Basic | [+-45]2s tension test (in-plane shear)",0.735294117647059
+E06|maxMech1,"Basic | [+-45]2s tension test (in-plane shear)",0.0622066156521269
+E06|maxMech2,"Basic | [+-45]2s tension test (in-plane shear)",0
+E06|maxMech3,"Basic | [+-45]2s tension test (in-plane shear)",0.167251913045244
+E06|maxMech4,"Basic | [+-45]2s tension test (in-plane shear)",0
+E06|maxMech5,"Basic | [+-45]2s tension test (in-plane shear)",0.735294117647059
+E06|maxMech6,"Basic | [+-45]2s tension test (in-plane shear)",0
+E06|maxMech7,"Basic | [+-45]2s tension test (in-plane shear)",0.0453589905796759
+E07|Ex,"Basic | Antisymmetric [45/-45] - bending-twisting",21085.8749107151
+E07|Ey,"Basic | Antisymmetric [45/-45] - bending-twisting",21085.8749107151
+E07|Gxy,"Basic | Antisymmetric [45/-45] - bending-twisting",18742.8552915624
+E07|nuxy,"Basic | Antisymmetric [45/-45] - bending-twisting",0.470423633941079
+E07|h,"Basic | Antisymmetric [45/-45] - bending-twisting",0.25
+E07|eps0x,"Basic | Antisymmetric [45/-45] - bending-twisting",0
+E07|eps0y,"Basic | Antisymmetric [45/-45] - bending-twisting",0
+E07|gam0xy,"Basic | Antisymmetric [45/-45] - bending-twisting",0.00221831337287121
+E07|kapx,"Basic | Antisymmetric [45/-45] - bending-twisting",0.0728449735429029
+E07|kapy,"Basic | Antisymmetric [45/-45] - bending-twisting",-0.0342679971683941
+E07|kapxy,"Basic | Antisymmetric [45/-45] - bending-twisting",0
+E07|minSR_c1,"Basic | Antisymmetric [45/-45] - bending-twisting",0.708333333333333
+E07|minSR_c2,"Basic | Antisymmetric [45/-45] - bending-twisting",0.708333333333333
+E07|minSR_c3,"Basic | Antisymmetric [45/-45] - bending-twisting",0.574921792510027
+E07|minSR_c4,"Basic | Antisymmetric [45/-45] - bending-twisting",0.51665678712954
+E07|minSR_c5,"Basic | Antisymmetric [45/-45] - bending-twisting",0.577089179132213
+E07|minSR_c6,"Basic | Antisymmetric [45/-45] - bending-twisting",0.708333333333333
+E07|maxFI_c1,"Basic | Antisymmetric [45/-45] - bending-twisting",1.41176470588235
+E07|maxFI_c2,"Basic | Antisymmetric [45/-45] - bending-twisting",1.41176470588235
+E07|maxFI_c3,"Basic | Antisymmetric [45/-45] - bending-twisting",3.02539760018383
+E07|maxFI_c4,"Basic | Antisymmetric [45/-45] - bending-twisting",2.95907218964178
+E07|maxFI_c5,"Basic | Antisymmetric [45/-45] - bending-twisting",3.00271516911563
+E07|maxFI_c6,"Basic | Antisymmetric [45/-45] - bending-twisting",1.41176470588235
+E07|maxMech1,"Basic | Antisymmetric [45/-45] - bending-twisting",0.164599009936197
+E07|maxMech2,"Basic | Antisymmetric [45/-45] - bending-twisting",0.164599009936197
+E07|maxMech3,"Basic | Antisymmetric [45/-45] - bending-twisting",1.00480624218829
+E07|maxMech4,"Basic | Antisymmetric [45/-45] - bending-twisting",0.163383128811103
+E07|maxMech5,"Basic | Antisymmetric [45/-45] - bending-twisting",1.41176470588235
+E07|maxMech6,"Basic | Antisymmetric [45/-45] - bending-twisting",0
+E07|maxMech7,"Basic | Antisymmetric [45/-45] - bending-twisting",0.12002011141181
+E08|Ex,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",41076.784718505
+E08|Ey,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",27432.0258837088
+E08|Gxy,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",16785.5196749308
+E08|nuxy,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.42688518175024
+E08|h,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.625
+E08|eps0x,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.0060250603341979
+E08|eps0y,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",-0.000969803420869878
+E08|gam0xy,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.00381054747631347
+E08|kapx,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.0216380478793897
+E08|kapy,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.00193512756615411
+E08|kapxy,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.0344747742848655
+E08|minSR_c1,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.304789261052897
+E08|minSR_c2,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.303707690698686
+E08|minSR_c3,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.275958717328339
+E08|minSR_c4,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.261163746969603
+E08|minSR_c5,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.275980715144933
+E08|minSR_c6,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.304789261052897
+E08|maxFI_c1,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",3.28095549215052
+E08|maxFI_c2,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",3.2926397013506
+E08|maxFI_c3,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",13.1314221923701
+E08|maxFI_c4,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",6.88873289103584
+E08|maxFI_c5,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",13.1293289221606
+E08|maxFI_c6,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",3.28095549215052
+E08|maxMech1,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.477920017246407
+E08|maxMech2,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.0923500870276906
+E08|maxMech3,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",3.28095549215052
+E08|maxMech4,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.074897907278974
+E08|maxMech5,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",1.53774509613521
+E08|maxMech6,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0
+E08|maxMech7,"Basic | Unsymmetric [0/30/60/-30/90] - combined loads",0.348483345908838
+E09|Ex,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",69675.7409166481
+E09|Ey,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",69675.7409166481
+E09|Gxy,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",26880.4310856924
+E09|nuxy,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.296030943375279
+E09|h,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.75
+E09|eps0x,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.00574087903103195
+E09|eps0y,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",-0.00169947783535975
+E09|gam0xy,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0
+E09|kapx,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",-1.25779836522236e-19
+E09|kapy,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",1.03440040948594e-18
+E09|kapxy,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",-7.46798905762362e-19
+E09|minSR_c1,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.984820313212508
+E09|minSR_c2,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",1.00069710840484
+E09|minSR_c3,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.818500132160896
+E09|minSR_c4,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.757913602619108
+E09|minSR_c5,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.818499278330816
+E09|minSR_c6,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.984820313212508
+E09|maxFI_c1,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",1.01541366133886
+E09|maxFI_c2,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.999303377216761
+E09|maxFI_c3,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",1.49266549029516
+E09|maxFI_c4,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",1.46924945260018
+E09|maxFI_c5,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",1.4926686044906
+E09|maxFI_c6,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",1.01541366133886
+E09|maxMech1,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.692554997144048
+E09|maxMech2,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0
+E09|maxMech3,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",1.01541366133886
+E09|maxMech4,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.00387062863980651
+E09|maxMech5,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.679414233628503
+E09|maxMech6,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0
+E09|maxMech7,"Basic | Hexagonal quasi-isotropic [0/60/-60]s",0.504988018750869
+E10|Ex,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",82564.2011780135
+E10|Ey,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",21128.0754240181
+E10|Gxy,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",13113.7291903383
+E10|nuxy,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.24952653640764
+E10|h,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.625
+E10|eps0x,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.00484471471040549
+E10|eps0y,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",-0.00120888488157063
+E10|gam0xy,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",-0.0027915451466051
+E10|kapx,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",5.34674994649984e-20
+E10|kapy,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",-9.21261553734195e-19
+E10|kapxy,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",5.04220017233668e-19
+E10|minSR_c1,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.815423488591499
+E10|minSR_c2,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.773727399189364
+E10|minSR_c3,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.80658064128643
+E10|minSR_c4,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.77995258745481
+E10|minSR_c5,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.808527318521356
+E10|minSR_c6,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.815423488591499
+E10|maxFI_c1,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",1.22635662817038
+E10|maxFI_c2,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",1.29244485984043
+E10|maxFI_c3,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",1.53710810083121
+E10|maxFI_c4,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",1.38152044573196
+E10|maxFI_c5,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",1.5297152741926
+E10|maxFI_c6,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",1.22635662817038
+E10|maxMech1,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.5848807004742
+E10|maxMech2,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.0602926590255294
+E10|maxMech3,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",1.22635662817038
+E10|maxMech4,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0
+E10|maxMech5,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.638298662859835
+E10|maxMech6,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0
+E10|maxMech7,"Basic | Hybrid carbon/glass [0/45/G90/45/0]",0.426475510762437
+E11|Ex,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",64506.2320699929
+E11|Ey,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",64506.2320699929
+E11|Gxy,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",24597.6865362891
+E11|nuxy,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.311225589748583
+E11|h,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",2.096
+E11|eps0x,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",-0.00369808638120067
+E11|eps0y,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.00115093911493038
+E11|gam0xy,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.00193961019845242
+E11|kapx,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",2.22240089225468e-19
+E11|kapy,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",-1.25258544872895e-19
+E11|kapxy,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",-1.92519634146462e-19
+E11|minSR_c1,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",1.89290330894936
+E11|minSR_c2,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",1.89318640492936
+E11|minSR_c3,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",1.85274562711215
+E11|minSR_c4,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",1.8515437506043
+E11|minSR_c5,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",1.89290330894936
+E11|minSR_c6,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",1.89290330894936
+E11|maxFI_c1,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.528289002017246
+E11|maxFI_c2,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.528210004781496
+E11|maxFI_c3,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.291318728789734
+E11|maxFI_c4,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.407809908232734
+E11|maxFI_c5,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.279089269652377
+E11|maxFI_c6,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.528289002017246
+E11|maxMech1,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.0806290490995722
+E11|maxMech2,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.528289002017246
+E11|maxMech3,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0
+E11|maxMech4,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.152148962923278
+E11|maxMech5,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.277912728868183
+E11|maxMech6,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0
+E11|maxMech7,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.0911668178777247
+E12|Ex,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",19012.2020760304
+E12|Ey,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",19012.2020760304
+E12|Gxy,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",43905.3730725782
+E12|nuxy,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.796994525144646
+E12|h,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",1.048
+E12|eps0x,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",-5.38126752963232e-52
+E12|eps0y,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",5.49448474723546e-52
+E12|gam0xy,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.00325996025032664
+E12|kapx,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",6.48999555049403e-20
+E12|kapy,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",6.48999555049403e-20
+E12|kapxy,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",-3.97249567634695e-19
+E12|minSR_c1,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",4.34561391713909
+E12|minSR_c2,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",4.20939701917453
+E12|minSR_c3,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",3.50767008115059
+E12|minSR_c4,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",2.75813960453608
+E12|minSR_c5,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",4.34561391713908
+E12|minSR_c6,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",4.34561391713909
+E12|maxFI_c1,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.230117083355243
+E12|maxFI_c2,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.237563716476452
+E12|maxFI_c3,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.0812760377049275
+E12|maxFI_c4,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.273713073513758
+E12|maxFI_c5,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.052953872051924
+E12|maxFI_c6,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.230117083355243
+E12|maxMech1,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.118719045583101
+E12|maxMech2,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.230117083355243
+E12|maxMech3,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.162424429509486
+E12|maxMech4,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.0506458556478528
+E12|maxMech5,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0
+E12|maxMech6,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0
+E12|maxMech7,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.134234965290559
+E13|Ex,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",64704.0022112634
+E13|Ey,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",64704.0022112634
+E13|Gxy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",24605.2922163519
+E13|nuxy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.314839133840143
+E13|h,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1
+E13|eps0x,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-0.00438676425955654
+E13|eps0y,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.00170948522535366
+E13|gam0xy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.00406416632327346
+E13|kapx,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-8.42618513603523e-19
+E13|kapy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",4.86854142892858e-19
+E13|kapxy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",4.7896945412448e-19
+E13|minSR_c1,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.55570420335837
+E13|minSR_c2,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.55570420335837
+E13|minSR_c3,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.23685879950466
+E13|minSR_c4,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",2.01021710427761
+E13|minSR_c5,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.48719211429526
+E13|minSR_c6,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.55570420335835
+E13|maxFI_c1,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.642795717747149
+E13|maxFI_c2,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.642795717747149
+E13|maxFI_c3,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.683648444849997
+E13|maxFI_c4,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-0.568814004548506
+E13|maxFI_c5,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.430490965856208
+E13|maxFI_c6,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.642795717747149
+E13|maxMech1,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.195798927934445
+E13|maxMech2,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.535878303554613
+E13|maxMech3,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0
+E13|maxMech4,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.484502964713804
+E13|maxMech5,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.642795717747149
+E13|maxMech6,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0
+E13|maxMech7,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.142770051618866
+E14|Ex,"Aerospace | Reference for previous: 23 C, dry",69675.7409166481
+E14|Ey,"Aerospace | Reference for previous: 23 C, dry",69675.7409166481
+E14|Gxy,"Aerospace | Reference for previous: 23 C, dry",26880.4310856924
+E14|nuxy,"Aerospace | Reference for previous: 23 C, dry",0.296030943375279
+E14|h,"Aerospace | Reference for previous: 23 C, dry",1
+E14|eps0x,"Aerospace | Reference for previous: 23 C, dry",-0.00455342876579431
+E14|eps0y,"Aerospace | Reference for previous: 23 C, dry",0.00102683888399946
+E14|gam0xy,"Aerospace | Reference for previous: 23 C, dry",0.00372017843319585
+E14|kapx,"Aerospace | Reference for previous: 23 C, dry",-4.95804127439001e-21
+E14|kapy,"Aerospace | Reference for previous: 23 C, dry",-1.57912128052696e-19
+E14|kapxy,"Aerospace | Reference for previous: 23 C, dry",4.94269554922654e-19
+E14|minSR_c1,"Aerospace | Reference for previous: 23 C, dry",1.69955305795172
+E14|minSR_c2,"Aerospace | Reference for previous: 23 C, dry",0.305242492767635
+E14|minSR_c3,"Aerospace | Reference for previous: 23 C, dry",0.634827360232992
+E14|minSR_c4,"Aerospace | Reference for previous: 23 C, dry",0.328461780320357
+E14|minSR_c5,"Aerospace | Reference for previous: 23 C, dry",1.08419059189133
+E14|minSR_c6,"Aerospace | Reference for previous: 23 C, dry",1.69955305795202
+E14|maxFI_c1,"Aerospace | Reference for previous: 23 C, dry",0.903556597768745
+E14|maxFI_c2,"Aerospace | Reference for previous: 23 C, dry",1.22802751262986
+E14|maxFI_c3,"Aerospace | Reference for previous: 23 C, dry",1.27825378322598
+E14|maxFI_c4,"Aerospace | Reference for previous: 23 C, dry",1.53599643138306
+E14|maxFI_c5,"Aerospace | Reference for previous: 23 C, dry",0.970282425657099
+E14|maxFI_c6,"Aerospace | Reference for previous: 23 C, dry",0.903556597768745
+E14|maxMech1,"Aerospace | Reference for previous: 23 C, dry",0.122557798660805
+E14|maxMech2,"Aerospace | Reference for previous: 23 C, dry",0.543035003142507
+E14|maxMech3,"Aerospace | Reference for previous: 23 C, dry",0.903556597768745
+E14|maxMech4,"Aerospace | Reference for previous: 23 C, dry",0.0220587690577121
+E14|maxMech5,"Aerospace | Reference for previous: 23 C, dry",0.58838998601502
+E14|maxMech6,"Aerospace | Reference for previous: 23 C, dry",0
+E14|maxMech7,"Aerospace | Reference for previous: 23 C, dry",0.0893650615235037
+E15|Ex,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",95991.3018963978
+E15|Ey,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",95991.3018963978
+E15|Gxy,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",7170
+E15|nuxy,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.0301515943544171
+E15|h,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.5
+E15|eps0x,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",-0.000247769492520348
+E15|eps0y,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",-0.000247769492520348
+E15|gam0xy,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0
+E15|kapx,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",1.92520242350357e-20
+E15|kapy,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",4.07906829195037e-20
+E15|kapxy,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0
+E15|minSR_c1,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",1000000
+E15|minSR_c2,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",1000000
+E15|minSR_c3,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",1000000
+E15|minSR_c4,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",1000000
+E15|minSR_c5,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",1000000
+E15|minSR_c6,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",1000000
+E15|maxFI_c1,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.885703323167638
+E15|maxFI_c2,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.89981585567601
+E15|maxFI_c3,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.785586067872572
+E15|maxFI_c4,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.878235966712324
+E15|maxFI_c5,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.784470376670197
+E15|maxFI_c6,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.885703323167638
+E15|maxMech1,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0
+E15|maxMech2,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.0236187552844703
+E15|maxMech3,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0.885703323167638
+E15|maxMech4,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0
+E15|maxMech5,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0
+E15|maxMech6,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0
+E15|maxMech7,"Aerospace | Residual cure stresses [0/90]s - 154 K cool-down",0
+E16|Ex,"Aerospace | Cool-down warpage of unsymmetric [0/90]",38615.9645227142
+E16|Ey,"Aerospace | Cool-down warpage of unsymmetric [0/90]",38615.9645227142
+E16|Gxy,"Aerospace | Cool-down warpage of unsymmetric [0/90]",7170
+E16|nuxy,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.0301515943544172
+E16|h,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.25
+E16|eps0x,"Aerospace | Cool-down warpage of unsymmetric [0/90]",-0.000861759344451361
+E16|eps0y,"Aerospace | Cool-down warpage of unsymmetric [0/90]",-0.000861759344451361
+E16|gam0xy,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0
+E16|kapx,"Aerospace | Cool-down warpage of unsymmetric [0/90]",-0.0113413241607818
+E16|kapy,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.0113413241607818
+E16|kapxy,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0
+E16|minSR_c1,"Aerospace | Cool-down warpage of unsymmetric [0/90]",1000000
+E16|minSR_c2,"Aerospace | Cool-down warpage of unsymmetric [0/90]",1000000
+E16|minSR_c3,"Aerospace | Cool-down warpage of unsymmetric [0/90]",1000000
+E16|minSR_c4,"Aerospace | Cool-down warpage of unsymmetric [0/90]",1000000
+E16|minSR_c5,"Aerospace | Cool-down warpage of unsymmetric [0/90]",1000000
+E16|minSR_c6,"Aerospace | Cool-down warpage of unsymmetric [0/90]",1000000
+E16|maxFI_c1,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.682425356237166
+E16|maxFI_c2,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.741713468803775
+E16|maxFI_c3,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.477355594088414
+E16|maxFI_c4,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.684336398125429
+E16|maxFI_c5,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.465704366835424
+E16|maxFI_c6,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.682425356237166
+E16|maxMech1,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.0698690023030056
+E16|maxMech2,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.0992246729038933
+E16|maxMech3,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.682425356237166
+E16|maxMech4,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0
+E16|maxMech5,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0
+E16|maxMech6,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0
+E16|maxMech7,"Aerospace | Cool-down warpage of unsymmetric [0/90]",0.0509461475126083
+E17|Ex,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",69675.7409166481
+E17|Ey,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",69675.7409166481
+E17|Gxy,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",26880.4310856924
+E17|nuxy,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0.296030943375279
+E17|h,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",1
+E17|eps0x,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0.00090911180935439
+E17|eps0y,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",-0.000950977407243534
+E17|gam0xy,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",-9.1625379033903e-37
+E17|kapx,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",-4.90313400836361e-20
+E17|kapy,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",3.61493241351417e-19
+E17|kapxy,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",-1.08320793162188e-19
+E17|minSR_c1,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0
+E17|minSR_c2,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0
+E17|minSR_c3,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0
+E17|minSR_c4,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0
+E17|minSR_c5,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0
+E17|minSR_c6,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0
+E17|maxFI_c1,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",2.22113664928534
+E17|maxFI_c2,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",2.28021704090876
+E17|maxFI_c3,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",4.94908119927523
+E17|maxFI_c4,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",2.76049864307867
+E17|maxFI_c5,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",4.93344801479851
+E17|maxFI_c6,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",2.22113664928534
+E17|maxMech1,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0.122987236441715
+E17|maxMech2,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0.0988770308260559
+E17|maxMech3,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",2.22113664928534
+E17|maxMech4,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0
+E17|maxMech5,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0.19612999533834
+E17|maxMech6,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0
+E17|maxMech7,"Aerospace | Cryogenic exposure [0/45/-45/90]s at -150 C",0.0896781932387504
+E18|Ex,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",106341.639715218
+E18|Ey,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",106341.639715218
+E18|Gxy,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",40398.9028605781
+E18|nuxy,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0.316145144859709
+E18|h,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0.6
+E18|eps0x,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",2.49941527061857e-05
+E18|eps0y,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",2.49941527061844e-05
+E18|gam0xy,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",-2.19485405391372e-20
+E18|kapx,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",-1.48161438272367e-19
+E18|kapy,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",1.26397615621372e-18
+E18|kapxy,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",-1.76767943004198e-18
+E18|minSR_c1,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E18|minSR_c2,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E18|minSR_c3,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E18|minSR_c4,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E18|minSR_c5,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E18|minSR_c6,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E18|maxFI_c1,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",1.27158344072165
+E18|maxFI_c2,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",1.27984873308634
+E18|maxFI_c3,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",1.62051761215466
+E18|maxFI_c4,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",1.37908718888582
+E18|maxFI_c5,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",1.61692444671751
+E18|maxFI_c6,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",1.27158344072165
+E18|maxMech1,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E18|maxMech2,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0.0423861146907217
+E18|maxMech3,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",1.27158344072165
+E18|maxMech4,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E18|maxMech5,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",3.5527136788005e-16
+E18|maxMech6,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E18|maxMech7,"Space | Near-zero-CTE tube wall [0/60/-60]s M55J at -150 C",0
+E19|Ex,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",43411.3372660859
+E19|Ey,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",43411.3372660859
+E19|Gxy,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",16535.7142857143
+E19|nuxy,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.312653826620307
+E19|h,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",1
+E19|eps0x,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.00194604571634269
+E19|eps0y,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",-0.00107771238300936
+E19|gam0xy,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0
+E19|kapx,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",-3.66809482949638e-19
+E19|kapy,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",1.98001581958696e-19
+E19|kapxy,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0
+E19|minSR_c1,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",4.39904988123515
+E19|minSR_c2,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",4.34113372660859
+E19|minSR_c3,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",3.76992051383262
+E19|minSR_c4,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",3.70436185092705
+E19|minSR_c5,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",4.39904988123515
+E19|minSR_c6,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",4.39904988123635
+E19|maxFI_c1,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.22732181425486
+E19|maxFI_c2,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.230354571634269
+E19|maxFI_c3,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.0703615848322074
+E19|maxFI_c4,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.0630727552081744
+E19|maxFI_c5,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.0516752072361209
+E19|maxFI_c6,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.22732181425486
+E19|maxMech1,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.22732181425486
+E19|maxMech2,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0
+E19|maxMech3,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.0862068965517242
+E19|maxMech4,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.0699867087556073
+E19|maxMech5,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.151187904967603
+E19|maxMech6,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0
+E19|maxMech7,"Space | Antenna reflector carbon fabric [0/45]s, -120 C",0.0663021958243341
+E20|Ex,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",9830.72136482774
+E20|Ey,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",18019.4439864033
+E20|Gxy,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",10019.8695466625
+E20|nuxy,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.348048422133486
+E20|h,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",2
+E20|eps0x,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.00154568085318911
+E20|eps0y,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.0037793528516178
+E20|gam0xy,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0
+E20|kapx,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0
+E20|kapy,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0
+E20|kapxy,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0
+E20|minSR_c1,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",1.20249714035258
+E20|minSR_c2,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",1.64368717840681
+E20|minSR_c3,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",1.18099758917641
+E20|minSR_c4,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",1.35857585334984
+E20|minSR_c5,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",1.1900298212571
+E20|minSR_c6,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",1.20249714035258
+E20|maxFI_c1,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.83160280922314
+E20|maxFI_c2,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.608388270674034
+E20|maxFI_c3,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.716971640800307
+E20|maxFI_c4,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.680742627131777
+E20|maxFI_c5,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.706129427387962
+E20|maxFI_c6,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.83160280922314
+E20|maxMech1,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.116968279580115
+E20|maxMech2,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0
+E20|maxMech3,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.83160280922314
+E20|maxMech4,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0
+E20|maxMech5,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.120690492915324
+E20|maxMech6,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0
+E20|maxMech7,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.0603848743332346
+E21|Ex,"Pressure vessel | Same pipe, 80 C and 1 % moisture",5689.55278340096
+E21|Ey,"Pressure vessel | Same pipe, 80 C and 1 % moisture",13093.0532805942
+E21|Gxy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",9371.6043288797
+E21|nuxy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.399072512558611
+E21|h,"Pressure vessel | Same pipe, 80 C and 1 % moisture",2
+E21|eps0x,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.00249722056421534
+E21|eps0y,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.00357743029674504
+E21|gam0xy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
+E21|kapx,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
+E21|kapy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
+E21|kapxy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
+E21|minSR_c1,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.56467764015537
+E21|minSR_c2,"Pressure vessel | Same pipe, 80 C and 1 % moisture",2.13814449624604
+E21|minSR_c3,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.53547024704451
+E21|minSR_c4,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.76143563057883
+E21|minSR_c5,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.55558367033092
+E21|minSR_c6,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.56467764015497
+E21|maxFI_c1,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.48027658949331
+E21|maxFI_c2,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.225984069002797
+E21|maxFI_c3,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.250764165984228
+E21|maxFI_c4,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.307000449464657
+E21|maxFI_c5,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.234072220864167
+E21|maxFI_c6,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.48027658949331
+E21|maxMech1,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.13325367973432
+E21|maxMech2,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
+E21|maxMech3,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.48027658949331
+E21|maxMech4,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
+E21|maxMech5,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.0583662440871585
+E21|maxMech6,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
+E21|maxMech7,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.0687922121628427
+E22|Ex,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",11709.6892513407
+E22|Ey,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",8761.85320724073
+E22|Gxy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",2244.77004107624
+E22|nuxy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.231774681617806
+E22|h,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",3.3
+E22|eps0x,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.00627104045772776
+E22|eps0y,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.0063083420400041
+E22|gam0xy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0
+E22|kapx,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.00507572082232363
+E22|kapy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",-0.00138476215849675
+E22|kapxy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0
+E22|minSR_c1,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.73281505486799
+E22|minSR_c2,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.69003725749041
+E22|minSR_c3,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.66423975276138
+E22|minSR_c4,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.69150808666641
+E22|minSR_c5,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.73281505486799
+E22|minSR_c6,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.73281505486784
+E22|maxFI_c1,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.572745096743491
+E22|maxFI_c2,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.53767838516494
+E22|maxFI_c3,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.316051010564233
+E22|maxFI_c4,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.349283586493326
+E22|maxFI_c5,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.32803694584371
+E22|maxFI_c6,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.572745096743491
+E22|maxMech1,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.501470325741828
+E22|maxMech2,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.572745096743491
+E22|maxMech3,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.168473203761549
+E22|maxMech4,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.153368569844086
+E22|maxMech5,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0
+E22|maxMech6,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0
+E22|maxMech7,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.0568127738432508
+E23|Ex,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",27768.7456179128
+E23|Ey,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",9904.12669071724
+E23|Gxy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",6351.42318701999
+E23|nuxy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.440671547325327
+E23|h,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",5
+E23|eps0x,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.00360579806515042
+E23|eps0y,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",-0.00159061023360132
+E23|gam0xy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",-9.80812480119829e-37
+E23|kapx,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",7.34056724312052e-20
+E23|kapy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",-1.2405466840032e-19
+E23|kapxy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",8.56183537436783e-21
+E23|minSR_c1,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.95879117885643
+E23|minSR_c2,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.95879117885643
+E23|minSR_c3,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.30992130511382
+E23|minSR_c4,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.26644457631251
+E23|minSR_c5,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.3226367197448
+E23|minSR_c6,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.95879117885579
+E23|maxFI_c1,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.298793477178225
+E23|maxFI_c2,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.298793477178225
+E23|maxFI_c3,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.101541346474176
+E23|maxFI_c4,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.114684317056224
+E23|maxFI_c5,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.0976175821473928
+E23|maxFI_c6,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.298793477178225
+E23|maxMech1,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.154877391711824
+E23|maxMech2,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0
+E23|maxMech3,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.0913238202395101
+E23|maxMech4,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.11243101970165
+E23|maxMech5,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.298793477178225
+E23|maxMech6,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0
+E23|maxMech7,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.0799554534712289
+E24|Ex,"Automotive | Glass fabric [0/45]2s - tension",19532.3246217332
+E24|Ey,"Automotive | Glass fabric [0/45]2s - tension",19532.3246217332
+E24|Gxy,"Automotive | Glass fabric [0/45]2s - tension",7607.14285714286
+E24|nuxy,"Automotive | Glass fabric [0/45]2s - tension",0.283814763869785
+E24|h,"Automotive | Glass fabric [0/45]2s - tension",1
+E24|eps0x,"Automotive | Glass fabric [0/45]2s - tension",0.00767957746478873
+E24|eps0y,"Automotive | Glass fabric [0/45]2s - tension",-0.00217957746478873
+E24|gam0xy,"Automotive | Glass fabric [0/45]2s - tension",0
+E24|kapx,"Automotive | Glass fabric [0/45]2s - tension",1.00405296620104e-19
+E24|kapy,"Automotive | Glass fabric [0/45]2s - tension",-2.3796637026326e-19
+E24|kapxy,"Automotive | Glass fabric [0/45]2s - tension",0
+E24|minSR_c1,"Automotive | Glass fabric [0/45]2s - tension",1.57777777777778
+E24|minSR_c2,"Automotive | Glass fabric [0/45]2s - tension",1.57777777777778
+E24|minSR_c3,"Automotive | Glass fabric [0/45]2s - tension",1.51296100809901
+E24|minSR_c4,"Automotive | Glass fabric [0/45]2s - tension",1.53242868527918
+E24|minSR_c5,"Automotive | Glass fabric [0/45]2s - tension",1.51296100809901
+E24|minSR_c6,"Automotive | Glass fabric [0/45]2s - tension",1.57777777777778
+E24|maxFI_c1,"Automotive | Glass fabric [0/45]2s - tension",0.633802816901408
+E24|maxFI_c2,"Automotive | Glass fabric [0/45]2s - tension",0.633802816901408
+E24|maxFI_c3,"Automotive | Glass fabric [0/45]2s - tension",0.43686226071216
+E24|maxFI_c4,"Automotive | Glass fabric [0/45]2s - tension",0.418975747554266
+E24|maxFI_c5,"Automotive | Glass fabric [0/45]2s - tension",0.43686226071216
+E24|maxFI_c6,"Automotive | Glass fabric [0/45]2s - tension",0.633802816901408
+E24|maxMech1,"Automotive | Glass fabric [0/45]2s - tension",0.451584507042253
+E24|maxMech2,"Automotive | Glass fabric [0/45]2s - tension",0
+E24|maxMech3,"Automotive | Glass fabric [0/45]2s - tension",0.1875
+E24|maxMech4,"Automotive | Glass fabric [0/45]2s - tension",0.0806152705707932
+E24|maxMech5,"Automotive | Glass fabric [0/45]2s - tension",0.633802816901408
+E24|maxMech6,"Automotive | Glass fabric [0/45]2s - tension",0
+E24|maxMech7,"Automotive | Glass fabric [0/45]2s - tension",0.0878080985915493
+E25|Ex,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",56907.4654020589
+E25|Ey,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",56907.4654020589
+E25|Gxy,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",19450
+E25|nuxy,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.288282582469215
+E25|h,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",1.4
+E25|eps0x,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.00298127020578723
+E25|eps0y,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",-0.00348678693307508
+E25|gam0xy,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0
+E25|kapx,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",1.33761294894601e-19
+E25|kapy,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",-4.38388798702506e-19
+E25|kapxy,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0
+E25|minSR_c1,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.881424170369366
+E25|minSR_c2,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.912884975007229
+E25|minSR_c3,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.925688012801465
+E25|minSR_c4,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.925688012801465
+E25|minSR_c5,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.881424170369366
+E25|minSR_c6,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.881424170368973
+E25|maxFI_c1,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",1.12686345680543
+E25|maxFI_c2,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",1.09178574753332
+E25|maxFI_c3,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",1.16133893079595
+E25|maxFI_c4,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",1.16133893079595
+E25|maxFI_c5,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",1.26982125028349
+E25|maxFI_c6,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",1.12686345680543
+E25|maxMech1,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",1.12686345680543
+E25|maxMech2,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.222021616956882
+E25|maxMech3,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.723530809804517
+E25|maxMech4,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0
+E25|maxMech5,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0
+E25|maxMech6,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0
+E25|maxMech7,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.0851238929257959
+E26|Ex,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",77433.9093978781
+E26|Ey,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",26068.4270539753
+E26|Gxy,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",24550.4105578022
+E26|nuxy,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.689051658701352
+E26|h,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",1.05
+E26|eps0x,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.00245985501645626
+E26|eps0y,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",-0.00169496717925403
+E26|gam0xy,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0
+E26|kapx,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",2.21805485232022e-19
+E26|kapy,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",-1.45902894905857e-19
+E26|kapxy,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",-3.16268289429224e-20
+E26|minSR_c1,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",2.28263942514506
+E26|minSR_c2,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",2.28263942514506
+E26|minSR_c3,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",2.18210983500296
+E26|minSR_c4,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",2.01193383925968
+E26|minSR_c5,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",2.19288494356712
+E26|minSR_c6,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",2.28263942514506
+E26|maxFI_c1,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.438089340341806
+E26|maxFI_c2,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.438089340341806
+E26|maxFI_c3,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.210013293899573
+E26|maxFI_c4,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.300372520124776
+E26|maxFI_c5,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.207954493286946
+E26|maxFI_c6,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.438089340341806
+E26|maxMech1,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.294879233386744
+E26|maxMech2,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0
+E26|maxMech3,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.126618415587254
+E26|maxMech4,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.0898534041936184
+E26|maxMech5,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.438089340341806
+E26|maxMech6,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0
+E26|maxMech7,"Hybrid | Kevlar/carbon impact skin [K/C0/C45/C-45]s",0.215016107677834
+E27|Ex,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",114737.918433711
+E27|Ey,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",35117.1359007457
+E27|Gxy,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",29672.6904497975
+E27|nuxy,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.68989605427953
+E27|h,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",1
+E27|eps0x,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.00348620582855613
+E27|eps0y,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",-0.00240511964552717
+E27|gam0xy,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0
+E27|kapx,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",-4.71034929950876e-20
+E27|kapy,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",1.69464316158356e-19
+E27|kapxy,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",-4.24965799497853e-20
+E27|minSR_c1,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",1.78893138252896
+E27|minSR_c2,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",1.77168844640289
+E27|minSR_c3,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",1.69646408032173
+E27|minSR_c4,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",1.65976260644942
+E27|minSR_c5,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",1.78893138252896
+E27|minSR_c6,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",1.78893138252896
+E27|maxFI_c1,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.558992932745318
+E27|maxFI_c2,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.564433324623373
+E27|maxFI_c3,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.347464678270313
+E27|maxFI_c4,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.436918918106403
+E27|maxFI_c5,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.312473098859212
+E27|maxFI_c6,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.558992932745318
+E27|maxMech1,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.558992932745318
+E27|maxMech2,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0
+E27|maxMech3,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.202612288585803
+E27|maxMech4,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.147543989805185
+E27|maxMech5,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.491529991046652
+E27|maxMech6,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0
+E27|maxMech7,"Hybrid | Boron/epoxy doubler [0/+-45/0]s",0.342383171306508
+E28|Ex,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",71736.6295863582
+E28|Ey,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",71736.6295863582
+E28|Gxy,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",5100
+E28|nuxy,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.0348775367389783
+E28|h,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",1.12
+E28|eps0x,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.00101161447036021
+E28|eps0y,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",-0.000276427365432297
+E28|gam0xy,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0
+E28|kapx,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",3.05970079990101e-21
+E28|kapy,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",3.41298636475471e-20
+E28|kapxy,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0
+E28|minSR_c1,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",4.58723268212048
+E28|minSR_c2,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",4.51682192597109
+E28|minSR_c3,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",4.57192583830671
+E28|minSR_c4,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",4.4012402196389
+E28|minSR_c5,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",4.58723268212047
+E28|minSR_c6,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",4.58723268212088
+E28|maxFI_c1,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.50556877702013
+E28|maxFI_c2,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.513042109827574
+E28|maxFI_c3,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.257528541223073
+E28|maxFI_c4,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.426870628070856
+E28|maxFI_c5,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.25559978829763
+E28|maxFI_c6,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.50556877702013
+E28|maxMech1,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.0648478527745625
+E28|maxMech2,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.029225933056979
+E28|maxMech3,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.50556877702013
+E28|maxMech4,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0
+E28|maxMech5,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0
+E28|maxMech6,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0
+E28|maxMech7,"Thermoplastic | Carbon/PEEK [0/90]2s residual stress (Tsf = 143 C)",0.0671445475603283
+E29|Ex,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",44183.587481883
+E29|Ey,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",44183.587481883
+E29|Gxy,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",16684.5685618419
+E29|nuxy,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.324085406167834
+E29|h,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",1.12
+E29|eps0x,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.00403093990797272
+E29|eps0y,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",-0.00132045494259077
+E29|gam0xy,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",-2.4734750445073e-36
+E29|kapx,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",-7.01693793372089e-19
+E29|kapy,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",-8.75635414412943e-20
+E29|kapxy,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",3.25252270664428e-19
+E29|minSR_c1,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",1.85893560625058
+E29|minSR_c2,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",1.67000647212022
+E29|minSR_c3,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",1.77228155628251
+E29|minSR_c4,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",1.51351963323419
+E29|minSR_c5,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",1.85893560625058
+E29|minSR_c6,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",1.85893560625072
+E29|maxFI_c1,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.558023679585766
+E29|maxFI_c2,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.616383153629469
+E29|maxFI_c3,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.339366392900866
+E29|maxFI_c4,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.596643722543654
+E29|maxFI_c5,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.311390426978437
+E29|maxFI_c6,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.558023679585766
+E29|maxMech1,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.280095814783817
+E29|maxMech2,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.160917667399918
+E29|maxMech3,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.558023679585766
+E29|maxMech4,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0
+E29|maxMech5,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.301015960344197
+E29|maxMech6,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0
+E29|maxMech7,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.24508383793584
+E30|Ex,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",16861.9459052974
+E30|Ey,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",16861.9459052974
+E30|Gxy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2188.36949324401
+E30|nuxy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.0627088798089109
+E30|h,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",1.2
+E30|eps0x,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.00571210887501649
+E30|eps0y,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.00256090412742253
+E30|gam0xy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
+E30|kapx,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",7.68426524525801e-19
+E30|kapy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",1.46904283157245e-19
+E30|kapxy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
+E30|minSR_c1,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",3.02740861646107
+E30|minSR_c2,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.95696072487604
+E30|minSR_c3,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.60144636659563
+E30|minSR_c4,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.46733923345012
+E30|minSR_c5,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",3.02740861646107
+E30|minSR_c6,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",3.0274086164618
+E30|maxFI_c1,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.493851718169126
+E30|maxFI_c2,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.572606391505164
+E30|maxFI_c3,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.432992000169261
+E30|maxFI_c4,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",-0.0396235846512636
+E30|maxFI_c5,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.155057464306652
+E30|maxFI_c6,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.493851718169126
+E30|maxMech1,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.39377336668019
+E30|maxMech2,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
+E30|maxMech3,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
+E30|maxMech4,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.493851718169126
+E30|maxMech5,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
+E30|maxMech6,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
+E30|maxMech7,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.0574252826408611
+E31|Ex,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",38615.9645227142
+E31|Ey,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",38615.9645227142
+E31|Gxy,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",7170
+E31|nuxy,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.0301515943544172
+E31|h,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.25
+E31|eps0x,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.00207766095449105
+E31|eps0y,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.00207766095449105
+E31|gam0xy,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0
+E31|kapx,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.0272557224585487
+E31|kapy,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",-0.0272557224585487
+E31|kapxy,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0
+E31|minSR_c1,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",1000000
+E31|minSR_c2,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",1000000
+E31|minSR_c3,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",1000000
+E31|minSR_c4,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",1000000
+E31|minSR_c5,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",1000000
+E31|minSR_c6,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",1000000
+E31|maxFI_c1,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.266669885123307
+E31|maxFI_c2,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.289837773043668
+E31|maxFI_c3,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.138404224245312
+E31|maxFI_c4,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",-0.717517234598481
+E31|maxFI_c5,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.0568626664079011
+E31|maxFI_c6,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.266669885123307
+E31|maxMech1,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.238458940717058
+E31|maxMech2,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.167910740247738
+E31|maxMech3,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0
+E31|maxMech4,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.266669885123307
+E31|maxMech5,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0
+E31|maxMech6,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0
+E31|maxMech7,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",0.173876310939521
+E32|Ex,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",8863.60376985872
+E32|Ey,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",8863.60376985872
+E32|Gxy,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",683.636363636364
+E32|nuxy,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.0360146110404342
+E32|h,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",22
+E32|eps0x,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",-0.00102564479718998
+E32|eps0y,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",3.69381984364421e-05
+E32|gam0xy,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0
+E32|kapx,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",2.34813467291408e-06
+E32|kapy,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",-7.50435426154018e-08
+E32|kapxy,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0
+E32|minSR_c1,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",7.85092300863034
+E32|minSR_c2,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",7.88159347918293
+E32|minSR_c3,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",7.87742183248667
+E32|minSR_c4,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",10.8929221395256
+E32|minSR_c5,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",7.85092300863034
+E32|minSR_c6,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",7.85092300863034
+E32|maxFI_c1,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.127373558357498
+E32|maxFI_c2,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.126877896283439
+E32|maxFI_c3,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.0161150551179266
+E32|maxFI_c4,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.0497659587071713
+E32|maxFI_c5,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.0162240233686509
+E32|maxFI_c6,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.127373558357498
+E32|maxMech1,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.00254540353995543
+E32|maxMech2,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.127373558357498
+E32|maxMech3,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0
+E32|maxMech4,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.0437532604545121
+E32|maxMech5,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0
+E32|maxMech6,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0
+E32|maxMech7,"Sandwich | Carbon faces [0/90]s on 20 mm Divinycell H100 - compression + bending",0.00185602341455084
+P01|wmax,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",0.676683200442547
+P01|sgxmax,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",56.9687898385149
+P01|f1,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",615.556261289653
+P01|lambda1,"Basic | Quasi-isotropic [0/45/-45/90]s - tension",23.8795292466454
+P11|wmax,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",0.0724072512053841
+P11|sgxmax,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",10.2436294309184
+P11|f1,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",1314.04318522753
+P11|lambda1,"Aerospace | Wing skin [45/0/-45/90]2s IM7/8552 - compression + shear",223.877383537356
+P25|wmax,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",0.251308578588205
+P25|sgxmax,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",16.6931278664429
+P25|f1,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",687.324787462473
+P25|lambda1,"Hybrid | GLARE-3 style Al/[0/90]/Al/[90/0]/Al, cured at 120 C",64.8884100495966

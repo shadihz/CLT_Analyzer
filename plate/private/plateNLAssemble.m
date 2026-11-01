@@ -1,0 +1,41 @@
+function [fint,KT] = plateNLAssemble(U,mesh,ABD,As,act,edof)
+% Module: plate (private)  |  used by: plateNLSolve, plateSolve
+% Internal force vector and tangent stiffness of the plate for the displacement vector U, von Karman geometric nonlinearity
+% (moderate rotations): membrane strain = B_m d + 1/2 [w,x^2; w,y^2; 2 w,x w,y]; curvature and shear strain stay linear.
+%   fint = sum_e int ( Bbar' [N;M] + Bs' Q ) dA          Bbar = [Bm + A(theta) G ; Bk],  theta = G d = [w,x; w,y]
+%   KT   = sum_e int ( Bbar' ABD Bbar + Bs' As Bs + G' [Nx Nxy; Nxy Ny] G ) dA
+% The last term is the geometric (initial-stress) stiffness of the CURRENT membrane forces. For d = 0 the result equals the
+% linear element stiffness of plateElemStiff. act = logical E x 1 (removed elements contribute nothing).
+E = mesh.E; nd = numel(U); g = 1/sqrt(3); Ue = U(edof);
+fe = zeros(E,20); Kall = zeros(20,20,E);
+for q = 1:size(mesh.sizes,1)
+    idx = find(mesh.sizeId == q); Eq = numel(idx); hx = mesh.sizes(q,1)/2; hy = mesh.sizes(q,2)/2; d = Ue(idx,:);
+    feq = zeros(Eq,20); Keq = zeros(20,20,Eq);
+    for xi = [-g g]
+        for et = [-g g]
+            [Bmb,Bs] = plateB(xi,et,hx,hy); Bm = Bmb(1:3,:); Bk = Bmb(4:6,:);
+            [~,Nx,Ny] = shp(xi,et,hx,hy); G1 = zeros(1,20); G2 = zeros(1,20);
+            for i = 1:4, G1(5*(i-1)+3) = Nx(i); G2(5*(i-1)+3) = Ny(i); end
+            tx = d*G1'; ty = d*G2';                                    % w,x and w,y at the Gauss point (Eq x 1)
+            em = d*Bm' + 0.5*[tx.^2, ty.^2, 2*tx.*ty];                 % membrane strain
+            s = [em, d*Bk']*ABD';                                      % [N M] (Eq x 6)
+            Q = (d*Bs')*As';                                           % shear resultants (Eq x 2)
+            Nxx = s(:,1); Nyy = s(:,2); Nxy = s(:,3); w = hx*hy;
+            feq = feq + w*( s(:,1:3)*Bm + s(:,4:6)*Bk + Q*Bs + (tx.*Nxx + ty.*Nxy)*G1 + (ty.*Nyy + tx.*Nxy)*G2 );
+            Bbar = repmat(Bmb,1,1,Eq);
+            Bbar(1,:,:) = Bbar(1,:,:) + permute(tx.*G1,[3 2 1]);
+            Bbar(2,:,:) = Bbar(2,:,:) + permute(ty.*G2,[3 2 1]);
+            Bbar(3,:,:) = Bbar(3,:,:) + permute(ty.*G1 + tx.*G2,[3 2 1]);
+            Kp = pagemtimes(Bbar,'transpose',pagemtimes(ABD,Bbar),'none') + Bs'*As*Bs;
+            Kg = reshape((G1'*G1)*1,400,1)*Nxx.' + reshape(G2'*G2,400,1)*Nyy.' + reshape(G1'*G2 + G2'*G1,400,1)*Nxy.';
+            Keq = Keq + w*(Kp + reshape(Kg,20,20,Eq));
+        end
+    end
+    fe(idx,:) = feq; Kall(:,:,idx) = Keq;
+end
+fe = fe.*act; Kall = Kall.*reshape(act,1,1,E);
+fint = zeros(nd,1);
+for i = 1:20, fint = fint + accumarray(edof(:,i),fe(:,i),[nd 1]); end
+I = repmat(permute(edof,[2 3 1]),1,20,1); J = repmat(permute(edof,[3 2 1]),20,1,1);
+KT = sparse(I(:),J(:),Kall(:),nd,nd);
+end

@@ -1,0 +1,10 @@
+# MATLAB temporary files
+*.asv
+*.m~
+# user models and run output
+*.mat
+*.png
+# copyrighted papers: keep them local
+docs/*.pdf
+# Python
+__pycache__/
