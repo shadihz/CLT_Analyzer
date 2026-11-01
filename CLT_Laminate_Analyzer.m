@@ -338,7 +338,7 @@ uibutton(gCut,'Text','Delete selected cutout','ButtonPushedFcn',@(~,~)delCutout(
 ddCutPre = uidropdown(gCut,'Items',{'Cutout presets...','L-shaped plate','Plate with central opening', ...
     'Plate with central circular hole','Notch at the left edge','V-notch at the left edge'},'ItemsData',0:5,'ValueChangedFcn',@(~,~)cutPreset());
 uilabel(gG,'Text','Mapped mesh around a circular hole or V-notch','FontWeight','bold');
-gMap = uigridlayout(gG,[3 4]); gMap.Padding = [0 0 0 0]; gMap.RowHeight = {'fit','fit','fit'}; gMap.ColumnWidth = {'fit','1x','fit','1x'};
+gMap = uigridlayout(gG,[5 4]); gMap.Padding = [0 0 0 0]; gMap.RowHeight = {'fit','fit','fit','fit','fit'}; gMap.ColumnWidth = {'fit','1x','fit','1x'};
 cbMap = uicheckbox(gMap,'Text','Exact mesh (one hole or one V-notch, no other cutout)','Value',false, ...
     'Tooltip','Quadrilateral mesh that follows the circle or the notch exactly. A V-notch needs a root radius > 0. V-notch: the first two numbers below mean elements per flank and around the root. Results are plotted, probed and checked like the standard mesh. Not available yet: natural frequencies, buckling, edge line loads, in-plane patch loads.', ...
     'ValueChangedFcn',@(~,~)onGeoChange());
@@ -351,6 +351,12 @@ uilabel(gMap,'Text','radial layers');
 edMnr = uieditfield(gMap,'numeric','Value',12,'Limits',[2 100],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gMap,'Text','radial grading');
 edMgr = uieditfield(gMap,'numeric','Value',1.5,'Limits',[0 10],'Tooltip','0 = uniform radial layers, larger values make the layers at the hole thinner','ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gMap,'Text','notched strength: s0 [MPa]');
+edNs0 = uieditfield(gMap,'numeric','Value',0,'Limits',[0 Inf],'Tooltip','Unnotched laminate strength along x. 0 = no notched strength estimate. For a circular hole under tension along x (Whitney-Nuismer).','ValueChangedFcn',@(~,~)invalidatePlate());
+uilabel(gMap,'Text','d0 [mm]');
+edNd0 = uieditfield(gMap,'numeric','Value',1,'Limits',[1e-3 Inf],'Tooltip','Point-stress characteristic distance: fit it to a test, it is not a material constant.','ValueChangedFcn',@(~,~)invalidatePlate());
+uilabel(gMap,'Text','a0 [mm]');
+edNa0 = uieditfield(gMap,'numeric','Value',4,'Limits',[1e-3 Inf],'Tooltip','Average-stress characteristic distance: fit it to a test, it is not a material constant.','ValueChangedFcn',@(~,~)invalidatePlate());
 uilabel(gG,'Text','Quadrilateral outline (parallelogram, trapezoid, any four straight edges)','FontWeight','bold');
 gQd = uigridlayout(gG,[4 4]); gQd.Padding = [0 0 0 0]; gQd.RowHeight = {'fit','fit','fit','fit'}; gQd.ColumnWidth = {'fit','1x','fit','1x'};
 cbQuad = uicheckbox(gQd,'Text','Four-sided plate: corner 1 = (0,0); corners counter-clockwise (uses nx, ny above, uniform)','Value',false, ...
@@ -390,10 +396,12 @@ uibutton(gCb,'Text','Guide ?','ButtonPushedFcn',@(~,~)showGuide());
 gLd = uigridlayout(tLodP,[8 1]); gLd.RowHeight = {'fit','fit','fit',110,'fit','fit',130,'fit'};
 gLd.Padding = [4 4 4 4]; gLd.RowSpacing = 4; gLd.Scrollable = 'on';
 uilabel(gLd,'Text','Plate loads: pressure and thermal (not the laminate loads)','FontWeight','bold');
-gPr = uigridlayout(gLd,[1 3]); gPr.Padding = [0 0 0 0]; gPr.ColumnWidth = {'fit','1x','fit'};
+gPr = uigridlayout(gLd,[1 5]); gPr.Padding = [0 0 0 0]; gPr.ColumnWidth = {'fit','1x','fit','fit',60};
 uilabel(gPr,'Text','Pressure [MPa] (+z):');
 edP = uieditfield(gPr,'numeric','Value',0.001,'ValueChangedFcn',@(~,~)invalidatePlate());
 cbPHT = uicheckbox(gPr,'Text','add hygrothermal load','Value',false,'ValueChangedFcn',@(~,~)invalidatePlate());
+uilabel(gPr,'Text','contact width [mm]:','Tooltip','Sandwich only: width over which a point load is applied, for indentation and core crushing. 0 = not checked.');
+edCW = uieditfield(gPr,'numeric','Value',0,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)invalidatePlate());
 uilabel(gLd,'Text','Point loads','FontWeight','bold');
 tblP = uitable(gLd,'Data',cell(0,7),'ColumnName',{'x [mm]','y [mm]','Fx [N]','Fy [N]','Fz [N]','Mbx [N.mm]','Mby [N.mm]'}, ...
     'ColumnEditable',true(1,7),'ColumnFormat',repmat({'numeric'},1,7), ...
@@ -415,7 +423,7 @@ uibutton(gQb,'Text','Add edge line load','ButtonPushedFcn',@(~,~)addEdgeLoad());
 uibutton(gQb,'Text','Delete selected','ButtonPushedFcn',@(~,~)delQLoad());
 
 % ---- sub-tab 4: analysis (static, eigen, solver options)
-gA = uigridlayout(tAnaP,[11 1]); gA.RowHeight = {'fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','1x'};
+gA = uigridlayout(tAnaP,[12 1]); gA.RowHeight = {'fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','1x'};
 gA.Padding = [4 4 4 4]; gA.RowSpacing = 4;
 uilabel(gA,'Text','Static analysis','FontWeight','bold');
 uibutton(gA,'Text','Solve static: pressure and loads, with failure check','ButtonPushedFcn',@(~,~)solvePlate());
@@ -431,6 +439,7 @@ uibutton(gA,'Text','Convergence study: current mesh x1, x2, x4 (Richardson)','To
     'ButtonPushedFcn',@(~,~)runConvergence());
 uilabel(gA,'Text','Solver options','FontWeight','bold');
 cbStab = uicheckbox(gA,'Text','stabilise in-plane','Value',true,'ValueChangedFcn',@(~,~)invalidatePlate());
+cbEqShear = uicheckbox(gA,'Text','equilibrium shear stiffness for all laminates (default: 5/6, sandwich cores always use it)','Value',false,'Tooltip','Replaces the factor 5/6 by the value from the equilibrium shear stress. More accurate for thick laminates; changes their results.','ValueChangedFcn',@(~,~)invalidatePlate());
 cbNL = uicheckbox(gA,'Text','large deflection (geometric nonlinearity, von Karman)','Value',false,'ValueChangedFcn',@(~,~)invalidatePlate());
 gNL = uigridlayout(gA,[1 2]); gNL.Padding = [22 0 0 0]; gNL.ColumnWidth = {'fit','1x'};
 uilabel(gNL,'Text','load steps:');
@@ -1435,7 +1444,7 @@ applyScale();
     end
 
     function sg = plateSignature()
-        sg = [S.R.ABD(:); hygroNM(); reshape(shearStiffness(S.R,S.L,5/6),[],1)];
+        sg = [S.R.ABD(:); hygroNM(); reshape(shearStiffness(S.R,S.L,shearK()),[],1)];
     end
 
     function NM = hygroNM()
@@ -1482,13 +1491,17 @@ applyScale();
         xs = gradedLines(A,nx,edGr.Value,ddGx.Value); ys = gradedLines(B,ny,edGr.Value,ddGy.Value);
     end
 
+    function k = shearK()
+        k = 5/6; if cbEqShear.Value, k = 'equilibrium'; end
+    end
+
     function Pin = buildPlateInput()
         % assembles the plate input from the section readers; a new capability adds a reader here
         if isempty(S.R), error('Run the laminate analysis first (Analyze).'); end
         Pin = mergeStruct(readGeometry(),readSupports());
         Pin = mergeStruct(Pin,readLoads(Pin.a,Pin.b));
         Pin = mergeStruct(Pin,readAnalysis());
-        Pin.ABD = S.R.ABD; Pin.As = shearStiffness(S.R,S.L,5/6); Pin.I = plateInertia(S.R,S.L,S.M);   % laminate
+        Pin.ABD = S.R.ABD; Pin.As = shearStiffness(S.R,S.L,shearK()); Pin.I = plateInertia(S.R,S.L,S.M);   % laminate
     end
 
     function g = readGeometry()
@@ -1701,11 +1714,16 @@ applyScale();
         for q = 1:numel(Res.warn), o{end+1} = ['WARNING: ' Res.warn{q}]; end %#ok<AGROW>
         if any(S.R.Me.Ez(S.L.mat) > 0)
             pr_ = 0; if ~isempty(S.Pin.press), pr_ = max(abs(S.Pin.press(:,1))); end
-            sfp = plateSandwich(Rec,S.R,S.L,pr_);
+            fp_ = 0; if ~isempty(S.Pin.pts), fp_ = max(abs(S.Pin.pts(:,5))); end
+            sfp = plateSandwich(Rec,S.R,S.L,pr_,fp_,edCW.Value,min(S.Pin.a,S.Pin.b));
             o{end+1} = 'SANDWICH FAILURE MODES (elastic estimates, worst element; shear factor from the equilibrium shear stress):';
             for q = 1:numel(sfp.name), o{end+1} = sprintf('  %-34s FI = %8.3f at (%.1f, %.1f)  [%s]',sfp.name{q},sfp.FI(q),sfp.x(q),sfp.y(q),ternary(sfp.FI(q) >= 1,'FAILED','safe')); end %#ok<AGROW>
             for q = 1:numel(sfp.note), o{end+1} = ['  NOTE: ' sfp.note{q}]; end %#ok<AGROW>
-            o{end+1} = '  Ply criteria do not apply to the core; debonding: delamination index at the face/core interface. Point loads are not included in core crushing.';
+            o{end+1} = '  Ply criteria do not apply to the core; debonding: delamination index at the face/core interface. Set a contact width to check point loads.';
+        end
+        if edNs0.Value > 0 && ~isempty(S.Pin.cut) && size(S.Pin.cut,1) == 1 && S.Pin.cut(1,1) == 2
+            nsp = notchedStrength(S.R,edNs0.Value,2*S.Pin.cut(1,4),S.Pin.b,edNd0.Value,edNa0.Value);
+            o{end+1} = sprintf('NOTCHED STRENGTH along x (Whitney-Nuismer, gross section): point stress %.4g MPa (d0 = %g mm), average stress %.4g MPa (a0 = %g mm); Kt infinite %.3g, finite width %.3g. Only as good as d0, a0: they must come from a test on this laminate.',nsp.PSC,edNd0.Value,nsp.ASC,edNa0.Value,nsp.KT,nsp.KTW);
         end
         txtPl.Value = o;
     end
@@ -2032,7 +2050,7 @@ applyScale();
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
             'vf',edVf.Value,'le',edLe.Value,'geo',cbGeo.Value,'zl',edZl.Value,'eta',edEta.Value);
         in.plate = struct('a',edA.Value,'b',edB.Value,'nx',edNx.Value,'ny',edNy.Value,'p',edP.Value, ...
-            'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
+            'notched',[edNs0.Value edNd0.Value edNa0.Value],'contact',edCW.Value,'eqShear',cbEqShear.Value,'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
             'map',[cbMap.Value edMn1.Value edMn2.Value edMnr.Value edMgr.Value], ...
             'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value]);
         in.constraints = tblC.Data; in.pointLoads = tblP.Data; in.distLoads = tblQ.Data; in.cutouts = tblCut.Data;
@@ -2095,6 +2113,7 @@ applyScale();
             edLe.Value = in.fail.le; cbGeo.Value = logical(in.fail.geo); edZl.Value = in.fail.zl; edEta.Value = in.fail.eta;
             edA.Value = in.plate.a; edB.Value = in.plate.b; edNx.Value = in.plate.nx; edNy.Value = in.plate.ny;
             edP.Value = in.plate.p; cbPHT.Value = logical(in.plate.hygro); cbStab.Value = logical(in.plate.stab);
+            if isfield(in.plate,'notched'), edNs0.Value = in.plate.notched(1); edNd0.Value = in.plate.notched(2); edNa0.Value = in.plate.notched(3); edCW.Value = in.plate.contact; cbEqShear.Value = logical(in.plate.eqShear); else, edNs0.Value = 0; edCW.Value = 0; cbEqShear.Value = false; end   % older models
             if isfield(in.plate,'gx'), ddGx.Value = in.plate.gx; ddGy.Value = in.plate.gy; edGr.Value = in.plate.gr; else, ddGx.Value = 'uniform'; ddGy.Value = 'uniform'; end   % old models: uniform mesh
             if isfield(in.plate,'map'), cbMap.Value = logical(in.plate.map(1)); edMn1.Value = in.plate.map(2); edMn2.Value = in.plate.map(3); edMnr.Value = in.plate.map(4); edMgr.Value = in.plate.map(5); else, cbMap.Value = false; end   % old models: standard mesh
             if isfield(in.plate,'quad'), q_ = in.plate.quad; cbQuad.Value = logical(q_(1)); edQ2x.Value = q_(2); edQ2y.Value = q_(3); edQ3x.Value = q_(4); edQ3y.Value = q_(5); edQ4x.Value = q_(6); edQ4y.Value = q_(7); else, cbQuad.Value = false; end

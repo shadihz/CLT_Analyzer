@@ -24,6 +24,8 @@ tc.Data = {true,'V-notch left',180,100,60,2}; solve(fig);
 rows(end+1,:) = check('G8 notch that does not fit shows the solver message',startsWithLabel(fig,'Warning: The notch mouth'),'error path');
 ex = dd(arrayfun(@(x) any(startsWith(x.Items,'Load example')),dd)); ids = find(contains(ex.Items,'Sandwich |')); pick(ex,ex.ItemsData(ids(1))); tc.Data = cell(0,6); setBox(cbMap,false); solve(fig);
 rows(end+1,:) = check('G9 sandwich example solves and reports the sandwich modes',startsWithLabel(fig,'Solved') && hasText(fig,'SANDWICH FAILURE MODES') && hasText(fig,'Face wrinkling'),'core material from the library');
+pick(pre,3); setBox(cbMap,true); eds = findall(fig,'Type','uinumericeditfield'); e0 = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'Unnotched laminate strength')),eds)); e0.Value = 500; e0.ValueChangedFcn(e0,[]); box2 = cbs(arrayfun(@(x) contains(x.Text,'equilibrium shear'),cbs)); setBox(box2,true); solve(fig);
+rows(end+1,:) = check('G10 notched strength line and equilibrium shear option work',startsWithLabel(fig,'Solved') && hasText(fig,'NOTCHED STRENGTH along x'),'plate report');
 results = cell2table(rows,'VariableNames',{'Test','Pass','Detail'});
 if verbose
     for k = 1:size(rows,1), fprintf('%-75s %s\n',rows{k,1},ternary(rows{k,2},'PASS','FAIL')); end

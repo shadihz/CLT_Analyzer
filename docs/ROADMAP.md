@@ -62,7 +62,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 ## Phase E - Physics extensions
 | ID | Item | Cost | Depends on | Notes |
 |---|---|---|---|---|
-| E1 | Notched / open-hole strength: Whitney-Nuismer point-stress and average-stress criteria (A) | M | A3 | |
+| E1 | DONE IN PART (one test set; more data wanted). Notched / open-hole strength: Whitney-Nuismer point-stress and average-stress criteria (A) | M | A3 | |
 | E2 | Progressive damage and last-ply failure (ply discount), ultimate load, knee point (A) | L | - | |
 | E3 | Nonlinear in-plane shear (Ramberg-Osgood) for +-45 tests (A) | M | - | |
 | E4 | Geometric nonlinearity (large deflection) (A) | L | - | |

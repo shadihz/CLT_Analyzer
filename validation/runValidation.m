@@ -536,6 +536,37 @@ for jS = 1:6
     rows(end+1,:) = rec(sprintf('AC7 beam %s: plate deflection at that load equals the Allen beam formula',listS{jS}),beamS,max(abs(RrS.w(:))),0.02,'stiffness route of the paper'); %#ok<AGROW>
 end
 
+%% AD. equilibrium shear stiffness as an option for ordinary laminates; point-load indentation on a sandwich plate
+Mq = isotropicMaterial('q',250,0.25,1); Mq.E2 = 10; Mq.G12 = 5; Mq.G13 = 5; Mq.G23 = 2; Lq = makeLaminate(Mq,{'q','q','q'},[0 90 0],1/3); Rq = cltAnalyze(Mq,Lq,zeros(6,1),0,H);
+Cfq = inv([1/25 -0.01 -0.01; -0.01 1 -0.25; -0.01 -0.25 1]); layq = [struct('t',1/3,'C',Cfq,'G44',0.2,'G55',0.5,'G66',0.5), struct('t',1/3,'C',Cfq([2 1 3],[2 1 3]),'G44',0.5,'G55',0.2,'G66',0.5), struct('t',1/3,'C',Cfq,'G44',0.2,'G55',0.5,'G66',0.5)];
+for Sq = [4 10 20]
+    aq = Sq; Pq = ssPlateInput(Rq,Lq,aq,aq,40,40); dq = aq/40; [Xq,Yq] = ndgrid(dq*(1:39),dq*(1:39)); Pq.pts = [Xq(:) Yq(:) zeros(numel(Xq),2) 1e-3*sin(pi*Xq(:)/aq).*sin(pi*Yq(:)/aq)*dq^2 zeros(numel(Xq),2)];
+    Pq2 = Pq; Pq2.As = shearStiffness(Rq,Lq,'equilibrium'); wq = max(abs(plateSolve(Pq).w(:))); wq2 = max(abs(plateSolve(Pq2).w(:))); wx = paganoExact(layq,Sq,1).w(0)*1e-3/1e4;
+    rows(end+1,:) = rec(sprintf('AD1 [0/90/0] a/h = %d: equilibrium shear stiffness is closer to the 3-D deflection than 5/6 (1 = yes)',Sq),1,double(abs(wq2/wx - 1) < abs(wq/wx - 1)),0,sprintf('error %.1f %% against %.1f %% with 5/6',100*(wq2/wx - 1),100*(wq/wx - 1))); %#ok<AGROW>
+end
+rows(end+1,:) = rec('AD2 the default stays 5/6: stiffness of an ordinary laminate unchanged',1,[1 0]*shearStiffness(Rq,Lq,5/6)*[1;0]/(5/6*(5e3*2/3 + 2e3/3)),1e-12,'existing results keep their values');
+kF4 = find(strcmp(TS.specimen,'F4')); MfF = isotropicMaterial('fF',30,0.18,1); McF = isotropicMaterial('cF',0.12,0.3,1); McF.G12 = 0.044; McF.G13 = 0.044; McF.G23 = 0.044; McF.Ez = 0.12; McF.Xc = 1.45; McF.S = 1.6;
+MF4 = twoMaterials(MfF,McF); LF4 = makeLaminate(MF4,{'fF','cF','fF'},[0 0 0],[TS.tf(kF4) TS.c(kF4) TS.tf(kF4)]); RF4 = cltAnalyze(MF4,LF4,zeros(6,1),0,H);
+PF4 = ssPlateInput(RF4,LF4,400,35,40,4); PF4.cons = PF4.cons(1:2); PF4.cons(1).dof = [1 1 1 0 1]; PF4.cons(2).dof = [0 1 1 0 1]; PF4.pts = [200*ones(5,1) transpose(0:35/4:35) zeros(5,2) TS.observed_N(kF4)*[1;2;2;2;1]/8 zeros(5,2)];
+sF4 = plateSandwich(plateRecover(plateSolve(PF4),RF4,LF4,defaultFail(1),zeros(6,1)),RF4,LF4,0,TS.observed_N(kF4),35,400);
+rows(end+1,:) = rec('AD3 plate report, beam F4 at its measured failure load on a 35 mm contact: indentation index equals 1',1,sF4.FI(strcmp(sF4.name,'Indentation (point load)')),0.06,'Steeves and Fleck 2004: published ratio 0.96');
+
+%% AE. notched strength (roadmap E1). Whitney and Nuismer criteria as defined by Wallner et al., ICAS 2018; tests: Tragangoon et al., Rev. Compos. Mater. Avancés 2017, Tables 1 and 3: fabric laminate, width 50 mm
+MT = isotropicMaterial('T',20.65,0.07,1); MT.E2 = 22.14; MT.G12 = 2.96; LT = makeLaminate(MT,'T',0,2); RT = cltAnalyze(MT,LT,zeros(6,1),0,H); s0T = 447.65; dT = [3 6.8 10]; meaT = [270.91 192.28 177.44];
+d0T = fzero(@(x) notchedStrength(RT,s0T,6.8,50,x,1).PSC - 192.28,[0.05 20]); a0T = fzero(@(x) notchedStrength(RT,s0T,6.8,50,1,x).ASC - 192.28,[0.05 40]);
+for kT = [1 3]
+    nT = notchedStrength(RT,s0T,dT(kT),50,d0T,a0T);
+    rows(end+1,:) = rec(sprintf('AE1 open-hole test, d = %g mm: point stress with d0 fitted at d = 6.8 mm [MPa]',dT(kT)),meaT(kT),nT.PSC,0.15,sprintf('d0 = %.2f mm; measured data',d0T)); %#ok<AGROW>
+    rows(end+1,:) = rec(sprintf('AE2 open-hole test, d = %g mm: average stress with a0 fitted at d = 6.8 mm [MPa]',dT(kT)),meaT(kT),nT.ASC,0.15,sprintf('a0 = %.2f mm; measured data',a0T)); %#ok<AGROW>
+end
+rows(end+1,:) = rec('AE3 very small hole: strength tends to the unnotched strength (fraction)',1,notchedStrength(Ri,100,1e-3,Inf,1,4).PSC/100,1e-3,'limit of the criteria');
+rows(end+1,:) = rec('AE4 very large hole: strength tends to s0/Kt (isotropic Kt = 3)',100/3,notchedStrength(Ri,100,1e5,Inf,1,4).PSC,1e-3,'limit of the criteria');
+xA = 1 + linspace(0,1,2001)*0.8; sgA = 0.5*(2 + (1./xA).^2 + 3*(1./xA).^4 - 2*(5*(1./xA).^6 - 7*(1./xA).^8));
+rows(end+1,:) = rec('AE5 average-stress formula equals the numerical mean of the stress polynomial (Kt = 5, a0 = 0.8 R)',1/(trapz(xA,sgA)/0.8),notchedStrength(struct('Ex',1,'Ey',1,'Gxy',1/(16 - 2*(1 - 0.3)),'nuxy',0.3),1,2,Inf,1,0.8).ASC,1e-5,'check of the closed form');
+mHT = plateHoleMesh(800,800,400,400,10,64,64,64,6); [PHT,qHT] = edgeTensionInput(Ri,Li,800,800,mHT); PHT.cut = [2 400 400 10 0]; PHT.map = [64 64 64 6]; RsHT = plateSolveHole(PHT); RcHT = plateRecover(RsHT,Ri,Li,defaultFail(),zeros(6,1));
+xT = 400 + 15; eT = hypot(RcHT.xc - 400,RcHT.yc - 400); [~,iT] = min(hypot(RcHT.xc - 400,RcHT.yc - xT)); xiT = 10/eT(iT);
+rows(end+1,:) = rec('AE6 isotropic plate: FE stress at 1.5 R on the line across the hole equals the polynomial used by the criteria',0.5*(2 + xiT^2 + 3*xiT^4),RcHT.Nx(iT)/qHT,0.03,'field ahead of the hole');
+
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;
 for k = 1:size(lib,1)

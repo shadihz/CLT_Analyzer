@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 4: E1 notched strength, equilibrium shear option, point-load sandwich checks
+- E1: failure/notchedStrength.m, Whitney-Nuismer point and average stress with Lekhnitskii Kt and the Tan finite-width factor. GUI: s0, d0, a0 in the mapped-mesh block; a line in the plate report for one circular hole. Tension along x only. Test: Tragangoon et al., Rev. Compos. Mater. Avances 2017, fabric laminate, width 50 mm: fitted at d = 6.8 mm (d0 = 0.52, a0 = 1.32 mm), predicted d = 3 mm 271.7 and 252.7 against 270.9 MPa, d = 10 mm 163.3 and 167.0 against 177.4 MPa. One laminate only, and d0, a0 are fitted. Stress polynomial: from memory of Whitney and Nuismer 1974 (paper not read), checked here against its limits, against Kt at the edge, and against this code's FE at 1.5 R (1.513 against 1.511).
+- Equilibrium shear stiffness is now a GUI option for ordinary laminates (Analysis tab, off by default; default results unchanged). [0/90/0] deflection error against the 3-D solution: a/h = 4 +10.6 percent (5/6: -11.4), a/h = 10 +1.5 (-11.0), a/h = 20 +0.3 (-4.6). No gain at a/h = 4. Checked on this one laminate family only.
+- Plate report: contact width input gives indentation (Steeves and Fleck eq. 7, a beam formula, so an estimate on a plate) and core crushing by point loads. Beam F4 at its measured load: index 1.04.
+- Still open from the last step (need data, not code): wrinkling failures rest on one test on cork; biaxial wrinkling has no rule; the small gaps to the published Steeves and Fleck column (K1, K2, C1-C3) are unexplained; results are for glass faces on PVC foam.
+
 ## sprint 4: real sandwich tests, Python checks retired
 - Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) 585-608 (PDF local in docs/, not in git): 29 three-point bending tests, H100 and H200 cores, woven glass faces. New failure/sandwichBeamCollapse.m (their eqs 4-7) and validation/benchmarks/steeves2004.csv. Rows AC1-AC7. Eq. 6 equals the Hexcel wrinkling formula.
 - Predicted mode equals their predicted mode on all 28 beams used (H1 crushed the core: excluded) and the observed mode on 27 of 28 (G2 lies on the mode boundary, as they report). Their published analytic/observed column is reproduced, except K1, K2 (0.06) and C1-C3 (0.03) with the inputs of their Table 1; the cause is unknown, nothing was tuned.

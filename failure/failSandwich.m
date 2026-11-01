@@ -11,7 +11,7 @@ sf = struct('on',false,'name',{{}},'FI',[],'at',[],'note',{{}});
 ic = find(R.Me.Ez(L.mat) > 0); if isempty(ic), return; end
 sf.on = true; n = numel(L.t); Me = R.Me; Nst = size(sgx,1); gaps = find(diff(ic(:)) > 1); blk1 = ic([1; gaps + 1]); blk2 = ic([gaps; numel(ic)]); nb = numel(blk1);
 if size(tau,2) == 1, tau = repmat(tau(:),1,nb); end
-names = {'Face wrinkling','Intracell buckling','Shear crimping','Core shear','Core crushing (surface pressure)'}; vals = zeros(Nst,5); hasCell = false; dAll = zeros(1,nb); tcAll = dAll;
+stiffF = Inf; sf.tfMin = 0; sf.EfMin = 0; names = {'Face wrinkling','Intracell buckling','Shear crimping','Core shear','Core crushing (surface pressure)'}; vals = zeros(Nst,5); hasCell = false; dAll = zeros(1,nb); tcAll = dAll;
 for b = 1:nb
     c1 = blk1(b); c2 = blk2(b); m = L.mat(c1); tc = R.z(c2+1) - R.z(c1); tcAll(b) = tc;
     lo = 1; if b > 1, lo = blk2(b-1) + 1; end
@@ -28,6 +28,7 @@ for b = 1:nb
         wr(:,fk) = max(-sx/(0.5*(Gc(1)*Ec*Ef(1))^(1/3)),-sy/(0.5*(Gc(2)*Ec*Ef(2))^(1/3)));
         if Me.cell(m) > 0, ib(:,fk) = max(-sx/Ef(1),-sy/Ef(2))/(2*(tf/Me.cell(m))^2); hasCell = true; end
         Nc(:,fk) = max(-sx*tf/(tc*Gc(1)),-sy*tf/(tc*Gc(2)));
+        if tf*min(Ef) < stiffF, stiffF = tf*min(Ef); sf.tfMin = tf; sf.EfMin = min(Ef); end
     end
     dAll(b) = zc(2) - zc(1);
     vals = max(vals,[max(wr,[],2), max(ib,[],2), sum(Nc,2), tau(:,b)/Me.S(m), press/Me.Xc(m)*ones(Nst,1)]);
