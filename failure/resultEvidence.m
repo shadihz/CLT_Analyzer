@@ -8,7 +8,10 @@ if nargin < 3, ctx = struct(); end
 it = cell(0,2); h = R.h; Me = R.Me; ic = find(Me.Ez(L.mat) > 0); isPl = isfield(ctx,'plate') && ctx.plate;
 it(end+1,:) = {'CHECKED','Laminate stiffness (CLT): closed forms; no test comparison needed for elastic constants of given plies.'};
 it(end+1,:) = {'TESTED','Ply criteria on single plies: 69 World-Wide Failure Exercise tests, Tsai-Wu mean error 4 to 18 percent, but up to 34 percent too high on single points; other criteria are worse (max stress up to 61 percent).'};
-it(end+1,:) = {'NOT VALIDATED','First-ply failure of a LAMINATE is not its strength: on +-55 tubes it was 2 to 3 times below the first leak; on (90/+-30/90) it was above final failure on some points. Do not read it as a laminate failure load.'};
+it(end+1,:) = {'NOT VALIDATED','First-ply failure of a LAMINATE is not its strength: on WWFE tubes the median was 7 to 20 times below final failure with residual stress, except thick +-55 tubes under external pressure. Do not read it as a laminate failure load.'};
+if any(Me.Ez(L.mat) > 0), it(end+1,:) = {'NOT VALIDATED','Progressive damage is not available for sandwich: the ply discount was tested on laminates only.'};
+elseif any(R.loads(1:2) < 0), it(end+1,:) = {'NOT VALIDATED','Laminate ultimate load (ply discount) with compression: on WWFE tubes up to 2.2 times too high, and tube or ply buckling is outside it. Do not use it as a limit.'};
+else, it(end+1,:) = {'TESTED','Laminate ultimate load (ply discount), tension: WWFE tubes, see rows AK7 for each laminate. Quasi-isotropic carbon about 20 percent mean error; (90/+-30) glass about 30 percent; +-55 glass about 65 percent, up to 10 times too LOW away from the fibre angle, because a cracked matrix carries nothing here.'}; end
 if R.H.on, it(end+1,:) = {'NOT VALIDATED','Hygrothermal stress and property degradation: no test comparison found. In the +-55 tube check, adding residual stress moved first-ply failure further from the test.'}; end
 if isPl
     S = min(ctx.a,ctx.b)/h;

@@ -1,0 +1,4 @@
+Soden, Hinton, Kaddour, Compos. Sci. Technol. 62 (2002) 1489-1514: final failure of laminate tubes.
+L30  (90/+-30)s E-glass/LY556, Table 4. L30s same, Table 5. A55 (+-55)s E-glass/MY750, lined tubes, Table 6b. A55c same, thick tubes under external pressure, Table 6c (stresses at the inside surface).
+QI   (90/+-45/0)s AS4/3501-6, Table 9. Left out: the five thick-tube rows marked suspected or with a failure remark (buckling or end failure). Table 6a (unlined tubes, weeping and jetting) is a leak, not strength.
+Properties, ply thicknesses, stress-free temperatures: Soden, Hinton, Kaddour, Compos. Sci. Technol. 58 (1998) 1011-1022, Table 1, Figs 11-14.

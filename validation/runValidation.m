@@ -648,9 +648,42 @@ MG5 = isotropicMaterial('g',45.6,0.278,1); MG5.E2 = 16.2; MG5.G12 = 5.83; MG5.Xt
 L55 = makeLaminate(MG5,'g',[55 -55 -55 55],0.25); wp = [69 92;106 106;137 116;134 103;197 124;209 122;300 151;271 135;302 151;268 134]; sW0 = zeros(10,1); sW1 = sW0;
 for kW = 1:10, sW0(kW) = min(min(failAll(cltAnalyze(MG5,L55,[wp(kW,2);wp(kW,1);0;0;0;0],0,H),defaultFail()).SR(:,4))); sW1(kW) = min(min(failAll(cltAnalyze(MG5,L55,[wp(kW,2);wp(kW,1);0;0;0;0],0,HW),defaultFail()).SR(:,4))); end
 rows(end+1,:) = rec('AJ3 +-55 tubes: first-ply failure comes well before the measured first leak, mean ratio without residual stress below 0.7 (1 = yes)',1,double(mean(sW0) < 0.7),0,sprintf('mean %.2f, with residual stress %.2f: a leak needs a crack path, it is not first-ply failure',mean(sW0),mean(sW1)));
-L30 = makeLaminate(MG5,'g',[90 30 -30 -30 30 90],[0.344 0.328 0.328 0.328 0.328 0.344]); f30 = [292.3 312;592.3 157.5;730.8 385.5;557.7 269.3;720.5 384;548.7 405;-266.7 67.5;628.2 277.5;39.9 -107.2;-179.2 -82.4;-348.5 -40;577.2 0;-346.5 0;0 291;0 -113.6]; s30 = zeros(15,1);
-for kW = 1:15, s30(kW) = min(failAll(cltAnalyze(MG5,L30,[2*f30(kW,1);2*f30(kW,2);0;0;0;0],0,HW),defaultFail()).SR(:,4)); end
+MLY = MG5; MLY.E1 = 53.48; MLY.E2 = 17.7; MLY.Xt = 1140; MLY.Xc = 570; MLY.Yt = 35; MLY.Yc = 114; MLY.S = 72; L30 = makeLaminate(MLY,'g',[90 30 -30 -30 30 90],[0.172 0.414 0.414 0.414 0.414 0.172]); f30 = [292.3 312;592.3 157.5;730.8 385.5;557.7 269.3;720.5 384;548.7 405;-266.7 67.5;628.2 277.5;39.9 -107.2;-179.2 -82.4;-348.5 -40;577.2 0;-346.5 0;0 291;0 -113.6]; s30 = zeros(15,1);
+for kW = 1:15, s30(kW) = min(failAll(cltAnalyze(MLY,L30,[2*f30(kW,1);2*f30(kW,2);0;0;0;0],0,HW),defaultFail()).SR(:,4)); end
 rows(end+1,:) = rec('AJ4 (90/+-30/90): first-ply prediction / measured FINAL failure, median below 1 (1 = yes): first-ply is mostly a lower bound',1,double(median(s30) < 1),0,sprintf('but above final on %d of 15 points, up to %.1f times: not a safe limit under compression',nnz(s30 > 1),max(s30)));
+
+%% AK. progressive damage (ply discount) against closed forms and the World-Wide Failure Exercise laminate tests: Soden, Hinton, Kaddour 2002 Tables 4, 5, 6b, 6c, 9, 14
+FK = defaultFail(); PK = progressiveFailure(MG5,makeLaminate(MG5,'g',0,1),[1;0;0;0;0;0],H,FK,4);
+rows(end+1,:) = rec('AK1 one 0 degree ply in tension: ultimate = Xt [MPa]',1280,PK.ult,1e-9,'closed form'); rows(end+1,:) = rec('AK1b same, first ply',1280,PK.fpf,1e-9,'closed form');
+LK = makeLaminate(MG5,'g',[0 90 0],[0.26 0.52 0.26]); PK = progressiveFailure(MG5,LK,[1.04;0;0;0;0;0],H,FK,5,struct('dm',1e-6,'df',1e-6));
+rows(end+1,:) = rec('AK2 cross-ply after the 90 plies crack: the 0 plies carry all, ultimate = Xt/2 [MPa]',640,PK.ult,1e-3,'closed form');
+PK = progressiveFailure(MG5,makeLaminate(MG5,'g',[45 -45 -45 45],0.25),[1;0;0;0;0;0],H,FK,4);
+rows(end+1,:) = rec('AK3 +-45 in tension has no fibre path: ultimate = first crack (1 = yes)',1,double(PK.ult == PK.fpf),0,'mechanism, without a stiffness cutoff');
+gotK = ''; try, progressiveFailure(MG5,LK,[1;0;0;0;0;0],H,FK,6); catch eK, gotK = eK.identifier; end
+rows(end+1,:) = rec('AK4 the mechanism-based criterion is refused here (1 = yes)',1,double(strcmp(gotK,'progressiveFailure:crit')),0,'it does not name a ply property');
+PK = progressiveFailure(MG5,LK,[1.04;0;0;0;0;0],HW,FK,4);
+rows(end+1,:) = rec('AK5 (0/90) coupon, final failure against test (Table 14) [MPa]',590,PK.ult,0.10,'mean of 5, CV 11.8 percent');
+rows(end+1,:) = rec('AK6 (0/90) coupon, first crack / observed onset of 117.5 MPa: predicted far too early (ratio)',0.35,PK.fpf/117.5,0.05,'measured; a thin ply cracks later than Yt says, in-situ strength is not modelled');
+TK = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','wwfe2002_laminates.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+MAS = MG5; MAS.E1 = 126; MAS.E2 = 11; MAS.G12 = 6.6; MAS.nu12 = 0.28; MAS.Xt = 1950; MAS.Xc = 1480; MAS.Yt = 48; MAS.Yc = 200; MAS.S = 79; MAS.a1 = -1e-6; MAS.a2 = 26e-6;
+setK = {'L30','L30s','A55','A55c','QI'}; nmK = {'(90/+-30)s biaxial','(90/+-30)s with shear','+-55 internal pressure','+-55 external pressure, thick tubes','(90/+-45/0)s carbon'};
+MKs = {MLY,MLY,MG5,MG5,MAS}; LKs = {L30,L30,L55,L55,makeLaminate(MAS,'g',[90 45 -45 0 0 -45 45 90],0.1375)}; TfK = [120 120 120 120 177]; tolK = [0.35 0.35 0.70 0.25 0.25];
+for kK = 1:5
+    idK = strcmp(TK.set,setK{kK}); sK = [TK.sx(idK) TK.sy(idK) TK.sxy(idK)]; hK = sum(LKs{kK}.t); HK = HW; HK.Tsf = TfK(kK); rK = zeros(size(sK,1),1); fK = rK;
+    for iK = 1:numel(rK)
+        PK = progressiveFailure(MKs{kK},LKs{kK},[sK(iK,:)*hK 0 0 0],HK,FK,4); rK(iK) = PK.ult; fK(iK) = PK.fpf;
+    end
+    rows(end+1,:) = rec(sprintf('AK7 ultimate on %d tests, %s: mean error of predicted / measured (fraction)',numel(rK),nmK{kK}),0,mean(abs(rK - 1)),tolK(kK),sprintf('median %.2f, range %.2f to %.2f; first-ply median %.2f',median(rK),min(rK),max(rK),median(fK))); %#ok<AGROW>
+end
+idK = strcmp(TK.set,'QI'); sK = [TK.sx(idK) TK.sy(idK)]; HK = HW; HK.Tsf = 177; rK = zeros(size(sK,1),2); dK = [0.1 0.001];
+for iK = 1:size(rK,1)
+    for jK = 1:2
+        PK = progressiveFailure(MAS,LKs{5},[sK(iK,:)*1.1 0 0 0 0],HK,FK,4,struct('dm',dK(jK),'df',dK(jK))); rK(iK,jK) = PK.ult;
+    end
+end
+rows(end+1,:) = rec('AK8 fibre-dominated ultimate hardly depends on the discount factor, 0.1 against 0.001 (mean change)',0,mean(abs(rK(:,1)./rK(:,2) - 1)),0.03,'+-55 away from the fibre angle does depend on it');
+RK = cltAnalyze(MG5,LK,[100;0;0;0;0;0],0,H); RK.cls = classifyLaminate(RK,LK); RK.fail = failAll(RK,FK); sK = buildReport(RK,LK,MG5);
+rows(end+1,:) = rec('AK9 the laminate report shows the progressive damage block (1 = yes)',1,double(contains(sK,'PROGRESSIVE DAMAGE')),0,'');
 
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;

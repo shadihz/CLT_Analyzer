@@ -63,7 +63,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | ID | Item | Cost | Depends on | Notes |
 |---|---|---|---|---|
 | E1 | DONE (Nuismer and Whitney tests; delamination-dominated laminates are outside it). Notched / open-hole strength: Whitney-Nuismer point-stress and average-stress criteria (A) | M | A3 | |
-| E2 | Progressive damage and last-ply failure (ply discount), ultimate load, knee point (A) | L | - | |
+| E2 | DONE for laminates (WWFE tubes; report only, not plates or sandwich). Progressive damage and last-ply failure (ply discount), ultimate load, knee point (A) | L | - | good for fibre-dominated tension; +-55 needs E3 |
 | E3 | Nonlinear in-plane shear (Ramberg-Osgood) for +-45 tests (A) | M | - | |
 | E4 | Geometric nonlinearity (large deflection) (A) | L | - | |
 | E5 | Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |

@@ -30,6 +30,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `mechFI` | private | `FIm = mechFI(s,e,mrow,Me,F)` | linearised failure index of every mechanism for stresses s and strains e (ply axes), nr x 7 |
 | `mechNames` | public | `names = mechNames()` |  |
 | `notchedStrength` | public | `ns = notchedStrength(R,s0,d,W,d0,a0)` | NOTCHEDSTRENGTH  open-hole tensile strength along x by the Whitney-Nuismer point-stress and average-stress criteria (roadmap E1). |
+| `progressiveFailure` | public | `P = progressiveFailure(M,L,loads,H,F,crit,opt)` | PROGRESSIVEFAILURE  progressive damage of a laminate by ply discount: first-ply failure, knee, ultimate load (roadmap E2). |
 | `qf` | private | `R = qf(P,p,sm,sh)` | smallest R >= 0 with  f(R*sm + sh) = 1  for  f(s) = s'Ps + p's |
 | `quadSR` | private | `R = quadSR(a,b,c)` |  |
 | `resultEvidence` | public | `ev = resultEvidence(R,L,ctx)` | RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it. |
@@ -105,6 +106,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateInertia` | public | `I = plateInertia(R,L,M)` | mass per unit area: I0 = int rho dz, I1 = int rho z dz, I2 = int rho z^2 dz   [tonne/mm^2, ...] |
 | `plateLinearityCheck` | public | `c = plateLinearityCheck(Res,h,restrained)` | PLATELINEARITYCHECK  is the small-deflection (linear) plate solution trustworthy? (accuracy policy: model-form error) |
 | `plateLocate` | public | `[iex,iey,xi,et] = plateLocate(m,x,y)` | PLATELOCATE  element that contains the point (x,y) and the local coordinates (-1..1) of the point inside it (roadmap B0). |
+| `plateLocateActive` | public | `[iex,iey,xiL,etL,onMat] = plateLocateActive(mesh,active,nx,a,b,x,y,tol)` | PLATELOCATEACTIVE  element holding a point, preferring one with material: a point on a line between elements belongs to all of them, so a point on the rim of a cutout must find the element that exists. |
 | `plateMesh` | public | `m = plateMesh(P)` | PLATEMESH  structured quadrilateral mesh of the plate: node lines, element sizes, centroids, connectivity (roadmap B0 / B1). |
 | `plateNLAssemble` | private | `[fint,KT] = plateNLAssemble(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of the plate for the displacement vector U, von Karman geometric nonlinearity |
 | `plateNLAssembleQ` | private | `[fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of a plate on a quadrilateral mesh (roadmap B3, von Karman geometric nonlinearity); same |

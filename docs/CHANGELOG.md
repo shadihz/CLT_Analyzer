@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 4: E2 progressive damage (ply discount) for laminates
+- failure/progressiveFailure.m: first ply, knee, ultimate; laminate report block. Collapse is a mechanism test (softening the failed plies by 10 softens the load path more than 3 times), not a stiffness cutoff: a first version with a 5 percent cutoff gave +-55 a median of 1.00, but 0.59 or 1.18 with other cutoffs and up to 44 times with discount 0.1. That agreement was chance and was dropped.
+- wwfe2002_laminates.csv: 175 final failures (Soden et al. 2002), five suspect tubes of Table 9 left out. No parameter was fitted to them, but the tolerances of rows AK7 record the measured errors. Quasi-isotropic carbon is good in tension and up to 1.67 times high in compression; (90/+-30) up to 2.2 times high under compression; +-55 is far too low away from the fibre angle (a cracked matrix carries nothing; needs E3).
+- Bug in row AJ4 from the earlier sprint: the (90/+-30/90) check used the wrong material (MY750, should be LY556) and wrong ply thicknesses (0.344/0.328, should be 0.172/0.414). Corrected: first ply is now above final failure on 1 of 15 points, up to 1.5 times, not "up to about 2 times".
+- Not done: plates (the plate report still says progressive damage is not modelled), sandwich, in-situ ply strength, cracks closing under compression, GUI plot.
+
 ## sprint 4: point loads in empty space refused (found by the user)
 - A point load inside a hole or notch was silently moved to the nearest rim node on mapped meshes, and dropped with a warning on the standard mesh; the results looked valid. Now both solvers refuse it, also outside the plate, and a point support in a cutout on the standard mesh too. A load on the edge itself stays allowed. Rows Z9-Z9f, G15-G16. Limit: on the standard mesh the hole edge is a staircase, so a load on the true circle can fall in a removed element and be refused; move it to the drawn edge or use the exact mesh.
 
