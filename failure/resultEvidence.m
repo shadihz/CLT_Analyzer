@@ -1,16 +1,19 @@
 function ev = resultEvidence(R,L,ctx)
 % RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it.
-%   ev = resultEvidence(R,L,ctx)  R, L from cltAnalyze / makeLaminate; ctx (all fields optional): plate true, a, b [mm], large true, notch [d s0 d0 a0] [mm, MPa, mm, mm], contact [mm], biaxial true.
+%   ev = resultEvidence(R,L,ctx)  R, L from cltAnalyze / makeLaminate; ctx (all fields optional): plate true, a, b [mm], large true, notch [d s0 d0 a0 off] [mm, MPa, mm, mm, mm; off optional: distance of the hole centre from the centre line of the plate], contact [mm], biaxial true.
 %   ev.level  cell array: 'TESTED' compared here with published tests, 'CHECKED' against theory only, 'NOT VALIDATED' no data behind it: do not rely on it, or outside the tested range.
 %   ev.text   one line per item;  ev.nBad  number of NOT VALIDATED items;  ev.lines  report block.  Each rule states the range of the data in validation/benchmarks and runValidation.
 % Module: failure (public)  |  used by: buildReport, <GUI>, validation
 if nargin < 3, ctx = struct(); end
 it = cell(0,2); h = R.h; Me = R.Me; ic = find(Me.Ez(L.mat) > 0); isPl = isfield(ctx,'plate') && ctx.plate;
 it(end+1,:) = {'CHECKED','Laminate stiffness (CLT): closed forms; no test comparison needed for elastic constants of given plies.'};
-it(end+1,:) = {'TESTED','Ply criteria on single plies: 69 World-Wide Failure Exercise tests, Tsai-Wu mean error 4 to 18 percent, but up to 34 percent too high on single points; other criteria are worse (max stress up to 61 percent).'};
+ply = L.mat(Me.Ez(L.mat) == 0); notUD = any(Me.E1(ply) <= 1.5*Me.E2(ply)./R.H.factor(ply));   % nominal E2: hot plies must not count as unidirectional; stiff-matrix glass has E1/E2 under 3
+if notUD, it(end+1,:) = {'NOT VALIDATED','Ply criteria on metal, fabric or mat plies (E1 <= 1.5 E2): every test was on unidirectional plies. A metal needs its own yield criterion.'};
+else, it(end+1,:) = {'TESTED','Ply criteria on single plies: 69 World-Wide Failure Exercise tests, Tsai-Wu mean error 4 to 18 percent, but up to 34 percent too high on single points; other criteria are worse (max stress up to 61 percent).'}; end
 it(end+1,:) = {'NOT VALIDATED','First-ply failure of a LAMINATE is not its strength: on WWFE tubes the median was 7 to 20 times below final failure with residual stress, except thick +-55 tubes under external pressure. Do not read it as a laminate failure load.'};
 if any(Me.Ez(L.mat) > 0), it(end+1,:) = {'NOT VALIDATED','Progressive damage is not available for sandwich: the ply discount was tested on laminates only.'};
 elseif isPl || all(R.loads == 0)                                                  % these reports compute no ultimate load
+elseif notUD, it(end+1,:) = {'NOT VALIDATED','Laminate ultimate load (ply discount) with metal, fabric or mat plies: every test was on unidirectional plies, and the crack and fibre states mean nothing in a metal. Do not use it as a limit.'};
 elseif any(R.loads(4:6) ~= 0), it(end+1,:) = {'NOT VALIDATED','Laminate ultimate load (ply discount) with bending: every test is a tube under membrane load, and a ply is discounted through its whole thickness. Do not use it as a limit.'};
 elseif any(R.loads(1:2) < 0), it(end+1,:) = {'NOT VALIDATED','Laminate ultimate load (ply discount) with compression: on WWFE tubes up to 2.2 times too high, and tube or ply buckling is outside it. Do not use it as a limit.'};
 else, it(end+1,:) = {'TESTED','Laminate ultimate load (ply discount), tension: World-Wide Failure Exercise tubes, 3 laminates. Quasi-isotropic carbon about 20 percent mean error; (90/+-30) glass about 30 percent; +-55 glass about 65 percent, up to 10 times too LOW away from the fibre angle, because a cracked matrix carries nothing here.'}; end
@@ -43,9 +46,10 @@ if isfield(ctx,'notch') && ~isempty(ctx.notch)
         if ang(k) == ang(k-1), cur = cur + L.t(k); else, blk = max(blk,cur); cur = L.t(k); end
     end
     blk = max(blk,cur);
-    isUD = Me.E1(L.mat) > 3*Me.E2(L.mat);
+    isUD = Me.E1(L.mat) > 1.5*Me.E2(L.mat);
     if ~any(isUD), blk = 0; end                                                   % fabric plies are not blocks of unidirectional plies
     if blk > 0.4, it(end+1,:) = {'NOT VALIDATED',sprintf('Notched strength: ply blocks of %.2f mm. Such laminates can delaminate and then strength rises with hole size (Wisnom and Hallett), the opposite of this criterion.',blk)};
+    elseif numel(n) >= 5 && n(5) > 0.1*n(1), it(end+1,:) = {'NOT VALIDATED','Notched strength: the hole is not on the centre line of the plate. The formula assumes a central hole, so it overstates the strength near an edge.'};
     elseif n(1) < 2.5 || n(1) > 26, it(end+1,:) = {'NOT VALIDATED',sprintf('Notched strength: hole %.3g mm is outside the tested 2.5 to 26 mm.',n(1))};
     elseif ~any(abs(ang) < 1e-9), it(end+1,:) = {'NOT VALIDATED','Notched strength: no 0 degree plies. The tested laminates all had them; angle-ply laminates fail differently.'};
     elseif isequal(n(3:4),[1 4]), it(end+1,:) = {'NOT VALIDATED','Notched strength: d0, a0 are the default values, not fitted to this laminate. Expect errors of 10 percent on average and up to 45 percent in the tests.'};

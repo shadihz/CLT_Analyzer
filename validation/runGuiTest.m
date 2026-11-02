@@ -41,11 +41,54 @@ pick(ex,ex.ItemsData(ids(1))); tbs = findall(fig,'Type','uitable'); tP = tbs(arr
 rows(end+1,:) = check('G14 point load with a contact width reports indentation on a sandwich',startsWithLabel(fig,'Solved') && hasText(fig,'Indentation (point load)'),'loads tab');
 tP.Data = {150,100,0,0,50,0,0}; pick(pre,3); setBox(cbMap,true); solve(fig); rows(end+1,:) = check('G15 point load inside the hole is refused with a clear message, exact mesh',startsWithLabel(fig,'Warning: Point load 1'),'no material there');
 setBox(cbMap,false); solve(fig); rows(end+1,:) = check('G16 point load inside the hole is refused, standard mesh',startsWithLabel(fig,'Warning: Point load 1'),'no material there');
+rows = [rows; staleChecks()];
 results = cell2table(rows,'VariableNames',{'Test','Pass','Detail'});
 if verbose
     for k = 1:size(rows,1), fprintf('%-75s %s\n',rows{k,1},ternary(rows{k,2},'PASS','FAIL')); end
     fprintf('%d of %d GUI checks passed.\n',nnz(results.Pass),height(results));
 end
+end
+
+function rows = staleChecks()
+% results that must not outlive their inputs, in a window of its own. Temporary stand-ins replace the file dialogs (no one is there to answer them).
+d = tempname; mkdir(d); w = warning('off','MATLAB:dispatcher:nameConflict'); addpath(d); warning(w);
+stubs = {'uiputfile','function [f,p] = uiputfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; 'uigetfile','function [f,p] = uigetfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; 'inputdlg','function a = inputdlg(varargin)\na = {''''};\nend\n'};
+for k = 1:3, fid = fopen(fullfile(d,[stubs{k,1} '.m']),'w'); fprintf(fid,stubs{k,2}); fclose(fid); end
+cleanStubs = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s')})); rehash path;
+old = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow; fig = setdiff(findall(0,'Type','figure'),old); closer = onCleanup(@() delete(fig));
+tb = findall(fig,'Type','uitable'); tM = tb(arrayfun(@(x) size(x.Data,2) == 24 && strcmp(x.ColumnName{1},'Name'),tb)); tL = tb(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb));
+eds = findall(fig,'Type','uinumericeditfield'); eP = eds(arrayfun(@(x) x.Value == 0.001,eds)); eP = eP(1); eP.Value = 0.1; eP.ValueChangedFcn(eP,[]); solve(fig);
+a = failLine(fig); rows = cell(0,3);
+y0 = tM.Data{1,8}; s0 = tM.Data{1,10}; yc0 = tM.Data{1,9}; dm = tM.Data; dm{1,9} = 4*yc0; dm{1,10} = 4*s0; tM.Data = dm; editCell(tM,1,8,4*y0);
+b = failLine(fig); solve(fig); c = failLine(fig);
+rows(end+1,:) = check('G17 changing a strength updates the failure load of the kept plate solution',~strcmp(a,b) && strcmp(b,c),'plateAfterAnalysis');
+dm = tM.Data; dm{1,9} = yc0; dm{1,10} = s0; tM.Data = dm; editCell(tM,1,8,y0);
+bt = findall(fig,'Type','uibutton'); bF = bt(strcmp({bt.Text},'Natural frequencies')); bF.ButtonPushedFcn(bF,[]); drawnow;
+dd = findall(fig,'Type','uidropdown'); dE = dd(arrayfun(@(x) any(startsWith(string(x.Items),'Mode 1')),dd));
+rho0 = tM.Data{1,16}; editCell(tM,1,16,4*rho0);
+rows(end+1,:) = check('G18 changing the density clears the natural frequencies',~any(startsWith(string(dE.Items),'Mode 1')),'plateAfterAnalysis');
+editCell(tM,1,16,rho0); t0 = tL.Data{1,3}; editCell(tL,1,3,0); solve(fig);
+rows(end+1,:) = check('G19 the plate refuses to solve while the laminate inputs have an error',labelHas(fig,'Warning: The laminate inputs have an error'),'stale laminate');
+fm = fullfile(d,'bad.mat'); setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...'); editCell(tL,1,3,t0); push(fig,'Load model...');
+rows(end+1,:) = check('G20 a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
+editCell(tL,1,3,t0); push(fig,'Save model...'); push(fig,'Load model...');
+rows(end+1,:) = check('G21 a good model reproduces its saved results',startsWithLabel(fig,'Model loaded. Results reproduce'),'load path');
+setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');
+rows(end+1,:) = check('G22 a report that cannot be written is reported',startsWithLabel(fig,'Warning: report not saved'),'export');
+rmappdata(0,'cltGuiTestFile');
+end
+
+function s = failLine(fig)
+ta = findall(fig,'Type','uitextarea'); s = '';
+for k = 1:numel(ta), v = string(ta(k).Value); i = find(contains(v,'THE LAMINATE FAILS'),1); if ~isempty(i), s = char(extractBefore(v(i),' of the applied')); end, end
+end
+
+function editCell(t,r,c,val)
+d = t.Data; p = d{r,c}; d{r,c} = val; t.Data = d; t.CellEditCallback(t,struct('Indices',[r c],'PreviousData',p,'NewData',val)); drawnow;
+end
+
+function push(fig,txt)
+bt = findall(fig,'Type','uibutton'); b = bt(strcmp({bt.Text},txt)); b.ButtonPushedFcn(b,[]); drawnow;
 end
 
 function row = check(name,ok,detail)

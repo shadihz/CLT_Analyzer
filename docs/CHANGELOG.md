@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 4: audit of the whole repo
+- Load: a model that cannot be analysed was announced in green as reproduced, compared with the previous laminate; "reproduce" was printed at any deviation. Now reported, and only said below 1e-6 (G20, G21).
+- The plate solver used the last good laminate after an input error (now refused, G19); kept plate solutions kept an old failure load after a strength change (G17) and old frequencies after a density change (G18).
+- The damage block ignored the F12 setting (AK17). Metal, fabric and mat plies were marked TESTED (AK18). An off-centre hole used the central-hole strength unflagged (AK19). Export to an unwritable path failed silently (G22).
+- Removed the stale zip and xlsx references from the documents, the unused argument of buildReport, two repeated report lines and C.balanced.
+
 ## sprint 4: review of E2
 - Trust notes: a bending load was marked TESTED although all 175 tests are membrane tubes (now NOT VALIDATED), and plate or zero-load reports claimed a tested ultimate load they do not compute (line removed). Rows AK12-AK14.
 - The knee had no check: rows AK10, AK11. Removed P.eps, P.state, P.crit and opt.collapse (no caller; the collapse limit is fixed at 3) and one repeated solve per event; results unchanged.

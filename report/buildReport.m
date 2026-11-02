@@ -1,4 +1,4 @@
-function s = buildReport(R,L,M,~)
+function s = buildReport(R,L,M)
 % Module: report (public)  |  used by: <GUI>
 n = numel(L.t); C = R.cls; H = R.H; Fa = R.fail;
 tolA = 1e-6*max(abs(R.A(:))); tolB = 1e-6*R.h*max(abs(R.A(:))); tolD = 1e-6*max(abs(R.D(:)));
@@ -18,8 +18,6 @@ o{end+1} = sprintf('  Cross-ply (only 0/90 plies)             : %s',yn(C.crosspl
 o{end+1} = sprintf('  Balanced / no ext-shear coupling (A16=A26=0)   : %s',yn(C.A_orth));
 o{end+1} = sprintf('  No extension-bending coupling (B = 0)          : %s',yn(C.Bzero));
 o{end+1} = sprintf('  No bending-twisting coupling (D16=D26=0)       : %s',yn(C.D_orth));
-o{end+1} = sprintf('  Membrane orthotropic (A16=A26=0)               : %s',yn(C.A_orth));
-o{end+1} = sprintf('  Bending orthotropic  (D16=D26=0)               : %s',yn(C.D_orth));
 o{end+1} = sprintf('  Fully orthotropic (A,B,D 16/26 terms all = 0)  : %s',yn(C.orthotropic));
 o{end+1} = sprintf('  Specially orthotropic (B=0, A16=A26=D16=D26=0) : %s',yn(C.specialOrtho));
 o{end+1} = sprintf('  Quasi-isotropic in-plane                       : %s',yn(C.quasiIso));
@@ -111,8 +109,9 @@ o{end+1} = '';
 if any(R.loads ~= 0) && ~any(R.Me.Ez(L.mat) > 0)
     o{end+1} = '--- PROGRESSIVE DAMAGE (ply discount, loads scaled together) ------';
     o{end+1} = ' Criterion     first ply      knee    ultimate   (factors on the applied load)';
+    Fp = defaultFail(); Fp.f12 = Fa.f12;
     for c = [4 5]
-        Pd = progressiveFailure(M,L,R.loads,R.H,defaultFail(),c);
+        Pd = progressiveFailure(M,L,R.loads,R.H,Fp,c);
         o{end+1} = sprintf(' %-12s %9.3f %9.3f %11.3f',Fa.names{c},Pd.fpf,Pd.knee,Pd.ult); %#ok<AGROW>
     end
     o{end+1} = ' Hashin case, in order: load factor, ply, state, stiffness left along the load path:';

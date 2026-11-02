@@ -680,6 +680,7 @@ applyScale();
         [f,p] = uiputfile('CLT_report.txt','Save report');
         if isequal(f,0), return; end
         fid = fopen(fullfile(p,f),'w');
+        if fid < 0, status.Text = ['Warning: report not saved, cannot write ' fullfile(p,f)]; status.FontColor = [0.75 0 0]; return; end
         fprintf(fid,'%s\n',txt.Value{:});
         fclose(fid);
         status.Text = ['Report saved to ' fullfile(p,f)]; status.FontColor = [0 0.5 0];
@@ -687,6 +688,7 @@ applyScale();
 
 %% ------------------------------------------------------------ main analysis
     function analyze()
+        S.bad = true;                                  % until this analysis succeeds, S.R belongs to older inputs
         try
             [Mt,Lt] = readInputs();
             Hc = readEnv(); Fc = readFail();
@@ -696,7 +698,7 @@ applyScale();
             Rs.cls = classifyLaminate(Rs,Lt);
             Rs.fail = failAll(Rs,Fc);
             S.R = Rs; S.L = Lt; S.M = Mt; S.H = Hc; S.F = Fc;
-            txt.Value = splitlines(buildReport(Rs,Lt,Mt,Ld));
+            txt.Value = splitlines(buildReport(Rs,Lt,Mt));
             updateEnvInfo();
             refreshDropdown();
             drawAll();
@@ -705,6 +707,7 @@ applyScale();
             drawHygro();
             drawStiffness();
             plateAfterAnalysis();
+            S.bad = false;
             if Rs.H.on && Rs.H.aboveTg
                 status.Text = 'Analysis OK - WARNING: service T is above the (wet) glass transition temperature!';
                 status.FontColor = [0.8 0.4 0];
@@ -1442,19 +1445,24 @@ applyScale();
     end
 
     function invalidatePlate()
-        S.plt = []; S.rec = []; S.eig = [];
-        if ddField.Value == 22, ddField.Value = 1; end
-        ddEig.ItemsData = []; ddEig.Items = {'(run Natural frequencies or Buckling first)'}; ddEig.ItemsData = 1; ddEig.Enable = 'off';
+        S.plt = []; S.rec = []; clearEigen();
         txtPl.Value = {'Model changed - press SOLVE PLATE.'};
         plStatus.Text = 'Model changed - press SOLVE PLATE.'; plStatus.FontColor = [0 0 0];
         updateMeshInfo(); refreshPlatePlots(); drawDeformed();
+    end
+
+    function clearEigen()
+        S.eig = [];
+        if ddField.Value == 22, ddField.Value = 1; end
+        ddEig.ItemsData = []; ddEig.Items = {'(run Natural frequencies or Buckling first)'}; ddEig.ItemsData = 1; ddEig.Enable = 'off';
     end
 
     function plateAfterAnalysis()
         % called after every laminate analysis: keep the plate solution if the stiffness is unchanged
         refreshPlyDropdown();
         if ~isempty(S.plt) && isequal(plateSignature(),S.plt.sig)
-            recoverPlate(); refreshPlatePlots(); drawDeformed(); showPlateText();
+            if ~isempty(S.eig) && ~isequal(plateInertia(S.R,S.L,S.M),S.eig.I), clearEigen(); end   % same stiffness, other density: the frequencies changed
+            recoverPlate(); S.ff = plateFailureLoad(S.plt,S.rec,S.R,S.L,S.F,hygroNM()); refreshPlatePlots(); drawDeformed(); showPlateText();
         else
             invalidatePlate();
         end
@@ -1515,6 +1523,7 @@ applyScale();
     function Pin = buildPlateInput()
         % assembles the plate input from the section readers; a new capability adds a reader here
         if isempty(S.R), error('Run the laminate analysis first (Analyze).'); end
+        if S.bad, error('The laminate inputs have an error (see the status line under the Analyze button): fix it first.'); end
         Pin = mergeStruct(readGeometry(),readSupports());
         Pin = mergeStruct(Pin,readLoads(Pin.a,Pin.b));
         Pin = mergeStruct(Pin,readAnalysis());
@@ -1739,12 +1748,13 @@ applyScale();
             for q = 1:numel(sfp.note), o{end+1} = ['  NOTE: ' sfp.note{q}]; end %#ok<AGROW>
             o{end+1} = '  Ply criteria do not apply to the core; debonding: delamination index at the face/core interface. Set a contact width to check point loads.';
         end
-        if edNs0.Value > 0 && ~isempty(S.Pin.cut) && size(S.Pin.cut,1) == 1 && S.Pin.cut(1,1) == 2
+        hasNs_ = edNs0.Value > 0 && ~isempty(S.Pin.cut) && size(S.Pin.cut,1) == 1 && S.Pin.cut(1,1) == 2;
+        if hasNs_
             nsp = notchedStrength(S.R,edNs0.Value,2*S.Pin.cut(1,4),S.Pin.b,edNd0.Value,edNa0.Value);
             o{end+1} = sprintf('NOTCHED STRENGTH along x (Whitney-Nuismer, gross section): point stress %.4g MPa (d0 = %g mm), average stress %.4g MPa (a0 = %g mm); Kt infinite %.3g, finite width %.3g. Only as good as d0, a0: they must come from a test on this laminate.',nsp.PSC,edNd0.Value,nsp.ASC,edNa0.Value,nsp.KT,nsp.KTW);
         end
         ctxE = struct('plate',true,'a',S.Pin.a,'b',S.Pin.b,'large',isfield(Res,'nl'),'contact',edCW.Value,'biaxial',any(Rec.Nx < 0 & Rec.Ny < 0) || max(abs(Rec.Nxy)) > 0.1*max(abs(Rec.Nx)));
-        if edNs0.Value > 0 && ~isempty(S.Pin.cut) && size(S.Pin.cut,1) == 1 && S.Pin.cut(1,1) == 2, ctxE.notch = [2*S.Pin.cut(1,4) edNs0.Value edNd0.Value edNa0.Value]; end
+        if hasNs_, ctxE.notch = [2*S.Pin.cut(1,4) edNs0.Value edNd0.Value edNa0.Value abs(S.Pin.cut(1,3) - S.Pin.b/2)]; end
         evP = resultEvidence(S.R,S.L,ctxE); o = [o evP.lines];
         S.evBad = evP.nBad;
         txtPl.Value = o;
@@ -2023,7 +2033,7 @@ applyScale();
     end
 
     function afterEigen()
-        n_ = numel(S.eig.val);
+        n_ = numel(S.eig.val); S.eig.I = plateInertia(S.R,S.L,S.M);
         ddEig.ItemsData = []; ddEig.Items = S.eig.titles; ddEig.ItemsData = 1:n_; ddEig.Value = 1; ddEig.Enable = 'on';
         ddField.Value = 22;
         refreshPlatePlots(); drawDeformed(); showEigenText();
@@ -2148,18 +2158,26 @@ applyScale();
         end
         S.selM = []; S.selL = []; S.selC = []; S.selP = []; S.selQ = []; S.selCut = [];
         analyze();
-        msg = 'Model loaded.'; now_ = collectResults();
-        if ~isempty(m.results.lam) && ~isempty(S.R)
-            d = compareResults(m.results.lam,now_.lam);
-            msg = sprintf('%s Laminate results reproduce the saved ones (max relative deviation %.1e).',msg,d);
+        if S.bad, status.Text = ['Model loaded, but its inputs cannot be analysed. ' status.Text]; return; end
+        msg = ''; now_ = collectResults(); dv = 0;
+        if ~isempty(m.results.lam)
+            d = compareResults(m.results.lam,now_.lam); dv = max(dv,d);
+            msg = sprintf('%s Laminate: max relative deviation %.1e.',msg,d);
         end
         if ~isempty(m.results.plate)
             solvePlate(); now_ = collectResults();
-            if ~isempty(now_.plate)
-                msg = sprintf('%s Plate results: max deviation %.1e.',msg,compareResults(m.results.plate,now_.plate));
+            if startsWith(plStatus.Text,'Warning') || isempty(now_.plate)
+                msg = sprintf('%s The plate did not solve.',msg); dv = Inf;
+            else
+                d = compareResults(m.results.plate,now_.plate); dv = max(dv,d);
+                msg = sprintf('%s Plate: max deviation %.1e.',msg,d);
             end
         end
-        status.Text = msg; status.FontColor = [0 0.5 0];
+        if dv < 1e-6
+            status.Text = ['Model loaded. Results reproduce the saved ones.' msg]; status.FontColor = [0 0.5 0];
+        else
+            status.Text = ['Model loaded. Results do NOT reproduce the saved ones.' msg]; status.FontColor = [0.8 0.4 0];
+        end
     end
 
     function toggleInputs()

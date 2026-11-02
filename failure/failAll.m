@@ -14,6 +14,6 @@ for k = 1:n
     Fa.plySR(k,:) = min(SR(2*k-1:2*k,:),[],1);
     Fa.mechPly(k,:) = max(FIm(2*k-1:2*k,:),[],1);
 end
-Fa.mechOn = F.mech.on;
+Fa.mechOn = F.mech.on;  Fa.f12 = F.f12;
 Fa.names = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based'};
 end

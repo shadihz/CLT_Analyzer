@@ -148,7 +148,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
-| `buildReport` | public | `s = buildReport(R,L,M,~)` |  |
+| `buildReport` | public | `s = buildReport(R,L,M)` |  |
 | `fmtMat` | private | `s = fmtMat(X,fmt)` |  |
 | `layupString` | private | `s = layupString(L,C)` |  |
 

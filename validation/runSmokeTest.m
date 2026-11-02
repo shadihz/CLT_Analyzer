@@ -102,7 +102,7 @@ end
 function [v,prob] = exampleMetrics(e)
 prob = ''; [M,L,H,R] = buildCase(e); F = defaultFail(4);
 R.cls = classifyLaminate(R,L); R.fail = failAll(R,F); Fa = R.fail;   % as in the GUI analyze()
-txt = buildReport(R,L,M,e.loads(:));
+txt = buildReport(R,L,M);
 if isempty(txt), prob = [prob 'empty report; ']; end
 [~,~,~,rad] = failEnvelope(M,L,H,F,4);
 if any(isnan(rad(:))), prob = [prob 'NaN in failure envelope; ']; end

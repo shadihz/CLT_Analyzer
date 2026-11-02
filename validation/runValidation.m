@@ -696,6 +696,12 @@ PK = progressiveFailure(MD,makeLaminate(MD,MD.name{1},90,1),[1;0;0;0;0;0],HD,FK,
 rows(end+1,:) = rec('AK15 hot 90 ply: ultimate = Yt x matrix retention [MPa]',MD.Yt*retention(120,0,MD.Tg0,23),PK.ult,1e-9,'closed form, Chamis factor');
 HD.T = 500; HD.Tsf = 500; PK = progressiveFailure(MD,makeLaminate(MD,MD.name{1},[0 90 0],[0.26 0.52 0.26]),[1.04;0;0;0;0;0],HD,FK,5,struct('dm',1e-6,'df',1e-6));
 rows(end+1,:) = rec('AK16 cross-ply above Tg: the fibres still carry, ultimate = Xt/2 [MPa]',MD.Xt/2,PK.ult,1e-3,'closed form; only matrix properties degrade');
+FD = FK; FD.f12 = 0.9; RD = cltAnalyze(MD,makeLaminate(MD,MD.name{1},[0 90 90 0],0.25),[100;50;0;0;0;0],0,H); RD.cls = classifyLaminate(RD,makeLaminate(MD,MD.name{1},[0 90 90 0],0.25)); RD.fail = failAll(RD,FD);
+sK = splitlines(string(buildReport(RD,makeLaminate(MD,MD.name{1},[0 90 90 0],0.25),MD))); sK = sK(find(contains(sK,'PROGRESSIVE DAMAGE')) + 2);
+rows(end+1,:) = rec('AK17 the damage block uses the Tsai-Wu F12 of the failure table: same first-ply factor (1 = yes)',1,double(contains(sK,sprintf('%.3f',min(RD.fail.SR(:,4))))),0,'F12 = 0.9');
+MA = libraryMaterial('Aluminium 7075-T6'); LA = makeLaminate(MA,MA.name{1},[0 0],1); EA = resultEvidence(cltAnalyze(MA,LA,[100;0;0;0;0;0],0,H),LA);
+rows(end+1,:) = rec('AK18 metal plies are flagged for the ply criteria and the ultimate load (1 = yes)',1,hasE(EA,'Ply criteria')*hasE(EA,'ultimate load'),0,'tests on unidirectional plies only');
+rows(end+1,:) = rec('AK19 a hole off the centre line is flagged, a central one not for that (1 = yes)',1,hasE(resultEvidence(RtK,LtK,struct('notch',[6 500 1.2 3.5 20])),'centre line')*(1 - hasE(resultEvidence(RtK,LtK,struct('notch',[6 500 1.2 3.5 0])),'centre line')),0,'formula assumes a central hole');
 
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;

@@ -17,7 +17,6 @@ C.Bzero     = all(abs(B(:)) < tolB);
 C.A_orth    = abs(A(1,3)) < tolA && abs(A(2,3)) < tolA;
 C.B_orth    = abs(B(1,3)) < tolB && abs(B(2,3)) < tolB;
 C.D_orth    = abs(D(1,3)) < tolD && abs(D(2,3)) < tolD;
-C.balanced  = C.A_orth;
 C.orthotropic = C.A_orth && C.B_orth && C.D_orth;
 C.specialOrtho = C.Bzero && C.A_orth && C.D_orth;
 C.crossply  = all(wrap(th) < 1e-6 | wrap(th-90) < 1e-6);

@@ -1,6 +1,6 @@
 # CLT Analyzer - ROADMAP (future work)
 
-Cost: S small, M medium, L large, XL very large (solver-level). Origin: (U) user, (A) assistant. Tracking: CLT_remaining_work.xlsx sheet Roadmap.
+Cost: S small, M medium, L large, XL very large (solver-level). Origin: (U) user, (A) assistant.
 
 ## User decisions (latest answers)
 - Sandwich: foams or other light materials in contact with laminates (face sheets). No reference picture exists; design from section D below.
