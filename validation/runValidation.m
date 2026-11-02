@@ -604,6 +604,45 @@ rows(end+1,:) = rec('AG3 strip formula: equal biaxial compression is no easier t
 sS = failSandwich(RsG,LsG,zeros(1,18),zeros(1,18),0,0,ones(1,18));
 rows(end+1,:) = rec('AG4 strip formula: pure in-plane shear also wrinkles the face, on a diagonal strip (1 = yes)',1,double(sS.FI(strcmp(sS.name,nmG)) > 0),0,'shear was ignored before');
 
+%% AH. the reliability advisory says NOT VALIDATED outside the range of the data
+hasE = @(e,t) double(any(strcmp(e.level,'NOT VALIDATED') & contains(e.text,t)));
+rows(end+1,:) = rec('AH1 laminate first-ply failure stays flagged as not a laminate strength (1 = yes)',1,hasE(resultEvidence(Ri,Li),'LAMINATE'),0,'WWFE tubes');
+rows(end+1,:) = rec('AH2 honeycomb core is flagged (1 = yes)',1,hasE(resultEvidence(RN,LN),'not a solid foam'),0,'tests on foam and cork only');
+rows(end+1,:) = rec('AH3 foam core with test data is not flagged as a core problem (1 = yes)',1,1 - hasE(resultEvidence(RS,LS),'not a solid foam'),0,'Steeves and Fleck, Fagerberg');
+rows(end+1,:) = rec('AH4 thick ordinary plate is flagged (1 = yes)',1,hasE(resultEvidence(Rq,Lq,struct('plate',true,'a',5,'b',5)),'thick'),0,'side / h = 5');
+LbK = makeLaminate(MoY,'orthoY',[0 0 90 90 90 90 0 0],0.25); RbK = cltAnalyze(MoY,LbK,zeros(6,1),0,H);
+LtK = makeLaminate(MoY,'orthoY',[0 90 0 90 90 0 90 0],0.125); RtK = cltAnalyze(MoY,LtK,zeros(6,1),0,H);
+rows(end+1,:) = rec('AH5 thick ply blocks flagged for notched strength (1 = yes)',1,hasE(resultEvidence(RbK,LbK,struct('notch',[6 500 1 3])),'ply blocks'),0,'Wisnom and Hallett');
+rows(end+1,:) = rec('AH6 hole outside the tested range flagged (1 = yes)',1,hasE(resultEvidence(RtK,LtK,struct('notch',[60 500 1 3])),'outside the tested'),0,'2.5 to 26 mm');
+rows(end+1,:) = rec('AH7 default d0, a0 flagged (1 = yes)',1,hasE(resultEvidence(RtK,LtK,struct('notch',[6 500 1 4])),'default values'),0,'not fitted');
+rows(end+1,:) = rec('AH8 fitted d0, a0 inside the range is reported as tested (1 = yes)',1,1 - hasE(resultEvidence(RtK,LtK,struct('notch',[6 500 1.2 3.5])),'Notched strength'),0,'Nuismer and Whitney');
+
+%% AI. biaxial wrinkling: Fagerberg and Zenkert 2005 Table 1, 3 and Figure 10a, VALUES READ FROM THE FIGURE (about +-0.05e5 N/m): UD face 0.5 mm on H60, fibres along x, load ratio r = Ny/Nx
+MfI = isotropicMaterial('fI',107,0.3,1); MfI.E2 = 15; MfI.G12 = 4.3; McI = isotropicMaterial('cI',0.056,0.25,1); McI.G12 = 0.022; McI.G13 = 0.022; McI.G23 = 0.022; McI.Ez = 0.056; MI = twoMaterials(MfI,McI);
+LI = makeLaminate(MI,[1 2 1],[0 0 0],[0.5 50 0.5]); RI = cltAnalyze(MI,LI,zeros(6,1),0,H); nmI = 'Wrinkling, layered face (no knock-down)'; PI = @(r) 1/getfield(failSandwich(RI,LI,-[1 1 0 0 1 1]*2,-[1 1 0 0 1 1]*2*r,0,0),'FI',{5});
+rows(end+1,:) = rec('AI1 strip theory, r = 0: load per face [N/mm] against their theory line (read from the figure)',212,PI(0),0.03,'Figure 10a, read off');
+rows(end+1,:) = rec('AI2 strip theory, r = 1: load per face [N/mm] against their theory line (read from the figure)',110,PI(1),0.05,'Figure 10a, read off');
+rows(end+1,:) = rec('AI3 strip theory, r = 0.25 against their tests (mean of six near r = 0 to 0.3, read from the figure): over-prediction about 30 % (ratio)',1.3,PI(0.25)/161,0.08,'tests stop at r = 0.3: unsafe without a knock-down');
+hI = failSandwich(RI,LI,-[1 1 0 0 1 1]*2,0*[1 1 0 0 1 1],0,0); rows(end+1,:) = rec('AI4 Hoff design formula on the same panel stays below those tests (1 = yes)',1,double(1/hI.FI(strcmp(hI.name,'Face wrinkling')) < 161),0,'safe side');
+
+%% AJ. ply failure criteria against the World-Wide Failure Exercise: Soden, Hinton, Kaddour, Compos. Sci. Technol. 58 (1998) Table 1 (properties), 62 (2002) Tables 1-3, 6a, 4 (tests)
+TW = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','wwfe2002_lamina.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+pW = struct('E1',[53.48 17.7 5.83 0.278 1140 570 35 114 72],'T',[138 11 5.5 0.28 1500 900 27 200 80],'E2',[45.6 16.2 5.83 0.278 1280 800 40 145 73]); setsW = {'E1','T','E2'}; twW = {'E-glass/LY556, transverse + shear','T300/914C, longitudinal + shear','E-glass/MY750, longitudinal + transverse'}; tolW = [0.12 0.20 0.05]; nWall = 0; unsW = 0;
+for kW = 1:3
+    idW = strcmp(TW.set,setsW{kW}); sW3 = [TW.s1(idW) TW.s2(idW) TW.t12(idW)]; qW = pW.(setsW{kW}); MW = isotropicMaterial('w',qW(1),qW(4),1); MW.E2 = qW(2); MW.G12 = qW(3); MW.Xt = qW(5); MW.Xc = qW(6); MW.Yt = qW(7); MW.Yc = qW(8); MW.S = qW(9);
+    [~,srW] = failCalc(sW3,0*sW3,0*sW3,0*sW3,ones(size(sW3,1),1),MW,defaultFail(),4); nWall = nWall + numel(srW); unsW = max(unsW,max(srW));
+    rows(end+1,:) = rec(sprintf('AJ1 Tsai-Wu on %d lamina tests, %s: mean error of predicted / measured (fraction)',numel(srW),twW{kW}),0,mean(abs(srW - 1)),tolW(kW),sprintf('over-predicts %.0f %% of the points, by up to %.0f %%',100*mean(srW > 1),100*(max(srW) - 1))); %#ok<AGROW>
+    [~,srH] = failCalc(sW3,0*sW3,0*sW3,0*sW3,ones(size(sW3,1),1),MW,defaultFail(),5);
+    rows(end+1,:) = rec(sprintf('AJ2 Hashin on the same tests, %s: mean error (fraction)',twW{kW}),0,mean(abs(srH - 1)),0.20,sprintf('over-predicts %.0f %% of the points, by up to %.0f %%',100*mean(srH > 1),100*(max(srH) - 1))); %#ok<AGROW>
+end
+MG5 = isotropicMaterial('g',45.6,0.278,1); MG5.E2 = 16.2; MG5.G12 = 5.83; MG5.Xt = 1280; MG5.Xc = 800; MG5.Yt = 40; MG5.Yc = 145; MG5.S = 73; MG5.a1 = 8.6e-6; MG5.a2 = 26.4e-6; HW = H; HW.on = true; HW.T = 23; HW.Tsf = 120; HW.Mc = 0; HW.degrade = false;
+L55 = makeLaminate(MG5,'g',[55 -55 -55 55],0.25); wp = [69 92;106 106;137 116;134 103;197 124;209 122;300 151;271 135;302 151;268 134]; sW0 = zeros(10,1); sW1 = sW0;
+for kW = 1:10, sW0(kW) = min(min(failAll(cltAnalyze(MG5,L55,[wp(kW,2);wp(kW,1);0;0;0;0],0,H),defaultFail()).SR(:,4))); sW1(kW) = min(min(failAll(cltAnalyze(MG5,L55,[wp(kW,2);wp(kW,1);0;0;0;0],0,HW),defaultFail()).SR(:,4))); end
+rows(end+1,:) = rec('AJ3 +-55 tubes: first-ply failure comes well before the measured first leak, mean ratio without residual stress below 0.7 (1 = yes)',1,double(mean(sW0) < 0.7),0,sprintf('mean %.2f, with residual stress %.2f: a leak needs a crack path, it is not first-ply failure',mean(sW0),mean(sW1)));
+L30 = makeLaminate(MG5,'g',[90 30 -30 -30 30 90],[0.344 0.328 0.328 0.328 0.328 0.344]); f30 = [292.3 312;592.3 157.5;730.8 385.5;557.7 269.3;720.5 384;548.7 405;-266.7 67.5;628.2 277.5;39.9 -107.2;-179.2 -82.4;-348.5 -40;577.2 0;-346.5 0;0 291;0 -113.6]; s30 = zeros(15,1);
+for kW = 1:15, s30(kW) = min(failAll(cltAnalyze(MG5,L30,[2*f30(kW,1);2*f30(kW,2);0;0;0;0],0,HW),defaultFail()).SR(:,4)); end
+rows(end+1,:) = rec('AJ4 (90/+-30/90): first-ply prediction / measured FINAL failure, median below 1 (1 = yes): first-ply is mostly a lower bound',1,double(median(s30) < 1),0,sprintf('but above final on %d of 15 points, up to %.1f times: not a safe limit under compression',nnz(s30 > 1),max(s30)));
+
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;
 for k = 1:size(lib,1)

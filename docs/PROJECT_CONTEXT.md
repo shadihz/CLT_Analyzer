@@ -24,12 +24,12 @@ Entry: `CLT_Laminate_Analyzer.m` (GUI only: uifigure, nested functions share one
 | utils | ternary, mergeStruct | - |
 | materials | materialLibrary (36 materials incl. 8 sandwich cores and a film adhesive, 26 fields per row), exampleLibrary (32, 972 golden values), libraryMaterial, isotropicMaterial, matNames | - |
 | core | cltAnalyze, classifyLaminate, retention, makeLaminate, defaultEnv (private: applyEnv) | - |
-| failure | failCalc, failMech, failAll, failEnvelope, mechNames, geomLe, defaultFail , failSandwich, sandwichBeamCollapse, notchedStrength (private: maxLimit, qf, quadSR, mechFI, branchSR) | core |
+| failure | failCalc, failMech, failAll, failEnvelope, mechNames, geomLe, defaultFail , failSandwich, sandwichBeamCollapse, notchedStrength, resultEvidence (private: maxLimit, qf, quadSR, mechFI, branchSR) | core |
 | plate | plateSolve, plateMesh, plateLocate, gradedLines, plateConvergence, richardsonEstimate, plateLinearityCheck, plateSingularities, plateAccuracy, plateStrainReport, plateFailureLoad, plateProbe, plateProbeQ, plateBoundary, plateDeformScale, plateRecover, plateRimStress, plateQuadMesh, plateQuadAssemble, plateSolveQ, plateHoleMesh, plateSolveHole, plateHoleConvergence, plateAccuracyQ, plateSkewMesh, plateSolveSkew, plateNotchOutline, plateNotchMesh, plateSandwich, shearStiffness, plateInertia, typeFlags, orientOf, matchEdge, ptSegDist (private: accuracyModelForm, shp, shearFull, plateB, plateElemStiff, plateElemMass, plateGeomUnit, plateElemStrain, smallEig, largeEig, ddx, ddy) | failure |
 | report | buildReport | failure, utils |
 | modelio | saveModel, loadModel, modelHash, compareResults, modelSummary | utils |
 | gui_helpers | styleLegend, anchoredLimits, plateFieldInfo, plateColorLimits, plateGroupRef, elem2node, plateGuideText, tooltipTable, coincidenceLabels, angColor, barSafe, fibreLines, consColor, figPos | - |
-| validation | runAll, runValidation (233 checks), runBenchmarks (literature), paganoExact (3-D elasticity), runGuiTest (real GUI, needs a display), runSmokeTest (examples + plate smoke test + golden file validation/golden/golden_smoke.csv), compareWithExperiment, example_offaxis_modulus, checkDependencies | all calculation modules, GUI |
+| validation | runAll, runValidation (253 checks), runBenchmarks (literature), paganoExact (3-D elasticity), runGuiTest (real GUI, needs a display), runSmokeTest (examples + plate smoke test + golden file validation/golden/golden_smoke.csv), compareWithExperiment, example_offaxis_modulus, checkDependencies | all calculation modules, GUI |
 | devtools (Python, no MATLAB) | pkgtool.py (check / modules / zip / restore): static package checks only | - |
 Rules: one function per file; private/ = visible only inside its module; after every edit run `runValidation` and `checkDependencies`.
 

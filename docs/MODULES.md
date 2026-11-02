@@ -32,6 +32,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `notchedStrength` | public | `ns = notchedStrength(R,s0,d,W,d0,a0)` | NOTCHEDSTRENGTH  open-hole tensile strength along x by the Whitney-Nuismer point-stress and average-stress criteria (roadmap E1). |
 | `qf` | private | `R = qf(P,p,sm,sh)` | smallest R >= 0 with  f(R*sm + sh) = 1  for  f(s) = s'Ps + p's |
 | `quadSR` | private | `R = quadSR(a,b,c)` |  |
+| `resultEvidence` | public | `ev = resultEvidence(R,L,ctx)` | RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it. |
 | `sandwichBeamCollapse` | public | `[P,names,im] = sandwichBeamCollapse(b,tf,c,L,Ef,sf,Ec,Gc,sc,tc)` | SANDWICHBEAMCOLLAPSE  collapse loads of a sandwich beam in three-point bending (Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) 585-608, eqs 4-7). |
 
 ## gui_helpers

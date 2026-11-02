@@ -8,6 +8,7 @@ fig = setdiff(findall(0,'Type','figure'),old); assert(isscalar(fig),'runGuiTest:
 rows = cell(0,3);
 rows(end+1,:) = check('G1 start-up analysis succeeds',startsWithLabel(fig,'Analysis OK'),'status label');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
+rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
 dd = findall(fig,'Type','uidropdown'); pre = dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
 cbs = findall(fig,'Type','uicheckbox'); cbMap = cbs(arrayfun(@(x) contains(x.Text,'Exact mesh'),cbs));
 pick(pre,5); setBox(cbMap,true); solve(fig);
@@ -55,4 +56,8 @@ end
 
 function tf = hasText(fig,txt)
 ta = findall(fig,'Type','uitextarea'); tf = any(arrayfun(@(x) any(contains(string(x.Value),txt)),ta));
+end
+
+function tf = labelHas(fig,txt)
+lb = findall(fig,'Type','uilabel'); tf = any(arrayfun(@(x) any(contains(string(x.Text),txt)),lb));
 end

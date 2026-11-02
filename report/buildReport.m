@@ -128,5 +128,7 @@ for mm = [1 2 3 4 5 7]
     end
 end
 o{end+1} = ' Delamination is evaluated in the plate analysis (needs interlaminar stresses).';
+o{end+1} = '';
+evR = resultEvidence(R,L); o = [o evR.lines];
 s = strjoin(o,newline);
 end

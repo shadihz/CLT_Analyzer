@@ -1617,6 +1617,7 @@ applyScale();
             elseif S.lin.level > 0                              % model-form warning: linear theory out of range
                 lc = [0.8 0.4 0; 0.75 0 0]; plStatus.Text = [plStatus.Text ' ' S.lin.short]; plStatus.FontColor = lc(S.lin.level,:);
             end
+            if S.evBad > 0, plStatus.Text = sprintf('%s  %d result type(s) NOT VALIDATED: see the end of the report.',plStatus.Text,S.evBad); end
         catch ME
             plStatus.Text = ['Warning: ' ME.message]; plStatus.FontColor = [0.75 0 0];
         end
@@ -1725,6 +1726,10 @@ applyScale();
             nsp = notchedStrength(S.R,edNs0.Value,2*S.Pin.cut(1,4),S.Pin.b,edNd0.Value,edNa0.Value);
             o{end+1} = sprintf('NOTCHED STRENGTH along x (Whitney-Nuismer, gross section): point stress %.4g MPa (d0 = %g mm), average stress %.4g MPa (a0 = %g mm); Kt infinite %.3g, finite width %.3g. Only as good as d0, a0: they must come from a test on this laminate.',nsp.PSC,edNd0.Value,nsp.ASC,edNa0.Value,nsp.KT,nsp.KTW);
         end
+        ctxE = struct('plate',true,'a',S.Pin.a,'b',S.Pin.b,'large',isfield(Res,'nl'),'contact',edCW.Value,'biaxial',any(Rec.Nx < 0 & Rec.Ny < 0) || max(abs(Rec.Nxy)) > 0.1*max(abs(Rec.Nx)));
+        if edNs0.Value > 0 && ~isempty(S.Pin.cut) && size(S.Pin.cut,1) == 1 && S.Pin.cut(1,1) == 2, ctxE.notch = [2*S.Pin.cut(1,4) edNs0.Value edNd0.Value edNa0.Value]; end
+        evP = resultEvidence(S.R,S.L,ctxE); o = [o evP.lines];
+        S.evBad = evP.nBad;
         txtPl.Value = o;
     end
 

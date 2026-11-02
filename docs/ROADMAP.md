@@ -23,7 +23,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | ID | Item | Cost | Depends on | Notes |
 |---|---|---|---|---|
 | A1 | Transverse shear inputs per material (G13, G23) replacing G13 = G12, G23 = E2/2.8 (A) - DONE, awaiting user check; nu23 not an input | M | - | thick plates, interlaminar shear, REQUIRED by sandwich |
-| A2 | MOSTLY DONE: plates (Pagano, Zenkour), sandwich and open-hole tests; WWFE failure envelopes open. Literature benchmark set with citations in validation/benchmarks (csv + source + tolerance) and `runBenchmarks` (U) | M-L | literature search | candidates to check: Pagano 3-D elasticity solutions, cross-ply plate deflection / frequency / buckling tables, World-Wide Failure Exercise envelopes, open-hole tension data. Every value from a cited source, none from memory |
+| A2 | DONE for plates, sandwich, open-hole and single plies (WWFE). Laminate failure needs E2. Literature benchmark set with citations in validation/benchmarks (csv + source + tolerance) and `runBenchmarks` (U) | M-L | literature search | candidates to check: Pagano 3-D elasticity solutions, cross-ply plate deflection / frequency / buckling tables, World-Wide Failure Exercise envelopes, open-hole tension data. Every value from a cited source, none from memory |
 | A3 | DONE (rows Y). Plates with holes and notches: stress-concentration checks (U) | M | B3 | closed forms: isotropic infinite plate Kt = 3, orthotropic infinite plate (Lekhnitskii), finite-width corrections |
 | A4 | Mesh-convergence tool with Richardson error estimate and plot (A) | S-M | - | feeds the accuracy policy |
 | A5 | Debugging pass: headless smoke test of all examples, golden-result regression, GUI checklist (U) | S-M | - | part of `runAll` (F5) |
