@@ -7,6 +7,7 @@ old = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow;
 fig = setdiff(findall(0,'Type','figure'),old); assert(isscalar(fig),'runGuiTest: expected one new window.'); closer = onCleanup(@() delete(fig));
 rows = cell(0,3);
 rows(end+1,:) = check('G1 start-up analysis succeeds',startsWithLabel(fig,'Analysis OK'),'status label');
+rows(end+1,:) = check('G1b laminate report shows the progressive damage block',hasText(fig,'PROGRESSIVE DAMAGE'),'report tab');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
 dd = findall(fig,'Type','uidropdown'); pre = dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));

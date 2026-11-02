@@ -13,7 +13,7 @@ if any(Me.Ez(L.mat) > 0), it(end+1,:) = {'NOT VALIDATED','Progressive damage is 
 elseif isPl || all(R.loads == 0)                                                  % these reports compute no ultimate load
 elseif any(R.loads(4:6) ~= 0), it(end+1,:) = {'NOT VALIDATED','Laminate ultimate load (ply discount) with bending: every test is a tube under membrane load, and a ply is discounted through its whole thickness. Do not use it as a limit.'};
 elseif any(R.loads(1:2) < 0), it(end+1,:) = {'NOT VALIDATED','Laminate ultimate load (ply discount) with compression: on WWFE tubes up to 2.2 times too high, and tube or ply buckling is outside it. Do not use it as a limit.'};
-else, it(end+1,:) = {'TESTED','Laminate ultimate load (ply discount), tension: WWFE tubes, see rows AK7 for each laminate. Quasi-isotropic carbon about 20 percent mean error; (90/+-30) glass about 30 percent; +-55 glass about 65 percent, up to 10 times too LOW away from the fibre angle, because a cracked matrix carries nothing here.'}; end
+else, it(end+1,:) = {'TESTED','Laminate ultimate load (ply discount), tension: World-Wide Failure Exercise tubes, 3 laminates. Quasi-isotropic carbon about 20 percent mean error; (90/+-30) glass about 30 percent; +-55 glass about 65 percent, up to 10 times too LOW away from the fibre angle, because a cracked matrix carries nothing here.'}; end
 if R.H.on, it(end+1,:) = {'NOT VALIDATED','Hygrothermal stress and property degradation: no test comparison found. In the +-55 tube check, adding residual stress moved first-ply failure further from the test.'}; end
 if isPl
     S = min(ctx.a,ctx.b)/h;

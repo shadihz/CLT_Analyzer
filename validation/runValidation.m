@@ -691,6 +691,11 @@ rows(end+1,:) = rec('AK11 thin 90 ply: its crack drops under 5 percent, the knee
 rows(end+1,:) = rec('AK12 bending is flagged: all tests are membrane tubes (1 = yes)',1,hasE(resultEvidence(cltAnalyze(MG5,LK,[0;0;0;100;0;0],0,H),LK),'with bending'),0,'');
 rows(end+1,:) = rec('AK13 a plate report claims no laminate ultimate load (1 = yes)',1,1 - any(contains(resultEvidence(RK,LK,struct('plate',true,'a',500,'b',500)).text,'ultimate load')),0,'not computed for plates');
 rows(end+1,:) = rec('AK14 zero load claims no laminate ultimate load (1 = yes)',1,1 - any(contains(resultEvidence(cltAnalyze(MG5,LK,zeros(6,1),0,H),LK).text,'ultimate load')),0,'report block skipped');
+MD = libraryMaterial('T300/5208 carbon/epoxy'); HD = H; HD.on = true; HD.degrade = true; HD.T = 120; HD.Tsf = 120;     % T = Tsf: no residual stress, only the degraded properties act
+PK = progressiveFailure(MD,makeLaminate(MD,MD.name{1},90,1),[1;0;0;0;0;0],HD,FK,5);
+rows(end+1,:) = rec('AK15 hot 90 ply: ultimate = Yt x matrix retention [MPa]',MD.Yt*retention(120,0,MD.Tg0,23),PK.ult,1e-9,'closed form, Chamis factor');
+HD.T = 500; HD.Tsf = 500; PK = progressiveFailure(MD,makeLaminate(MD,MD.name{1},[0 90 0],[0.26 0.52 0.26]),[1.04;0;0;0;0;0],HD,FK,5,struct('dm',1e-6,'df',1e-6));
+rows(end+1,:) = rec('AK16 cross-ply above Tg: the fibres still carry, ultimate = Xt/2 [MPa]',MD.Xt/2,PK.ult,1e-3,'closed form; only matrix properties degrade');
 
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;
