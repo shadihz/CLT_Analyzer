@@ -684,6 +684,13 @@ end
 rows(end+1,:) = rec('AK8 fibre-dominated ultimate hardly depends on the discount factor, 0.1 against 0.001 (mean change)',0,mean(abs(rK(:,1)./rK(:,2) - 1)),0.03,'+-55 away from the fibre angle does depend on it');
 RK = cltAnalyze(MG5,LK,[100;0;0;0;0;0],0,H); RK.cls = classifyLaminate(RK,LK); RK.fail = failAll(RK,FK); sK = buildReport(RK,LK,MG5);
 rows(end+1,:) = rec('AK9 the laminate report shows the progressive damage block (1 = yes)',1,double(contains(sK,'PROGRESSIVE DAMAGE')),0,'');
+PK = progressiveFailure(MG5,LK,[1.04;0;0;0;0;0],H,FK,5);
+rows(end+1,:) = rec('AK10 cross-ply: half the section cracks, so the knee is the first crack (1 = yes)',1,double(PK.knee == PK.fpf),0,'stiffness drop above 5 percent');
+PK = progressiveFailure(MG5,makeLaminate(MG5,'g',[0 90 0],[0.48 0.04 0.48]),[1;0;0;0;0;0],H,FK,5,struct('dm',1e-6,'df',1e-6));
+rows(end+1,:) = rec('AK11 thin 90 ply: its crack drops under 5 percent, the knee is the 0 plies breaking = 0.96 Xt [N/mm]',1228.8,PK.knee,1e-3,sprintf('closed form; first crack at %.0f',PK.fpf));
+rows(end+1,:) = rec('AK12 bending is flagged: all tests are membrane tubes (1 = yes)',1,hasE(resultEvidence(cltAnalyze(MG5,LK,[0;0;0;100;0;0],0,H),LK),'with bending'),0,'');
+rows(end+1,:) = rec('AK13 a plate report claims no laminate ultimate load (1 = yes)',1,1 - any(contains(resultEvidence(RK,LK,struct('plate',true,'a',500,'b',500)).text,'ultimate load')),0,'not computed for plates');
+rows(end+1,:) = rec('AK14 zero load claims no laminate ultimate load (1 = yes)',1,1 - any(contains(resultEvidence(cltAnalyze(MG5,LK,zeros(6,1),0,H),LK).text,'ultimate load')),0,'report block skipped');
 
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;

@@ -1,5 +1,9 @@
 # Change log (validation-relevant)
 
+## sprint 4: review of E2
+- Trust notes: a bending load was marked TESTED although all 175 tests are membrane tubes (now NOT VALIDATED), and plate or zero-load reports claimed a tested ultimate load they do not compute (line removed). Rows AK12-AK14.
+- The knee had no check: rows AK10, AK11. Removed P.eps, P.state, P.crit and opt.collapse (no caller; the collapse limit is fixed at 3) and one repeated solve per event; results unchanged.
+
 ## sprint 4: E2 progressive damage (ply discount) for laminates
 - failure/progressiveFailure.m: first ply, knee, ultimate; laminate report block. Collapse is a mechanism test (softening the failed plies by 10 softens the load path more than 3 times), not a stiffness cutoff: a first version with a 5 percent cutoff gave +-55 a median of 1.00, but 0.59 or 1.18 with other cutoffs and up to 44 times with discount 0.1. That agreement was chance and was dropped.
 - wwfe2002_laminates.csv: 175 final failures (Soden et al. 2002), five suspect tubes of Table 9 left out. No parameter was fitted to them, but the tolerances of rows AK7 record the measured errors. Quasi-isotropic carbon is good in tension and up to 1.67 times high in compression; (90/+-30) up to 2.2 times high under compression; +-55 is far too low away from the fibre angle (a cracked matrix carries nothing; needs E3).
