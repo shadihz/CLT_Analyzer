@@ -328,9 +328,9 @@ uilabel(gGeo,'Text',''); uilabel(gGeo,'Text','');
 lblMesh = uilabel(gG,'Text','','FontAngle','italic','WordWrap','on','VerticalAlignment','top');
 uilabel(gG,'Text','Cutouts (elements whose centre lies inside are removed)','FontWeight','bold');
 cutShapes = {'Rectangle','Circle','V-notch','V-notch left','V-notch right','V-notch bottom','V-notch top'};   % 'V-notch' = opens to the nearest edge
-tblCut = uitable(gG,'Data',cell(0,6),'ColumnName',{'On','Shape','x1 | xc | root x','y1 | yc | root y','x2 | radius | angle [deg]','y2 | root radius'}, ...
+tblCut = uitable(gG,'Data',cell(0,6),'ColumnName',{'On','Shape','x1 | xc | root x','y1 | yc | root y','x2 | radius | angle [deg]','y2 | root rad.'}, ...
     'ColumnEditable',true(1,6),'ColumnFormat',{'logical',cutShapes,'numeric','numeric','numeric','numeric'}, ...
-    'ColumnWidth',{32,85,90,90,105,70},'CellEditCallback',@(~,~)invalidatePlate(),'CellSelectionCallback',@onSelCut);
+    'ColumnWidth',{28,108,62,62,72,62},'CellEditCallback',@onEditCut,'CellSelectionCallback',@onSelCut);
 gCut = uigridlayout(gG,[2 2]); gCut.Padding = [0 0 0 0]; gCut.RowHeight = {'fit','fit'};
 uibutton(gCut,'Text','Add rectangular cutout','ButtonPushedFcn',@(~,~)addCutout(1));
 uibutton(gCut,'Text','Add circular hole','ButtonPushedFcn',@(~,~)addCutout(2));
@@ -401,7 +401,7 @@ uilabel(gPr,'Text','Pressure [MPa] (+z):');
 edP = uieditfield(gPr,'numeric','Value',0.001,'ValueChangedFcn',@(~,~)invalidatePlate());
 cbPHT = uicheckbox(gPr,'Text','add hygrothermal load','Value',false,'ValueChangedFcn',@(~,~)invalidatePlate());
 uilabel(gPr,'Text','contact width [mm]:','Tooltip','Sandwich only: width over which a point load is applied, for indentation and core crushing. 0 = not checked.');
-edCW = uieditfield(gPr,'numeric','Value',0,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)invalidatePlate());
+edCW = uieditfield(gPr,'numeric','Value',0,'Limits',[0 Inf],'Tooltip','CONTACT width of a point load on a sandwich: indentation and core crushing. 0 = not checked.','ValueChangedFcn',@(~,~)invalidatePlate());
 uilabel(gLd,'Text','Point loads','FontWeight','bold');
 tblP = uitable(gLd,'Data',cell(0,7),'ColumnName',{'x [mm]','y [mm]','Fx [N]','Fy [N]','Fz [N]','Mbx [N.mm]','Mby [N.mm]'}, ...
     'ColumnEditable',true(1,7),'ColumnFormat',repmat({'numeric'},1,7), ...
@@ -1310,6 +1310,23 @@ applyScale();
         tblCut.Data = dcu; invalidatePlate();
     end
 
+    function onEditCut(~,ev)
+        % changing the shape to a V-notch places it on the chosen edge: the same depth when it already was a notch, otherwise a default one
+        if ev.Indices(2) == 2 && startsWith(ev.NewData,'V-notch') && notchEdge(ev.NewData) > 0
+            r = ev.Indices(1); dcu = tblCut.Data; A = edA.Value; B = edB.Value; ed = notchEdge(ev.NewData); depth = 0.2*A;
+            if startsWith(ev.PreviousData,'V-notch')
+                dE = [dcu{r,4} A - dcu{r,3} B - dcu{r,4} dcu{r,3}]; oldEd = notchEdge(ev.PreviousData);
+                if oldEd == 0, depth = min(dE); else, depth = dE(oldEd); end
+            else
+                dcu{r,5} = 60; dcu{r,6} = 0.01*A;
+            end
+            depth = min(depth,0.8*[B A B A]*(1:4 == ed)');              % stays inside the plate along the new direction
+            roots = [A/2 depth; A - depth B/2; A/2 B - depth; depth B/2];
+            dcu{r,3} = roots(ed,1); dcu{r,4} = roots(ed,2); tblCut.Data = dcu;
+        end
+        invalidatePlate();
+    end
+
     function ed = notchEdge(shape)
         % edge code of plateNotchOutline: 1 bottom, 2 right, 3 top, 4 left, 0 nearest
         ed = sum((1:4).*strcmp(shape,{'V-notch bottom','V-notch right','V-notch top','V-notch left'}));
@@ -1718,7 +1735,7 @@ applyScale();
             fp_ = 0; if ~isempty(S.Pin.pts), fp_ = max(abs(S.Pin.pts(:,5))); end
             sfp = plateSandwich(Rec,S.R,S.L,pr_,fp_,edCW.Value,min(S.Pin.a,S.Pin.b));
             o{end+1} = 'SANDWICH FAILURE MODES (elastic estimates, worst element; shear factor from the equilibrium shear stress):';
-            for q = 1:numel(sfp.name), o{end+1} = sprintf('  %-34s FI = %8.3f at (%.1f, %.1f)  [%s]',sfp.name{q},sfp.FI(q),sfp.x(q),sfp.y(q),ternary(sfp.FI(q) >= 1,'FAILED','safe')); end %#ok<AGROW>
+            for q = 1:numel(sfp.name), o{end+1} = sprintf('  %-40s FI = %8.3f at (%.1f, %.1f)  [%s]',sfp.name{q},sfp.FI(q),sfp.x(q),sfp.y(q),ternary(sfp.FI(q) >= 1,'FAILED','safe')); end %#ok<AGROW>
             for q = 1:numel(sfp.note), o{end+1} = ['  NOTE: ' sfp.note{q}]; end %#ok<AGROW>
             o{end+1} = '  Ply criteria do not apply to the core; debonding: delamination index at the face/core interface. Set a contact width to check point loads.';
         end
@@ -1839,7 +1856,7 @@ applyScale();
                 xr = [min(v(1),v(3)) max(v(1),v(3)) max(v(1),v(3)) min(v(1),v(3))];
                 yr = [min(v(2),v(4)) min(v(2),v(4)) max(v(2),v(4)) max(v(2),v(4))];
             elseif startsWith(dcu{r,2},'V-notch')
-                try, gn_ = plateNotchOutline(A,B,v(1),v(2),v(3),v(4),notchEdge(dcu{r,2})); xr = gn_.poly(:,1)'; yr = gn_.poly(:,2)'; catch, continue; end   % invalid while typing: not drawn, solve reports it
+                try, gn_ = plateNotchOutline(A,B,v(1),v(2),v(3),v(4),notchEdge(dcu{r,2})); xr = gn_.poly(:,1)'; yr = gn_.poly(:,2)'; catch MEn_, text(ax,A/2,B/2,MEn_.message,'Color',[0.75 0 0],'HorizontalAlignment','center','FontWeight','bold'); continue; end
             else
                 tc = linspace(0,2*pi,73); xr = v(1) + v(3)*cos(tc); yr = v(2) + v(3)*sin(tc);
             end

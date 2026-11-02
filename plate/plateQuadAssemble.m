@@ -33,6 +33,12 @@ K = sparse(I(:),J(:),Kall(:),nd,nd); info.snap = zeros(0,1);
 if isfield(PQ,'pts') && ~isempty(PQ.pts)
     for r = 1:size(PQ.pts,1)
         [d2,n] = min((m.X(:,1) - PQ.pts(r,1)).^2 + (m.X(:,2) - PQ.pts(r,2)).^2); info.snap(end+1,1) = sqrt(d2);
+        hN = sqrt(min(m.area(any(m.quads == n,2)))); inMesh = sqrt(d2) <= 0.5*hN;       % on or next to a node: covers points on a curved rim, just outside its straight element sides
+        xq = reshape(m.X(m.quads,1),[],4); yq = reshape(m.X(m.quads,2),[],4); cand = find(PQ.pts(r,1) >= min(xq,[],2) & PQ.pts(r,1) <= max(xq,[],2) & PQ.pts(r,2) >= min(yq,[],2) & PQ.pts(r,2) <= max(yq,[],2));
+        for e = transpose(cand)
+            inMesh = inMesh || inpolygon(PQ.pts(r,1),PQ.pts(r,2),xq(e,:),yq(e,:));
+        end
+        if ~inMesh, error('plateQuadAssemble:pointLoad','Point load %d at (%g, %g) is not on the plate (in a hole or notch, or outside): there is no material there. Move it.',r,PQ.pts(r,1),PQ.pts(r,2)); end
         F(5*(n-1) + (1:5)) = F(5*(n-1) + (1:5)) + PQ.pts(r,3:7)';
     end
 end

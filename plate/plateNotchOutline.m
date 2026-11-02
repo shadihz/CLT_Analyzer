@@ -18,7 +18,7 @@ ha = alpha/2; ct = tip - rho*nA;
 tg2 = ct + rho*(cosd(ha)*tE + sind(ha)*nA); tg1 = ct + rho*(-cosd(ha)*tE + sind(ha)*nA);
 wM = rho*cosd(ha) + (depth - rho + rho*sind(ha))*tand(ha); mc = tip - depth*nA;
 M2 = mc + wM*tE; M1 = mc - wM*tE; Le = norm(C(2,:) - C(1,:));
-if min(dot(M1 - C(1,:),tE),dot(C(2,:) - M2,tE)) <= 0.02*Le, error('plateNotchOutline:mouth','The notch mouth reaches the corner of the notched edge.'); end
+if min(dot(M1 - C(1,:),tE),dot(C(2,:) - M2,tE)) <= 0.02*Le, error('plateNotchOutline:mouth','The notch mouth reaches the corner of the notched edge: depth %.3g mm at %.3g deg gives a mouth %.3g mm wide on a %.3g mm edge. Reduce the depth or the angle.',depth,alpha,2*wM,Le); end
 th = deg2rad(linspace(ha,180 - ha,37))';
 g = struct('C',C,'tE',tE,'nA',nA,'ct',ct,'tip',tip,'M1',M1,'M2',M2,'tg1',tg1,'tg2',tg2,'depth',depth,'edge',edge,'alpha',alpha,'rho',rho, ...
     'poly',[M2; ct + rho*(cos(th).*tE + sin(th).*nA); M1]);

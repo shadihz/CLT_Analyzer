@@ -102,10 +102,6 @@ Res.mesh = m; Res.U = U; Res.F = F; Res.edof = edof; Res.nodes = m.quads; Res.X 
 Res.u = U(1:5:end); Res.v = U(2:5:end); Res.w = U(3:5:end); Res.bx = U(4:5:end); Res.by = U(5:5:end);
 Res.nd = nd; Res.nfixed = nnz(fixed); Res.nmpc = 0; Res.active = true(m.E,1); Res.a = m.a; Res.b = m.b; Res.react = rea; Res.consRow = [PQ.cons.row];
 Res.sumLoad = [sum(F(1:5:end)) sum(F(2:5:end)) sum(F(3:5:end))]; Res.sumReact = sum(rea,1); Res.snap = info.snap; Res.quad = true; Res.warn = warnC;
-for r = 1:numel(info.snap)                                                      % a load far from any node (inside a hole, off the plate) moved a long way
-    [~,ie] = min((m.xc - PQ.pts(r,1)).^2 + (m.yc - PQ.pts(r,2)).^2);
-    if info.snap(r) > sqrt(m.area(ie)), Res.warn{end+1} = sprintf('Point load %d moved %.3g mm to the nearest node: it lies in a cutout or off the plate.',r,info.snap(r)); end
-end
 if nlOn, Res.nl = nlinfo; Res.e6c = plateNLStrainQ(U(edof),m); end
 [Gx,Gy] = plateQuadGradient(m); Res.mesh.Gq = struct('x',Gx,'y',Gy);          % gradient operators for the interlaminar recovery (computed once)
 end

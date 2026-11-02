@@ -101,10 +101,10 @@ end
 for r = 1:size(P.pts,1)
     x = P.pts(r,1); y = P.pts(r,2);
     if x < -tol || x > a+tol || y < -tol || y > b+tol
-        warn{end+1} = sprintf('Point load %d lies outside the plate (ignored).',r); continue; %#ok<AGROW>
+        error('plateSolve:pointLoad','Point load %d at (%g, %g) is outside the plate: there is no material there. Move it.',r,x,y);
     end
-    [iex,iey,xiL,etL] = plateLocate(mesh,x,y);
-    if ~active(iex+(iey-1)*nx), warn{end+1} = sprintf('Point load %d lies in a cutout (ignored).',r); continue; end %#ok<AGROW>
+    [iex,iey,xiL,etL,onMat] = plateLocateActive(mesh,active,nx,a,b,x,y,tol);
+    if ~onMat, error('plateSolve:pointLoad','Point load %d at (%g, %g) is in a cutout: there is no material there. Move it.',r,x,y); end
     N = shp(xiL,etL,1,1);
     nd4 = nodes(iex+(iey-1)*nx,:);
     for i = 1:4
@@ -144,14 +144,19 @@ for c = 1:numel(P.cons)
         [~,ix] = min(abs(xs-pt(1))); [~,iy] = min(abs(ys-pt(2)));
         if abs(pt(1)-xs(ix)) < tol && abs(pt(2)-ys(iy)) < tol
             n = ix + (iy-1)*(nx+1);
+            if L < tol && ~any(any(nodes(active,:) == n,2)), error('plateSolve:pointSupport','Point support C%d at (%g, %g) is in a cutout: there is no material there. Move it.',cs.row,pt(1),pt(2)); end
             for d = find(cs.dof)
                 k = 5*(n-1)+d;
                 if ~fixed(k), owner(k) = c; end
                 fixed(k) = true;
             end
         else
-            [iex,iey,xiL,etL] = plateLocate(mesh,pt(1),pt(2));
-            if ~active(iex+(iey-1)*nx), warn{end+1} = sprintf('C%d has a point inside a cutout (ignored there).',cs.row); continue; end %#ok<AGROW>
+            [iex,iey,xiL,etL] = plateLocate(mesh,pt(1),pt(2)); onMat = active(iex+(iey-1)*nx);
+            if L < tol, [iex,iey,xiL,etL,onMat] = plateLocateActive(mesh,active,nx,a,b,pt(1),pt(2),tol); end
+            if ~onMat
+                if L < tol, error('plateSolve:pointSupport','Point support C%d at (%g, %g) is in a cutout: there is no material there. Move it.',cs.row,pt(1),pt(2)); end
+                warn{end+1} = sprintf('C%d has a point inside a cutout (ignored there).',cs.row); continue; %#ok<AGROW>
+            end
             Nw = shp(xiL,etL,1,1);
             nd4 = nodes(iex+(iey-1)*nx,:);
             for d = find(cs.dof)

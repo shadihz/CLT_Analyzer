@@ -439,8 +439,17 @@ for kZ = 1:3
     gotZ = ''; wS = warning('off','MATLAB:nearlySingularMatrix'); try, plateSolveHole(PZc{kZ}); catch eZ, gotZ = eZ.identifier; end; warning(wS);
     rows(end+1,:) = rec(sprintf('Z%d quadrilateral mesh rejects: %s (1 = yes)',5 + kZ,txZ{kZ}),1,double(strcmp(gotZ,idZ{kZ})),0,'same protection as plateSolve'); %#ok<AGROW>
 end
-PZw = PZq; PZw.cons = consZ; PZw.pts = [50 50 0 0 5 0 0]; RzW = plateSolveHole(PZw);
-rows(end+1,:) = rec('Z9 point load inside the hole produces a warning (1 = yes)',1,double(numel(RzW.warn) == 1),0,'moved to the hole edge');
+PZw = PZq; PZw.cons = consZ; PZw.pts = [50 50 0 0 5 0 0]; gotZ = ''; try, plateSolveHole(PZw); catch eZ, gotZ = eZ.identifier; end
+rows(end+1,:) = rec('Z9 point load in the hole of a mapped mesh is refused (1 = yes)',1,double(strcmp(gotZ,'plateQuadAssemble:pointLoad')),0,'no material there');
+PZw.pts = [70 50 0 0 5 0 0]; RzW = plateSolveHole(PZw); rows(end+1,:) = rec('Z9b point load exactly on the hole edge is accepted, with the full load',5,RzW.sumLoad(3),1e-12,'material there');
+PZw.pts = [120 50 0 0 5 0 0]; gotZ = ''; try, plateSolveHole(PZw); catch eZ, gotZ = eZ.identifier; end
+rows(end+1,:) = rec('Z9c point load outside a mapped plate is refused (1 = yes)',1,double(strcmp(gotZ,'plateQuadAssemble:pointLoad')),0,'no material there');
+PZs = ssPlateInput(Ri,Li,100,100,20,20); PZs.cut = [2 50 50 20 0]; PZs.pts = [50 50 0 0 5 0 0]; gotZ = ''; try, plateSolve(PZs); catch eZ, gotZ = eZ.identifier; end
+rows(end+1,:) = rec('Z9d point load in a hole on the standard mesh is refused (it used to be dropped) (1 = yes)',1,double(strcmp(gotZ,'plateSolve:pointLoad')),0,'no material there');
+PZs.pts = zeros(0,7); PZs.press = [1e-3 0 0 100 100]; PZs.cons(end+1) = struct('x1',50,'y1',50,'x2',50,'y2',50,'dof',[0 0 1 0 0],'row',5); gotZ = ''; try, plateSolve(PZs); catch eZ, gotZ = eZ.identifier; end
+rows(end+1,:) = rec('Z9e point support in a hole on the standard mesh is refused (1 = yes)',1,double(strcmp(gotZ,'plateSolve:pointSupport')),0,'no material there');
+PZs.cons(end) = []; RzS = plateSolve(PZs); nZ = unique(RzS.nodes(RzS.active,:)); okZ = 0; for iZ = transpose(nZ), PZs.press = zeros(0,5); PZs.pts = [RzS.X(iZ) RzS.Y(iZ) 0 0 5 0 0]; Rz1 = plateSolve(PZs); okZ = okZ + (abs(Rz1.sumLoad(3) - 5) < 1e-9); end
+rows(end+1,:) = rec('Z9f a point load on any node that has material, rim included, is accepted with the full load (share of nodes)',1,okZ/numel(nZ),0,'standard mesh with a hole');
 gZ = plateNotchOutline(300,200,180,100,30,1,4);
 rows(end+1,:) = rec('Z11 deep notch with a chosen edge: depth from the left edge [mm]',180,gZ.depth,0,'root at x = 180');
 PZn = PZq; PZn.a = 300; PZn.b = 200; PZn.cut = [3 180 100 30 1 4]; PZn.map = [16 12 12 3]; PZn.pts = zeros(0,7); PZn.press = [1e-3 0 0 300 200];

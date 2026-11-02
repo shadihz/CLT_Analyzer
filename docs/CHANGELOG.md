@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 4: point loads in empty space refused (found by the user)
+- A point load inside a hole or notch was silently moved to the nearest rim node on mapped meshes, and dropped with a warning on the standard mesh; the results looked valid. Now both solvers refuse it, also outside the plate, and a point support in a cutout on the standard mesh too. A load on the edge itself stays allowed. Rows Z9-Z9f, G15-G16. Limit: on the standard mesh the hole edge is a staircase, so a load on the true circle can fall in a removed element and be refused; move it to the drawn edge or use the exact mesh.
+
+## sprint 4: GUI check by the user: V-notch edges
+- Bug found by the user: choosing V-notch right / bottom / top kept the old root point, so the notch was too deep and only an error appeared, with nothing drawn. Now the root moves to the chosen edge at the same depth; an impossible notch prints the reason on the model plot and in the error (depth, angle, mouth width, edge length). My earlier test covered the left edge only.
+- runGuiTest extended: G11 all four edges, G12-G13 convergence study, G14 point load with contact width. Cutout table narrowed so that all columns show without scrolling at the default window size.
+
 ## sprint 4: World-Wide Failure Exercise, biaxial wrinkling read from figures
 - Soden, Hinton, Kaddour 1998 (properties) and 2002 (tests) (PDFs local): wwfe2002_lamina.csv, 69 single-ply biaxial tests (the T300 row with no shear value left out). Rows AJ1-AJ2. Tsai-Wu mean error 10.5 percent E-glass/LY556, 17.8 percent T300/914C, 3.8 percent E-glass/MY750; over-predicts about 30 percent of the points, up to 34 percent. Hashin 13.8, 19.1, 14.6 percent, up to 61 percent high. Tolerances record these numbers.
 - Laminates, an unfavourable result: first-ply failure is not laminate strength. +-55 tubes: first-ply at 0.51 of the measured first leak, 0.32 with residual stress. (90/+-30/90): mostly below final failure, but above it on some points, up to about 2 times, under compression. The advisory says so. Progressive damage (roadmap E2) is the way to go further.

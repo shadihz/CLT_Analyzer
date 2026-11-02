@@ -29,7 +29,7 @@ Entry: `CLT_Laminate_Analyzer.m` (GUI only: uifigure, nested functions share one
 | report | buildReport | failure, utils |
 | modelio | saveModel, loadModel, modelHash, compareResults, modelSummary | utils |
 | gui_helpers | styleLegend, anchoredLimits, plateFieldInfo, plateColorLimits, plateGroupRef, elem2node, plateGuideText, tooltipTable, coincidenceLabels, angColor, barSafe, fibreLines, consColor, figPos | - |
-| validation | runAll, runValidation (253 checks), runBenchmarks (literature), paganoExact (3-D elasticity), runGuiTest (real GUI, needs a display), runSmokeTest (examples + plate smoke test + golden file validation/golden/golden_smoke.csv), compareWithExperiment, example_offaxis_modulus, checkDependencies | all calculation modules, GUI |
+| validation | runAll, runValidation (258 checks), runBenchmarks (literature), paganoExact (3-D elasticity), runGuiTest (real GUI, needs a display), runSmokeTest (examples + plate smoke test + golden file validation/golden/golden_smoke.csv), compareWithExperiment, example_offaxis_modulus, checkDependencies | all calculation modules, GUI |
 | devtools (Python, no MATLAB) | pkgtool.py (check / modules / zip / restore): static package checks only | - |
 Rules: one function per file; private/ = visible only inside its module; after every edit run `runValidation` and `checkDependencies`.
 
