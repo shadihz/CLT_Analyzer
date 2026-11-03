@@ -39,6 +39,7 @@ function CLT_Laminate_Analyzer()
 
 here = fileparts(mfilename('fullpath')); addpath(genpath(here));   % make the module folders visible
 S = struct('selM',[],'selL',[],'R',[],'L',[],'M',[],'H',[],'F',[],'libSel',[],'plt',[],'env',[],'selCut',[],'selC',[],'selP',[],'selQ',[],'rec',[],'eig',[]);
+S.animF = 1; S.animRes = []; S.animStop = false;          % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
 deg = char(176);
 critNames = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based (scenarios)'};
 
@@ -446,7 +447,7 @@ uilabel(gNL,'Text','load steps:');
 edNLsteps = uieditfield(gNL,'numeric','Value',10,'Limits',[1 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)invalidatePlate());
 
 % ---- right column: results
-gpr = uigridlayout(gp,[9 1]); gpr.RowHeight = {'fit','fit','fit','1.2x','fit','fit','fit','1.1x','0.55x'};
+gpr = uigridlayout(gp,[10 1]); gpr.RowHeight = {'fit','fit','fit','1.2x','fit','fit','fit','fit','1.1x','0.55x'};
 gpr.Padding = [0 0 0 0]; gpr.RowSpacing = 4;
 gFld = uigridlayout(gpr,[1 5]); gFld.Padding = [0 0 0 0]; gFld.ColumnWidth = {'fit','2x','fit','1.3x','1x'};
 uilabel(gFld,'Text','Show:');
@@ -498,6 +499,12 @@ uilabel(gFld5,'Text','Thick x:','Tooltip','Thickness factor; 0 = auto (thickness
 edExag = uieditfield(gFld5,'numeric','Value',0,'Limits',[0 Inf],'Tag','solidExag','ValueChangedFcn',@(~,~)drawDeformed());
 ddCut = uidropdown(gFld5,'Items',{'No cut','Cut: keep x <=','Cut: keep y <='},'ItemsData',1:3,'Tag','solidCut','ValueChangedFcn',@(~,~)drawDeformed());
 edCut = uieditfield(gFld5,'numeric','Value',0,'Tag','solidCutAt','ValueChangedFcn',@(~,~)drawDeformed());
+gFld6 = uigridlayout(gpr,[1 7]); gFld6.Padding = [0 0 0 0]; gFld6.ColumnWidth = {'fit','fit','fit',45,'fit',45,'1x'};   % animation (roadmap C3)
+uibutton(gFld6,'Text','Play','Tag','animPlay','Tooltip','Mode: one cycle; buckling: growth; static: load ramp (large deflection: through the solved steps)','ButtonPushedFcn',@(~,~)playAnim(false));
+uibutton(gFld6,'Text','Stop','Tag','animStop','ButtonPushedFcn',@(~,~)stopAnim());
+uilabel(gFld6,'Text','Frames:'); edAnimN = uieditfield(gFld6,'numeric','Value',24,'Limits',[2 400],'RoundFractionalValues','on','Tag','animFrames');
+uilabel(gFld6,'Text','fps:'); edAnimFps = uieditfield(gFld6,'numeric','Value',12,'Limits',[1 60],'Tag','animFps');
+uibutton(gFld6,'Text','Export GIF / MP4...','Tag','animExport','ButtonPushedFcn',@(~,~)exportAnim());
 axPl3 = uiaxes(gpr,'Tag','plate3d');
 txtPl = uitextarea(gpr,'Editable','off','FontName','Courier New','FontSize',11);
 axPl.ButtonDownFcn = @(~,~)onPlateClick();
@@ -2302,8 +2309,8 @@ applyScale();
         if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Cn = flds{f};
         elseif isfield(Res,'quad') && Res.quad, Cn = elem2nodeQ(elemField(f),Res.nodes,numel(Res.X));
         else, Cn = elem2node(elemField(f),Res.nx,Res.ny); end
-        s = plateDeformScale(Res,edScale3.Value);
-        V = [reshape(Res.X + s*Res.u,[],1) reshape(Res.Y + s*Res.v,[],1) reshape(s*Res.w,[],1)];
+        s = plateDeformScale(Res,edScale3.Value)*S.animF; Rd = Res; if ~isempty(S.animRes), Rd = S.animRes; end   % animation frame: scale from the full result, shape of the frame
+        V = [reshape(Rd.X + s*Rd.u,[],1) reshape(Rd.Y + s*Rd.v,[],1) reshape(s*Rd.w,[],1)];
         act = true(size(Res.nodes,1),1); if isfield(Res,'active'), act = logical(Res.active(:)); end
         lim = fieldLimits(f,Cn); if ~(lim(2) > lim(1)), lim = lim(1) + [-1 1]; end
         hP = patch(ax,'Faces',Res.nodes(act,:),'Vertices',V,'FaceVertexCData',Cn(:),'FaceColor','interp', ...
@@ -2333,6 +2340,50 @@ applyScale();
         title(ax,sprintf('%s | deformed shape, displacements x %.4g',tt_,s),'Interpreter','none');
     end
 
+    function frames = playAnim(record)
+        % animation (roadmap C3) in the 3D view: a vibration mode oscillates, a buckling mode grows, a static result is ramped up
+        frames = {}; isMode = ddField.Value == 22 && ~isempty(S.eig);
+        if ~isMode && isempty(S.plt), plStatus.Text = 'Animation: solve the plate or run Natural frequencies / Buckling first.'; plStatus.FontColor = [0.75 0 0]; return; end
+        n = round(edAnimN.Value); note = '';
+        if isMode
+            kinds = {'grow','mode'}; Fr = plateAnimFrames(kinds{1 + strcmp(S.eig.kind,'modal')},n); vals = Fr.f; nl = false;
+        elseif isfield(S.plt,'nl') && isfield(S.plt.nl,'Uhist')
+            Fr = plateAnimFrames('steps',n,S.plt.nl.lambda); vals = Fr.lam; nl = true;
+        else
+            Fr = plateAnimFrames('grow',n); vals = Fr.f; nl = false;
+            if isfield(S.plt,'nl'), note = ' (no stored load steps in this result: linear ramp; solve again for the real steps)'; end
+        end
+        S.animStop = false; k = 0;
+        try
+            for k = 1:numel(vals)
+                if S.animStop, break; end
+                if nl, S.animRes = plateAtStep(S.plt,vals(k)); else, S.animF = vals(k); end
+                drawDeformed(); drawnow;
+                if record, fr = getframe(axPl3); frames{end+1} = fr.cdata; else, pause(1/edAnimFps.Value); end %#ok<AGROW>
+            end
+        catch ME
+            note = [' - stopped: ' ME.message];
+        end
+        S.animF = 1; S.animRes = []; drawDeformed();                % back to the full result
+        plStatus.Text = sprintf('Animation: %d frames%s.',k,note); plStatus.FontColor = [0 0.5 0];
+    end
+
+    function stopAnim()
+        S.animStop = true;
+    end
+
+    function exportAnim()
+        [f,p] = uiputfile({'*.gif','GIF animation';'*.mp4','MP4 video'},'Export animation','animation.gif'); if isequal(f,0), return; end
+        frames = playAnim(true);
+        if isempty(frames), return; end
+        try
+            animWrite(fullfile(p,f),frames,edAnimFps.Value);
+            plStatus.Text = sprintf('Animation saved: %s (%d frames).',fullfile(p,f),numel(frames)); plStatus.FontColor = [0 0.5 0];
+        catch ME
+            plStatus.Text = ['Warning: animation not saved: ' ME.message]; plStatus.FontColor = [0.75 0 0];
+        end
+    end
+
     function drawSolid(f)
         % real thickness (roadmap C2): one layer per ply, walls on the free edges and on the cut; colour by ply, fibre angle or field
         ax = axPl3; Res = S.plt; n = numel(S.L.t); N = numel(Res.X); s = plateDeformScale(Res,edScale3.Value);
@@ -2342,7 +2393,7 @@ applyScale();
         end
         ex = edExag.Value; if ex == 0, ex = max(1,0.05*max(Res.a,Res.b)/sum(td)); end   % auto: the thickness shows as 5 % of the plate size
         cut = []; if ddCut.Value > 1, cut = [ddCut.Value - 1, edCut.Value]; end
-        Sd = plateSolid(Res,S.R,struct('scale',s,'cut',cut,'zDraw',ex*(S.R.z(1) + [0; cumsum(td)]))); V = Sd.V; F = Sd.F;
+        Rd = Res; if ~isempty(S.animRes), Rd = S.animRes; end; Sd = plateSolid(Rd,S.R,struct('scale',s*S.animF,'cut',cut,'zDraw',ex*(S.R.z(1) + [0; cumsum(td)]))); V = Sd.V; F = Sd.F;
         if ~any(~Sd.wall), text(ax,0.5,0.5,'Nothing is left after the cut: move the cut position.','Units','normalized','HorizontalAlignment','center'); title(ax,'Real thickness'); return; end
         if isfield(Res,'quad') && Res.quad, nodal = @(v) reshape(elem2nodeQ(v,Res.nodes,N),[],1); else, nodal = @(v) reshape(elem2node(v,Res.nx,Res.ny),[],1); end
         ttl = sprintf('thickness x %.3g, displ. x %.3g',ex,s); if cf < 1, ttl = sprintf('%s, core drawn x %.2g',ttl,cf); end
@@ -2385,7 +2436,7 @@ applyScale();
         f = ddField.Value;
         if f == 22 && ~isempty(S.eig)
             Eg = S.eig; ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
-            Wm = Eg.W(:,:,ddEig.Value);
+            Wm = S.animF*Eg.W(:,:,ddEig.Value);
             surf(ax,Eg.X,Eg.Y,Wm,Wm,'EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
             colormap(ax,'jet'); caxis(ax,[-1 1]); zlim(ax,[-1.1 1.1]); colorbar(ax);
             view(ax,-35,30); grid(ax,'on'); box(ax,'on');
@@ -2408,6 +2459,7 @@ applyScale();
             Z = elem2node(elemField(f),Res.nx,Res.ny);        % element values averaged to the nodes
         end
         lim = fieldLimits(f,Z);
+        if f <= 5, Z = S.animF*Z; if ~isempty(S.animRes), fn_ = {'w','u','v','bx','by'}; Z = S.animRes.(fn_{f}); end, end   % animation frame, axes of the full result
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
         if quadRes
             patch(ax,'Faces',Res.nodes,'Vertices',[Res.X(:) Res.Y(:) Z(:)],'FaceVertexCData',Z(:),'FaceColor','interp','EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
