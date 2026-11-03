@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 6: D5 stage 3, refined zigzag theory in the GUI (test-first)
+- Analysis tab, solver options: plate theory = first-order shear (FSDT) / refined zigzag (RZT); saved in model files (old models load as FSDT).
+- Report: header names the theory; the accuracy report's model-form line gives the checked RZT accuracy; trust notes: a thick laminate with RZT is CHECKED (2 to 3 percent, closed form) instead of NOT VALIDATED, a sandwich gets the RZT numbers (0.7 percent at side / h = 4).
+- Where RZT is not available (large deflection, natural frequencies, buckling, exact hole / notch mesh, four-sided plate) the status line shows the refusal and how to switch to FSDT; nothing switches silently.
+- The error indicator was planned to include the zigzag gradients; no failing case was found (the error-target mesh with RZT meets 5 percent and lands within 0.1 percent of 3-D elasticity, AS2), so it was left out and is listed as a known gap.
+- Rows AS1-AS4, GUI checks G44-G47. Evidence: docs/tdd/D5-zigzag-stage3.tdd.md.
+
 ## sprint 6: RZT shear coupling of angle plies
 - rztStiffness used only q55 and q44 in the transverse shear energy; it now uses the full ply shear matrix with q45, as the published theory (Tessler, Di Sciuva, Gherlone 2010) and as shearStiffness for FSDT. The zigzag functions stay defined from q55 and q44 (the theory). Row AR11: plies all at 30 degrees, RZT = FSDT with shear factor 1 (was 2.3 percent off, now 1e-13).
 
