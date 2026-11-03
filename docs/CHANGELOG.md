@@ -1,5 +1,14 @@
 # Change log (validation-relevant)
 
+## sprint 6: D5 stage 1, refined zigzag theory in closed form (test-first), and roadmap B8
+- plate/rztZigzag: zigzag functions of the refined zigzag theory (Tessler, Di Sciuva, Gherlone 2009) from the ply shear moduli: slope beta_k = G/q_k - 1 per ply, G the harmonic mean, zero at both faces.
+- plate/rztNavier: closed-form RZT solution of simply supported cross-ply and sandwich plates under a sine load (7 amplitudes; a direction without zigzag drops its amplitude, so one material gives first-order shear theory with factor 1).
+- runBenchmarks: new column ErrRZT on every 3-D elasticity row (uniform-load rows summed over the odd modes like the exact solution); Pass is unchanged.
+- Gate passed: against 3-D elasticity, sandwich top-face stress a/h = 10 14.1 -> 0.3 percent, sandwich w a/h = 4 3.4 -> 0.6 percent, cross-ply w a/h = 10 12.5 -> 2.0 percent, cross-ply sxx a/h = 10 13.1 -> 3.1 percent; thin plates unchanged. Stage 2 (plate element) is worth building.
+- Not in the GUI yet: the plate solver still uses FSDT; the accuracy report still flags thick plates.
+- Roadmap B8 (found by the user): edge line loads and in-plane patch loads on the quadrilateral meshes (exact hole / V-notch mesh, four-sided outline), today refused.
+- Rows AP1-AP7. Evidence: docs/tdd/D5-zigzag-stage1.tdd.md.
+
 ## sprint 6: B6 mesh advisor, levels 1 and 2 (test-first)
 - Level 1, scenario rules (plate/plateMeshAdvice): keeps nx x ny and moves the node lines so the elements are small across circular holes, at rectangular cutout edges, V-notch roots, point loads, point supports and fixed or clamped edges; the size grows linearly away from them up to the size ratio of the geometry panel. Simply supported edges and distributed loads are not graded toward (smooth stresses); a plate with nothing to grade toward stays uniform.
 - Level 2, error target (plate/plateErrorIndicator, plate/plateMeshAdapt): recovery-based (Zienkiewicz-Zhu) estimate in the energy norm, element resultants against the nodal average, measured with inv(ABD); elements next to singular locations are left out. Each round regrades the columns and rows so each carries the same error and grows the counts (x1.2 to x2 per direction) until the target is met, 6 rounds or 40000 elements. Rounds are linear static; a large-deflection or eigenvalue run afterwards uses the final mesh. Level 3 (local refinement) needs B4.

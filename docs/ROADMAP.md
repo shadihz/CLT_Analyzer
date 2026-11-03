@@ -17,7 +17,7 @@ Cost: S small, M medium, L large, XL very large (solver-level). Origin: (U) user
 4. A result is called validated only with a benchmark row in runValidation or a logged comparison with cited data.
 
 ## Recommended order
-Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, A2 (literature search starts in sprint 1 in parallel).  Sprint 4: C2, C3, C5, D1-D3.  Later: B6 levels 2-3, D4-D5, E, F.  Next: D5 stage 1 (closed-form gate), then B8.
+Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, A2 (literature search starts in sprint 1 in parallel).  Sprint 4: C2, C3, C5, D1-D3.  Later: B6 levels 2-3, D4-D5, E, F.  Next: B8, then D5 stage 2.
 
 ## Phase A - Validation foundation and debugging (U)
 | ID | Item | Cost | Depends on | Notes |
@@ -58,7 +58,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | D2 | DONE (core = material with Ez > 0; film adhesive is an ordinary layer). Layer type "core" (and adhesive film) in the layer table, any stacking of laminates and cores; shear stiffness integrated through the thickness; shear correction suited to sandwich | M | A1, D1 | core shear governs deflection |
 | D3 | DONE (wrinkling, intracell, crimping, core shear, crushing; debonding by the delamination index; dimpling formula of Hexcel). Sandwich failure modes: face rupture/yield, core shear, face wrinkling, intracell dimpling, indentation, face-core debonding, thermal mismatch | M-L | D2 | closed-form formulas first |
 | D4 | DONE: 3-D solutions (Pagano, Zenkour), Allen beam, 28 beam tests (Steeves and Fleck 2004), one wrinkling test (Norris via Yu and Nakhla). Validation: sandwich beam bending and shear (Allen), wrinkling formulas, published tests | M | A2 | |
-| D5 | Refined theory for thick sandwiches (zigzag / layerwise) as accuracy option | XL | D2 | only if FSDT with sandwich shear correction misses the accuracy targets |
+| D5 | STAGE 1 DONE (closed-form refined zigzag theory, RZT: gate passed, sandwich sxx a/h = 10 from 14.1 to 0.3 percent, w a/h = 4 from 3.4 to 0.6 percent; cross-ply w a/h = 10 from 12.5 to 2.0 percent). Next: stage 2 RZT plate element (7 DOF per node, MITC tying, linear static, grid mesh), stage 3 GUI option. Refined theory for thick sandwiches (zigzag / layerwise) as accuracy option | XL | D2 | only if FSDT with sandwich shear correction misses the accuracy targets |
 
 ## Phase E - Physics extensions
 | ID | Item | Cost | Depends on | Notes |

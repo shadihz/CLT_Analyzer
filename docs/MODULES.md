@@ -149,6 +149,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `ptSegDist` | public | `d = ptSegDist(p,xy)` | distance from point p to segment xy = [x1 y1 x2 y2] |
 | `refineLines` | private | `t = refineLines(t0,m)` | subdivide every interval of the node lines t0 into m equal parts (nested mesh refinement; keeps a graded spacing) |
 | `richardsonEstimate` | public | `e = richardsonEstimate(f,r)` | RICHARDSONESTIMATE  discretisation-error estimate from three mesh levels with a constant refinement ratio (roadmap A4). |
+| `rztNavier` | public | `s = rztNavier(R,L,a,b,q0,m,n)` | RZTNAVIER  closed-form refined zigzag (RZT) solution of a simply supported plate under the sine load q0 sin(m pi x/a) sin(n pi y/b) (roadmap D5). |
+| `rztZigzag` | public | `Z = rztZigzag(R,L)` | RZTZIGZAG  zigzag functions of the refined zigzag theory (RZT; Tessler, Di Sciuva and Gherlone 2009) (roadmap D5). |
 | `shearFull` | private | `Bs = shearFull(xi,et,hx,hy)` |  |
 | `shearStiffness` | public | `As = shearStiffness(R,L,kappa)` | transverse shear stiffness [gxz;gyz] -> [Qx;Qy] from the material inputs G13, G23 (environment-adjusted, R.Me) |
 | `shp` | private | `[N,Nx,Ny] = shp(xi,et,hx,hy)` |  |
