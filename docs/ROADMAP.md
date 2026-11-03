@@ -83,6 +83,24 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | F5 | DONE. git repository, semantic versions, one command `runAll` (validation, dependency check, smoke test) | S | devtools/pkgtool.py already provides the static checks |
 | F6 | DONE. MATLAB MCP connection so the assistant can run tests directly | S (user side) | removes most of the manual loop |
 
+## Future possibilities (skipped or left undone in finished items; the user chooses when)
+| ID | Possibility | From | Notes |
+|---|---|---|---|
+| X1 | Crack model for matrix-dominated laminates: shear cracks closed under transverse compression, in-situ ply strengths | E2, E3 | +-55 tubes still 58 percent mean error of the ultimate; papers: Puck and Schuermann, Dvorak and Laws (in-situ) |
+| X2 | RZT for natural frequencies, buckling and large deflection | D5 | refused today (plateSolve:theory) |
+| X3 | RZT on the exact hole / notch mesh and the four-sided plate (quadrilateral element) | D5 | |
+| X4 | RZT: a support point that is not a mesh node also holds the zigzag amplitudes | D5 | shortcut today; supports along mesh lines are exact |
+| X5 | Error indicator with the zigzag gradients and the transverse shear | B6, D5 | the error-target mesh still converges (AS2) |
+| X6 | Error-target mesh for large deflection and eigenvalue analyses (own rounds) | B6 | rounds are linear static today |
+| X7 | Mesh advisor on the exact hole / notch mesh and the four-sided plate; grading toward simply supported edges and patch-load edges | B6 | |
+| X8 | Edge-frame (normal / tangential) line loads on inclined sides of the four-sided plate | B8 | plate axes only today |
+| X9 | Per-ply degradation with a temperature gradient or a moisture profile (each ply at its own T, M) | E5 | the hottest face / wettest point is used for every ply today |
+| X10 | Transient heat conduction through the thickness | E5 | steady state only |
+| X11 | Time-varying environment (temperature and humidity cycles, drying and wetting sequences), non-uniform initial moisture, water immersion option | E5 | constant exposure today |
+| X12 | Library data for D3, Mm and k3 beyond T300 / Fiberite 1034 | E5 | user input (NOT VALIDATED) today |
+| X13 | Section cuts at any angle in the real-thickness view; camera position saved with the model | C2, C5 | cuts along x or y only |
+| X14 | Automated check of the fixed axes during animation playback | C3 | screenshot only |
+
 ## Open questions
 1. Confirm the ANSYS-like interpretation above (including time-history playback).
 2. Which first benchmark cases to search for (suggest: simply supported cross-ply plate, open-hole tension, sandwich beam)?
