@@ -2340,7 +2340,7 @@ applyScale();
         nb = 256; if chkBands.Value, nb = 12; end
         colormap(ax,feval(fieldColormap(f),nb)); caxis(ax,lim);
         cb = colorbar(ax); cb.Label.String = sprintf('%s [%s]',info.name,info.unit); cb.Label.Interpreter = 'none';
-        applyView(ax); ax.CameraUpVector = [0 0 1]; daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
+        ax.CameraUpVector = [0 0 1]; applyView(ax); daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'z [mm]');
         styleLegend(ax,3);
@@ -2381,8 +2381,9 @@ applyScale();
 
     function applyView(ax)
         % camera of the 3D views (roadmap C5); "keep mine" keeps the last view on screen, so a rotation by hand survives a redraw
+        ax.CameraUpVector = [0 0 1];
         switch ddView3p.Value
-            case 2, view(ax,0,90);
+            case 2, view(ax,0,90); ax.CameraUpVector = [0 1 0];      % looking down z: y up, else the up vector is parallel to the view
             case 3, view(ax,0,0);
             case 4, view(ax,90,0);
             case 5, if isempty(S.view3Keep), view(ax,-35,30); else, view(ax,S.view3Keep); end
@@ -2481,7 +2482,7 @@ applyScale();
             nb = 256; if chkBands.Value, nb = 12; end
             info = plateFieldInfo(f); colormap(ax,feval(fieldColormap(f),nb)); caxis(ax,lim); cb = colorbar(ax); cb.Label.String = sprintf('%s [%s]',info.name,info.unit); cb.Label.Interpreter = 'none';
         end
-        applyView(ax); ax.CameraUpVector = [0 0 1]; daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
+        ax.CameraUpVector = [0 0 1]; applyView(ax); daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'z [mm] (thickness exaggerated)');
         title(ax,strsplit(ttl,' | '),'Interpreter','none');                % two lines: the panel is narrow
