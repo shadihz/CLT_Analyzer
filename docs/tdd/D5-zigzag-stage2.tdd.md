@@ -31,5 +31,5 @@ Drawing check: plateSolid at the edge x = 0 of the a/h = 10 sandwich: the drawn 
 - Not selectable in the GUI yet (stage 3).
 - Linear static on the rectangular grid only; natural frequencies, buckling, large deflection, exact hole / notch mesh and four-sided plate refused.
 - Shortcut: a support point that is not a mesh node does not hold psi (supports along mesh lines are exact).
-- The q45 shear coupling of angle plies and Qbar16, Qbar26 in the zigzag terms: the element uses the full Qbar, the zigzag functions use q55, q44 only.
+- Fixed afterwards (`cbdd554`, AR11): the shear energy now includes the q45 coupling of angle plies; the zigzag functions use q55 and q44 as in the published theory.
 - The error indicator of B6 does not include the zigzag gradients.

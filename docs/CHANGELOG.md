@@ -1,5 +1,8 @@
 # Change log (validation-relevant)
 
+## sprint 6: RZT shear coupling of angle plies
+- rztStiffness used only q55 and q44 in the transverse shear energy; it now uses the full ply shear matrix with q45, as the published theory (Tessler, Di Sciuva, Gherlone 2010) and as shearStiffness for FSDT. The zigzag functions stay defined from q55 and q44 (the theory). Row AR11: plies all at 30 degrees, RZT = FSDT with shear factor 1 (was 2.3 percent off, now 1e-13).
+
 ## sprint 6: D5 stage 2, refined zigzag (RZT) plate element (test-first)
 - plate/rztStiffness: 10 x 10 laminate matrix [N; M; Mz] on [eps0; kappa; zeta] (zeta = zigzag gradients) and 4 x 4 transverse shear matrix on [gx; gy; psix; psiy], from the ply stiffnesses and the zigzag functions; C(1:6,1:6) = ABD.
 - plate/private/rztElemStiff: 28-DOF element (20 FSDT DOF + psix, psiy per node); the zigzag amplitudes are tied at the MITC4 shear points like the rotations, so the thin plate does not lock (a/h = 100 within 0.05 percent).
