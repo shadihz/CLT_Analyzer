@@ -1,5 +1,14 @@
 # Change log (validation-relevant)
 
+## sprint 6: E3 nonlinear in-plane shear (test-first; data from the paper the user supplied)
+- Data: Soden, Hinton, Kaddour 1998 (doi 10.1016/S0266-3538(98)00078-5), Tables 4-7: in-plane shear stress / strain of AS4/3501-6, T300/BSL914C, E-glass/MY750, E-glass/LY556, read from the text layer and checked against the page images (validation/benchmarks/soden1998_shear.csv). The paper itself stays local (validation/benchmarks/sources, git-ignored).
+- core/shearLaw: Ramberg-Osgood gamma = tau/G + (tau/K)^n, strain to stress by Newton, secant modulus. materials/shearLawData: fitted K, n (initial modulus of Table 1 fixed): within 3.4 percent of every measured point (carbon tables 0.3 and 0.1 percent: they follow this law).
+- core/cltSecant: CLT with the secant shear modulus of every ply, iterated at the given load. progressiveFailure opt.ro: intact plies follow the law, each event load by a fixed point with the secant stiffness; cracked plies keep their discounted linear shear.
+- Report (buildReport optional ro): +-45 shear test block (ASTM D3518: tau12 = sx/2, gamma12 = ex - ey, exact in a [+-45]s laminate); damage block says when shear is nonlinear. GUI: Failure settings item 7 'Nonlinear in-plane shear', saved in model files (old models: linear).
+- Result on the WWFE +-55 tubes (A55): mean error of the ultimate 66 -> 58 percent, median predicted / measured 0.22 -> 0.47. Better, not fixed: the ply discount (cracked matrix carries nothing) still dominates; a crack model (closed shear cracks under transverse compression, in-situ strengths) would be a separate item.
+- Test fix found on the way: AQ5 (B8) wrote its force vector into FK, the failure settings of later rows.
+- Rows AT1-AT7, GUI checks G48-G49. Evidence: docs/tdd/E3-nonlinear-shear.tdd.md.
+
 ## sprint 6: D5 stage 3, refined zigzag theory in the GUI (test-first)
 - Analysis tab, solver options: plate theory = first-order shear (FSDT) / refined zigzag (RZT); saved in model files (old models load as FSDT).
 - Report: header names the theory; the accuracy report's model-form line gives the checked RZT accuracy; trust notes: a thick laminate with RZT is CHECKED (2 to 3 percent, closed form) instead of NOT VALIDATED, a sandwich gets the RZT numbers (0.7 percent at side / h = 4).

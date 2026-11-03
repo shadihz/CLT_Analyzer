@@ -10,9 +10,11 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `applyEnv` | private | `[Me,H] = applyEnv(M,H)` | environment-adjusted material set Me and completed environment struct H |
 | `classifyLaminate` | public | `C = classifyLaminate(R,L)` | Recognise laminate type from layup and from the ABD matrices |
 | `cltAnalyze` | public | `R = cltAnalyze(M,L,loads,phi,H)` | Classical laminate theory incl. hygrothermal loads. |
+| `cltSecant` | public | `R = cltSecant(M,L,loads,H,ro)` | CLTSECANT  laminate analysis with nonlinear in-plane shear: each ply takes the secant shear modulus of its own strain (roadmap E3). |
 | `defaultEnv` | public | `H = defaultEnv()` | DEFAULTENV  environment struct: dry, room temperature, no thermal/moisture effects. |
 | `makeLaminate` | public | `L = makeLaminate(M,matSel,angles,t)` | MAKELAMINATE  laminate struct (bottom ply first) for the calculation modules. |
 | `retention` | public | `[f,Tgw] = retention(T,Mc,Tg0,Tref)` | Chamis hot/wet model: P/P0 = sqrt((Tgw - T)/(Tg0 - Tref)),  Tgw = (0.005 M^2 - 0.1 M + 1) Tg0 |
+| `shearLaw` | public | `[tau,Gs] = shearLaw(gam,G,ro)` | SHEARLAW  nonlinear in-plane shear of a ply, Ramberg-Osgood: gamma = tau/G + (tau/K)^n (roadmap E3). |
 
 ## failure
 
@@ -35,6 +37,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadSR` | private | `R = quadSR(a,b,c)` |  |
 | `resultEvidence` | public | `ev = resultEvidence(R,L,ctx)` | RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it. |
 | `sandwichBeamCollapse` | public | `[P,names,im] = sandwichBeamCollapse(b,tf,c,L,Ef,sf,Ec,Gc,sc,tc)` | SANDWICHBEAMCOLLAPSE  collapse loads of a sandwich beam in three-point bending (Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) 585-608, eqs 4-7). |
+| `shearTest45` | public | `lines = shearTest45(R,M,ro)` | SHEARTEST45  report lines of the +-45 tension test (ASTM D3518) predicted by the nonlinear shear law of each material (roadmap E3). |
 
 ## gui_helpers
 
@@ -67,6 +70,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `matNames` | public | `m = matNames()` | single place where library names are defined (used by library AND examples) |
 | `materialLibrary` | public | `lib = materialLibrary()` |  |
 | `mkEx` | private | `e = mkEx(title,mats,ang,t,loads,env)` | mats : one library name (all plies) or cell array with one name per ply |
+| `shearLawData` | public | `[ro,src] = shearLawData(names)` | SHEARLAWDATA  Ramberg-Osgood shear law [K n] of materials with a measured in-plane shear curve (roadmap E3). |
 
 ## modelio
 
@@ -163,7 +167,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
-| `buildReport` | public | `s = buildReport(R,L,M)` |  |
+| `buildReport` | public | `s = buildReport(R,L,M,ro)` | ro (optional) = [K n] per material: nonlinear in-plane shear (shearLaw, roadmap E3) in the progressive damage, plus the +-45 test block |
 | `fmtMat` | private | `s = fmtMat(X,fmt)` |  |
 | `layupString` | private | `s = layupString(L,C)` |  |
 
