@@ -41,6 +41,8 @@ p_ = findall(a3_,'Type','patch'); lv_ = uniquetol(p_(1).Vertices(:,3),1e-9); d_ 
 rows(end+1,:) = check('G27 sandwich faces are drawn visible: faces at least half the drawn core, and the title says so',numel(d_) == size(tL_.Data,1) && sum(d_(~isC_)) >= 0.5*sum(d_(isC_)) && contains(strjoin(cellstr(a3_.Title.String),' '),'core drawn'),'different layout');
 dF_ = findall(fig,'Type','uidropdown'); dF_ = dF_(arrayfun(@(x) any(contains(string(x.Items),'sigma_x')),dF_)); pick(dF_(1),15); pick(tg('solidColour'),3); hs_ = sum(cell2mat(tL_.Data(:,3))); tt_ = strjoin(cellstr(a3_.Title.String),' ');
 rows(end+1,:) = check('G28 with no depth given the top face shows the top surface (sandwich: the face, not the core)',contains(tt_,sprintf('top at z = %.3g mm',hs_/2)) && contains(tt_,'core drawn'),'default depth');
+bP_ = tg('animPlay'); bP_.ButtonPushedFcn(bP_,[]); drawnow;
+rows(end+1,:) = check('G30 Play on the sandwich in the real-thickness view keeps the drawn layout',labelHas(fig,'Animation: 24 frames') && contains(strjoin(cellstr(a3_.Title.String),' '),'core drawn'),'roadmap C3');
 pick(dF_(1),1);
 pick(tg('view3'),1); setEd(tg('scale3'),0);
 pick(pre,3); setBox(cbMap,true); eds = findall(fig,'Type','uinumericeditfield'); e0 = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'Unnotched laminate strength')),eds)); e0.Value = 500; e0.ValueChangedFcn(e0,[]); box2 = cbs(arrayfun(@(x) contains(x.Text,'equilibrium shear'),cbs)); setBox(box2,true); solve(fig);
@@ -82,6 +84,10 @@ rows(end+1,:) = check('G17 changing a strength updates the failure load of the k
 dm = tM.Data; dm{1,9} = yc0; dm{1,10} = s0; tM.Data = dm; editCell(tM,1,8,y0);
 bt = findall(fig,'Type','uibutton'); bF = bt(strcmp({bt.Text},'Natural frequencies')); bF.ButtonPushedFcn(bF,[]); drawnow;
 dd = findall(fig,'Type','uidropdown'); dE = dd(arrayfun(@(x) any(startsWith(string(x.Items),'Mode 1')),dd));
+s3_ = findall(findall(fig,'Tag','plate3d'),'Type','surface'); z0_ = s3_(1).ZData; bP_ = findall(fig,'Tag','animPlay'); bP_.ButtonPushedFcn(bP_,[]); drawnow; s3_ = findall(findall(fig,'Tag','plate3d'),'Type','surface');
+rows(end+1,:) = check('G29 Play on a vibration mode draws 24 frames and ends on the shape it started from',labelHas(fig,'Animation: 24 frames') && ~isempty(s3_) && isequal(s3_(1).ZData,z0_),'roadmap C3');
+fg_ = fullfile(d,'anim.gif'); setappdata(0,'cltGuiTestFile',fg_); eN_ = findall(fig,'Tag','animFrames'); eN_.Value = 6; push(fig,'Export GIF / MP4...');
+rows(end+1,:) = check('G31 export writes a GIF with the chosen number of frames',isfile(fg_) && numel(imfinfo(fg_)) == 6,'roadmap C3'); eN_.Value = 24;
 rho0 = tM.Data{1,16}; editCell(tM,1,16,4*rho0);
 rows(end+1,:) = check('G18 changing the density clears the natural frequencies',~any(startsWith(string(dE.Items),'Mode 1')),'plateAfterAnalysis');
 editCell(tM,1,16,rho0); t0 = tL.Data{1,3}; editCell(tL,1,3,0); solve(fig);
