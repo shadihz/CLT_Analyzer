@@ -25,15 +25,15 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | A1 | Transverse shear inputs per material (G13, G23) replacing G13 = G12, G23 = E2/2.8 (A) - DONE, awaiting user check; nu23 not an input | M | - | thick plates, interlaminar shear, REQUIRED by sandwich |
 | A2 | DONE for plates, sandwich, open-hole and single plies (WWFE). Laminate failure needs E2. Literature benchmark set with citations in validation/benchmarks (csv + source + tolerance) and `runBenchmarks` (U) | M-L | literature search | candidates to check: Pagano 3-D elasticity solutions, cross-ply plate deflection / frequency / buckling tables, World-Wide Failure Exercise envelopes, open-hole tension data. Every value from a cited source, none from memory |
 | A3 | DONE (rows Y). Plates with holes and notches: stress-concentration checks (U) | M | B3 | closed forms: isotropic infinite plate Kt = 3, orthotropic infinite plate (Lekhnitskii), finite-width corrections |
-| A4 | Mesh-convergence tool with Richardson error estimate and plot (A) | S-M | - | feeds the accuracy policy |
-| A5 | Debugging pass: headless smoke test of all examples, golden-result regression, GUI checklist (U) | S-M | - | part of `runAll` (F5) |
-| A6 | Accuracy report in the results text: estimated discretisation error, flagged singular locations (A) | S-M | A4 | |
+| A4 | DONE. Mesh-convergence tool with Richardson error estimate and plot (A) | S-M | - | feeds the accuracy policy |
+| A5 | DONE. Debugging pass: headless smoke test of all examples, golden-result regression, GUI checklist (U) | S-M | - | part of `runAll` (F5) |
+| A6 | DONE. Accuracy report in the results text: estimated discretisation error, flagged singular locations (A) | S-M | A4 | |
 
 ## Phase B - Mesh (U)
 | ID | Item | Cost | Depends on | Notes |
 |---|---|---|---|---|
-| B0 | Mesh abstraction layer: nodes, elements, boundary edges, element lookup, patch plots (A) | M | - | today constraints, loads, recovery and plots assume the structured grid |
-| B1 | Graded structured meshes (non-uniform spacing) | M | B0 | cheapest accuracy gain |
+| B0 | DONE. Mesh abstraction layer: nodes, elements, boundary edges, element lookup, patch plots (A) | M | - | today constraints, loads, recovery and plots assume the structured grid |
+| B1 | DONE. Graded structured meshes (non-uniform spacing) | M | B0 | cheapest accuracy gain |
 | B2 | General quadrilaterals (skew, trapezoid, curved outlines), isoparametric MITC4 | L | B0 | |
 | B3 | Mapped O-grid meshes around circular holes and notches | L | B2 | exact circular boundary, enables A3 |
 | B4 | Triangular / unstructured meshes (delaunayTriangulation is base MATLAB), polygon outlines with holes, MITC3, patch recovery | XL | B0, B2 | only if B1-B3 are not enough |
@@ -44,10 +44,10 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 ## Phase C - ANSYS-like visualisation (U)
 | ID | Item | Cost | Depends on | Notes |
 |---|---|---|---|---|
-| C1 | z axis always vertical; true deformed shape with scale factor and undeformed-edge overlay; field as colour; discrete contour bands, legend, min/max markers (keep the height-map as an option) | M | - | |
-| C2 | Real thickness: extrude through the thickness, per-ply layers coloured by ply, angle or field value at a chosen z, thickness exaggeration, section cuts | M-L | C1 | |
+| C1 | DONE. z axis always vertical; true deformed shape with scale factor and undeformed-edge overlay; field as colour; discrete contour bands, legend, min/max markers (keep the height-map as an option) | M | - | |
+| C2 | DONE (plate/plateSolid, plateFieldAtZ; 3D view 'Real thickness (layers)'). Real thickness: extrude through the thickness, per-ply layers coloured by ply, angle or field value at a chosen z, thickness exaggeration, section cuts | M-L | C1 | |
 | C3 | Animation: mode shapes (oscillating cycle), buckling modes, load-step ramp, export GIF / MP4 (VideoWriter) | M | C1 | time history needs E7 |
-| C4 | Probe: value at (x, y) and line (path) plots (A) | S-M | - | needed to compare with sensors |
+| C4 | DONE. Probe: value at (x, y) and line (path) plots (A) | S-M | - | needed to compare with sensors |
 | C5 | Result viewer features: nodal / element solution queries, worst-element list, clipping planes, view presets (A) | M | C1 | |
 
 ## Phase D - Sandwich laminates (U): foams and other light materials in contact with laminates
@@ -65,7 +65,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | E1 | DONE (Nuismer and Whitney tests; delamination-dominated laminates are outside it). Notched / open-hole strength: Whitney-Nuismer point-stress and average-stress criteria (A) | M | A3 | |
 | E2 | DONE for laminates (WWFE tubes; report only, not plates or sandwich). Progressive damage and last-ply failure (ply discount), ultimate load, knee point (A) | L | - | good for fibre-dominated tension; +-55 needs E3 |
 | E3 | Nonlinear in-plane shear (Ramberg-Osgood) for +-45 tests (A) | M | - | |
-| E4 | Geometric nonlinearity (large deflection) (A) | L | - | |
+| E4 | DONE. Geometric nonlinearity (large deflection) (A) | L | - | |
 | E5 | Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |
 | E6 | Free-edge interlaminar stresses with a refined local model (A) | L | B1 | |
 | E7 | Transient dynamics (Newmark time integration) for time-history playback, ANSYS-like (U via C3) | L | C3 | |
@@ -78,7 +78,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | F3 | Layup optimisation with manufacturing rules | M-L | |
 | F4 | Material import from CSV with mean, SD and source | S-M | |
 | F5 | DONE. git repository, semantic versions, one command `runAll` (validation, dependency check, smoke test) | S | devtools/pkgtool.py already provides the static checks |
-| F6 | MATLAB MCP connection so the assistant can run tests directly | S (user side) | removes most of the manual loop |
+| F6 | DONE. MATLAB MCP connection so the assistant can run tests directly | S (user side) | removes most of the manual loop |
 
 ## Open questions
 1. Confirm the ANSYS-like interpretation above (including time-history playback).

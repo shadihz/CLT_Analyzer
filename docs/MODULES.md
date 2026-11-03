@@ -100,6 +100,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateElemStiff` | private | `Ke = plateElemStiff(dx,dy,ABD,As)` |  |
 | `plateElemStrain` | private | `e6 = plateElemStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centroids; Ue = element DOF vectors (E x 20), m = plateMesh output. |
 | `plateFailureLoad` | public | `ff = plateFailureLoad(Res,Rec,R,L,Fs,NM)` | PLATEFAILURELOAD  first-ply failure load of a plate result: the fraction of the applied load at which the failure index reaches 1. |
+| `plateFieldAtZ` | public | `v = plateFieldAtZ(Rec,R,code,z,k)` | PLATEFIELDATZ  element value of a ply field at depth z (roadmap C2). |
 | `plateGeomUnit` | private | `[Gxx,Gyy,Gxy] = plateGeomUnit(dx,dy)` | unit geometric-stiffness blocks:  Kg_e = Nx0*Gxx + Ny0*Gyy + Nxy0*Gxy |
 | `plateHoleConvergence` | public | `cv = plateHoleConvergence(P,mult,R,L,Fs)` | PLATEHOLECONVERGENCE  mesh-convergence study on the mapped hole mesh with Richardson error estimate (roadmap B3, accuracy policy). |
 | `plateHoleMesh` | public | `m = plateHoleMesh(a,b,cx,cy,r,n1,n2,nr,grade)` | PLATEHOLEMESH  quadrilateral mesh of the rectangle a x b with a circular hole (cx,cy,r) that follows the circle exactly (roadmap B3). |
@@ -130,6 +131,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateSandwich` | public | `sf = plateSandwich(Rec,R,L,press,Fpt,cw,span)` | PLATESANDWICH  sandwich failure modes of a plate result (roadmap D3): failSandwich over all elements, core shear from the interlaminar shear at each core's interfaces. |
 | `plateSingularities` | public | `sg = plateSingularities(P,Res)` | PLATESINGULARITIES  locations where local results depend on the mesh (roadmap A6, accuracy policy item 2). |
 | `plateSkewMesh` | public | `m = plateSkewMesh(C,sx,sy)` | PLATESKEWMESH  structured quadrilateral mesh of a plate with four straight edges (parallelogram, trapezoid, any convex or mildly non-convex quadrilateral), roadmap B2. |
+| `plateSolid` | public | `Sd = plateSolid(Res,R,opt)` | PLATESOLID  the plate result as a solid with its real thickness and one layer per ply (roadmap C2). |
 | `plateSolve` | public | `Res = plateSolve(P)` | P: a,b,nx,ny,ABD,As, cons(struct x1,y1,x2,y2,dof,row), press[p x1 y1 x2 y2], pts[x y Fx Fy Fz Mbx Mby], |
 | `plateSolveHole` | public | `Res = plateSolveHole(P)` | PLATESOLVEHOLE  static plate analysis on a mapped mesh that follows one circular hole (roadmap B3) or one V-notch (B7) exactly. |
 | `plateSolveQ` | public | `Res = plateSolveQ(PQ)` | PLATESOLVEQ  static analysis of a plate on a general quadrilateral mesh (roadmap B2 / B3); separate from plateSolve. |

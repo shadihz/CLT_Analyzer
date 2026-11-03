@@ -491,10 +491,10 @@ chkBands = uicheckbox(gFld4,'Text','Bands','Value',true,'ValueChangedFcn',@(~,~)
 chkMark  = uicheckbox(gFld4,'Text','Min/max','Value',true,'ValueChangedFcn',@(~,~)drawDeformed());
 gFld5 = uigridlayout(gpr,[1 8]); gFld5.Padding = [0 0 0 0]; gFld5.ColumnWidth = {'fit','1x','fit',55,'fit',55,'fit',55};   % real thickness view (roadmap C2)
 uilabel(gFld5,'Text','Layers:');
-ddSolidCol = uidropdown(gFld5,'Items',{'Colour: ply number','Colour: fibre angle','Colour: selected field (top face at z)'},'ItemsData',1:3,'Tag','solidColour','ValueChangedFcn',@(~,~)drawDeformed());
+ddSolidCol = uidropdown(gFld5,'Items',{'Ply','Fibre angle','Field (top at z)'},'Tooltip','Colour of the layers','ItemsData',1:3,'Tag','solidColour','ValueChangedFcn',@(~,~)drawDeformed());
 uilabel(gFld5,'Text','z [mm]:');
 edSolidZ = uieditfield(gFld5,'numeric','Value',0,'Tag','solidZ','Tooltip','Depth from the mid-plane shown on the top face (selected field only)','ValueChangedFcn',@(~,~)drawDeformed());
-uilabel(gFld5,'Text','Thickness x (0 = auto):');
+uilabel(gFld5,'Text','Thick x:','Tooltip','Thickness factor; 0 = auto (thickness drawn as 5 % of the plate size)');
 edExag = uieditfield(gFld5,'numeric','Value',0,'Limits',[0 Inf],'Tag','solidExag','ValueChangedFcn',@(~,~)drawDeformed());
 ddCut = uidropdown(gFld5,'Items',{'No cut','Cut: keep x <=','Cut: keep y <='},'ItemsData',1:3,'Tag','solidCut','ValueChangedFcn',@(~,~)drawDeformed());
 edCut = uieditfield(gFld5,'numeric','Value',0,'Tag','solidCutAt','ValueChangedFcn',@(~,~)drawDeformed());
@@ -2341,7 +2341,7 @@ applyScale();
         Sd = plateSolid(Res,S.R,struct('exag',ex,'scale',s,'cut',cut)); V = Sd.V; F = Sd.F;
         if ~any(~Sd.wall), text(ax,0.5,0.5,'Nothing is left after the cut: move the cut position.','Units','normalized','HorizontalAlignment','center'); title(ax,'Real thickness'); return; end
         if isfield(Res,'quad') && Res.quad, nodal = @(v) reshape(elem2nodeQ(v,Res.nodes,N),[],1); else, nodal = @(v) reshape(elem2node(v,Res.nx,Res.ny),[],1); end
-        ttl = sprintf('real thickness x %.3g, displacements x %.3g',ex,s);
+        ttl = sprintf('thickness x %.3g, displ. x %.3g',ex,s);
         if ddSolidCol.Value == 1
             patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',Sd.ply,'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
             colormap(ax,lines(n)); caxis(ax,[0.5 n + 0.5]); cb = colorbar(ax); cb.Ticks = 1:n; cb.Label.String = 'ply (1 = bottom)'; ttl = ['Plies | ' ttl];
@@ -2356,7 +2356,7 @@ applyScale();
                 end
                 zc = min(max(edSolidZ.Value,zi(1)),zi(end)); nt = nnz(~Sd.wall)/2;
                 V = [V; V(end - N + 1:end,:)]; F(1:nt,:) = F(1:nt,:) + N; C = [C; nodal(plateFieldAtZ(S.rec,S.R,f,zc))];
-                ttl = sprintf('%s, top face at z = %.4g mm | %s',fieldTitle(f),zc,ttl);
+                info = plateFieldInfo(f); ttl = sprintf('%s through the plies, top at z = %.3g mm | %s',info.name,zc,ttl);
             else                                                % no variation through the thickness here
                 if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Cn = flds{f}(:); else, Cn = nodal(elemField(f)); end
                 C = Cn(Sd.node); ttl = sprintf('%s (same at every depth) | %s',fieldTitle(f),ttl);
