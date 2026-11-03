@@ -718,6 +718,8 @@ zL = RL.z; mid = (zL(2) + zL(3))/2;
 rows(end+1,:) = rec('AL5 ply stress at z: surface values at the ply faces, linear in between (max error) [MPa]',0,max(abs([plateFieldAtZ(RecL,RL,15,zL(2)) - RecL.sgx(:,3); plateFieldAtZ(RecL,RL,15,mid) - (RecL.sgx(:,3) + RecL.sgx(:,4))/2; plateFieldAtZ(RecL,RL,15,zL(end)) - RecL.sgx(:,2*nL)])),1e-12,'stress is linear through a ply');
 rows(end+1,:) = rec('AL7 every wall corner belongs to the ply of its wall, so a stress jump between plies shows (1 = yes)',1,double(isfield(SL,'plyV') && all(all(SL.plyV(SL.F(SL.wall,:)) == SL.ply(SL.wall)))),0,'own corners per ply');
 rows(end+1,:) = rec('AL8 with the ply given, the value at its top face is the top value of that ply (max error) [MPa]',0,max(abs(plateFieldAtZ(RecL,RL,15,zL(3),2) - RecL.sgx(:,4))),1e-12,'interface belongs to both plies');
+SZ = plateSolid(ResL,RL,struct('zDraw',[0 1 3 6 10]));
+rows(end+1,:) = rec('AL9 drawn depths can be set per interface (sandwich: core drawn thinner) (max error) [mm]',0,max(abs(uniquetol(SZ.V(:,3)) - [0 1 3 6 10]')),1e-12,'zDraw replaces exag x z');
 gotL = ''; try, plateFieldAtZ(RecL,RL,15,zL(end) + 0.1); catch eL, gotL = eL.identifier; end
 rows(end+1,:) = rec('AL6 a depth outside the laminate is refused (1 = yes)',1,double(strcmp(gotL,'plateFieldAtZ:z')),0,'');
 

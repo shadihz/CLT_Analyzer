@@ -14,6 +14,8 @@ tg = @(t) findall(fig,'Tag',t); tb_ = findall(fig,'Type','uitable'); tL_ = tb_(a
 setEd(tg('scale3'),1e-9); setEd(tg('solidExag'),10); pick(tg('view3'),3); okC = true;
 for c = 1:3, pick(tg('solidColour'),c); p_ = findall(tg('plate3d'),'Type','patch'); okC = okC && ~isempty(p_) && abs(max(p_(1).Vertices(:,3)) - min(p_(1).Vertices(:,3)) - 10*h_) < 1e-3*h_; end
 rows(end+1,:) = check('G23 real-thickness view draws in every colouring, 10 x the laminate thickness',okC,'roadmap C2');
+pick(tg('solidColour'),1); cm_ = colormap(tg('plate3d'));
+rows(end+1,:) = check('G25 every ply has its own colour in the ply view',size(unique(cm_,'rows'),1) == size(tL_.Data,1) && size(cm_,1) == size(tL_.Data,1),'8 plies, more than the 7 line colours');
 pick(tg('solidCut'),2); setEd(tg('solidCutAt'),150); p_ = findall(tg('plate3d'),'Type','patch');
 rows(end+1,:) = check('G24 a section cut at x = 150 shows only material at x <= 150',~isempty(p_) && all(p_(1).Vertices(unique(p_(1).Faces(:)),1) <= 150 + 1e-6),'roadmap C2');
 pick(tg('solidCut'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
@@ -33,6 +35,11 @@ tc.Data = {true,'V-notch left',180,100,60,2}; solve(fig);
 rows(end+1,:) = check('G8 notch that does not fit shows the solver message',startsWithLabel(fig,'Warning: The notch mouth'),'error path');
 ex = dd(arrayfun(@(x) any(startsWith(x.Items,'Load example')),dd)); ids = find(contains(ex.Items,'Sandwich |')); pick(ex,ex.ItemsData(ids(1))); tc.Data = cell(0,6); setBox(cbMap,false); solve(fig);
 rows(end+1,:) = check('G9 sandwich example solves and reports the sandwich modes',startsWithLabel(fig,'Solved') && hasText(fig,'SANDWICH FAILURE MODES') && hasText(fig,'Face wrinkling'),'core material from the library');
+pick(tg('view3'),3); setEd(tg('solidExag'),0); setEd(tg('scale3'),1e-9); pick(tg('solidColour'),1); a3_ = tg('plate3d'); cm_ = colormap(a3_); ic_ = find(contains(tL_.Data(:,1),'foam'));
+rows(end+1,:) = check('G26 the sandwich core is grey in the ply view',~isempty(ic_) && all(all(abs(cm_(ic_,:) - 0.75) < 1e-9)),'core is not a ply');
+p_ = findall(a3_,'Type','patch'); lv_ = uniquetol(p_(1).Vertices(:,3),1e-9); d_ = diff(lv_); isC_ = false(numel(d_),1); isC_(ic_) = true;
+rows(end+1,:) = check('G27 sandwich faces are drawn visible: faces at least half the drawn core, and the title says so',numel(d_) == size(tL_.Data,1) && sum(d_(~isC_)) >= 0.5*sum(d_(isC_)) && contains(a3_.Title.String,'core drawn'),'different layout');
+pick(tg('view3'),1); setEd(tg('scale3'),0);
 pick(pre,3); setBox(cbMap,true); eds = findall(fig,'Type','uinumericeditfield'); e0 = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'Unnotched laminate strength')),eds)); e0.Value = 500; e0.ValueChangedFcn(e0,[]); box2 = cbs(arrayfun(@(x) contains(x.Text,'equilibrium shear'),cbs)); setBox(box2,true); solve(fig);
 rows(end+1,:) = check('G10 notched strength line and equilibrium shear option work',startsWithLabel(fig,'Solved') && hasText(fig,'NOTCHED STRENGTH along x'),'plate report');
 setBox(box2,false); pick(pre,5); solve(fig); tc2 = tc; names = {'V-notch right','V-notch bottom','V-notch top','V-notch left'}; want = {'root at 240, 100','root at 150, 60','root at 150, 140','root at 60, 100'};
