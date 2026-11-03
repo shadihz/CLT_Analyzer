@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 6: B8 edge line loads and in-plane patch loads on the quadrilateral meshes (test-first; found by the user)
+- The exact hole / V-notch mesh refused an edge line load at SOLVE PLATE ("Edge line loads are not supported on quadrilateral meshes yet"); the four-sided plate refused it in the GUI. Both now take line and patch loads like the grid mesh.
+- plate/plateQuadAssemble: line load on the mesh edges that lie on the plate side (rectangle side, or the side between two corners of the four-sided outline), clipped to s1..s2 per edge with the shape functions of plateSolve; a notch mouth or hole on the side carries nothing. Pressure and in-plane patch loads share one Gauss-point loop. plateSolveSkew passes its corners.
+- Load components stay in plate axes on an inclined side (no edge-frame option).
+- An edge pull still needs an in-plane support (as on the grid): with only simply supported edges the solver says so.
+- Rows AQ1-AQ7, GUI checks G42 (the user's case), G43. Evidence: docs/tdd/B8-quad-edge-loads.tdd.md.
+
 ## sprint 6: D5 stage 1, refined zigzag theory in closed form (test-first), and roadmap B8
 - plate/rztZigzag: zigzag functions of the refined zigzag theory (Tessler, Di Sciuva, Gherlone 2009) from the ply shear moduli: slope beta_k = G/q_k - 1 per ply, G the harmonic mean, zero at both faces.
 - plate/rztNavier: closed-form RZT solution of simply supported cross-ply and sandwich plates under a sine load (7 amplitudes; a direction without zigzag drops its amplitude, so one material gives first-order shear theory with factor 1).
