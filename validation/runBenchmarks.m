@@ -7,7 +7,7 @@ function results = runBenchmarks(verbose)
 % Module: validation (public)
 if nargin < 1, verbose = true; end
 T = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','benchmarks.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true); H = defaultEnv(); n = height(T);
-Got = zeros(n,1); Indep = zeros(n,1); E2 = 10e3; h = 1;   % MPa, mm
+Got = zeros(n,1); Indep = zeros(n,1); Grzt = NaN(n,1); Grzt(strcmp(T.theory,'elasticity') & ~strcmp(T.quantity,'freq')) = 0; E2 = 10e3; h = 1;   % MPa, mm
 for k = 1:n
     S = T.a_h(k); q = T.quantity{k}; a = S*h; [th,ba] = caseOf(T.laminate{k}); frq = strcmp(q,'freq');
     if frq, mp = [40 0.6 0.5]; else, mp = [25 0.5 0.2]; end
@@ -29,9 +29,25 @@ for k = 1:n
         end
     end
     if strcmp(T.theory{k},'elasticity'), Indep(k) = exactValue(q,th,S,ba,mp,endsWith(T.laminate{k},'U')); else, Indep(k) = navierFSDT(q,th,S,ba,mp); end
+    if ~frq && strcmp(T.theory{k},'elasticity')                       % closed-form refined zigzag theory on the same laminate (roadmap D5)
+        np = numel(th); ku = ceil((np + 1)/2); md = 1; if endsWith(T.laminate{k},'U'), md = 1:2:79; end
+        for m = md(md <= max(1,5*S/pi))
+            for nn = md(md <= max(1,5*ba*S/pi))
+                s = rztNavier(R,L,a,ba*a,1,m,nn); amp = 1; if numel(md) > 1, amp = 16/(pi^2*m*nn)*sin(m*pi/2)*sin(nn*pi/2); end
+                switch q
+                    case 'w', v = 100*E2*h^3/a^4*s.w;
+                    case 'sxx', sg = s.sig(h/2,np); v = sg(1)*h^2/a^2;
+                    case 'syy', sg = s.sig(R.z(ku + 1),ku); v = sg(2)*h^2/a^2;
+                end
+                Grzt(k) = Grzt(k) + amp*v;
+            end
+        end
+        Grzt(k) = abs(Grzt(k));
+    end
 end
 Err = abs(Got - T.reference)./T.reference; ErrRef = abs(Indep - T.reference)./T.reference; Pass = Err <= T.tolerance & ErrRef <= 0.003;
-results = addvars(T,Got,Err,Indep,ErrRef,Pass,'After','reference');
+ErrRZT = abs(Grzt - T.reference)./T.reference;                       % NaN where no RZT value (FSDT and frequency rows); not part of Pass
+results = addvars(T,Got,Err,Indep,ErrRef,Pass,ErrRZT,'After','reference');
 if verbose
     for k = 1:n, fprintf('%-4s %-5s %-5s a/h=%-4g %-10s ref %8.4f recomputed %8.4f (%4.2f %%) FE %8.4f err %5.2f %% (tol %4.1f %%) %s\n',T.id{k},T.laminate{k},T.quantity{k},T.a_h(k),T.theory{k},T.reference(k),Indep(k),100*ErrRef(k),Got(k),100*Err(k),100*T.tolerance(k),ternary(Pass(k),'PASS','FAIL')); end
     fprintf('%d of %d benchmarks passed.\n',nnz(Pass),n);
