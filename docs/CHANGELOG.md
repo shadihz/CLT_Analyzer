@@ -1,5 +1,8 @@
 # Change log (validation-relevant)
 
+## sprint 6: camera warning of "Keep mine" after Top (found in the B8 test output)
+- applyView set the up vector to z before the view, so re-applying a kept top view put the up vector parallel to the view for a moment ("Camera up vector must be independent from camera direction"). The view is now set first, then the up vector (y for any straight-down view). G36 also fails on this warning.
+
 ## sprint 6: B8 edge line loads and in-plane patch loads on the quadrilateral meshes (test-first; found by the user)
 - The exact hole / V-notch mesh refused an edge line load at SOLVE PLATE ("Edge line loads are not supported on quadrilateral meshes yet"); the four-sided plate refused it in the GUI. Both now take line and patch loads like the grid mesh.
 - plate/plateQuadAssemble: line load on the mesh edges that lie on the plate side (rectangle side, or the side between two corners of the four-sided outline), clipped to s1..s2 per edge with the shape functions of plateSolve; a notch mouth or hole on the side carries nothing. Pressure and in-plane patch loads share one Gauss-point loop. plateSolveSkew passes its corners.

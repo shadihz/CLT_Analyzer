@@ -29,4 +29,4 @@ Screenshot check: the user's case (V-notch at the left edge, exact mesh, qx = 10
 
 ## Known gaps
 - No edge-frame (normal / tangential) load option on inclined sides.
-- Pre-existing, not from B8: runGuiTest prints "Camera up vector must be independent from camera direction" at line 35 (the C5 'Keep mine' step after a Top view, height-map mode); G36 checks only the Top-view redraw.
+- Fixed afterwards (`90aafd2`): the camera warning of 'Keep mine' after Top that runGuiTest printed (not from B8).
