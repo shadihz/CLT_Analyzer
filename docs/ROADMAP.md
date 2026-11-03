@@ -70,6 +70,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | E5 | Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |
 | E6 | Free-edge interlaminar stresses with a refined local model (A) | L | B1 | |
 | E7 | Transient dynamics (Newmark time integration) for time-history playback, ANSYS-like (U via C3) | L | C3 | |
+| E8 | User-entered nonlinear shear law: Ramberg-Osgood K, n per material in the material table (and the library), so any material can use E3, not only the four with measured curves (Soden 1998); fit tool from a pasted +-45 test curve | S-M | E3 | E3 limit: today a name lookup (3501, 914, MY750, LY556) || E9 | Nonlinear in-plane shear in the plate solver: secant (or tangent) ply shear modulus per element, iterated with the load like the large-deflection path; failure indices and the trust notes follow | M-L | E3 | E3 limit: the plate solver keeps linear shear |
 
 ## Phase F - Productivity and quality (A)
 | ID | Item | Cost | Notes |
