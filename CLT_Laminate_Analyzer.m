@@ -2409,14 +2409,15 @@ applyScale();
 
     function applyView(ax)
         % camera of the 3D views (roadmap C5); "keep mine" keeps the last view on screen, so a rotation by hand survives a redraw
-        ax.CameraUpVector = [0 0 1];
         switch ddView3p.Value
-            case 2, view(ax,0,90); ax.CameraUpVector = [0 1 0];      % looking down z: y up, else the up vector is parallel to the view
-            case 3, view(ax,0,0);
-            case 4, view(ax,90,0);
-            case 5, if isempty(S.view3Keep), view(ax,-35,30); else, view(ax,S.view3Keep); end
-            otherwise, view(ax,-35,30);
+            case 2, v = [0 90];
+            case 3, v = [0 0];
+            case 4, v = [90 0];
+            case 5, v = S.view3Keep; if isempty(v), v = [-35 30]; end
+            otherwise, v = [-35 30];
         end
+        view(ax,v);                                                  % view first, then the up vector: never parallel to the view, even for a kept top view
+        if abs(abs(v(2)) - 90) < 1e-6, ax.CameraUpVector = [0 1 0]; else, ax.CameraUpVector = [0 0 1]; end
     end
 
     function frames = playAnim(record)
