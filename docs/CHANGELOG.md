@@ -1,5 +1,14 @@
 # Change log (validation-relevant)
 
+## sprint 6: D5 stage 2, refined zigzag (RZT) plate element (test-first)
+- plate/rztStiffness: 10 x 10 laminate matrix [N; M; Mz] on [eps0; kappa; zeta] (zeta = zigzag gradients) and 4 x 4 transverse shear matrix on [gx; gy; psix; psiy], from the ply stiffnesses and the zigzag functions; C(1:6,1:6) = ABD.
+- plate/private/rztElemStiff: 28-DOF element (20 FSDT DOF + psix, psiy per node); the zigzag amplitudes are tied at the MITC4 shear points like the rotations, so the thin plate does not lock (a/h = 100 within 0.05 percent).
+- plateSolve: P.theory = 'rzt' with P.rzt; the zigzag amplitudes are a block after the 5 DOF per node, so loads, supports, reactions and the result layout are unchanged; psix follows the bx flag of a support, psiy the by flag (clamped holds both, hard simple support the tangential one, as the closed form). Result fields psx, psy, rzt. Refused (plateSolve:theory): natural frequencies, buckling, large deflection, exact hole / notch mesh, four-sided plate.
+- plateRecover: resultants from the RZT matrix, ply strains + Phi(z) zeta, interlaminar shear by the equilibrium integration with the zigzag term. plateSolid draws the zigzag kink.
+- Pagano's sandwich against 3-D elasticity: w a/h = 4 0.7 percent (FSDT 3.4), top-face sxx a/h = 10 0.4 percent (FSDT 14), core shear stress a/h = 10 1.0 percent; element against the closed form 0.1 percent.
+- Not in the GUI yet (stage 3).
+- Rows AR1-AR10. Evidence: docs/tdd/D5-zigzag-stage2.tdd.md.
+
 ## sprint 6: camera warning of "Keep mine" after Top (found in the B8 test output)
 - applyView set the up vector to z before the view, so re-applying a kept top view put the up vector parallel to the view for a moment ("Camera up vector must be independent from camera direction"). The view is now set first, then the up vector (y for any straight-down view). G36 also fails on this warning.
 
