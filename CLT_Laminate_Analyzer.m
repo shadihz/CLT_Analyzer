@@ -39,7 +39,7 @@ function CLT_Laminate_Analyzer()
 
 here = fileparts(mfilename('fullpath')); addpath(genpath(here));   % make the module folders visible
 S = struct('selM',[],'selL',[],'R',[],'L',[],'M',[],'H',[],'F',[],'libSel',[],'plt',[],'env',[],'selCut',[],'selC',[],'selP',[],'selQ',[],'rec',[],'eig',[]);
-S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = []; S.queryLines = {}; S.view3Keep = [];        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
+S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = []; S.queryLines = {}; S.view3Keep = []; S.rectAB = [];   % rectangle a, b while the four-sided outline is on        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
 deg = char(176);
 critNames = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based (scenarios)'};
 
@@ -310,9 +310,9 @@ gGeo.ColumnWidth = {'fit','1x','fit','1x'};
 gradeItems = {'uniform','fine at start','fine at end','fine at both ends','fine in the middle'};
 gradeData = {'uniform','start','end','ends','centre'};
 uilabel(gGeo,'Text','a (x) [mm]');
-edA  = uieditfield(gGeo,'numeric','Value',300,'Limits',[1 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+edA  = uieditfield(gGeo,'numeric','Value',300,'Limits',[1 Inf],'Tag','plateA','ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gGeo,'Text','b (y) [mm]');
-edB  = uieditfield(gGeo,'numeric','Value',200,'Limits',[1 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+edB  = uieditfield(gGeo,'numeric','Value',200,'Limits',[1 Inf],'Tag','plateB','ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gGeo,'Text','elements nx');
 edNx = uieditfield(gGeo,'numeric','Value',24,'Limits',[2 100],'RoundFractionalValues','on', ...
     'ValueChangedFcn',@(~,~)onGeoChange());
@@ -1281,9 +1281,11 @@ applyScale();
     function onGeoChange()
         if cbQuad.Value                                              % four-sided outline: a, b = bounding box; the mapped hole mesh is off
             if cbMap.Value, cbMap.Value = false; end
+            if isempty(S.rectAB), S.rectAB = [edA.Value edB.Value]; end   % remember the rectangle, restored when the outline is switched off
             C_ = quadCorners(); edA.Value = max(1,max(C_(:,1))); edB.Value = max(1,max(C_(:,2))); edA.Enable = 'off'; edB.Enable = 'off';
         else
             edA.Enable = 'on'; edB.Enable = 'on';
+            if ~isempty(S.rectAB), edA.Value = S.rectAB(1); edB.Value = S.rectAB(2); S.rectAB = []; end
         end
         A = edA.Value; B = edB.Value; dc = tblC.Data;
         for r = 1:size(dc,1)
@@ -2177,7 +2179,7 @@ applyScale();
             if isfield(in.plate,'gx'), ddGx.Value = in.plate.gx; ddGy.Value = in.plate.gy; edGr.Value = in.plate.gr; else, ddGx.Value = 'uniform'; ddGy.Value = 'uniform'; end   % old models: uniform mesh
             if isfield(in.plate,'map'), cbMap.Value = logical(in.plate.map(1)); edMn1.Value = in.plate.map(2); edMn2.Value = in.plate.map(3); edMnr.Value = in.plate.map(4); edMgr.Value = in.plate.map(5); else, cbMap.Value = false; end   % old models: standard mesh
             if isfield(in.plate,'quad'), q_ = in.plate.quad; cbQuad.Value = logical(q_(1)); edQ2x.Value = q_(2); edQ2y.Value = q_(3); edQ3x.Value = q_(4); edQ3y.Value = q_(5); edQ4x.Value = q_(6); edQ4y.Value = q_(7); else, cbQuad.Value = false; end
-            if cbQuad.Value, edA.Enable = 'off'; edB.Enable = 'off'; else, edA.Enable = 'on'; edB.Enable = 'on'; end
+            S.rectAB = []; if cbQuad.Value, edA.Enable = 'off'; edB.Enable = 'off'; else, edA.Enable = 'on'; edB.Enable = 'on'; end   % a loaded model brings its own a, b
             tblC.Data = in.constraints; tblP.Data = in.pointLoads; tblQ.Data = in.distLoads;
             if isfield(in,'cutouts'), tblCut.Data = in.cutouts; else, tblCut.Data = cell(0,6); end
             ddCS.Value = in.view.colour; ddEnv.Value = in.view.envView;

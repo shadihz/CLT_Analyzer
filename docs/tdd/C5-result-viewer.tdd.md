@@ -23,5 +23,5 @@ Looked at by screenshot: plate with a hole (mapped mesh: query at the hole edge,
 
 ## Known gaps
 - Tsai-Wu ply failure indices can be negative; the query prints them as they are.
-- Found, not part of C5: after switching off the four-sided plate, a stays at the outline's bounding box (360 instead of 300).
+- Found, not part of C5: after switching off the four-sided plate, a stayed at the outline's bounding box (360 instead of 300). Fixed afterwards, G37.
 - Cuts only along x or y; camera positions are not saved with the model.

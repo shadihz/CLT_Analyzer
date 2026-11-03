@@ -1,5 +1,8 @@
 # Change log (validation-relevant)
 
+## sprint 5: four-sided plate switched off keeps its outline size (found in the C5 screenshots)
+- Ticking 'Four-sided plate' set a, b to the outline's bounding box and unticking left them there (360 instead of 300). The rectangle a, b is now remembered and restored; a loaded model brings its own. GUI check G37.
+
 ## sprint 5: C5 result viewer (test-first), and the C3 buckling animation checked
 - Click mode 'query node and element': nearest node (u, v, w, rotations) and the element under the click (resultants, failure index, critical ply, strength ratio, delamination index, every ply bottom / top stress, core marked) on top of the plate report (plate/plateQuery, same element rule as the probe). Worst-element list of the shown field in the report (plate/plateWorst). The section cut works in every 3D view (plate/plateClipMask, one rule). View presets iso, top, front, side, keep mine (a rotation by hand survives a redraw).
 - Found by screenshot: Top view collapsed the 3D panel and warned (camera up vector parallel to the view); now y is up in Top view (G36 fails on the warning).
