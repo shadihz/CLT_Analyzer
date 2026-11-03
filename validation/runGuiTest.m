@@ -17,6 +17,16 @@ setEd(findall(fig,'Tag','envDTz'),0); setBox(cbHT_,h0_); push(fig,'Analyze');
 setBox(cbHT_,true); eDm_ = findall(fig,'Tag','envMoist'); eDm_.Value = 'diffusion'; eDD_ = findall(fig,'Tag','envD3'); eDD_.Value = '1e-6, 1e-6'; eMm_ = findall(fig,'Tag','envMm'); eMm_.Value = '1.2, 1.5';
 setEd(findall(fig,'Tag','envDays'),30); push(fig,'Analyze');
 rows(end+1,:) = check('G52 moisture by diffusion: the report gives the laminate moisture after the exposure time',startsWithLabel(fig,'Analysis OK') && hasText(fig,'moisture by diffusion'),'roadmap E5 stage B');
+dH_ = findall(fig,'Type','uidropdown'); dH_ = dH_(arrayfun(@(x) any(contains(string(x.Items),'Residual hygrothermal stress')),dH_)); okP_ = false; okU_ = false; okS_ = false;
+iP_ = find(contains(string(dH_.Items),'Moisture profile')); iU_ = find(contains(string(dH_.Items),'Moisture uptake'));
+if ~isempty(iP_), pick(dH_,dH_.ItemsData(iP_)); ax_ = findall(fig,'Type','axes'); t_ = arrayfun(@(a) strjoin(cellstr(a.Title.String),' '),ax_,'UniformOutput',false);
+    k_ = find(contains(t_,'Moisture profile'),1); okP_ = ~isempty(k_) && numel(findall(ax_(k_),'Type','line')) >= 1; end
+if ~isempty(iU_), pick(dH_,dH_.ItemsData(iU_)); ax_ = findall(fig,'Type','axes'); t_ = arrayfun(@(a) strjoin(cellstr(a.Title.String),' '),ax_,'UniformOutput',false);
+    k_ = find(contains(t_,'Moisture uptake'),1); okU_ = ~isempty(k_) && numel(findall(ax_(k_),'Type','line')) >= 1; end
+pick(dH_,3); ax_ = findall(fig,'Type','axes'); t_ = arrayfun(@(a) strjoin(cellstr(a.Title.String),' '),ax_,'UniformOutput',false); k_ = find(contains(t_,'vs moisture'),1);
+if ~isempty(k_), l_ = findall(ax_(k_),'Type','line'); yv_ = l_(1).YData; okS_ = max(yv_) - min(yv_) > 0; end
+rows(end+1,:) = check('G54 diffusion: moisture profile and uptake plots are drawn, and the moisture sweep plot still varies with M',okP_ && okU_ && okS_,'roadmap E5 stage B');
+pick(dH_,1);
 eDm_.Value = 'uniform'; eDD_.Value = ''; eMm_.Value = ''; setBox(cbHT_,h0_); push(fig,'Analyze');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
