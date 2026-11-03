@@ -16,7 +16,7 @@ for k = 1:numel(L.t)
         C = C + (z2 - z1)/2*(Bz'*Q*Bz);
     end
     bx = [1 0 Z.beta(k,1) 0]; by = [0 1 0 Z.beta(k,2)];
-    S = S + (z2 - z1)*(Z.q55(k)*(bx'*bx) + Z.q44(k)*(by'*by));
+    Bg = [bx; by]; S = S + (z2 - z1)*(Bg'*[Z.q55(k) Z.q45(k); Z.q45(k) Z.q44(k)]*Bg);   % full ply shear matrix incl. the q45 coupling of angle plies
 end
 Zs = struct('Z',Z,'C',(C + C')/2,'S',(S + S')/2,'on',any(Z.phi ~= 0,1));
 end
