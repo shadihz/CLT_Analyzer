@@ -88,6 +88,8 @@ s3_ = findall(findall(fig,'Tag','plate3d'),'Type','surface'); z0_ = s3_(1).ZData
 rows(end+1,:) = check('G29 Play on a vibration mode draws 24 frames and ends on the shape it started from',labelHas(fig,'Animation: 24 frames') && ~isempty(s3_) && isequal(s3_(1).ZData,z0_),'roadmap C3');
 fg_ = fullfile(d,'anim.gif'); setappdata(0,'cltGuiTestFile',fg_); eN_ = findall(fig,'Tag','animFrames'); eN_.Value = 6; push(fig,'Export GIF / MP4...');
 rows(end+1,:) = check('G31 export writes a GIF with the chosen number of frames',isfile(fg_) && numel(imfinfo(fg_)) == 6,'roadmap C3'); eN_.Value = 24;
+[gI_,~] = imread(fg_,1); a3p_ = getpixelposition(findall(fig,'Tag','plate3d'),true);
+rows(end+1,:) = check('G32 exported frames show the whole 3D view, at least 900 x 600 (screen scaling makes it larger) (title, axes, colour bar), drawn off-screen',all(size(gI_,[1 2]) >= [600 900]),'not only the inner plot box');
 rho0 = tM.Data{1,16}; editCell(tM,1,16,4*rho0);
 rows(end+1,:) = check('G18 changing the density clears the natural frequencies',~any(startsWith(string(dE.Items),'Mode 1')),'plateAfterAnalysis');
 editCell(tM,1,16,rho0); t0 = tL.Data{1,3}; editCell(tL,1,3,0); solve(fig);

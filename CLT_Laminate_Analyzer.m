@@ -39,7 +39,7 @@ function CLT_Laminate_Analyzer()
 
 here = fileparts(mfilename('fullpath')); addpath(genpath(here));   % make the module folders visible
 S = struct('selM',[],'selL',[],'R',[],'L',[],'M',[],'H',[],'F',[],'libSel',[],'plt',[],'env',[],'selCut',[],'selC',[],'selP',[],'selQ',[],'rec',[],'eig',[]);
-S.animF = 1; S.animRes = []; S.animStop = false;          % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
+S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = [];        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
 deg = char(176);
 critNames = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based (scenarios)'};
 
@@ -2305,7 +2305,7 @@ applyScale();
 
     function drawTrueDeformed(f)
         % true deformed shape: nodes moved by scale*(u,v,w), colour = selected field, undeformed outline dashed, z vertical
-        ax = axPl3; Res = S.plt; info = plateFieldInfo(f);
+        ax = drawAxes(); Res = S.plt; info = plateFieldInfo(f);
         if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Cn = flds{f};
         elseif isfield(Res,'quad') && Res.quad, Cn = elem2nodeQ(elemField(f),Res.nodes,numel(Res.X));
         else, Cn = elem2node(elemField(f),Res.nx,Res.ny); end
@@ -2353,19 +2353,27 @@ applyScale();
             Fr = plateAnimFrames('grow',n); vals = Fr.f; nl = false;
             if isfield(S.plt,'nl'), note = ' (no stored load steps in this result: linear ramp; solve again for the real steps)'; end
         end
-        S.animStop = false; k = 0;
+        S.animStop = false; k = 0; hf = [];
+        if record, hf = figure('Visible','off','Position',[0 0 900 600],'Color','w'); S.animAx = axes(hf); end
+        drawDeformed(); lim = axis(drawAxes());                      % limits of the full result, kept for every frame so the view does not jump
         try
             for k = 1:numel(vals)
                 if S.animStop, break; end
                 if nl, S.animRes = plateAtStep(S.plt,vals(k)); else, S.animF = vals(k); end
-                drawDeformed(); drawnow;
-                if record, fr = getframe(axPl3); frames{end+1} = fr.cdata; else, pause(1/edAnimFps.Value); end %#ok<AGROW>
+                drawDeformed(); axis(drawAxes(),lim); drawnow;
+                if record, fr = getframe(hf); frames{end+1} = fr.cdata; else, pause(1/edAnimFps.Value); end %#ok<AGROW>
             end
         catch ME
             note = [' - stopped: ' ME.message];
         end
-        S.animF = 1; S.animRes = []; drawDeformed();                % back to the full result
+        if ~isempty(hf), delete(hf); end
+        S.animF = 1; S.animRes = []; S.animAx = []; drawDeformed();   % back to the full result, in the app
         plStatus.Text = sprintf('Animation: %d frames%s.',k,note); plStatus.FontColor = [0 0.5 0];
+    end
+
+    function ax = drawAxes()
+        % the 3D view, or the hidden figure that records an animation (capturing the app window takes seconds per frame)
+        ax = axPl3; if ~isempty(S.animAx), ax = S.animAx; end
     end
 
     function stopAnim()
@@ -2386,7 +2394,7 @@ applyScale();
 
     function drawSolid(f)
         % real thickness (roadmap C2): one layer per ply, walls on the free edges and on the cut; colour by ply, fibre angle or field
-        ax = axPl3; Res = S.plt; n = numel(S.L.t); N = numel(Res.X); s = plateDeformScale(Res,edScale3.Value);
+        ax = drawAxes(); Res = S.plt; n = numel(S.L.t); N = numel(Res.X); s = plateDeformScale(Res,edScale3.Value);
         isCore = S.R.Me.Ez(S.L.mat(:)) > 0; td = S.L.t(:); cf = 1;
         if edExag.Value == 0 && any(isCore)                     % auto, sandwich: the core is drawn as thick as the faces together, else the faces are hairlines
             cf = min(1,sum(td(~isCore))/sum(td(isCore))); td(isCore) = cf*td(isCore);
@@ -2431,7 +2439,7 @@ applyScale();
 
     function drawDeformed()
         % 3D height map of the SAME field that is selected in the "Show" list
-        ax = axPl3; cla(ax); try, colorbar(ax,'off'); catch, end %#ok<NOCOMMA>
+        ax = drawAxes(); cla(ax); try, colorbar(ax,'off'); catch, end %#ok<NOCOMMA>
         ax.XLimMode = 'auto'; ax.YLimMode = 'auto'; ax.ZLimMode = 'auto'; daspect(ax,'auto'); try, legend(ax,'off'); catch, end %#ok<NOCOMMA>
         f = ddField.Value;
         if f == 22 && ~isempty(S.eig)

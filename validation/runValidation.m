@@ -737,6 +737,9 @@ rows(end+1,:) = rec('AM4 the stored steps reproduce the solved deflections: each
 fA = tempname; frA = arrayfun(@(k) uint8(repmat(25*k,[40 60 3])),1:5,'UniformOutput',false); animWrite([fA '.gif'],frA,10); animWrite([fA '.mp4'],frA,10);
 vA = VideoReader([fA '.mp4']); nA = vA.NumFrames; clear vA
 rows(end+1,:) = rec('AM5 export writes every frame to GIF and to MP4 (1 = yes)',1,double(numel(imfinfo([fA '.gif'])) == 5 && nA == 5),0,'imwrite, VideoWriter'); delete([fA '.gif'],[fA '.mp4']);
+cA = uint8([255 0 0; 0 160 0; 0 0 255]); frA = arrayfun(@(k) repmat(reshape(cA(k,:),1,1,3),[40 60 1]),1:3,'UniformOutput',false); animWrite([fA '.gif'],frA,10);
+[gA,mA] = imread([fA '.gif'],3); gA = ind2rgb(gA,mA);
+rows(end+1,:) = rec('AM6 a GIF keeps the colours of every frame, not only of the first (max error of frame 3, 0..1)',0,max(abs(squeeze(gA(20,30,:))' - double(cA(3,:))/255)),0.02,'one palette for all frames'); delete([fA '.gif']);
 
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;
