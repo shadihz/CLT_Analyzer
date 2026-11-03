@@ -4,7 +4,7 @@ function Res = plateSolveHole(P)
 %   [2 xc yc r 0] or V-notch [3 xroot yroot alpha rho edge], rho > 0, edge optional as in plateNotchOutline) and P.map = [n1 n2 nr grade] (circle: elements along each x-side sector, along each
 %   y-side sector; V-notch: elements per flank, around the root; then radial layers, radial grading 0 = uniform, > 0 clusters layers at the hole or root). The result is the plateSolveQ result with the extra fields that the GUI
 %   reads from a plateSolve result (nx = number of elements, ny = 1, springF, warn, hole = [xc yc r], quality).
-%   Large deflection (P.nlin.on) is supported. Not supported on this mesh yet: edge line loads, in-plane patch loads, modal / buckling analysis, rectangular cutouts.
+%   Large deflection (P.nlin.on) is supported. Not supported on this mesh yet: modal / buckling analysis, rectangular cutouts.
 % Module: plate (public)  |  used by: <GUI>, validation
 if isfield(P,'analysis') && ~strcmp(P.analysis,'static'), error('plateSolveHole:analysis','The mapped hole mesh supports the static analysis only.'); end
 if ~isfield(P,'cut') || size(P.cut,1) ~= 1 || ~ismember(P.cut(1,1),[2 3])

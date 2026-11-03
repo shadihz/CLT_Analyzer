@@ -1667,7 +1667,6 @@ applyScale();
         try
             Pin = buildPlateInput();
             plStatus.Text = 'Solving...'; drawnow;
-            if Pin.quadOn && (~isempty(Pin.lines) || ~isempty(Pin.ipatch)), error('Edge line loads and in-plane patch loads are not available on the quadrilateral plate yet.'); end
             tic; if Pin.quadOn, Res = plateSolveSkew(Pin); elseif Pin.mapOn, Res = plateSolveHole(Pin); else, Res = plateSolve(Pin); end; Res.tt = toc;
             Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:)];
             S.plt = Res; S.Pin = Pin; recoverPlate(); restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),Pin.cons)); S.resLin = [];

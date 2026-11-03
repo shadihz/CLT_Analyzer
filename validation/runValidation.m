@@ -816,7 +816,7 @@ fQ = @(PQ) reshape(sum(reshape(PQ,5,[]),2),1,5); sQ = struct('mesh',mQ,'ABD',RL.
 rows(end+1,:) = rec('AQ2 part of an edge, ends inside elements: total force = q (s2 - s1) [N]',10*(61.7 - 13.3),FQs(1),1e-12,'clipped per mesh edge');
 mN = plateNotchMesh(200,100,100,30,60,2,8,8,6,1.5); sN = sQ; sN.mesh = mN; sN.lines = [3 0 0 10 0 0]; [~,FN] = plateQuadAssemble(sN); FNs = fQ(FN);
 rows(end+1,:) = rec('AQ3 notch open on the loaded edge: no load on the mouth, total = q (a - mouth width) [N]',10*(200 - abs(mN.notch.M2(1) - mN.notch.M1(1))),FNs(1),1e-12,'only where there is material');
-[PN,~] = edgeTensionInput(RL,LL,200,100,struct('X',[200*ones(2,1) [0;100]])); PN.pts = zeros(0,7); PN.lines = [2 0 0 10 0 0]; PN.cut = [3 100 30 60 2]; PN.map = [8 8 6 1.5];
+[PN,~] = edgeTensionInput(RL,LL,200,100,struct('X',[200*ones(2,1) [0;100]])); PN.pts = zeros(0,7); PN.lines = [2 0 0 10 0 0]; PN.cut = [3 100 30 60 2]; PN.map = [32 32 24 1.5];   % fine map: with [8 8 6] only 3 large elements fall in the band (1.4 % off)
 RNq = plateSolveHole(PN); RcN = plateRecover(RNq,RL,LL,defaultFail(4),zeros(6,1)); PNg = PN; PNg.nx = 80; PNg.ny = 40; RNg = plateSolve(PNg); RcG = plateRecover(RNg,RL,LL,defaultFail(4),zeros(6,1));
 kN = RcN.xc > 180 & abs(RcN.yc - 50) < 20; kG = RcG.xc > 180 & abs(RcG.yc - 50) < 20;
 rows(end+1,:) = rec('AQ4 notch, edge tension: membrane force near the loaded edge, exact mesh against the grid mesh [N/mm]',mean(RcG.Nx(kG)),mean(RcN.Nx(kN)),0.01,'far from the notch');
