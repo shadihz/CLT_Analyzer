@@ -39,7 +39,7 @@ function CLT_Laminate_Analyzer()
 
 here = fileparts(mfilename('fullpath')); addpath(genpath(here));   % make the module folders visible
 S = struct('selM',[],'selL',[],'R',[],'L',[],'M',[],'H',[],'F',[],'libSel',[],'plt',[],'env',[],'selCut',[],'selC',[],'selP',[],'selQ',[],'rec',[],'eig',[]);
-S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = [];        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
+S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = []; S.queryLines = {}; S.view3Keep = [];        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
 deg = char(176);
 critNames = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based (scenarios)'};
 
@@ -473,8 +473,8 @@ ddEig = uidropdown(gFld2,'Items',{'(run Natural frequencies or Buckling first)'}
     'ValueChangedFcn',@(~,~)onEigMode());
 gClk = uigridlayout(gpr,[1 3]); gClk.Padding = [0 0 0 0]; gClk.ColumnWidth = {'1.7x','1.2x','fit'};
 ddMode = uidropdown(gClk,'Items',{'Click on plate: read value (probe)','Click on plate: place point constraint', ...
-    'Click on plate: delete nearest constraint','Click on plate: add point load'}, ...
-    'ItemsData',1:4,'Value',1);
+    'Click on plate: delete nearest constraint','Click on plate: add point load','Click on plate: query node and element'}, ...
+    'ItemsData',1:5,'Value',1,'Tag','clickMode');
 ddPlace = uidropdown(gClk,'Items',ctypes([2 3 4 7]),'Value',ctypes{2});
 cbSnap = uicheckbox(gClk,'Text','snap to node','Value',true);
 axPl  = uiaxes(gpr);
@@ -499,15 +499,16 @@ uilabel(gFld5,'Text','Thick x:','Tooltip','Thickness factor; 0 = auto (thickness
 edExag = uieditfield(gFld5,'numeric','Value',0,'Limits',[0 Inf],'Tag','solidExag','ValueChangedFcn',@(~,~)drawDeformed());
 ddCut = uidropdown(gFld5,'Items',{'No cut','Cut: keep x <=','Cut: keep y <='},'ItemsData',1:3,'Tag','solidCut','ValueChangedFcn',@(~,~)drawDeformed());
 edCut = uieditfield(gFld5,'numeric','Value',0,'Tag','solidCutAt','ValueChangedFcn',@(~,~)drawDeformed());
-gFld6 = uigridlayout(gpr,[1 7]); gFld6.Padding = [0 0 0 0]; gFld6.ColumnWidth = {'fit','fit','fit',45,'fit',45,'1x'};   % animation (roadmap C3)
+gFld6 = uigridlayout(gpr,[1 8]); gFld6.Padding = [0 0 0 0]; gFld6.ColumnWidth = {'fit','fit','fit',45,'fit',45,'fit','1x'};   % animation (roadmap C3)
 uibutton(gFld6,'Text','Play','Tag','animPlay','Tooltip','Mode: one cycle; buckling: growth; static: load ramp (large deflection: through the solved steps)','ButtonPushedFcn',@(~,~)playAnim(false));
 uibutton(gFld6,'Text','Stop','Tag','animStop','ButtonPushedFcn',@(~,~)stopAnim());
 uilabel(gFld6,'Text','Frames:'); edAnimN = uieditfield(gFld6,'numeric','Value',24,'Limits',[2 400],'RoundFractionalValues','on','Tag','animFrames');
 uilabel(gFld6,'Text','fps:'); edAnimFps = uieditfield(gFld6,'numeric','Value',12,'Limits',[1 60],'Tag','animFps');
 uibutton(gFld6,'Text','Export GIF / MP4...','Tag','animExport','ButtonPushedFcn',@(~,~)exportAnim());
+ddView3p = uidropdown(gFld6,'Items',{'View: iso','View: top','View: front (x-z)','View: side (y-z)','View: keep mine'},'ItemsData',1:5,'Tag','view3preset','ValueChangedFcn',@(~,~)onViewPreset());   % roadmap C5
 axPl3 = uiaxes(gpr,'Tag','plate3d');
 txtPl = uitextarea(gpr,'Editable','off','FontName','Courier New','FontSize',11);
-axPl.ButtonDownFcn = @(~,~)onPlateClick();
+axPl.ButtonDownFcn = @(~,evt)onPlateClick(evt); axPl.Tag = 'plate2d';
 try, disableDefaultInteractivity(axPl); catch, end %#ok<NOCOMMA>
 
 %% ------------------------------------------------------------ start-up data
@@ -1430,12 +1431,14 @@ applyScale();
         fh.UserData = o;
     end
 
-    function onPlateClick()
-        cp = axPl.CurrentPoint; x = cp(1,1); y = cp(1,2); A = edA.Value; B = edB.Value;
+    function onPlateClick(evt)
+        cp = axPl.CurrentPoint; if nargin > 0 && isstruct(evt) && isfield(evt,'IntersectionPoint'), cp = evt.IntersectionPoint; end   % a struct: scripted click (runGuiTest)
+        x = cp(1,1); y = cp(1,2); A = edA.Value; B = edB.Value;
         if x < 0 || x > A || y < 0 || y > B, return; end
         if cbQuad.Value, C_ = quadCorners(); if ~inpolygon(x,y,C_(:,1),C_(:,2)), return; end, end
         mode = ddMode.Value;
         if mode == 1, probeAt(x,y); return; end
+        if mode == 5, queryAt(x,y); return; end
         if cbQuad.Value && mode == 2                                  % point constraints must lie on a mesh node
             mq_ = plateSkewMesh(quadCorners(),linspace(0,1,round(edNx.Value) + 1),linspace(0,1,round(edNy.Value) + 1));
             [~,iq_] = min(hypot(mq_.X(:,1) - x,mq_.X(:,2) - y)); x = mq_.X(iq_,1); y = mq_.X(iq_,2);
@@ -1461,7 +1464,7 @@ applyScale();
     end
 
     function invalidatePlate()
-        S.plt = []; S.rec = []; clearEigen();
+        S.plt = []; S.rec = []; S.queryLines = {}; clearEigen();
         txtPl.Value = {'Model changed - press SOLVE PLATE.'};
         plStatus.Text = 'Model changed - press SOLVE PLATE.'; plStatus.FontColor = [0 0 0];
         updateMeshInfo(); refreshPlatePlots(); drawDeformed();
@@ -1670,7 +1673,7 @@ applyScale();
 
     function showPlateText()
         Res = S.plt; Rec = S.rec;
-        o = {};
+        o = S.queryLines;                                         % a node / element query (roadmap C5) stays on top until the model changes
         if isfield(Res,'quad') && Res.quad
             if isfield(Res,'notch')
                 o{end+1} = sprintf('Plate %g x %g mm with a V-notch (root at %g, %g; opening %g deg; root radius %g), MAPPED mesh: %d quadrilateral elements, %d DOF, minimum element angle %.1f deg, FSDT/MITC4, solve %.2f s', ...
@@ -1721,6 +1724,11 @@ applyScale();
             o{end+1} = sprintf('  *** THE LAMINATE FAILS at %.0f %% of the applied load. The deformed shape and the stresses shown for the full load are HYPOTHETICAL (an intact elastic laminate); after the first ply fails the real plate behaves differently (progressive damage is not modelled). ***',100*S.ff.lambda);
         end
         o = [o, plateStrainReport(Rec,S.R,S.L)];
+        fW = ddField.Value; if fW <= 5 || any(fW == [20 22 27]), fW = 19; end   % nodal, mode and count fields: list by failure index
+        kW = 'abs'; if any(fW == [18 19 23]), kW = 'max'; elseif fW == 21, kW = 'min'; end
+        [iW,vW] = plateWorst(elemField(fW),kW,10); infoW = plateFieldInfo(fW);
+        o{end+1} = sprintf('  WORST ELEMENTS (%s [%s], shown field):',infoW.name,infoW.unit);
+        for q = 1:numel(iW), o{end+1} = sprintf('    element %d at (x=%.1f, y=%.1f): %.4g',iW(q),Rec.xc(iW(q)),Rec.yc(iW(q)),vW(q)); end %#ok<AGROW>
         o{end+1} = sprintf('  failed elements: %d of %d',nnz(Rec.FImax >= 1),nnz(~isnan(Rec.FImax)));
         if S.F.crit == 6 && Rec.mechGov(ie) > 0
             mnn = mechNames(); o{end+1} = sprintf('  governing mechanism at the worst element: %s',mnn{Rec.mechGov(ie)});
@@ -1818,7 +1826,7 @@ applyScale();
 
     function refreshPlateAll()
         % single entry point used by all view controls: 2D map + 3D height map stay in sync
-        refreshPlatePlots(); drawDeformed();
+        refreshPlatePlots(); drawDeformed(); if ~isempty(S.plt) && ~isempty(S.rec), showPlateText(); end   % the worst-element list follows the shown field
     end
 
     function lim = fieldLimits(code,v)
@@ -2311,7 +2319,7 @@ applyScale();
         else, Cn = elem2node(elemField(f),Res.nx,Res.ny); end
         s = plateDeformScale(Res,edScale3.Value)*S.animF; Rd = Res; if ~isempty(S.animRes), Rd = S.animRes; end   % animation frame: scale from the full result, shape of the frame
         V = [reshape(Rd.X + s*Rd.u,[],1) reshape(Rd.Y + s*Rd.v,[],1) reshape(s*Rd.w,[],1)];
-        act = true(size(Res.nodes,1),1); if isfield(Res,'active'), act = logical(Res.active(:)); end
+        act = plateClipMask(Res,cutNow());                         % section cut (roadmap C5): same rule in every 3D view
         lim = fieldLimits(f,Cn); if ~(lim(2) > lim(1)), lim = lim(1) + [-1 1]; end
         hP = patch(ax,'Faces',Res.nodes(act,:),'Vertices',V,'FaceVertexCData',Cn(:),'FaceColor','interp', ...
             'EdgeColor',[.5 .5 .5],'EdgeAlpha',0.25);
@@ -2332,12 +2340,54 @@ applyScale();
         nb = 256; if chkBands.Value, nb = 12; end
         colormap(ax,feval(fieldColormap(f),nb)); caxis(ax,lim);
         cb = colorbar(ax); cb.Label.String = sprintf('%s [%s]',info.name,info.unit); cb.Label.Interpreter = 'none';
-        view(ax,-35,30); ax.CameraUpVector = [0 0 1]; daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
+        applyView(ax); ax.CameraUpVector = [0 0 1]; daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'z [mm]');
         styleLegend(ax,3);
         tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ ' (nodal average)']; end
         title(ax,sprintf('%s | deformed shape, displacements x %.4g',tt_,s),'Interpreter','none');
+    end
+
+    function queryAt(x,y)
+        % node and element query (roadmap C5): everything at the clicked point, shown on top of the plate report
+        if isempty(S.plt) || isempty(S.rec), plStatus.Text = 'Query: solve the plate first.'; return; end
+        q = plateQuery(S.plt,S.rec,x,y); n = numel(S.L.t); isCore = S.R.Me.Ez(S.L.mat(:)) > 0;
+        o = {sprintf('QUERY at (%.4g, %.4g):',x,y)};
+        if q.node > 0, o{end+1} = sprintf('  node %d at (%.4g, %.4g): u = %.4g, v = %.4g, w = %.5g mm, beta_x = %.4g, beta_y = %.4g rad',q.node,q.xn,q.yn,q.u,q.v,q.w,q.bx,q.by); end
+        if q.elem == 0
+            o{end+1} = '  no element here (hole, cutout or outside the plate)';
+        else
+            o{end+1} = sprintf('  element %d, centre (%.4g, %.4g): Nx, Ny, Nxy = %.4g, %.4g, %.4g N/mm; Mx, My, Mxy = %.4g, %.4g, %.4g N.mm/mm',q.elem,q.xc,q.yc,q.Nx,q.Ny,q.Nxy,q.Mx,q.My,q.Mxy);
+            o{end+1} = sprintf('  max failure index %.3f (critical ply %d), min strength ratio %.3f, delamination index %.3f',q.FImax,q.crit,q.SRmin,q.delMax);
+            for k = 1:n
+                nm_ = sprintf('%g%s',S.L.th(k),deg); if isCore(k), nm_ = 'core'; end
+                o{end+1} = sprintf('    ply %d (%s): sigma_1 %.4g / %.4g, sigma_2 %.4g / %.4g, tau_12 %.4g / %.4g MPa (bottom / top), FI %.3f', ...
+                    k,nm_,q.sg1(2*k-1),q.sg1(2*k),q.sg2(2*k-1),q.sg2(2*k),q.st12(2*k-1),q.st12(2*k),q.FIply(k)); %#ok<AGROW>
+            end
+        end
+        S.queryLines = [o, {''}]; showPlateText();
+        plStatus.Text = sprintf('Query at (%.4g, %.4g): node %d, element %d: see the top of the plate report.',x,y,q.node,q.elem); plStatus.FontColor = [0 0 0];
+    end
+
+    function c = cutNow()
+        % section cut of the 3D views (roadmap C2, C5)
+        c = []; if ddCut.Value > 1, c = [ddCut.Value - 1, edCut.Value]; end
+    end
+
+    function onViewPreset()
+        if ddView3p.Value == 5, S.view3Keep = axPl3.View; end       % keep mine: start from the view on screen
+        drawDeformed();
+    end
+
+    function applyView(ax)
+        % camera of the 3D views (roadmap C5); "keep mine" keeps the last view on screen, so a rotation by hand survives a redraw
+        switch ddView3p.Value
+            case 2, view(ax,0,90);
+            case 3, view(ax,0,0);
+            case 4, view(ax,90,0);
+            case 5, if isempty(S.view3Keep), view(ax,-35,30); else, view(ax,S.view3Keep); end
+            otherwise, view(ax,-35,30);
+        end
     end
 
     function frames = playAnim(record)
@@ -2400,7 +2450,7 @@ applyScale();
             cf = min(1,sum(td(~isCore))/sum(td(isCore))); td(isCore) = cf*td(isCore);
         end
         ex = edExag.Value; if ex == 0, ex = max(1,0.05*max(Res.a,Res.b)/sum(td)); end   % auto: the thickness shows as 5 % of the plate size
-        cut = []; if ddCut.Value > 1, cut = [ddCut.Value - 1, edCut.Value]; end
+        cut = cutNow();
         Rd = Res; if ~isempty(S.animRes), Rd = S.animRes; end; Sd = plateSolid(Rd,S.R,struct('scale',s*S.animF,'cut',cut,'zDraw',ex*(S.R.z(1) + [0; cumsum(td)]))); V = Sd.V; F = Sd.F;
         if ~any(~Sd.wall), text(ax,0.5,0.5,'Nothing is left after the cut: move the cut position.','Units','normalized','HorizontalAlignment','center'); title(ax,'Real thickness'); return; end
         if isfield(Res,'quad') && Res.quad, nodal = @(v) reshape(elem2nodeQ(v,Res.nodes,N),[],1); else, nodal = @(v) reshape(elem2node(v,Res.nx,Res.ny),[],1); end
@@ -2431,7 +2481,7 @@ applyScale();
             nb = 256; if chkBands.Value, nb = 12; end
             info = plateFieldInfo(f); colormap(ax,feval(fieldColormap(f),nb)); caxis(ax,lim); cb = colorbar(ax); cb.Label.String = sprintf('%s [%s]',info.name,info.unit); cb.Label.Interpreter = 'none';
         end
-        view(ax,-35,30); ax.CameraUpVector = [0 0 1]; daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
+        applyView(ax); ax.CameraUpVector = [0 0 1]; daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'z [mm] (thickness exaggerated)');
         title(ax,strsplit(ttl,' | '),'Interpreter','none');                % two lines: the panel is narrow
@@ -2439,6 +2489,7 @@ applyScale();
 
     function drawDeformed()
         % 3D height map of the SAME field that is selected in the "Show" list
+        if ddView3p.Value == 5 && isempty(S.animAx), S.view3Keep = axPl3.View; end   % keep mine: remember a rotation by hand before redrawing
         ax = drawAxes(); cla(ax); try, colorbar(ax,'off'); catch, end %#ok<NOCOMMA>
         ax.XLimMode = 'auto'; ax.YLimMode = 'auto'; ax.ZLimMode = 'auto'; daspect(ax,'auto'); try, legend(ax,'off'); catch, end %#ok<NOCOMMA>
         f = ddField.Value;
@@ -2447,7 +2498,7 @@ applyScale();
             Wm = S.animF*Eg.W(:,:,ddEig.Value);
             surf(ax,Eg.X,Eg.Y,Wm,Wm,'EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
             colormap(ax,'jet'); caxis(ax,[-1 1]); zlim(ax,[-1.1 1.1]); colorbar(ax);
-            view(ax,-35,30); grid(ax,'on'); box(ax,'on');
+            applyView(ax); grid(ax,'on'); box(ax,'on');
             xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'normalised mode shape [-]');
             title(ax,Eg.titles{ddEig.Value},'Interpreter','none'); return;
         end
@@ -2469,13 +2520,9 @@ applyScale();
         lim = fieldLimits(f,Z);
         if f <= 5, Z = S.animF*Z; if ~isempty(S.animRes), fn_ = {'w','u','v','bx','by'}; Z = S.animRes.(fn_{f}); end, end   % animation frame, axes of the full result
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
-        if quadRes
-            patch(ax,'Faces',Res.nodes,'Vertices',[Res.X(:) Res.Y(:) Z(:)],'FaceVertexCData',Z(:),'FaceColor','interp','EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
-        else
-            surf(ax,Res.X,Res.Y,Z,Z,'EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
-        end
+        patch(ax,'Faces',Res.nodes(plateClipMask(Res,cutNow()),:),'Vertices',[Res.X(:) Res.Y(:) Z(:)],'FaceVertexCData',Z(:),'FaceColor','interp','EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);   % patch on every mesh, so the cut applies
         colormap(ax,fieldColormap(f)); caxis(ax,lim); zlim(ax,lim); colorbar(ax);
-        view(ax,-35,30); grid(ax,'on'); box(ax,'on');
+        applyView(ax); grid(ax,'on'); box(ax,'on');
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,sprintf('%s [%s]',info.name,info.unit),'Interpreter','none');
         tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ ' (nodal average)']; end
         title(ax,tt_,'Interpreter','none');
