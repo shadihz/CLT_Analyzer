@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 5: C5 result viewer (test-first), and the C3 buckling animation checked
+- Click mode 'query node and element': nearest node (u, v, w, rotations) and the element under the click (resultants, failure index, critical ply, strength ratio, delamination index, every ply bottom / top stress, core marked) on top of the plate report (plate/plateQuery, same element rule as the probe). Worst-element list of the shown field in the report (plate/plateWorst). The section cut works in every 3D view (plate/plateClipMask, one rule). View presets iso, top, front, side, keep mine (a rotation by hand survives a redraw).
+- Found by screenshot: Top view collapsed the 3D panel and warned (camera up vector parallel to the view); now y is up in Top view (G36 fails on the warning).
+- C3 buckling animation checked on screen: start-up plate, left edge fixed in-plane, edge load on the right, mode 1 (load factor 0.61) grows from flat to full with fixed axes.
+- Rows AN1-AN6, GUI checks G33-G36. Evidence: docs/tdd/C5-result-viewer.tdd.md.
+
 ## sprint 5: C3 animation (test-first)
 - Play in the 3D view: a vibration mode oscillates (one cycle), a buckling mode grows, a static result ramps to the full load; a large-deflection result follows its solved load steps (plateNLSolve now keeps every step's displacements, Res.nl.Uhist; plateAtStep interpolates between them). Works in all three 3D views, the sandwich keeps its drawn layout. Stop button, frames and fps.
 - Export GIF / MP4 (utils/animWrite): one palette for all frames (a GIF otherwise keeps the colours of frame 1 only, AM6); frames drawn in a hidden figure with title and colour bar, 0.04 s per frame instead of 3 to 5 s for capturing the app window; axes fixed from the full result so the view does not jump.

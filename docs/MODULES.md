@@ -96,6 +96,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateAtStep` | public | `Rs = plateAtStep(Res,lam)` | PLATEATSTEP  a large-deflection result at load factor lam, linear between the solved load steps (roadmap C3). |
 | `plateB` | private | `[Bmb,Bs] = plateB(xi,et,hx,hy)` | Bmb: [membrane; bending] strain-displacement (6x20); Bs: MITC4 assumed shear (2x20) |
 | `plateBoundary` | public | `E = plateBoundary(Res)` | PLATEBOUNDARY  free boundary edges of the active mesh: outer outline plus the outlines of cutouts (roadmap C1). |
+| `plateClipMask` | public | `act = plateClipMask(Res,cut)` | PLATECLIPMASK  active elements left after a section cut (roadmap C2, C5): one rule for every 3D view. |
 | `plateConvergence` | public | `cv = plateConvergence(P,mult,R,L,Fs)` | PLATECONVERGENCE  mesh-convergence study of a STATIC plate model with Richardson error estimate (roadmap A4). |
 | `plateDeformScale` | public | `s = plateDeformScale(Res,sc)` | PLATEDEFORMSCALE  scale factor of the deformed-shape view (roadmap C1). |
 | `plateElemMass` | private | `Me = plateElemMass(dx,dy,I)` | consistent mass matrix of the 4-node element, DOFs [u v w bx by] |
@@ -128,6 +129,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateQuadPre` | private | `pre = plateQuadPre(m)` | geometry data of a quadrilateral mesh that the nonlinear assembly needs at every iteration, computed once: for each of the four Gauss |
 | `plateQuadShape` | private | `[N,Nxi,Net] = plateQuadShape(xi,et)` | bilinear shape functions of the 4-node quadrilateral and their derivatives with respect to the natural coordinates (1 x 4 each); |
 | `plateQuadStrain` | private | `e6 = plateQuadStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centres (natural point 0,0) of a quadrilateral mesh; Ue = element DOF vectors (E x 20), |
+| `plateQuery` | public | `q = plateQuery(Res,Rec,x,y)` | PLATEQUERY  everything at a point of a plate result (roadmap C5): the nearest node and the element that holds the point. |
 | `plateRecover` | public | `Rec = plateRecover(Res,R,L,F,NM)` | Element-centroid resultants, ply stresses, interlaminar stresses and failure indices. |
 | `plateRimStress` | public | `[Nt,xr,yr] = plateRimStress(Res,Rec)` | PLATERIMSTRESS  tangential membrane resultant along the hole or notch edge of a mapped mesh (roadmap A3). |
 | `plateSandwich` | public | `sf = plateSandwich(Rec,R,L,press,Fpt,cw,span)` | PLATESANDWICH  sandwich failure modes of a plate result (roadmap D3): failSandwich over all elements, core shear from the interlaminar shear at each core's interfaces. |
@@ -139,6 +141,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateSolveQ` | public | `Res = plateSolveQ(PQ)` | PLATESOLVEQ  static analysis of a plate on a general quadrilateral mesh (roadmap B2 / B3); separate from plateSolve. |
 | `plateSolveSkew` | public | `Res = plateSolveSkew(P)` | PLATESOLVESKEW  static plate analysis on a four-sided plate with straight edges (parallelogram, trapezoid, rotated rectangle), roadmap B2. |
 | `plateStrainReport` | public | `lines = plateStrainReport(Rec,R,L)` | PLATESTRAINREPORT  largest ply strains of a plate result against the material strain limits (text lines for the report). |
+| `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
 | `ptSegDist` | public | `d = ptSegDist(p,xy)` | distance from point p to segment xy = [x1 y1 x2 y2] |
 | `refineLines` | private | `t = refineLines(t0,m)` | subdivide every interval of the node lines t0 into m equal parts (nested mesh refinement; keeps a graded spacing) |
 | `richardsonEstimate` | public | `e = richardsonEstimate(f,r)` | RICHARDSONESTIMATE  discretisation-error estimate from three mesh levels with a constant refinement ratio (roadmap A4). |

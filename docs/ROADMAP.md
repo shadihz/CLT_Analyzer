@@ -48,7 +48,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | C2 | DONE (plate/plateSolid, plateFieldAtZ; 3D view 'Real thickness (layers)'). Real thickness: extrude through the thickness, per-ply layers coloured by ply, angle or field value at a chosen z, thickness exaggeration, section cuts | M-L | C1 | |
 | C3 | DONE (plate/plateAnimFrames, plateAtStep, utils/animWrite; Play, Stop, Export GIF / MP4 in the 3D view; time history still needs E7). Animation: mode shapes (oscillating cycle), buckling modes, load-step ramp, export GIF / MP4 (VideoWriter) | M | C1 | time history needs E7 |
 | C4 | DONE. Probe: value at (x, y) and line (path) plots (A) | S-M | - | needed to compare with sensors |
-| C5 | Result viewer features: nodal / element solution queries, worst-element list, clipping planes, view presets (A) | M | C1 | |
+| C5 | DONE (plate/plateQuery, plateWorst, plateClipMask; query click mode, worst-element list in the plate report, cut in every 3D view, view presets). Result viewer features: nodal / element solution queries, worst-element list, clipping planes, view presets (A) | M | C1 | |
 
 ## Phase D - Sandwich laminates (U): foams and other light materials in contact with laminates
 | ID | Item | Cost | Depends on | Notes |
