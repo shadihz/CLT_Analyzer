@@ -19,6 +19,22 @@ rows(end+1,:) = check('G25 every ply has its own colour in the ply view',size(un
 pick(tg('solidCut'),2); setEd(tg('solidCutAt'),150); p_ = findall(tg('plate3d'),'Type','patch');
 rows(end+1,:) = check('G24 a section cut at x = 150 shows only material at x <= 150',~isempty(p_) && all(p_(1).Vertices(unique(p_(1).Faces(:)),1) <= 150 + 1e-6),'roadmap C2');
 pick(tg('solidCut'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
+dF_ = findall(fig,'Type','uidropdown'); dF_ = dF_(arrayfun(@(x) any(contains(string(x.Items),'sigma_x')),dF_)); dF_ = dF_(1); a2_ = tg('plate2d');
+pick(dF_,1); pick(tg('clickMode'),1); a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[150 100 0])); drawnow; lb_ = string({findall(fig,'Type','uilabel').Text}); pv_ = regexp(strjoin(lb_(startsWith(lb_,'Probe at')),' '),'= (\S+) mm','tokens','once');
+pick(tg('clickMode'),5); a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[150 100 0])); drawnow;
+tq_ = ''; ta_ = findall(fig,'Type','uitextarea'); for k_ = 1:numel(ta_), if any(contains(string(ta_(k_).Value),'QUERY at')), tq_ = strjoin(string(ta_(k_).Value),newline); end, end
+qv_ = regexp(tq_,'w = (\S+) mm','tokens','once');
+rows(end+1,:) = check('G33 query at a node shows the node and element block, its w equals the probe there',contains(tq_,'QUERY at (150, 100)') && contains(tq_,'element') && ~isempty(pv_) && ~isempty(qv_) && strcmp(pv_{1},qv_{1}),'roadmap C5');
+pick(tg('clickMode'),1); pick(dF_,19); ie_ = regexp(tq_,'max FI = \S+\s+in element (\d+)','tokens','once'); ta_ = findall(fig,'Type','uitextarea'); tw_ = '';
+for k_ = 1:numel(ta_), if any(contains(string(ta_(k_).Value),'WORST ELEMENTS')), tw_ = strjoin(string(ta_(k_).Value),newline); end, end
+w1_ = regexp(tw_,'WORST ELEMENTS[^\n]*\n\s+element (\d+)','tokens','once');
+rows(end+1,:) = check('G34 the worst-element list starts with the element of the largest failure index',~isempty(ie_) && ~isempty(w1_) && strcmp(ie_{1},w1_{1}),'roadmap C5');
+pick(dF_,1); setEd(tg('scale3'),1e-9); pick(tg('view3'),1); pick(tg('solidCut'),2); setEd(tg('solidCutAt'),150); p_ = findall(tg('plate3d'),'Type','patch');
+rows(end+1,:) = check('G35 the cut also works in the true deformed view: only x <= 150',~isempty(p_) && all(p_(1).Vertices(unique(p_(1).Faces(:)),1) <= 150 + 1e-6),'roadmap C5');
+pick(tg('solidCut'),1); pick(tg('view3preset'),2); pick(tg('view3'),1); a3v_ = tg('plate3d'); okV_ = isequal(round(a3v_.View),[0 90]);
+pick(tg('view3preset'),5); a3v_.View = [20 40]; pick(tg('view3'),2); okV_ = okV_ && isequal(round(a3v_.View),[20 40]);
+rows(end+1,:) = check('G36 view presets: Top survives a redraw, Keep mine keeps a hand-set view',okV_,'roadmap C5');
+pick(tg('view3preset'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
 dd = findall(fig,'Type','uidropdown'); pre =dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
 cbs = findall(fig,'Type','uicheckbox'); cbMap = cbs(arrayfun(@(x) contains(x.Text,'Exact mesh'),cbs));
 pick(pre,5); setBox(cbMap,true); solve(fig);
