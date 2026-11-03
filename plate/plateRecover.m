@@ -18,7 +18,16 @@ Ue = Res.U(Res.edof);                   % E x 20
 if isfield(Res,'e6c'), e6 = Res.e6c; elseif quad, e6 = plateQuadStrain(Ue,mesh); else, e6 = plateElemStrain(Ue,mesh); end   % nonlinear result: strains incl. the von Karman term
 act = true(E,1); if isfield(Res,'active'), act = Res.active(:); end
 e6m = e6; e6m(~act,:) = NaN;            % masked copy for the gradients next to cutouts
-res6 = e6*R.ABD' - NM(:)';              % [N;M] = ABD*e - hygrothermal resultants
+rz = isfield(Res,'psx');                % refined zigzag result (roadmap D5): zeta = [psix,x psiy,y psix,y psiy,x] at the centroids
+if rz
+    nd4 = mesh.nodes; px = Res.psx(:); py = Res.psy(:); Zf = Res.rzt.Z.phi;
+    gx_ = @(p) ((p(nd4(:,2)) - p(nd4(:,1))) + (p(nd4(:,3)) - p(nd4(:,4))))./(2*mesh.dxE);
+    gy_ = @(p) ((p(nd4(:,4)) - p(nd4(:,1))) + (p(nd4(:,3)) - p(nd4(:,2))))./(2*mesh.dyE);
+    zeta = [gx_(px) gy_(py) gy_(px) gx_(py)]; zetam = zeta; zetam(~act,:) = NaN;
+    res6 = [e6 zeta]*Res.rzt.C(1:6,:)' - NM(:)';
+else
+    res6 = e6*R.ABD' - NM(:)';              % [N;M] = ABD*e - hygrothermal resultants
+end
 Rec.Nx = res6(:,1); Rec.Ny = res6(:,2); Rec.Nxy = res6(:,3);
 Rec.Mx = res6(:,4); Rec.My = res6(:,5); Rec.Mxy = res6(:,6);
 Rec.xc = mesh.xcE; Rec.yc = mesh.ycE;
@@ -36,6 +45,7 @@ for k = 1:n
     for j = 1:2
         r = 2*(k-1)+j; zz = R.z(k+j-1);
         em  = e6(:,1:3) + zz*e6(:,4:6) - eHTp(:,k)';   % stress-producing strain (x-y)
+        if rz, fx_ = Zf(k+j-1,1); fy_ = Zf(k+j-1,2); em = em + zeta*[fx_ 0 0; 0 fy_ 0; 0 0 fx_; 0 0 fy_]; end   % + Phi(z) zeta
         sxy = em*R.Qb(:,:,k)';
         s12 = sxy*Tk'; e12 = em*Tek';
         Rec.sgx(:,r) = sxy(:,1); Rec.sgy(:,r) = sxy(:,2); Rec.stxy(:,r) = sxy(:,3);
@@ -72,9 +82,17 @@ if n > 1
     axe = [dxF{1}(:) dxF{2}(:) dxF{3}(:)]; bxe = [dxF{4}(:) dxF{5}(:) dxF{6}(:)];
     aye = [dyF{1}(:) dyF{2}(:) dyF{3}(:)]; bye = [dyF{4}(:) dyF{5}(:) dyF{6}(:)];
     accx = zeros(E,1); accy = zeros(E,1);
+    if rz
+        zxe = zeros(E,4); zye = zxe;
+        for q = 1:4, Gz = reshape(zetam(:,q),nx,ny); zxe(:,q) = reshape(ddx(Gz,mesh.xcv),[],1); zye(:,q) = reshape(ddy(Gz,mesh.ycv),[],1); end
+    end
     for k = 1:n-1
         dz = R.z(k+1) - R.z(k); dz2 = (R.z(k+1)^2 - R.z(k)^2)/2;
         fx = (axe*dz + bxe*dz2)*R.Qb(:,:,k)'; fy = (aye*dz + bye*dz2)*R.Qb(:,:,k)';
+        if rz                                                       % + integral of Phi over the ply (phi is linear in a ply)
+            ix = dz*(Zf(k,1) + Zf(k+1,1))/2; iy = dz*(Zf(k,2) + Zf(k+1,2))/2; Pint = [ix 0 0; 0 iy 0; 0 0 ix; 0 0 iy];
+            fx = fx + zxe*Pint*R.Qb(:,:,k)'; fy = fy + zye*Pint*R.Qb(:,:,k)';
+        end
         accx = accx - (fx(:,1) + fy(:,3)); accy = accy - (fx(:,3) + fy(:,2));
         Rec.txz(:,k) = accx; Rec.tyz(:,k) = accy;
     end

@@ -5,6 +5,10 @@ function Res = plateSolve(P)
 a = P.a; b = P.b; nx = P.nx; ny = P.ny;
 mesh = plateMesh(P); xs = mesh.xs; ys = mesh.ys; ex = mesh.ex; ey = mesh.ey; nodes = mesh.nodes; nu_ = size(mesh.sizes,1);
 nn = (nx+1)*(ny+1); nd = 5*nn; E = nx*ny; tol = 1e-7*max(a,b);
+isR = isfield(P,'theory') && strcmpi(P.theory,'rzt');     % refined zigzag theory (roadmap D5): psix, psiy per node in a block after the 5*nn DOF; P.rzt = rztStiffness
+if isR && ((isfield(P,'analysis') && ~strcmp(P.analysis,'static')) || (isfield(P,'nlin') && ~isempty(P.nlin) && P.nlin.on))
+    error('plateSolve:theory','The refined zigzag theory (RZT) is available for the linear static analysis only (not for natural frequencies, buckling or large deflection yet).');
+end
 [X,Y] = ndgrid(xs,ys);
 Kall = zeros(400,nu_);                                    % one element matrix per distinct element size
 for q_ = 1:nu_, Ku_ = plateElemStiff(mesh.sizes(q_,1),mesh.sizes(q_,2),P.ABD,P.As); Kall(:,q_) = Ku_(:); end
@@ -34,6 +38,11 @@ orphM = reshape(orph,nx+1,ny+1);
 iK = reshape(kron(edof,ones(20,1))',400*E,1);
 jK = reshape(kron(edof,ones(1,20))',400*E,1);
 K = sparse(iK,jK,reshape(Kall(:,mesh.sizeId).*aE,400*E,1),nd,nd);
+if isR
+    Kz = zeros(784,nu_); for q_ = 1:nu_, Ku_ = rztElemStiff(mesh.sizes(q_,1),mesh.sizes(q_,2),P.rzt.C,P.rzt.S); Kz(:,q_) = Ku_(:); end
+    edofZ = [edof zeros(E,8)]; for i = 1:4, edofZ(:,20 + 2*(i-1) + (1:2)) = nd + 2*(nodes(:,i)-1) + (1:2); end
+    K = sparse(reshape(kron(edofZ,ones(28,1))',784*E,1),reshape(kron(edofZ,ones(1,28))',784*E,1),reshape(Kz(:,mesh.sizeId).*aE,784*E,1),nd + 2*nn,nd + 2*nn);
+end
 
 %% loads
 F = zeros(nd,1); warn = {}; gq = 1/sqrt(3);
@@ -166,13 +175,17 @@ for c = 1:numel(P.cons)
     end
 end
 for k = find(orph)', fixed(5*(k-1)+(1:5)) = true; end      % nodes of removed elements carry no stiffness
-free = find(~fixed); map = zeros(nd,1); map(free) = 1:numel(free);
+if isR                                            % zigzag amplitudes follow the rotation flags of their node: psix with bx, psiy with by
+    F = [F; zeros(2*nn,1)]; fz = [fixed(4:5:nd) | ~P.rzt.on(1), fixed(5:5:nd) | ~P.rzt.on(2)]';   % shortcut: off-node points of a support do not hold psi; supports along mesh lines are exact
+    fixed = [fixed; fz(:)]; owner = [owner; zeros(2*nn,1)];
+end
+free = find(~fixed); map = zeros(numel(fixed),1); map(free) = 1:numel(free);
 if isempty(free), error('All DOFs are constrained.'); end
 amode = 'static'; if isfield(P,'analysis'), amode = P.analysis; end
 dK = full(diag(K));
 Kf = K(free,free); Ff = F(free);
 if P.stab && ~strcmp(amode,'modal')
-    uv = find(~fixed & (mod((1:nd)'-1,5) < 2));
+    uv = find(~fixed(1:nd) & (mod((1:nd)'-1,5) < 2));
     du_ = dK(1:5:end); ks = 1e-9*mean(du_(used));
     Kf = Kf + sparse(map(uv),map(uv),ks,numel(free),numel(free));
 end
@@ -230,7 +243,7 @@ if any(~isfinite(Uf)) || max(abs(Uf)) > 1e9 || contains(lower(wmsg),'singular')
     error(['Model is under-constrained (rigid-body motion). Provide w-supports at >= 3 non-collinear ' ...
         'points (or an edge + a point) and restrain in-plane motion, or keep in-plane stabilisation on.']);
 end
-U = zeros(nd,1); U(free) = Uf;
+U = zeros(numel(fixed),1); U(free) = Uf;
 
 %% in-plane loads must be carried by constraints, not by the weak stabilisation springs
 springF = [0 0];
@@ -256,6 +269,7 @@ for q = 1:numel(act)
     m = act(q); viol = mW{m}'*U(mDofs{m});
     rea(mOwn(m),mD(m)) = rea(mOwn(m),mD(m)) - mAl(m)*viol;
 end
+if isR, psi = U(nd+1:end); U = U(1:nd); F = F(1:nd); end   % the result keeps the FSDT layout; the zigzag amplitudes go to psx, psy
 Res.a = a; Res.b = b; Res.nx = nx; Res.ny = ny; Res.nd = nd; Res.X = X; Res.Y = Y; Res.mesh = mesh;
 Res.u = reshape(U(1:5:end),nx+1,ny+1); Res.v = reshape(U(2:5:end),nx+1,ny+1);
 Res.w = reshape(U(3:5:end),nx+1,ny+1); Res.bx = reshape(U(4:5:end),nx+1,ny+1);
@@ -267,6 +281,7 @@ Res.sumLoad = [sum(F(1:5:end)) sum(F(2:5:end)) sum(F(3:5:end))];
 if nlOn, Res.nl = nlinfo; Res.e6c = plateNLStrain(U(edof),mesh); end
 Res.sumReact = [sum(rea(:,1)) sum(rea(:,2)) sum(rea(:,3))];
 Res.springF = springF; Res.nfixed = nnz(fixed) - 5*nnz(orph); Res.nmpc = numel(act); Res.warn = unique(warn);
+if isR, Res.psx = reshape(psi(1:2:end),nx+1,ny+1); Res.psy = reshape(psi(2:2:end),nx+1,ny+1); Res.rzt = P.rzt; Res.nd = nd + 2*nn; end
 
 %% linear buckling (reference = the static load case just solved)
 if strcmp(amode,'buckle')
