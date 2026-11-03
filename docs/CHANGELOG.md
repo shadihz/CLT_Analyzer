@@ -1,5 +1,10 @@
 # Change log (validation-relevant)
 
+## sprint 6: E5 moisture plots
+- Temperature & humidity tab, bottom-left plot: 'Moisture profile through the thickness' (one line per ply, so a jump between plies with a different Mm shows) and 'Moisture uptake over time' (with the saturated level and the exposure time).
+- Found by the test: the 'indices vs moisture' sweep sets M on a copy of the environment, but a diffusion profile in that copy overrode it; the sweep now drops the profile. Found by screenshot: the new plots inherited the axis limits and legend of the previous one.
+- GUI check G54.
+
 ## sprint 6: E5 stage B, transient moisture diffusion through the thickness (test-first; paper supplied by the user)
 - Source: Shen, Springer, J. Compos. Mater. 10 (1976) 2-20 (doi 10.1177/002199837601000101), read from the page images: exact profile (Eq. 17) and weight gain (Eq. 19); T300/Fiberite 1034: Mm = 0.00014 RH^2 percent, D = 2.6e-7 mm^2/s at 350 K and 1.13e-7 at 333 K (Arrhenius between, materials/moistureData). Note: validation/benchmarks/shen1976.source.txt; the paper stays local.
 - core/fickSolve: Fick 1D through the plies, relative saturation u = M/Mm continuous, mass flux rho Mm D du/dz, linear elements, backward Euler then Crank-Nicolson on geometric steps; wet faces both / top / bottom. Against the exact solution: profile 8e-5 of Mm, weight gain 5e-5, one face = s = 2h.

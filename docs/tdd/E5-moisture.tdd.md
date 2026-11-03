@@ -28,6 +28,6 @@ Source plan: the E5 plan confirmed in chat on 2026-11-03 (stage B); data and exa
 | 11 | Diffusion settings saved | G53 | PASS |
 
 ## Known gaps
-- No plot of the profile or the uptake curve yet (report lines only).
+- Plots added afterwards (`c7b1ea4`, G54): moisture profile and uptake on the Temperature & humidity tab.
 - Published data for T300/Fiberite 1034 only; other materials need D3 and Mm typed in (NOT VALIDATED material data).
 - Constant temperature and humidity during the exposure; Mi uniform; no immersion option (Mm = 1.8 percent in water could be typed).
