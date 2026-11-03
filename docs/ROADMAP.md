@@ -69,7 +69,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | E4 | DONE. Geometric nonlinearity (large deflection) (A) | L | - | |
 | E5 | DONE: stage A steady temperature gradient (k3 per material; degradation at the hottest face), stage B transient moisture diffusion (Fick, checked against Shen and Springer 1976; D3, Mm user input except T300/Fiberite 1034). Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |
 | E6 | DONE (quasi-3-D strip under Nx and the environment; checked against Pipes and Pagano 1970, Pagano and Pipes 1971, Kim and Soni 1984 for n = 1 laminates). Free-edge interlaminar stresses with a refined local model (A) | L | B1 | |
-| E7 | Transient dynamics (Newmark time integration) for time-history playback, ANSYS-like (U via C3) | L | C3 | |
+| E7 | DONE (linear, grid mesh; Newmark average acceleration; Play shows the history; checked against exact one-mode results and Khdeir and Reddy 1989). Transient dynamics (Newmark time integration) for time-history playback, ANSYS-like (U via C3) | L | C3 | |
 | E8 | User-entered nonlinear shear law: Ramberg-Osgood K, n per material in the material table (and the library), so any material can use E3, not only the four with measured curves (Soden 1998); fit tool from a pasted +-45 test curve | S-M | E3 | E3 limit: today a name lookup (3501, 914, MY750, LY556) |
 | E9 | Nonlinear in-plane shear in the plate solver: secant (or tangent) ply shear modulus per element, iterated with the load like the large-deflection path; failure indices and the trust notes follow | M-L | E3 | E3 limit: the plate solver keeps linear shear |
 
@@ -103,6 +103,9 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | X15 | Delamination onset of thicker laminates: Kim and Soni's [(+-30)n/90]s, [0/+-45/90n]s with n > 1 are predicted 20-45 percent too low by the quasi-3-D model with a one-ply average; try their global-local model, an averaging length that scales with the sublaminate, or a fracture-mechanics criterion (O'Brien) | E6 | papers: O'Brien 1982 (strain energy release rate for edge delamination) |
 | X16 | Free edge under bending and twisting (moments), Ny and Nxy, and curved free edges (holes) | E6 | Nx and the environment only today |
 | X17 | Delamination growth after onset | E6 | |
+| X18 | Khdeir and Reddy 1989 period: our exact FSDT and the elements give 1.34 ms, their Fig. 1(a) about 1.23 ms with the same static level; check their mass density units (lb/in^3) or ask for their table values | E7 | open question |
+| X19 | Transient analysis with large deflection, RZT, the exact hole / notch mesh and the four-sided plate | E7 | refused today |
+| X20 | Impact and contact (impactor model), explicit time integration for very short pulses, transient thermal loads, load histories per load (today one history scales all loads) | E7 | |
 
 ## Open questions
 1. Confirm the ANSYS-like interpretation above (including time-history playback).

@@ -129,6 +129,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateNLSolve` | private | `[Uf,info,fintFull] = plateNLSolve(Kc,Ff,free,nd,mesh,ABD,As,act,edof,opt)` | Geometrically nonlinear static solution: load stepping (lambda = 0 ... 1 of the full load) with Newton-Raphson iterations |
 | `plateNLStrain` | private | `e6 = plateNLStrain(Ue,mesh)` | generalised strains [eps0 kappa] at the element centroids INCLUDING the von Karman membrane term |
 | `plateNLStrainQ` | private | `e6 = plateNLStrainQ(Ue,mesh)` | generalised strains [eps0 kappa] at the element centres of a quadrilateral mesh INCLUDING the von Karman membrane term |
+| `plateNewmark` | private | `[tr,Up,fp] = plateNewmark(K,M,F,U0,ip,o)` | linear transient response M a + C v + K u = F f(t), Newmark average acceleration (beta = 1/4, gamma = 1/2): stable for any step, |
 | `plateNotchMesh` | public | `m = plateNotchMesh(a,b,xt,yt,alpha,rho,nf,na,nr,grade,edge)` | PLATENOTCHMESH  quadrilateral mesh of the rectangle a x b with a symmetric V-notch that follows flanks and root exactly (roadmap B7 step 2). |
 | `plateNotchOutline` | public | `g = plateNotchOutline(a,b,xt,yt,alpha,rho,edge)` | PLATENOTCHOUTLINE  geometry of a symmetric V-notch in the rectangle a x b (roadmap B7): axis normal to the notched plate edge. |
 | `plateProbe` | public | `out = plateProbe(Res,v,kind,p1,p2,n)` | PLATEPROBE  value of a plate result field at a point or along a line (probe / path plot, roadmap C4). |
