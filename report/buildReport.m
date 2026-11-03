@@ -29,6 +29,10 @@ o{end+1} = '--- HYGROTHERMAL ENVIRONMENT ------------------------------------';
 if H.on
     o{end+1} = sprintf('  ON:  service T = %.1f C,  stress-free Tsf = %.1f C,  dT = %+.1f K',H.T,H.Tsf,H.dT);
     o{end+1} = sprintf('       moisture M = %.2f %% mass',H.Mc);
+    if isfield(H,'dTz') && H.dTz ~= 0                       % roadmap E5: steady gradient through the thickness
+        o{end+1} = sprintf('       through-thickness temperature: bottom %.1f C, top %.1f C; ply interfaces %s C (%s); degradation at the hottest face', ...
+            H.T,H.T + H.dTz,strjoin(compose('%.1f',H.Tz(:)'),' '),ternary(isfield(H,'k3') && ~isempty(H.k3),'conductivities k3','equal conductivity'));
+    end
     if H.degrade
         o{end+1} = '       matrix-dominated property degradation ON (Chamis, per-material Tg0, see materials)';
     else

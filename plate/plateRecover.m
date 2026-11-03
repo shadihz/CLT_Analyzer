@@ -32,7 +32,8 @@ Rec.Nx = res6(:,1); Rec.Ny = res6(:,2); Rec.Nxy = res6(:,3);
 Rec.Mx = res6(:,4); Rec.My = res6(:,5); Rec.Mxy = res6(:,6);
 Rec.xc = mesh.xcE; Rec.yc = mesh.ycE;
 n2 = 2*n;
-eHTp = R.eHTply; if ~any(NM(:)), eHTp = 0*eHTp; end   % hygrothermal load not applied to the plate: no free strain either, or stresses would not sum to N, M
+eHTp = repelem(R.eHTply,1,2); if isfield(R,'eHTsurf'), eHTp = R.eHTsurf; end   % free strain per ply surface (a temperature gradient varies within a ply)
+if ~any(NM(:)), eHTp = 0*eHTp; end   % hygrothermal load not applied to the plate: no free strain either, or stresses would not sum to N, M
 Rec.sg1 = zeros(E,n2); Rec.sg2 = Rec.sg1; Rec.st12 = Rec.sg1;
 Rec.sgx = Rec.sg1; Rec.sgy = Rec.sg1; Rec.stxy = Rec.sg1; FI = Rec.sg1; SR = Rec.sg1; MG = Rec.sg1;
 Rec.ep1 = Rec.sg1; Rec.ep2 = Rec.sg1; Rec.gp12 = Rec.sg1;           % ply-axis strains (fibre, transverse, shear)
@@ -44,7 +45,7 @@ for k = 1:n
     if F.crit == 6 && F.mech.geo, F2.mech.leVec = geomLe(Rec.xc,Rec.yc,Res.a,Res.b,R.th(k)); end
     for j = 1:2
         r = 2*(k-1)+j; zz = R.z(k+j-1);
-        em  = e6(:,1:3) + zz*e6(:,4:6) - eHTp(:,k)';   % stress-producing strain (x-y)
+        em  = e6(:,1:3) + zz*e6(:,4:6) - eHTp(:,r)';   % stress-producing strain (x-y)
         if rz, fx_ = Zf(k+j-1,1); fy_ = Zf(k+j-1,2); em = em + zeta*[fx_ 0 0; 0 fy_ 0; 0 0 fx_; 0 0 fy_]; end   % + Phi(z) zeta
         sxy = em*R.Qb(:,:,k)';
         s12 = sxy*Tk'; e12 = em*Tek';

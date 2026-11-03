@@ -910,7 +910,7 @@ MU2 = twoMaterials(MU,isotropicMaterial('fo',0.1,0.3,100)); MU2.a1(2) = 50e-6; M
 HG2 = HG; HG2.k3 = [200; 0.04]; RU2 = cltAnalyze(MU2,LU2,zeros(6,1),0,HG2); rU = [1/200 3/0.04];
 rows(end+1,:) = rec('AU3 two materials in series: interface temperature from the thermal resistances t/k3 [C]',23 + 50*rU(1)/sum(rU),RU2.H.Tz(2),1e-12,'steady conduction');
 PU2 = ssPlateInput(RU,LU,200,100,20,10); PU2.cons = struct('x1',{0,200,0},'y1',{0,0,100},'x2',{0,200,0},'y2',{0,0,100},'dof',{[1 1 1 0 0],[0 1 1 0 0],[0 0 1 0 0]},'row',{1,2,3});
-NMU = RU.ABD*[RU.eps0h; RU.kaph]; PU2.NM = NMU; RsU = plateSolve(PU2); RcU = plateRecover(RsU,RU,LU,defaultFail(),NMU);
+NMU = RU.ABD*[RU.eps0h; RU.kaph]; PU2.NM = NMU; PU2.stab = false; RsU = plateSolve(PU2); RcU = plateRecover(RsU,RU,LU,defaultFail(),NMU);   % three points hold every rigid motion: no stabilisation springs (they resist the free expansion, 2e-6)
 rows(end+1,:) = rec('AU4 plate on three points with the gradient: it bends freely, no ply stress (uses the surface free strains) (max stress / (E alpha dT))',0, ...
     max(abs([RcU.sgx(:); RcU.sgy(:)]))/(70e3*23e-6*50) + double(max(abs(RsU.w(:))) < 1e-3),1e-8,sprintf('max |w| = %.3g mm',max(abs(RsU.w(:)))));
 

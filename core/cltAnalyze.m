@@ -6,7 +6,7 @@ if nargin < 5 || isempty(H)
     H = struct('on',false,'T',23,'Tsf',23,'Mc',0,'Tref',23,'degrade',false);
 end
 [Me,H] = applyEnv(M,H);
-used = unique(L.mat); H.aboveTg = any(H.T >= H.Tgw(used));
+used = unique(L.mat); H.aboveTg = any(H.Thot >= H.Tgw(used));
 n = numel(L.t); th = L.th(:) + phi; t = L.t(:);
 h = sum(t); z = -h/2 + [0; cumsum(t)];
 Q = zeros(3,3,n); Qb = Q; Tm = Q; Te = Q; eT = zeros(3,n); eC = zeros(3,n);
@@ -46,6 +46,19 @@ s1 = ABD\[NT; MT]; R.alphaLam = s1(1:3); R.kapT = s1(4:6);
 s2 = ABD\[NC; MC]; R.betaLam  = s2(1:3); R.kapC = s2(4:6);
 % response to mechanical + hygrothermal loads
 NH = NT*H.dT + NC*H.dC; MH = MT*H.dT + MC*H.dC;
+H.Tz = H.T + zeros(n+1,1); dTi = H.dT*ones(n+1,1);         % interface temperatures and free temperature changes, bottom to top
+if H.dTz ~= 0                                               % through-thickness gradient (roadmap E5): steady conduction through the plies in series
+    rr = t; if isfield(H,'k3') && ~isempty(H.k3), if numel(H.k3) ~= numel(M.E1), error('cltAnalyze:k3','Give one conductivity k3 per material (%d), not %d.',numel(M.E1),numel(H.k3)); end, rr = t./H.k3(L.mat(:)); rr = rr(:); end
+    H.Tz = H.T + H.dTz*[0; cumsum(rr)]/sum(rr); dTi = H.Tz - H.Tsf;
+    NH = NC*H.dC; MH = MC*H.dC;
+    for k = 1:n
+        for gp = [-1 1]/sqrt(3)                             % 2-point Gauss rule: exact, the temperature is linear in a ply
+            zg = (z(k) + z(k+1))/2 + gp*t(k)/2; fT = Qb(:,:,k)*eT(:,k)*(dTi(k) + (dTi(k+1) - dTi(k))*(zg - z(k))/t(k))*t(k)/2;
+            NH = NH + fT; MH = MH + zg*fT;
+        end
+    end
+end
+R.H = H;
 sM = ABD\loads(:); sH = ABD\[NH; MH];
 R.eps0m = sM(1:3); R.kapm = sM(4:6); R.eps0h = sH(1:3); R.kaph = sH(4:6);
 R.eps0 = R.eps0m + R.eps0h; R.kap = R.kapm + R.kaph;
@@ -56,9 +69,10 @@ R.epsG = zeros(n2,3); R.sigG = R.epsG; R.epsM = R.epsG; R.sigM = R.epsG;
 R.sigMm = R.epsG; R.sigMh = R.epsG; R.epsMm = R.epsG; R.epsMh = R.epsG;
 sn = {'bottom','top'};
 for k = 1:n
-    eHT = eT(:,k)*H.dT + eC(:,k)*H.dC; R.eHTply(:,k) = eHT;           % free hygrothermal strain of ply k (x-y)
+    R.eHTply(:,k) = eT(:,k)*(dTi(k) + dTi(k+1))/2 + eC(:,k)*H.dC;    % free hygrothermal strain of ply k at mid-ply (x-y)
     for j = 1:2
         r = 2*(k-1)+j; zz = z(k+j-1);
+        eHT = eT(:,k)*dTi(k+j-1) + eC(:,k)*H.dC; R.eHTsurf(:,r) = eHT;  % at this surface (differs from mid-ply with a gradient)
         emech = R.eps0m + zz*R.kapm;             % strain caused by mechanical loads
         ehyg  = R.eps0h + zz*R.kaph - eHT;       % stress-producing strain from hygrothermal loads
         smech = Qb(:,:,k)*emech; shyg = Qb(:,:,k)*ehyg;

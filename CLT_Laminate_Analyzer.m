@@ -136,14 +136,18 @@ ef(1).Value = 100;
 uilabel(g2,'Text','4) Temperature & humidity (hygrothermal environment)','FontWeight','bold');
 cbHT = uicheckbox(g2,'Text','Include thermal / moisture strains (residual stresses, warpage)', ...
     'Value',false,'ValueChangedFcn',@(~,~)analyze());
-gEnv = uigridlayout(g2,[3 2]);
-gEnv.ColumnWidth = {'1x',90}; gEnv.RowHeight = {'fit','fit','fit'}; gEnv.Padding = [0 0 0 0];
-uilabel(gEnv,'Text','Service temperature T [C]');
+gEnv = uigridlayout(g2,[5 2]);
+gEnv.ColumnWidth = {'1x',90}; gEnv.RowHeight = {'fit','fit','fit','fit','fit'}; gEnv.Padding = [0 0 0 0];
+uilabel(gEnv,'Text','Service temperature T [C]  (bottom face if a gradient is set)');
 edT = uieditfield(gEnv,'numeric','Value',23,'ValueChangedFcn',@(~,~)analyze());
 uilabel(gEnv,'Text','Stress-free temperature Tsf [C]  (cure)');
 edTsf = uieditfield(gEnv,'numeric','Value',177,'ValueChangedFcn',@(~,~)analyze());
 uilabel(gEnv,'Text','Moisture content M [% mass]');
 edM = uieditfield(gEnv,'numeric','Value',0,'Limits',[0 10],'ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Top minus bottom face temperature [K]  (0 = uniform)');                  % roadmap E5
+edDTz = uieditfield(gEnv,'numeric','Value',0,'Tag','envDTz','ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Through-thickness conductivity k3 per material [W/mK], in material order (empty = equal)');
+edK3 = uieditfield(gEnv,'text','Value','','Tag','envK3','ValueChangedFcn',@(~,~)analyze());
 cbDeg = uicheckbox(g2,'Text','Degrade matrix-dominated properties (E2,G12,G13,G23,Yt,Yc,S) with T and M (per-material Tg0)', ...
     'Value',true,'ValueChangedFcn',@(~,~)analyze());
 envInfo = uilabel(g2,'Text','','WordWrap','on','FontAngle','italic');
@@ -800,6 +804,9 @@ applyScale();
         Hc = struct('on',logical(cbHT.Value),'T',edT.Value,'Tsf',edTsf.Value, ...
             'Mc',edM.Value,'Tref',23,'degrade',logical(cbDeg.Value));
         if Hc.Mc < 0, error('Moisture content must be >= 0.'); end
+        Hc.dTz = edDTz.Value; k3s = strtrim(edK3.Value); Hc.k3 = [];                % temperature gradient (roadmap E5)
+        if ~isempty(k3s), Hc.k3 = str2double(regexp(k3s,'[,;\s]+','split')); end
+        if any(~(Hc.k3 > 0)), error('Conductivities k3: positive numbers separated by commas, one per material.'); end
     end
 
     function Fc = readFail()
@@ -2138,7 +2145,7 @@ applyScale();
         % every user input of the window in one struct (no results, no handles)
         in.materials = tblM.Data; in.layers = tblL.Data;
         in.loads = arrayfun(@(h) h.Value,ef);
-        in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value);
+        in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value,'dTz',edDTz.Value,'k3',edK3.Value);
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
             'vf',edVf.Value,'le',edLe.Value,'geo',cbGeo.Value,'zl',edZl.Value,'eta',edEta.Value,'nlShear',cbNlShear.Value);
@@ -2200,6 +2207,7 @@ applyScale();
             tblM.Data = dm0; updateFormats(); tblL.Data = in.layers;
             for q = 1:6, ef(q).Value = in.loads(q); end
             cbHT.Value = logical(in.env.on); edT.Value = in.env.T; edTsf.Value = in.env.Tsf;
+            if isfield(in.env,'dTz'), edDTz.Value = in.env.dTz; edK3.Value = in.env.k3; else, edDTz.Value = 0; edK3.Value = ''; end   % old models: uniform temperature
             edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
             ddCrit.Value = in.fail.crit; edF12.Value = in.fail.f12;
             for q = 1:7, cbMech(q).Value = logical(in.fail.mechOn(q)); ddMech(q).Value = in.fail.mechCrit(q); end
