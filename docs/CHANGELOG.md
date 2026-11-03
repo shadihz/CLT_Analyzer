@@ -1,5 +1,13 @@
 # Change log (validation-relevant)
 
+## sprint 6: E5 stage B, transient moisture diffusion through the thickness (test-first; paper supplied by the user)
+- Source: Shen, Springer, J. Compos. Mater. 10 (1976) 2-20 (doi 10.1177/002199837601000101), read from the page images: exact profile (Eq. 17) and weight gain (Eq. 19); T300/Fiberite 1034: Mm = 0.00014 RH^2 percent, D = 2.6e-7 mm^2/s at 350 K and 1.13e-7 at 333 K (Arrhenius between, materials/moistureData). Note: validation/benchmarks/shen1976.source.txt; the paper stays local.
+- core/fickSolve: Fick 1D through the plies, relative saturation u = M/Mm continuous, mass flux rho Mm D du/dz, linear elements, backward Euler then Crank-Nicolson on geometric steps; wet faces both / top / bottom. Against the exact solution: profile 8e-5 of Mm, weight gain 5e-5, one face = s = 2h.
+- The paper's worked numbers use its approximate Eq. 4: with the stored data Eq. 4 gives the printed 7.6e7 s (Example 1) and 0.97 percent (Example 2); the exact answers are 8.18e7 s and 0.944 percent, and the solver gives those (Eq. 4 is poor at small D t/h^2).
+- cltAnalyze: H.Mprof (the profile) integrated exactly per ply (piecewise linear); free strain per ply surface; degradation at the wettest point.
+- Environment tab: moisture uniform / diffusion (M above = initial), relative humidity, exposure days, wet faces, D3 and Mm per material (empty = published data, T300/Fiberite 1034 only); saved in model files. Report: laminate, wettest and mid-thickness moisture, time to half the uptake.
+- Rows AV1-AV9, GUI checks G52-G53. Evidence: docs/tdd/E5-moisture.tdd.md.
+
 ## sprint 6: E5 stage A, steady temperature gradient through the thickness (test-first)
 - Environment tab: top minus bottom face temperature [K] (0 = uniform; the service temperature is then the bottom face) and through-thickness conductivity k3 per material (empty = equal); saved in model files.
 - cltAnalyze: interface temperatures from the thermal resistances t/k3 in series (R.H.Tz); thermal N, M integrated with the linear temperature of each ply (2-point Gauss, exact); free strain per ply surface (R.eHTsurf; eHTply is now the mid-ply value). With no gradient the old code path is used unchanged. A wrong number of k3 values is refused (cltAnalyze:k3); the text field is parsed, not evaluated.

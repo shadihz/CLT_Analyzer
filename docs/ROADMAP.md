@@ -17,7 +17,7 @@ Cost: S small, M medium, L large, XL very large (solver-level). Origin: (U) user
 4. A result is called validated only with a benchmark row in runValidation or a logged comparison with cited data.
 
 ## Recommended order
-Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, A2 (literature search starts in sprint 1 in parallel).  Sprint 4: C2, C3, C5, D1-D3.  Later: B6 levels 2-3, D4-D5, E, F.  Next: E5-E7, F1-F4 (B4 conditional).
+Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, A2 (literature search starts in sprint 1 in parallel).  Sprint 4: C2, C3, C5, D1-D3.  Later: B6 levels 2-3, D4-D5, E, F.  Next: E6, E7, E8, E9, F1-F4 (B4 conditional).
 
 ## Phase A - Validation foundation and debugging (U)
 | ID | Item | Cost | Depends on | Notes |
@@ -67,7 +67,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | E2 | DONE for laminates (WWFE tubes; report only, not plates or sandwich). Progressive damage and last-ply failure (ply discount), ultimate load, knee point (A) | L | - | good for fibre-dominated tension; +-55 needs E3 |
 | E3 | DONE (Soden 1998 curves of the four WWFE laminae; laminate analysis and ply discount, not the plate solver; +-55 tubes 66 -> 58 percent mean error). Nonlinear in-plane shear (Ramberg-Osgood) for +-45 tests (A) | M | - | the +-55 error is the ply discount: needs a crack model |
 | E4 | DONE. Geometric nonlinearity (large deflection) (A) | L | - | |
-| E5 | STAGE A DONE (steady temperature gradient, k3 per material; degradation at the hottest face). Stage B next: transient moisture diffusion (Fick, Crank checks). Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |
+| E5 | DONE: stage A steady temperature gradient (k3 per material; degradation at the hottest face), stage B transient moisture diffusion (Fick, checked against Shen and Springer 1976; D3, Mm user input except T300/Fiberite 1034; no profile plot yet). Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |
 | E6 | Free-edge interlaminar stresses with a refined local model (A) | L | B1 | |
 | E7 | Transient dynamics (Newmark time integration) for time-history playback, ANSYS-like (U via C3) | L | C3 | |
 | E8 | User-entered nonlinear shear law: Ramberg-Osgood K, n per material in the material table (and the library), so any material can use E3, not only the four with measured curves (Soden 1998); fit tool from a pasted +-45 test curve | S-M | E3 | E3 limit: today a name lookup (3501, 914, MY750, LY556) |
