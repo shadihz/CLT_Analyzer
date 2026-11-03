@@ -794,9 +794,9 @@ rows(end+1,:) = rec('AO10 the mapped or four-sided mesh is refused with plateMes
 rows(end+1,:) = rec('AO11 an unreachable target stops at the element limit and says so (1 = yes)',1,double(~adO11.met && adO11.nel(end) <= 2000 && contains(adO11.msg,'element limit')),0,adO11.msg);
 
 %% AP. refined zigzag theory (roadmap D5 stage 1): zigzag functions and the closed-form gate against 3-D elasticity (runBenchmarks column ErrRZT)
-ZA = rztZigzag(RA,LA); tA = diff(RA.z(:));
+ZA = rztZigzag(RA,makeLaminate(MSw,{'fA','cA','fA'},[0 0 0],[0.1 0.8 0.1])); tA = diff(RA.z(:));   % LA is reused above for another laminate
 rows(end+1,:) = rec('AP1 zigzag function: zero at both faces, slope beta in every ply, core slope > 0 > face slope (max error) [mm]',0, ...
-    max(abs([ZA.phi([1 end],:); diff(ZA.phi) - ZA.beta.*tA])) + double(~(ZA.beta(2,1) > 0 && ZA.beta(1,1) < 0)),1e-12,'Tessler, Di Sciuva, Gherlone 2009');
+    max(abs([ZA.phi([1 end],:); diff(ZA.phi) - ZA.beta.*tA]),[],'all') + double(~(ZA.beta(2,1) > 0 && ZA.beta(1,1) < 0)),1e-12,'Tessler, Di Sciuva, Gherlone 2009');
 LH = makeLaminate(ML,ML.name{1},[0 0 0 0],2.5); RH = cltAnalyze(ML,LH,zeros(6,1),0,H);     % one material, 10 mm thick
 rows(end+1,:) = rec('AP2 plies of one material and angle: no zigzag at all (max |phi|) [mm]',0,max(abs(reshape(rztZigzag(RH,LH).phi,[],1))),1e-12,'beta = 0');
 PZ = ssPlateInput(RH,LH,100,100,40,40); PZ.As = shearStiffness(RH,LH,1); [XZ,YZ] = ndgrid(2.5*(1:39),2.5*(1:39));
