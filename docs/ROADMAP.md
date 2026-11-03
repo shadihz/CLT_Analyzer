@@ -67,7 +67,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | E2 | DONE for laminates (WWFE tubes; report only, not plates or sandwich). Progressive damage and last-ply failure (ply discount), ultimate load, knee point (A) | L | - | good for fibre-dominated tension; +-55 needs E3 |
 | E3 | DONE (Soden 1998 curves of the four WWFE laminae; laminate analysis and ply discount, not the plate solver; +-55 tubes 66 -> 58 percent mean error). Nonlinear in-plane shear (Ramberg-Osgood) for +-45 tests (A) | M | - | the +-55 error is the ply discount: needs a crack model |
 | E4 | DONE. Geometric nonlinearity (large deflection) (A) | L | - | |
-| E5 | Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |
+| E5 | STAGE A DONE (steady temperature gradient, k3 per material; degradation at the hottest face). Stage B next: transient moisture diffusion (Fick, Crank checks). Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |
 | E6 | Free-edge interlaminar stresses with a refined local model (A) | L | B1 | |
 | E7 | Transient dynamics (Newmark time integration) for time-history playback, ANSYS-like (U via C3) | L | C3 | |
 | E8 | User-entered nonlinear shear law: Ramberg-Osgood K, n per material in the material table (and the library), so any material can use E3, not only the four with measured curves (Soden 1998); fit tool from a pasted +-45 test curve | S-M | E3 | E3 limit: today a name lookup (3501, 914, MY750, LY556) |

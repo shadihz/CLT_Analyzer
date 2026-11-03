@@ -1,5 +1,14 @@
 # Change log (validation-relevant)
 
+## sprint 6: E5 stage A, steady temperature gradient through the thickness (test-first)
+- Environment tab: top minus bottom face temperature [K] (0 = uniform; the service temperature is then the bottom face) and through-thickness conductivity k3 per material (empty = equal); saved in model files.
+- cltAnalyze: interface temperatures from the thermal resistances t/k3 in series (R.H.Tz); thermal N, M integrated with the linear temperature of each ply (2-point Gauss, exact); free strain per ply surface (R.eHTsurf; eHTply is now the mid-ply value). With no gradient the old code path is used unchanged. A wrong number of k3 values is refused (cltAnalyze:k3); the text field is parsed, not evaluated.
+- Degradation and the Tg check use the hottest face (conservative; per-ply degradation would need per-ply material rows).
+- plateRecover uses the surface free strains, so plate ply stresses follow the gradient.
+- Report: 'through-thickness temperature: bottom, top, ply interfaces'.
+- Checks: free isotropic plate with a linear gradient: curvature alpha dT/h, no stress (laminate 2e-16, plate on three points 6e-11); two materials in series: interface temperature from the resistances. Found: the plate stabilisation springs resist a free thermal expansion (2e-6), so the free-plate check runs without them.
+- Rows AU1-AU4, GUI checks G50-G51. Evidence: docs/tdd/E5-gradient.tdd.md. Stage B (moisture diffusion) next.
+
 ## sprint 6: E3 nonlinear in-plane shear (test-first; data from the paper the user supplied)
 - Data: Soden, Hinton, Kaddour 1998 (doi 10.1016/S0266-3538(98)00078-5), Tables 4-7: in-plane shear stress / strain of AS4/3501-6, T300/BSL914C, E-glass/MY750, E-glass/LY556, read from the text layer and checked against the page images (validation/benchmarks/soden1998_shear.csv). The paper itself stays local (validation/benchmarks/sources, git-ignored).
 - core/shearLaw: Ramberg-Osgood gamma = tau/G + (tau/K)^n, strain to stress by Newton, secant modulus. materials/shearLawData: fitted K, n (initial modulus of Table 1 fixed): within 3.4 percent of every measured point (carbon tables 0.3 and 0.1 percent: they follow this law).
