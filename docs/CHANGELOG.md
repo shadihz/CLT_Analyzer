@@ -1,5 +1,10 @@
 # Change log (validation-relevant)
 
+## sprint 5: C3 animation (test-first)
+- Play in the 3D view: a vibration mode oscillates (one cycle), a buckling mode grows, a static result ramps to the full load; a large-deflection result follows its solved load steps (plateNLSolve now keeps every step's displacements, Res.nl.Uhist; plateAtStep interpolates between them). Works in all three 3D views, the sandwich keeps its drawn layout. Stop button, frames and fps.
+- Export GIF / MP4 (utils/animWrite): one palette for all frames (a GIF otherwise keeps the colours of frame 1 only, AM6); frames drawn in a hidden figure with title and colour bar, 0.04 s per frame instead of 3 to 5 s for capturing the app window; axes fixed from the full result so the view does not jump.
+- Rows AM1-AM6, GUI checks G29-G32. Evidence: docs/tdd/C3-animation.tdd.md.
+
 ## sprint 5: C2 real thickness view (test-first)
 - plate/plateSolid.m: the plate result as a solid with one layer per ply; walls only on free edges, hole edges and a section cut (x or y). A point at depth z moves by scale*(u + z beta_x, v + z beta_y, w); every ply has its own corners, so stress jumps between plies show. plate/plateFieldAtZ.m: ply stress linear through a ply, ply failure index, optional ply for interface values.
 - GUI: 3D view 'Real thickness (layers)'; colour by ply, fibre angle or field (each ply its own bottom and top value, the top face at a chosen z); thickness factor (0 = auto, 5 percent of the plate size); cut.

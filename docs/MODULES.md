@@ -92,6 +92,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `orientOf` | public | `o = orientOf(xy)` |  |
 | `plateAccuracy` | public | `acc = plateAccuracy(P,Res,h,lin,cv,locs)` | PLATEACCURACY  accuracy report of a static plate result: model-form limits, discretisation error, singular locations (roadmap A6). |
 | `plateAccuracyQ` | public | `acc = plateAccuracyQ(P,Res,h,lin,cv,locs)` | PLATEACCURACYQ  accuracy report of a static result on the mapped hole mesh (roadmap B3, accuracy policy). |
+| `plateAnimFrames` | public | `F = plateAnimFrames(kind,n,lam)` | PLATEANIMFRAMES  frames of an animation (roadmap C3). |
+| `plateAtStep` | public | `Rs = plateAtStep(Res,lam)` | PLATEATSTEP  a large-deflection result at load factor lam, linear between the solved load steps (roadmap C3). |
 | `plateB` | private | `[Bmb,Bs] = plateB(xi,et,hx,hy)` | Bmb: [membrane; bending] strain-displacement (6x20); Bs: MITC4 assumed shear (2x20) |
 | `plateBoundary` | public | `E = plateBoundary(Res)` | PLATEBOUNDARY  free boundary edges of the active mesh: outer outline plus the outlines of cutouts (roadmap C1). |
 | `plateConvergence` | public | `cv = plateConvergence(P,mult,R,L,Fs)` | PLATECONVERGENCE  mesh-convergence study of a STATIC plate model with Richardson error estimate (roadmap A4). |
@@ -158,5 +160,6 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `animWrite` | public | `animWrite(file,frames,fps)` | ANIMWRITE  write animation frames (cell array of RGB images of one size, e.g. from getframe) to a .gif or .mp4 file (roadmap C3). |
 | `mergeStruct` | public | `s = mergeStruct(s,t)` | MERGESTRUCT  copy every field of t into s (fields of t overwrite fields of s with the same name). |
 | `ternary` | public | `out = ternary(cond,a,b)` |  |

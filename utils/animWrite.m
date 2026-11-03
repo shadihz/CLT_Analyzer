@@ -1,6 +1,6 @@
 function animWrite(file,frames,fps)
 % ANIMWRITE  write animation frames (cell array of RGB images of one size, e.g. from getframe) to a .gif or .mp4 file (roadmap C3).
-% Module: gui_helpers (public)  |  used by: <GUI>, validation
+% Module: utils (public)  |  used by: <GUI>, validation
 [~,~,e] = fileparts(file);
 switch lower(e)
     case '.gif'
