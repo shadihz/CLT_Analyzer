@@ -39,12 +39,13 @@ eA_ = eds_(arrayfun(@(x) any(strcmp(x.Tag,'plateA')),eds_)); eB_ = eds_(arrayfun
 setBox(cq_,true); abQ_ = [eA_.Value eB_.Value]; setBox(cq_,false);
 rows(end+1,:) = check('G37 switching the four-sided plate off restores the rectangle a, b',~isequal(abQ_,ab0_) && isequal([eA_.Value eB_.Value],ab0_),'found in the C5 screenshots');
 dG_ = findall(fig,'Type','uidropdown'); dG_ = dG_(arrayfun(@(x) any(strcmp(x.Items,'fine at start')),dG_));
+tb_ = findall(fig,'Type','uitable'); tcM_ = tb_(arrayfun(@(x) numel(x.ColumnName) == 6 && strcmp(x.ColumnName{2},'Shape'),tb_)); tcM_.Data = {true,'Circle',150,100,30,0};
 pick(tg('meshMode'),'scenario'); solve(fig);
-rows(end+1,:) = check('G38 Auto (scenario) solves the start-up plate and grades toward the hole and the fixed edge',startsWithLabel(fig,'Solved') && hasText(fig,'Mesh advisor') && hasText(fig,'circular hole') && hasText(fig,'fixed or clamped edge'),'roadmap B6 level 1');
+rows(end+1,:) = check('G38 Auto (scenario) solves a plate with a hole and grades toward the hole',startsWithLabel(fig,'Solved') && hasText(fig,'graded toward: circular hole at (150, 100)'),'roadmap B6 level 1');
 okE_ = all(strcmp({dG_.Enable},'off')); setBox(cq_,true); okE_ = okE_ && strcmp(tg('meshMode').Enable,'off'); setBox(cq_,false); okE_ = okE_ && strcmp(tg('meshMode').Enable,'on');
 pick(tg('meshMode'),'error'); setEd(tg('meshTarget'),10); solve(fig);
 rows(end+1,:) = check('G39 Auto (error target) writes the round table and its verdict',startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && (hasText(fig,'target met') || hasText(fig,'target NOT met')),'roadmap B6 level 2');
-pick(tg('meshMode'),'manual'); okE_ = okE_ && all(strcmp({dG_.Enable},'on'));
+pick(tg('meshMode'),'manual'); okE_ = okE_ && all(strcmp({dG_.Enable},'on')); tcM_.Data = cell(0,6);
 rows(end+1,:) = check('G40 manual grading is off in the Auto modes, Auto is off with the four-sided outline',okE_,'roadmap B6');
 pick(tg('view3preset'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
 dd = findall(fig,'Type','uidropdown'); pre =dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));

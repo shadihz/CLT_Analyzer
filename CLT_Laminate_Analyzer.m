@@ -39,7 +39,7 @@ function CLT_Laminate_Analyzer()
 
 here = fileparts(mfilename('fullpath')); addpath(genpath(here));   % make the module folders visible
 S = struct('selM',[],'selL',[],'R',[],'L',[],'M',[],'H',[],'F',[],'libSel',[],'plt',[],'env',[],'selCut',[],'selC',[],'selP',[],'selQ',[],'rec',[],'eig',[]);
-S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = []; S.queryLines = {}; S.view3Keep = []; S.rectAB = [];   % rectangle a, b while the four-sided outline is on        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
+S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = []; S.queryLines = {}; S.view3Keep = []; S.rectAB = []; S.adapt = []; S.meshWhy = {};   % rectangle a, b while the four-sided outline is on; mesh advisor result (roadmap B6)        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
 deg = char(176);
 critNames = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based (scenarios)'};
 
@@ -305,7 +305,7 @@ plStatus = uilabel(gFoot,'Text','Define supports and loads, then solve.','WordWr
 gG = uigridlayout(tGeoP,[10 1]); gG.RowHeight = {'fit','fit',36,'fit',120,'fit','fit','fit','fit','fit'};
 gG.Padding = [4 4 4 4]; gG.RowSpacing = 4; gG.Scrollable = 'on';
 uilabel(gG,'Text','Plate and mesh (uses the current laminate and environment)','FontWeight','bold');
-gGeo = uigridlayout(gG,[4 4]); gGeo.Padding = [0 0 0 0]; gGeo.RowHeight = {'fit','fit','fit','fit'};
+gGeo = uigridlayout(gG,[5 4]); gGeo.Padding = [0 0 0 0]; gGeo.RowHeight = {'fit','fit','fit','fit','fit'};
 gGeo.ColumnWidth = {'fit','1x','fit','1x'};
 gradeItems = {'uniform','fine at start','fine at end','fine at both ends','fine in the middle'};
 gradeData = {'uniform','start','end','ends','centre'};
@@ -325,7 +325,11 @@ uilabel(gGeo,'Text','grading in y');
 ddGy = uidropdown(gGeo,'Items',gradeItems,'ItemsData',gradeData,'Value','uniform','ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gGeo,'Text','size ratio');
 edGr = uieditfield(gGeo,'numeric','Value',3,'Limits',[1 50],'ValueChangedFcn',@(~,~)onGeoChange());
-uilabel(gGeo,'Text',''); uilabel(gGeo,'Text','');
+uilabel(gGeo,'Text','mesh');
+ddMesh = uidropdown(gGeo,'Items',{'manual','auto: scenario','auto: error target'},'ItemsData',{'manual','scenario','error'}, ...
+    'Value','manual','Tag','meshMode','ValueChangedFcn',@(~,~)invalidatePlate());
+uilabel(gGeo,'Text','target error [%]');
+edTarget = uieditfield(gGeo,'numeric','Value',5,'Limits',[0.5 50],'Tag','meshTarget','ValueChangedFcn',@(~,~)invalidatePlate());
 lblMesh = uilabel(gG,'Text','','FontAngle','italic','WordWrap','on','VerticalAlignment','top');
 uilabel(gG,'Text','Cutouts (elements whose centre lies inside are removed)','FontWeight','bold');
 cutShapes = {'Rectangle','Circle','V-notch','V-notch left','V-notch right','V-notch bottom','V-notch top'};   % 'V-notch' = opens to the nearest edge
@@ -1466,7 +1470,7 @@ applyScale();
     end
 
     function invalidatePlate()
-        S.plt = []; S.rec = []; S.queryLines = {}; clearEigen();
+        S.plt = []; S.rec = []; S.queryLines = {}; S.adapt = []; S.meshWhy = {}; clearEigen();
         txtPl.Value = {'Model changed - press SOLVE PLATE.'};
         plStatus.Text = 'Model changed - press SOLVE PLATE.'; plStatus.FontColor = [0 0 0];
         updateMeshInfo(); refreshPlatePlots(); drawDeformed();
@@ -1552,6 +1556,13 @@ applyScale();
         Pin = mergeStruct(Pin,readLoads(Pin.a,Pin.b));
         Pin = mergeStruct(Pin,readAnalysis());
         Pin.ABD = S.R.ABD; Pin.As = shearStiffness(S.R,S.L,shearK()); Pin.I = plateInertia(S.R,S.L,S.M);   % laminate
+        if ~Pin.mapOn && ~strcmp(ddMesh.Value,'manual')   % mesh advisor (roadmap B6): lines from the scenario, then refined to the error target
+            [Pin.xs,Pin.ys,S.meshWhy] = plateMeshAdvice(Pin,edGr.Value);
+            if strcmp(ddMesh.Value,'error')
+                if isempty(S.adapt), [Pa_,S.adapt] = plateMeshAdapt(Pin,edTarget.Value/100); S.adapt.xs = Pa_.xs; S.adapt.ys = Pa_.ys; end   % kept until the model changes
+                Pin.xs = S.adapt.xs; Pin.ys = S.adapt.ys; Pin.nx = numel(Pin.xs) - 1; Pin.ny = numel(Pin.ys) - 1;
+            end
+        end
     end
 
     function g = readGeometry()
@@ -1622,6 +1633,13 @@ applyScale();
 
     function updateMeshInfo()
         % one-line mesh summary under the mesh controls (element count, DOF, element sizes, aspect ratio)
+        auto_ = ~strcmp(ddMesh.Value,'manual'); grid_ = ~cbQuad.Value && ~cbMap.Value;
+        ddMesh.Enable = grid_; edTarget.Enable = grid_ && strcmp(ddMesh.Value,'error');
+        ddGx.Enable = ~(auto_ && grid_); ddGy.Enable = ddGx.Enable;
+        if auto_ && grid_
+            lblMesh.Text = sprintf('Auto mesh (%s): the node lines are placed at SOLVE PLATE, starting from %d x %d elements; the report lists them.',ddMesh.Value,round(edNx.Value),round(edNy.Value));
+            lblMesh.FontColor = [0.25 0.25 0.25]; return;
+        end
         if cbQuad.Value
             lblMesh.Text = sprintf('Quadrilateral outline: %d x %d = %d elements, %d DOF (uniform; grading and the grid snap are not used).',round(edNx.Value),round(edNy.Value),round(edNx.Value)*round(edNy.Value),5*(round(edNx.Value) + 1)*(round(edNy.Value) + 1));
             lblMesh.FontColor = [0.25 0.25 0.25]; return;
@@ -1694,6 +1712,12 @@ applyScale();
         else
             o{end+1} = sprintf('Plate %g x %g mm, mesh %d x %d, %d DOF, FSDT/MITC4, solve %.2f s', ...
                 Res.a,Res.b,Res.nx,Res.ny,Res.nd,Res.tt);
+            if ~isempty(S.meshWhy)
+                o{end+1} = sprintf('Mesh advisor: element size x %.3g..%.3g mm, y %.3g..%.3g mm; the%s mesh was graded toward: %s', ...
+                    min(Res.mesh.dxv),max(Res.mesh.dxv),min(Res.mesh.dyv),max(Res.mesh.dyv),ternary(isempty(S.adapt),'',' start'),strjoin(S.meshWhy,'; '));
+            elseif strcmp(ddMesh.Value,'scenario'), o{end+1} = 'Mesh advisor (scenario rules): nothing to grade toward, uniform mesh.';
+            end
+            if ~isempty(S.adapt), o = [o S.adapt.lines]; end
         end
         o{end+1} = sprintf('Constrained DOFs: %d direct + %d interpolated (off-node) constraint rows',Res.nfixed,Res.nmpc);
         [~,iw] = max(abs(Res.w(:))); [ia,ja] = ind2sub(size(Res.w),iw);
@@ -2113,7 +2137,7 @@ applyScale();
         in.plate = struct('a',edA.Value,'b',edB.Value,'nx',edNx.Value,'ny',edNy.Value,'p',edP.Value, ...
             'notched',[edNs0.Value edNd0.Value edNa0.Value],'contact',edCW.Value,'eqShear',cbEqShear.Value,'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
             'map',[cbMap.Value edMn1.Value edMn2.Value edMnr.Value edMgr.Value], ...
-            'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value]);
+            'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value],'mesh',ddMesh.Value,'target',edTarget.Value);
         in.constraints = tblC.Data; in.pointLoads = tblP.Data; in.distLoads = tblQ.Data; in.cutouts = tblCut.Data;
         in.view = struct('colour',ddCS.Value,'envView',ddEnv.Value);
         m = struct('inputs',in,'results',collectResults(),'notes','');
@@ -2176,6 +2200,7 @@ applyScale();
             edA.Value = in.plate.a; edB.Value = in.plate.b; edNx.Value = in.plate.nx; edNy.Value = in.plate.ny;
             edP.Value = in.plate.p; cbPHT.Value = logical(in.plate.hygro); cbStab.Value = logical(in.plate.stab);
             if isfield(in.plate,'notched'), edNs0.Value = in.plate.notched(1); edNd0.Value = in.plate.notched(2); edNa0.Value = in.plate.notched(3); edCW.Value = in.plate.contact; cbEqShear.Value = logical(in.plate.eqShear); else, edNs0.Value = 0; edCW.Value = 0; cbEqShear.Value = false; end   % older models
+            if isfield(in.plate,'mesh'), ddMesh.Value = in.plate.mesh; edTarget.Value = in.plate.target; else, ddMesh.Value = 'manual'; end   % old models: manual mesh
             if isfield(in.plate,'gx'), ddGx.Value = in.plate.gx; ddGy.Value = in.plate.gy; edGr.Value = in.plate.gr; else, ddGx.Value = 'uniform'; ddGy.Value = 'uniform'; end   % old models: uniform mesh
             if isfield(in.plate,'map'), cbMap.Value = logical(in.plate.map(1)); edMn1.Value = in.plate.map(2); edMn2.Value = in.plate.map(3); edMnr.Value = in.plate.map(4); edMgr.Value = in.plate.map(5); else, cbMap.Value = false; end   % old models: standard mesh
             if isfield(in.plate,'quad'), q_ = in.plate.quad; cbQuad.Value = logical(q_(1)); edQ2x.Value = q_(2); edQ2y.Value = q_(3); edQ3x.Value = q_(4); edQ3y.Value = q_(5); edQ4x.Value = q_(6); edQ4y.Value = q_(7); else, cbQuad.Value = false; end
@@ -2276,6 +2301,8 @@ applyScale();
             tblL,'Layers from bottom (row 1) to top: material, fibre angle from x [deg], thickness [mm]'; ...
             edA,'Plate length along x [mm]'; edB,'Plate width along y [mm]'; ...
             edNx,'Elements along x (2-100)'; edNy,'Elements along y (2-100)'; ...
+            ddMesh,'Manual: the grading above. Auto, scenario rules: small elements at holes, cutouts, notch roots, point loads and supports, clamped or fixed edges (same element count; size ratio as set). Auto, error target: also solves, estimates the error and refines until the target is met (rectangular grid only)'; ...
+            edTarget,'Target of the estimated discretisation error in the energy norm [%] (accuracy policy: 5 % for local stresses)'; ...
             ddGx,'Mesh grading along x: small elements where the stresses change fastest (edges, supports, loads, holes)'; ddGy,'Mesh grading along y'; edGr,'Ratio of the largest to the smallest element along a graded direction (1 = uniform, 3-6 is typical; more than about 10 makes elements slender)'; ...
             edP,'Uniform pressure [MPa = N/mm^2], positive along +z'; edNm,'Number of eigen modes to compute (1-20)'; ...
             ddPre,'Standard support layouts. Press Apply preset to use the selected one'; ...
