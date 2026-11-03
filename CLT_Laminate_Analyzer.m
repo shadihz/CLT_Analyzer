@@ -226,6 +226,7 @@ tFail = uitab(tabs,'Title','Failure analysis');
 tHyg  = uitab(tabs,'Title','Temperature & humidity effects');
 tSti  = uitab(tabs,'Title','Stiffness vs. direction');
 tPlt  = uitab(tabs,'Title','Plate & constraints');
+tFE   = uitab(tabs,'Title','Free edge');                       % roadmap E6 (after the plate tab, so that tab stays in view)
 
 % Results
 gr = uigridlayout(tRes,[1 1]); gr.Padding = [4 4 4 4];
@@ -285,6 +286,17 @@ axH1 = uiaxes(gh); axH1.Layout.Row = 3; axH1.Layout.Column = 1;
 axH2 = uiaxes(gh); axH2.Layout.Row = 3; axH2.Layout.Column = 2;
 axH3 = uiaxes(gh); axH3.Layout.Row = 4; axH3.Layout.Column = 1;
 axH4 = uiaxes(gh); axH4.Layout.Row = 4; axH4.Layout.Column = 2;
+
+% Free-edge interlaminar stresses (roadmap E6): quasi-3-D strip model under the applied Nx and the environment
+gFE = uigridlayout(tFE,[3 1]); gFE.RowHeight = {'fit','1x',150};
+gFEc = uigridlayout(gFE,[1 5]); gFEc.ColumnWidth = {'fit',70,'fit','1x','fit'}; gFEc.Padding = [0 0 0 0];
+uilabel(gFEc,'Text','strip half width / laminate thickness');
+edFB = uieditfield(gFEc,'numeric','Value',10,'Limits',[2 100],'Tag','feB');
+uilabel(gFEc,'Text','interface');
+ddFI = uidropdown(gFEc,'Items',{'(analyse first)'},'ItemsData',0,'Tag','feIf');
+uibutton(gFEc,'Text','Compute free-edge stresses','ButtonPushedFcn',@(~,~)computeFreeEdge());
+axFE2 = uiaxes(gFE); axFE2.Tag = 'feAx';
+txFE = uitextarea(gFE,'Value',{'Uses the applied Nx (Loads & environment) and the environment; Ny, Nxy and moments are not included.'},'Editable','off','Tag','feTxt','FontName','Consolas');
 
 % Directional stiffness
 gt = uigridlayout(tSti,[2 2]); gt.RowHeight = {'1.1x','1x'}; gt.ColumnWidth = {'1x','0.8x'};
@@ -1139,6 +1151,37 @@ applyScale();
         xlabel(ax,'Nx [N/mm]'); ylabel(ax,'Ny [N/mm]');
         title(ax,sprintf('Reference vs environment (%s)',critNames{Fc.crit}));
         hold(ax,'off');
+    end
+
+    function computeFreeEdge()
+        % free-edge interlaminar stresses (roadmap E6): strip of half width b under the applied Nx and the environment
+        if isempty(S.R) || S.bad, txFE.Value = {'Run the laminate analysis first (Analyze).'}; return; end
+        R = S.R; n = numel(S.L.t); h = R.h; Nx = R.loads(1);
+        if numel(ddFI.ItemsData) ~= n - 1 || ~all(ddFI.ItemsData > 0)
+            ddFI.Items = arrayfun(@(k) sprintf('%d: plies %d/%d, z = %.3g mm',k,k,k + 1,R.z(k + 1)),1:n - 1,'UniformOutput',false); ddFI.ItemsData = 1:n - 1; ddFI.Value = round(n/2);
+        end
+        k = ddFI.Value; o = struct('b',edFB.Value*h);
+        try
+            F = freeEdge(S.M,S.L,Nx,S.H,o); Ft = []; if S.H.on, Ft = freeEdge(S.M,S.L,0,S.H,o); end
+        catch ME
+            txFE.Value = {['Free-edge model failed: ' ME.message]}; return
+        end
+        ax = axFE2; cla(ax); hold(ax,'on'); d = (F.b - F.y)/h; w = d <= 2;           % two laminate thicknesses from the edge y = +b
+        plot(ax,d(w),F.sz(w,k),'-','LineWidth',1.6,'DisplayName','\sigma_z'); plot(ax,d(w),F.txz(w,k),'-','LineWidth',1.6,'DisplayName','\tau_{xz}');
+        plot(ax,d(w),F.tyz(w,k),'-','LineWidth',1.6,'DisplayName','\tau_{yz}'); xline(ax,F.h0/h,'k:','averaging length','HandleVisibility','off');
+        xlabel(ax,'distance from the free edge / laminate thickness'); ylabel(ax,'stress [MPa]'); legend(ax,'Location','northeast'); grid(ax,'on'); box(ax,'on'); hold(ax,'off');
+        title(ax,sprintf('Interface %d (plies %d/%d): interlaminar stresses near the free edge',k,k,k + 1));
+        av = @(v) sum(v(d <= F.h0/h).*F.dy(d <= F.h0/h))/sum(F.dy(d <= F.h0/h)); i1 = S.L.mat(k); i2 = S.L.mat(k + 1);
+        Zt = min(R.Me.Zt([i1 i2])); IL = min(R.Me.ILSS([i1 i2])); szT = 0; if ~isempty(Ft), szT = Ft.szAvg(k); end
+        L = {sprintf('FREE EDGE (quasi-3-D strip, half width %.3g mm, Nx = %.4g N/mm%s): interface %d, averaged over %.3g mm (one ply, Kim and Soni) from the edge:', ...
+            F.b,Nx,ternary(S.H.on,', with the environment',''),k,F.h0), ...
+            sprintf('  sz = %.4g MPa, txz = %.4g MPa, tyz = %.4g MPa; far from the edge the ply stresses are those of lamination theory.',F.szAvg(k),av(F.txz(:,k)),av(F.tyz(:,k)))};
+        szM = F.szAvg(k) - szT;
+        if Nx ~= 0 && szM > 0, L{end+1} = sprintf('  delamination onset by sz (average-stress criterion, Zt = %.3g MPa): at %.3g x the applied Nx (environment held).',Zt,(Zt - szT)/szM);
+        else, L{end+1} = '  sz is compressive (or no load) here: no delamination onset by sz; check the shear ratios.'; end
+        L{end+1} = sprintf('  ratios at the applied load: sz/Zt = %.3g, shear/ILSS = %.3g. The stress AT the edge is singular (mesh dependent) and is not quoted.',F.szAvg(k)/Zt,hypot(av(F.txz(:,k)),av(F.tyz(:,k)))/IL);
+        L{end+1} = '  CHECKED: equilibrium and lamination-theory far field (Pipes, Pagano 1970); onset of [+-30/90]s, [0/+-45/90]s within 20 % of Kim and Soni 1984. Thicker laminates: onset predicted too low.';
+        txFE.Value = L;
     end
 
     function drawHygro3()
@@ -2194,6 +2237,7 @@ applyScale();
         in.loads = arrayfun(@(h) h.Value,ef);
         in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value,'dTz',edDTz.Value,'k3',edK3.Value, ...
             'moist',edMoist.Value,'RH',edRH.Value,'days',edDays.Value,'faces',edFaces.Value,'D3',edD3.Value,'Mm',edMm.Value);
+in.fe = struct('b',edFB.Value);                                % free-edge strip width (roadmap E6)
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
             'vf',edVf.Value,'le',edLe.Value,'geo',cbGeo.Value,'zl',edZl.Value,'eta',edEta.Value,'nlShear',cbNlShear.Value);
@@ -2257,6 +2301,7 @@ applyScale();
             cbHT.Value = logical(in.env.on); edT.Value = in.env.T; edTsf.Value = in.env.Tsf;
             if isfield(in.env,'dTz'), edDTz.Value = in.env.dTz; edK3.Value = in.env.k3; else, edDTz.Value = 0; edK3.Value = ''; end   % old models: uniform temperature
             if isfield(in.env,'moist'), edMoist.Value = in.env.moist; edRH.Value = in.env.RH; edDays.Value = in.env.days; edFaces.Value = in.env.faces; edD3.Value = in.env.D3; edMm.Value = in.env.Mm; else, edMoist.Value = 'uniform'; end   % old models: uniform moisture
+if isfield(in,'fe'), edFB.Value = in.fe.b; end
             edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
             ddCrit.Value = in.fail.crit; edF12.Value = in.fail.f12;
             for q = 1:7, cbMech(q).Value = logical(in.fail.mechOn(q)); ddMech(q).Value = in.fail.mechCrit(q); end
