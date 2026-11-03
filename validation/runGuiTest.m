@@ -38,6 +38,14 @@ cbs_ = findall(fig,'Type','uicheckbox'); cq_ = cbs_(arrayfun(@(x) contains(x.Tex
 eA_ = eds_(arrayfun(@(x) any(strcmp(x.Tag,'plateA')),eds_)); eB_ = eds_(arrayfun(@(x) any(strcmp(x.Tag,'plateB')),eds_)); ab0_ = [eA_.Value eB_.Value];
 setBox(cq_,true); abQ_ = [eA_.Value eB_.Value]; setBox(cq_,false);
 rows(end+1,:) = check('G37 switching the four-sided plate off restores the rectangle a, b',~isequal(abQ_,ab0_) && isequal([eA_.Value eB_.Value],ab0_),'found in the C5 screenshots');
+dG_ = findall(fig,'Type','uidropdown'); dG_ = dG_(arrayfun(@(x) any(strcmp(x.Items,'fine at start')),dG_));
+pick(tg('meshMode'),'scenario'); solve(fig);
+rows(end+1,:) = check('G38 Auto (scenario) solves the start-up plate and grades toward the hole and the fixed edge',startsWithLabel(fig,'Solved') && hasText(fig,'Mesh advisor') && hasText(fig,'circular hole') && hasText(fig,'fixed or clamped edge'),'roadmap B6 level 1');
+okE_ = all(strcmp({dG_.Enable},'off')); setBox(cq_,true); okE_ = okE_ && strcmp(tg('meshMode').Enable,'off'); setBox(cq_,false); okE_ = okE_ && strcmp(tg('meshMode').Enable,'on');
+pick(tg('meshMode'),'error'); setEd(tg('meshTarget'),10); solve(fig);
+rows(end+1,:) = check('G39 Auto (error target) writes the round table and its verdict',startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && (hasText(fig,'target met') || hasText(fig,'target NOT met')),'roadmap B6 level 2');
+pick(tg('meshMode'),'manual'); okE_ = okE_ && all(strcmp({dG_.Enable},'on'));
+rows(end+1,:) = check('G40 manual grading is off in the Auto modes, Auto is off with the four-sided outline',okE_,'roadmap B6');
 pick(tg('view3preset'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
 dd = findall(fig,'Type','uidropdown'); pre =dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
 cbs = findall(fig,'Type','uicheckbox'); cbMap = cbs(arrayfun(@(x) contains(x.Text,'Exact mesh'),cbs));
@@ -118,6 +126,9 @@ fm = fullfile(d,'model.mat'); setappdata(0,'cltGuiTestFile',fm); push(fig,'Save 
 rows(end+1,:) = check('G20 a model is not saved while the inputs have an error',~isfile(fm),'save path');
 editCell(tL,1,3,t0); push(fig,'Save model...'); push(fig,'Load model...');
 rows(end+1,:) = check('G21 a good model reproduces its saved results',startsWithLabel(fig,'Model loaded. Results reproduce'),'load path');
+mM = findall(fig,'Tag','meshMode'); mT = findall(fig,'Tag','meshTarget'); pick(mM,'scenario'); setEd(mT,7); push(fig,'Save model...'); pick(mM,'manual'); setEd(mT,5); push(fig,'Load model...');
+rows(end+1,:) = check('G41 the mesh mode and the target error are saved with the model',strcmp(mM.Value,'scenario') && mT.Value == 7,'roadmap B6');
+pick(mM,'manual');
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
 setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');
