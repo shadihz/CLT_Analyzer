@@ -446,7 +446,7 @@ uilabel(gNL,'Text','load steps:');
 edNLsteps = uieditfield(gNL,'numeric','Value',10,'Limits',[1 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)invalidatePlate());
 
 % ---- right column: results
-gpr = uigridlayout(gp,[8 1]); gpr.RowHeight = {'fit','fit','fit','1.2x','fit','fit','1.1x','0.55x'};
+gpr = uigridlayout(gp,[9 1]); gpr.RowHeight = {'fit','fit','fit','1.2x','fit','fit','fit','1.1x','0.55x'};
 gpr.Padding = [0 0 0 0]; gpr.RowSpacing = 4;
 gFld = uigridlayout(gpr,[1 5]); gFld.Padding = [0 0 0 0]; gFld.ColumnWidth = {'fit','2x','fit','1.3x','1x'};
 uilabel(gFld,'Text','Show:');
@@ -484,12 +484,21 @@ edPx2 = uieditfield(gFld3,'numeric','Value',100); edPy2 = uieditfield(gFld3,'num
 uibutton(gFld3,'Text','Plot field along path','ButtonPushedFcn',@(~,~)plotAlongPath());
 gFld4 = uigridlayout(gpr,[1 6]); gFld4.Padding = [0 0 0 0]; gFld4.ColumnWidth = {'fit','1x','fit',55,'fit','fit'};
 uilabel(gFld4,'Text','3D view:');
-ddView3 = uidropdown(gFld4,'Items',{'True deformed shape (z vertical)','Height map (z = field)'},'ItemsData',1:2,'ValueChangedFcn',@(~,~)drawDeformed());
+ddView3 = uidropdown(gFld4,'Items',{'True deformed shape (z vertical)','Height map (z = field)','Real thickness (layers)'},'ItemsData',1:3,'Tag','view3','ValueChangedFcn',@(~,~)drawDeformed());
 uilabel(gFld4,'Text','Scale (0 = auto):');
-edScale3 = uieditfield(gFld4,'numeric','Value',0,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)drawDeformed());
+edScale3 = uieditfield(gFld4,'numeric','Value',0,'Limits',[0 Inf],'Tag','scale3','ValueChangedFcn',@(~,~)drawDeformed());
 chkBands = uicheckbox(gFld4,'Text','Bands','Value',true,'ValueChangedFcn',@(~,~)drawDeformed());
 chkMark  = uicheckbox(gFld4,'Text','Min/max','Value',true,'ValueChangedFcn',@(~,~)drawDeformed());
-axPl3 = uiaxes(gpr);
+gFld5 = uigridlayout(gpr,[1 8]); gFld5.Padding = [0 0 0 0]; gFld5.ColumnWidth = {'fit','1x','fit',55,'fit',55,'fit',55};   % real thickness view (roadmap C2)
+uilabel(gFld5,'Text','Layers:');
+ddSolidCol = uidropdown(gFld5,'Items',{'Colour: ply number','Colour: fibre angle','Colour: selected field (top face at z)'},'ItemsData',1:3,'Tag','solidColour','ValueChangedFcn',@(~,~)drawDeformed());
+uilabel(gFld5,'Text','z [mm]:');
+edSolidZ = uieditfield(gFld5,'numeric','Value',0,'Tag','solidZ','Tooltip','Depth from the mid-plane shown on the top face (selected field only)','ValueChangedFcn',@(~,~)drawDeformed());
+uilabel(gFld5,'Text','Thickness x (0 = auto):');
+edExag = uieditfield(gFld5,'numeric','Value',0,'Limits',[0 Inf],'Tag','solidExag','ValueChangedFcn',@(~,~)drawDeformed());
+ddCut = uidropdown(gFld5,'Items',{'No cut','Cut: keep x <=','Cut: keep y <='},'ItemsData',1:3,'Tag','solidCut','ValueChangedFcn',@(~,~)drawDeformed());
+edCut = uieditfield(gFld5,'numeric','Value',0,'Tag','solidCutAt','ValueChangedFcn',@(~,~)drawDeformed());
+axPl3 = uiaxes(gpr,'Tag','plate3d');
 txtPl = uitextarea(gpr,'Editable','off','FontName','Courier New','FontSize',11);
 axPl.ButtonDownFcn = @(~,~)onPlateClick();
 try, disableDefaultInteractivity(axPl); catch, end %#ok<NOCOMMA>
@@ -2324,6 +2333,45 @@ applyScale();
         title(ax,sprintf('%s | deformed shape, displacements x %.4g',tt_,s),'Interpreter','none');
     end
 
+    function drawSolid(f)
+        % real thickness (roadmap C2): one layer per ply, walls on the free edges and on the cut; colour by ply, fibre angle or field
+        ax = axPl3; Res = S.plt; n = numel(S.L.t); N = numel(Res.X); s = plateDeformScale(Res,edScale3.Value);
+        ex = edExag.Value; if ex == 0, ex = max(1,0.05*max(Res.a,Res.b)/S.R.h); end   % auto: the thickness shows as 5 % of the plate size
+        cut = []; if ddCut.Value > 1, cut = [ddCut.Value - 1, edCut.Value]; end
+        Sd = plateSolid(Res,S.R,struct('exag',ex,'scale',s,'cut',cut)); V = Sd.V; F = Sd.F;
+        if ~any(~Sd.wall), text(ax,0.5,0.5,'Nothing is left after the cut: move the cut position.','Units','normalized','HorizontalAlignment','center'); title(ax,'Real thickness'); return; end
+        if isfield(Res,'quad') && Res.quad, nodal = @(v) reshape(elem2nodeQ(v,Res.nodes,N),[],1); else, nodal = @(v) reshape(elem2node(v,Res.nx,Res.ny),[],1); end
+        ttl = sprintf('real thickness x %.3g, displacements x %.3g',ex,s);
+        if ddSolidCol.Value == 1
+            patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',Sd.ply,'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
+            colormap(ax,lines(n)); caxis(ax,[0.5 n + 0.5]); cb = colorbar(ax); cb.Ticks = 1:n; cb.Label.String = 'ply (1 = bottom)'; ttl = ['Plies | ' ttl];
+        elseif ddSolidCol.Value == 2
+            patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',cell2mat(arrayfun(@(k) angColor(S.L.th(k)),Sd.ply,'UniformOutput',false)),'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
+            ttl = ['Fibre angle (colour as the ply stack) | ' ttl];
+        else
+            if any(f == 12:18)                                  % through-thickness field: each ply its own bottom and top value, the top face at the chosen z
+                C = zeros(size(V,1),1); zi = S.R.z;
+                for k = 1:n
+                    C((2*k - 2)*N + (1:N)) = nodal(plateFieldAtZ(S.rec,S.R,f,zi(k),k)); C((2*k - 1)*N + (1:N)) = nodal(plateFieldAtZ(S.rec,S.R,f,zi(k + 1),k));
+                end
+                zc = min(max(edSolidZ.Value,zi(1)),zi(end)); nt = nnz(~Sd.wall)/2;
+                V = [V; V(end - N + 1:end,:)]; F(1:nt,:) = F(1:nt,:) + N; C = [C; nodal(plateFieldAtZ(S.rec,S.R,f,zc))];
+                ttl = sprintf('%s, top face at z = %.4g mm | %s',fieldTitle(f),zc,ttl);
+            else                                                % no variation through the thickness here
+                if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Cn = flds{f}(:); else, Cn = nodal(elemField(f)); end
+                C = Cn(Sd.node); ttl = sprintf('%s (same at every depth) | %s',fieldTitle(f),ttl);
+            end
+            patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',C,'FaceColor','interp','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
+            lim = fieldLimits(f,C); if ~(lim(2) > lim(1)), lim = lim(1) + [-1 1]; end
+            nb = 256; if chkBands.Value, nb = 12; end
+            info = plateFieldInfo(f); colormap(ax,feval(fieldColormap(f),nb)); caxis(ax,lim); cb = colorbar(ax); cb.Label.String = sprintf('%s [%s]',info.name,info.unit); cb.Label.Interpreter = 'none';
+        end
+        view(ax,-35,30); ax.CameraUpVector = [0 0 1]; daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
+        ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
+        xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'z [mm] (thickness exaggerated)');
+        title(ax,ttl,'Interpreter','none');
+    end
+
     function drawDeformed()
         % 3D height map of the SAME field that is selected in the "Show" list
         ax = axPl3; cla(ax); try, colorbar(ax,'off'); catch, end %#ok<NOCOMMA>
@@ -2344,6 +2392,7 @@ applyScale();
         end
         if f == 22, f = 1; end
         if ddView3.Value == 1, drawTrueDeformed(f); return; end
+        if ddView3.Value == 3, drawSolid(f); return; end
         Res = S.plt; info = plateFieldInfo(f); quadRes = isfield(Res,'quad') && Res.quad;
         if f <= 5
             flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Z = flds{f};
