@@ -856,6 +856,9 @@ for vR = 1:3
     try, if vR == 3, plateSolveHole(PRx); else, plateSolve(PRx); end, gotR{end+1} = ''; catch ME, gotR{end+1} = ME.identifier; end %#ok<AGROW>
 end
 rows(end+1,:) = rec('AR10 RZT with natural frequencies, large deflection or the exact mesh is refused with plateSolve:theory (count)',3,nnz(strcmp(gotR,'plateSolve:theory')),0,strjoin(gotR,', '));
+L30 = makeLaminate(ML,ML.name{1},[30 30 30 30],2.5); R30 = cltAnalyze(ML,L30,zeros(6,1),0,H); P30 = PZ; P30.ABD = R30.ABD; P30.As = shearStiffness(R30,L30,1);
+P30r = P30; P30r.theory = 'rzt'; P30r.rzt = rztStiffness(R30,L30);
+rows(end+1,:) = rec('AR11 plies all at 30 degrees: no zigzag, RZT = FSDT with shear factor 1 incl. the q45 shear coupling, centre w [mm]',plateSolve(P30).w(21,21),plateSolve(P30r).w(21,21),1e-8,'Tessler, Di Sciuva, Gherlone 2010: full ply shear matrix');
 
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;
