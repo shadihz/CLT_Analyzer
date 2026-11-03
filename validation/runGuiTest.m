@@ -31,6 +31,9 @@ push(fig,'Compute free-edge stresses'); aFE_ = findall(fig,'Tag','feAx'); tFE_ =
 eDm_.Value = 'uniform'; eDD_.Value = ''; eMm_.Value = ''; setBox(cbHT_,h0_); push(fig,'Analyze');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
+tH_ = findall(fig,'Tag','trHist'); tH_.Value = 'step'; push(fig,'Transient response'); aT_ = findall(fig,'Tag','trAx');
+rows(end+1,:) = check('G57 transient response: w(t) plotted, report block written, status says so',labelHas(fig,'Transient') && hasText(fig,'TRANSIENT RESPONSE') && ~isempty(aT_) && ~isempty(findall(aT_,'Type','line')),'roadmap E7');
+solve(fig);
 tg = @(t) findall(fig,'Tag',t); tb_ = findall(fig,'Type','uitable'); tL_ = tb_(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb_)); h_ = sum(cell2mat(tL_.Data(:,3)));
 setEd(tg('scale3'),1e-9); setEd(tg('solidExag'),10); pick(tg('view3'),3); okC = true;
 for c = 1:3, pick(tg('solidColour'),c); p_ = findall(tg('plate3d'),'Type','patch'); okC = okC && ~isempty(p_) && abs(max(p_(1).Vertices(:,3)) - min(p_(1).Vertices(:,3)) - 10*h_) < 1e-3*h_; end
@@ -179,6 +182,8 @@ eDm = findall(fig,'Tag','envMoist'); eDy = findall(fig,'Tag','envDays'); eDm.Val
 rows(end+1,:) = check('G53 the moisture diffusion settings are saved with the model',strcmp(eDm.Value,'diffusion') && eDy.Value == 45,'roadmap E5 stage B');
 eDm.Value = 'uniform';
 eFB = findall(fig,'Tag','feB'); eFB.Value = 14; push(fig,'Save model...'); eFB.Value = 10; push(fig,'Load model...');rows(end+1,:) = check('G56 the free-edge strip width is saved with the model',eFB.Value == 14,'roadmap E6'); eFB.Value = 10;
+eTz = findall(fig,'Tag','trZeta'); eTz.Value = 3; push(fig,'Save model...'); eTz.Value = 0; push(fig,'Load model...');
+rows(end+1,:) = check('G58 the transient settings are saved with the model',eTz.Value == 3,'roadmap E7'); eTz.Value = 0;
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
 setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');

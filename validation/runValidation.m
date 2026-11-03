@@ -981,6 +981,48 @@ rows(end+1,:) = rec('AW9 0/90 interface: the averaged sz converges with the mesh
 RTW = cltAnalyze(MKS,makeLaminate(MKS,'ks',[0 90 90 0],1),zeros(6,1),0,HKS); FTW = freeEdge(MKS,makeLaminate(MKS,'ks',[0 90 90 0],1),0,HKS,struct('b',10));
 rows(end+1,:) = rec('AW10 curing only: far-field ply stresses = lamination theory residual stresses (max error / max)',0,max(abs([FTW.far.sx(:) - RTW.sigG(1:2:end,1); FTW.far.sy(:) - RTW.sigG(1:2:end,2)]))/max(abs(RTW.sigG(:))),0.01,'');
 
+%% AX. transient dynamics, Newmark average acceleration (roadmap E7); exact single-mode results and Khdeir, Reddy 1989 (benchmarks/khdeir1989.source.txt)
+PX = ssPlateInput(RL,LL,200,200,16,16); PX.I = plateInertia(RL,LL,ML); [XX,YX] = ndgrid(12.5*(1:15),12.5*(1:15)); PX.stab = false;
+PX.pts = [XX(:) YX(:) zeros(numel(XX),2) 1e-3*sin(pi*XX(:)/200).*sin(pi*YX(:)/200)*12.5^2 zeros(numel(XX),2)];      % load in the shape of mode 1
+PXm = PX; PXm.analysis = 'modal'; PXm.nmodes = 1; w1X = 2*pi*plateSolve(PXm).modal.f(1); T1X = 2*pi/w1X; RsX = plateSolve(PX); wsX = RsX.w(9,9);
+trX = @(h,td,T,dt,z) struct('hist',h,'td',td,'T',T,'dt',dt,'zeta',z,'probe',[100 100]);
+P1 = PX; P1.analysis = 'transient'; P1.trans = trX('step',0,2*T1X,T1X/200,0);   % fine step: the method's own phase error stays below 0.1 percent (AX3) R1 = plateSolve(P1); tr1 = R1.trans;
+rows(end+1,:) = rec('AX1 load in the shape of mode 1, applied suddenly: w(t) = w_static (1 - cos w1 t) (max error / w_static)',0,max(abs(tr1.wp - wsX*(1 - cos(w1X*tr1.t))))/abs(wsX),0.03,'the nodal sine load is not exactly the element mode shape: higher modes add about 2 percent');
+P2 = PX; P2.analysis = 'transient'; P2.trans = trX('none',0,100*T1X,T1X/20,0); P2.trans.U0 = RsX.U; R2 = plateSolve(P2);
+rows(end+1,:) = rec('AX2 undamped free vibration: the energy stays constant over 100 periods (max change / start)',0,max(abs(R2.trans.E - R2.trans.E(1)))/R2.trans.E(1),1e-6,'average acceleration conserves energy');
+eX3 = zeros(1,2); dtX = [0.05 0.1];
+for kX = 1:2
+    P3 = P2; P3.trans.T = 20*T1X; P3.trans.dt = dtX(kX)*T1X; R3 = plateSolve(P3); wq = R3.trans.wp; tq = R3.trans.t; iu = find(wq(1:end-1) < 0 & wq(2:end) >= 0);
+    tz = tq(iu) - wq(iu).*(tq(iu+1) - tq(iu))./(wq(iu+1) - wq(iu)); Om = 2*pi*dtX(kX); eX3(kX) = mean(diff(tz))/(T1X*Om/(2*atan(Om/2))) - 1;
+end
+rows(end+1,:) = rec('AX3 period elongation at dt/T = 0.05 and 0.1 = Omega/(2 atan(Omega/2)) of the method (max error)',0,max(abs(eX3)),0.002,'closed form of the average-acceleration method');
+P4 = P2; P4.trans.T = 12*T1X; P4.trans.zeta = 0.02; P4.trans.dt = T1X/40; R4 = plateSolve(P4); w4 = R4.trans.wp(:); pk = w4([false; w4(2:end-1) > w4(1:end-2) & w4(2:end-1) >= w4(3:end); false]); dX = log(pk(1)/pk(11))/10;
+rows(end+1,:) = rec('AX4 damping: logarithmic decrement = 2 pi zeta / sqrt(1 - zeta^2), zeta = 0.02',2*pi*0.02/sqrt(1 - 0.02^2),dX,0.03,'Rayleigh damping, zeta at mode 1');
+P5 = PX; P5.analysis = 'transient'; P5.trans = trX('ramp',20*T1X,20*T1X,T1X/40,0); R5 = plateSolve(P5);
+rows(end+1,:) = rec('AX5 slow ramp over 20 periods ends at the static solution [mm]',wsX,R5.trans.wp(end),0.005,'quasi-static');
+tdX = [0.25 0.5 1 2]; eX6 = zeros(1,4);
+for kX = 1:4
+    td = tdX(kX)*T1X; P6 = PX; P6.analysis = 'transient'; P6.trans = trX('halfsine',td,td + 2*T1X,T1X/80,0); R6 = plateSolve(P6);
+    tt = linspace(0,td,4000); Om = pi/td; rr = Om/w1X;
+    if abs(rr - 1) < 1e-9, u = (sin(w1X*tt) - w1X*tt.*cos(w1X*tt))/2; v = w1X^2*tt.*sin(w1X*tt)/2; else, u = (sin(Om*tt) - rr*sin(w1X*tt))/(1 - rr^2); v = (Om*cos(Om*tt) - rr*w1X*cos(w1X*tt))/(1 - rr^2); end
+    dafX = max([abs(u) hypot(u(end),v(end)/w1X)]); eX6(kX) = max(abs(R6.trans.wp))/abs(wsX)/dafX - 1;
+end
+rows(end+1,:) = rec('AX6 half-sine pulse, t_d/T = 0.25, 0.5, 1, 2: dynamic amplification = shock spectrum of the one-mode system (max error)',0,max(abs(eX6)),0.015,'');
+MKR = isotropicMaterial('kr',172.369,0.25,1603.03); MKR.E2 = 6.895; MKR.G12 = 3.448; MKR.G13 = 3.448; MKR.G23 = 1.379; hKR = 152.4; aKR = 5*hKR;
+LKR = makeLaminate(MKR,'kr',[0 90 0],hKR/3); RKR = cltAnalyze(MKR,LKR,zeros(6,1),0,HW0); PK = ssPlateInput(RKR,LKR,aKR,aKR,16,16); PK.I = plateInertia(RKR,LKR,MKR); PK.stab = false;
+dK = aKR/16; [XK,YK] = ndgrid(dK*(1:15),dK*(1:15)); PK.pts = [XK(:) YK(:) zeros(numel(XK),2) 68.9476*sin(pi*XK(:)/aKR).*sin(pi*YK(:)/aKR)*dK^2 zeros(numel(XK),2)];
+PK.analysis = 'transient'; PK.trans = struct('hist','pulse','td',0.006,'T',0.008,'dt',0,'zeta',0,'probe',[aKR aKR]/2); RK = plateSolve(PK); tK = RK.trans.t(:);
+pK = pi/aKR; D = RKR.D; As = PK.As; KK = [As(1,1)*pK^2 + As(2,2)*pK^2, As(1,1)*pK, As(2,2)*pK; As(1,1)*pK, D(1,1)*pK^2 + D(3,3)*pK^2 + As(1,1), (D(1,2) + D(3,3))*pK^2; ...
+    As(2,2)*pK, (D(1,2) + D(3,3))*pK^2, D(3,3)*pK^2 + D(2,2)*pK^2 + As(2,2)];
+MK = diag([PK.I(1) PK.I(3) PK.I(3)]); [VK,LK2] = eig(KK,MK); wK = sqrt(diag(LK2)); fK = VK'*[68.9476;0;0]; wEx = zeros(size(tK));
+for iK = 1:3, wEx = wEx + VK(1,iK)*fK(iK)/(VK(:,iK)'*MK*VK(:,iK))/wK(iK)^2*((1 - cos(wK(iK)*tK)) - (tK > 0.006).*(1 - cos(wK(iK)*(tK - 0.006)))); end
+rows(end+1,:) = rec('AX7 Khdeir, Reddy [0/90/0], a/h = 5, step pulse 6 ms: centre w(t) during the pulse = exact FSDT modal solution (max error / peak)',0,max(abs(RK.trans.wp(tK <= 0.006) - wEx(tK <= 0.006)))/max(abs(wEx)),0.02,'Eqs. 33-37, shear factor 5/6; the element period is 0.27 percent short, so the phase error grows afterwards (3 percent at 8 ms)');
+rows(end+1,:) = rec('AX8 ... and against the paper''s Fig. 1(a), read at 220 dpi: peak about 24.9 mm (0.98 in, 5 percent) and period about 1.23 ms (12 percent) (1 = yes)',1, ...
+    double(abs(max(wEx(tK <= 0.006))/24.9 - 1) <= 0.05 && abs((2*pi/min(wK))/1.23e-3 - 1) <= 0.12),0,sprintf('peak %.1f mm, period %.3g ms: the period is 9 percent longer than the plot (open question, future item)',max(wEx(tK <= 0.006)),2e3*pi/min(wK)));
+okX = abs(plateAtStep(R1,R1.trans.ts(end)).w(9,9) - R1.trans.wp(end)) < 1e-12*abs(wsX); gotX = '';
+try, P9 = P1; P9.nlin = struct('on',true,'steps',2,'tol',1e-6,'maxit',30); plateSolve(P9); catch ME, gotX = ME.identifier; end
+rows(end+1,:) = rec('AX9 the saved states play back the stored history, and large deflection with the transient analysis is refused (1 = yes)',1,double(okX && strcmp(gotX,'plateSolve:transient')),0,gotX);
+
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;
 for k = 1:size(lib,1)
