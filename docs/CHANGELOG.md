@@ -3,6 +3,7 @@
 ## sprint 5: C2 real thickness view (test-first)
 - plate/plateSolid.m: the plate result as a solid with one layer per ply; walls only on free edges, hole edges and a section cut (x or y). A point at depth z moves by scale*(u + z beta_x, v + z beta_y, w); every ply has its own corners, so stress jumps between plies show. plate/plateFieldAtZ.m: ply stress linear through a ply, ply failure index, optional ply for interface values.
 - GUI: 3D view 'Real thickness (layers)'; colour by ply, fibre angle or field (each ply its own bottom and top value, the top face at a chosen z); thickness factor (0 = auto, 5 percent of the plate size); cut.
+- Sandwich and mesh follow-up: one colour per ply (lines had 7), core grey, in auto mode the core drawn as thick as the faces together (factor in the title), empty z = top surface; rows AL9, G25-G28.
 - Rows AL1-AL8 (AL4 checked to fail on a solid with the wrong rotation sign), GUI checks G23-G24. Evidence: docs/tdd/C2-real-thickness.tdd.md. Roadmap table: A4-A6, B0, B1, C1, C4, E4, F6 were done but not marked; now marked.
 
 ## sprint 4: audit of the whole repo

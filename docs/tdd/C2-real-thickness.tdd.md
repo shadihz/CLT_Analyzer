@@ -28,7 +28,19 @@ Source plan: the C2 plan confirmed in chat on 2026-11-03 (no plan file). Test ru
 ## Final run
 `runAll`: runValidation 290 of 290, runSmokeTest 36 of 36, runBenchmarks 39 of 39, runGuiTest 30 of 30, checkDependencies passed; `pkgtool check` passed.
 
+## Follow-up: gaps of the first run, sandwich layout
+Run on the sandwich example (carbon faces 1 mm on a 20 mm foam core), the V-notch and the four-sided plate, by screenshot:
+- V-notch and four-sided plate: correct (walls follow the notch and the inclined edges; cut works on both).
+- Found: plies 8 and 9 had the colours of plies 1 and 2 (lines has 7 colours); the core took a ply and a 0 degree colour; the faces were hairlines at any one thickness factor; the top face showed z = 0, the core, not the face; the title was cut off.
+
+| Task | RED (commit) | GREEN (commit) | Guarantee |
+|---|---|---|---|
+| Drawn depths, sandwich layout, colours | `86c34b6`: AL9 error 9.5, G25-G27 fail | `dfae000`: AL9, G25-G27 pass | AL9 zDraw sets the drawn interfaces; G25 one colour per ply (8 plies); G26 core grey; G27 faces drawn at least half the drawn core, title says "core drawn" |
+| Default depth | `dfae000`: G28 fails | this commit: G28 passes | G28 empty z = top surface, so a sandwich shows its face |
+
+Final run: runValidation 291 of 291, runSmokeTest 36 of 36, runBenchmarks 39 of 39, runGuiTest 34 of 34; pkgtool check passed.
+
 ## Known gaps
 - No coverage tool for MATLAB here: coverage is by the rows above, not a percentage.
-- Look checked by screenshot on the start-up plate with a hole (mapped mesh), not on the quadrilateral or V-notch meshes; G23 and G24 run on the standard mesh.
+- Auto mode shrinks a sandwich core in the drawing (the factor is in the title); a thickness factor set by hand draws the core true to scale.
 - Cut only along x = constant or y = constant. Nodal averaging smooths the top face colour, as in C1.

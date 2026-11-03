@@ -493,7 +493,7 @@ gFld5 = uigridlayout(gpr,[1 8]); gFld5.Padding = [0 0 0 0]; gFld5.ColumnWidth = 
 uilabel(gFld5,'Text','Layers:');
 ddSolidCol = uidropdown(gFld5,'Items',{'Ply','Fibre angle','Field (top at z)'},'Tooltip','Colour of the layers','ItemsData',1:3,'Tag','solidColour','ValueChangedFcn',@(~,~)drawDeformed());
 uilabel(gFld5,'Text','z [mm]:');
-edSolidZ = uieditfield(gFld5,'numeric','Value',0,'Tag','solidZ','Tooltip','Depth from the mid-plane shown on the top face (selected field only)','ValueChangedFcn',@(~,~)drawDeformed());
+edSolidZ = uieditfield(gFld5,'numeric','Value',[],'AllowEmpty','on','Tag','solidZ','Tooltip','Depth from the mid-plane shown on the top face (field colouring); empty = the top surface','ValueChangedFcn',@(~,~)drawDeformed());
 uilabel(gFld5,'Text','Thick x:','Tooltip','Thickness factor; 0 = auto (thickness drawn as 5 % of the plate size)');
 edExag = uieditfield(gFld5,'numeric','Value',0,'Limits',[0 Inf],'Tag','solidExag','ValueChangedFcn',@(~,~)drawDeformed());
 ddCut = uidropdown(gFld5,'Items',{'No cut','Cut: keep x <=','Cut: keep y <='},'ItemsData',1:3,'Tag','solidCut','ValueChangedFcn',@(~,~)drawDeformed());
@@ -2360,7 +2360,7 @@ applyScale();
                 for k = 1:n
                     C((2*k - 2)*N + (1:N)) = nodal(plateFieldAtZ(S.rec,S.R,f,zi(k),k)); C((2*k - 1)*N + (1:N)) = nodal(plateFieldAtZ(S.rec,S.R,f,zi(k + 1),k));
                 end
-                zc = min(max(edSolidZ.Value,zi(1)),zi(end)); nt = nnz(~Sd.wall)/2;
+                zc = zi(end); if ~isempty(edSolidZ.Value), zc = min(max(edSolidZ.Value,zi(1)),zi(end)); end; nt = nnz(~Sd.wall)/2;
                 V = [V; V(end - N + 1:end,:)]; F(1:nt,:) = F(1:nt,:) + N; C = [C; nodal(plateFieldAtZ(S.rec,S.R,f,zc))];
                 info = plateFieldInfo(f); ttl = sprintf('%s through the plies, top at z = %.3g mm | %s',info.name,zc,ttl);
             else                                                % no variation through the thickness here
@@ -2375,7 +2375,7 @@ applyScale();
         view(ax,-35,30); ax.CameraUpVector = [0 0 1]; daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'z [mm] (thickness exaggerated)');
-        title(ax,ttl,'Interpreter','none');
+        title(ax,strsplit(ttl,' | '),'Interpreter','none');                % two lines: the panel is narrow
     end
 
     function drawDeformed()

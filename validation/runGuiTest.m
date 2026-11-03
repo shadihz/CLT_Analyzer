@@ -38,9 +38,10 @@ rows(end+1,:) = check('G9 sandwich example solves and reports the sandwich modes
 pick(tg('view3'),3); setEd(tg('solidExag'),0); setEd(tg('scale3'),1e-9); pick(tg('solidColour'),1); a3_ = tg('plate3d'); cm_ = colormap(a3_); ic_ = find(contains(tL_.Data(:,1),'foam'));
 rows(end+1,:) = check('G26 the sandwich core is grey in the ply view',~isempty(ic_) && all(all(abs(cm_(ic_,:) - 0.75) < 1e-9)),'core is not a ply');
 p_ = findall(a3_,'Type','patch'); lv_ = uniquetol(p_(1).Vertices(:,3),1e-9); d_ = diff(lv_); isC_ = false(numel(d_),1); isC_(ic_) = true;
-rows(end+1,:) = check('G27 sandwich faces are drawn visible: faces at least half the drawn core, and the title says so',numel(d_) == size(tL_.Data,1) && sum(d_(~isC_)) >= 0.5*sum(d_(isC_)) && contains(a3_.Title.String,'core drawn'),'different layout');
-pick(tg('solidColour'),3); hs_ = sum(cell2mat(tL_.Data(:,3))); tt_ = strjoin(cellstr(a3_.Title.String),' ');
+rows(end+1,:) = check('G27 sandwich faces are drawn visible: faces at least half the drawn core, and the title says so',numel(d_) == size(tL_.Data,1) && sum(d_(~isC_)) >= 0.5*sum(d_(isC_)) && contains(strjoin(cellstr(a3_.Title.String),' '),'core drawn'),'different layout');
+dF_ = findall(fig,'Type','uidropdown'); dF_ = dF_(arrayfun(@(x) any(contains(string(x.Items),'sigma_x')),dF_)); pick(dF_(1),15); pick(tg('solidColour'),3); hs_ = sum(cell2mat(tL_.Data(:,3))); tt_ = strjoin(cellstr(a3_.Title.String),' ');
 rows(end+1,:) = check('G28 with no depth given the top face shows the top surface (sandwich: the face, not the core)',contains(tt_,sprintf('top at z = %.3g mm',hs_/2)) && contains(tt_,'core drawn'),'default depth');
+pick(dF_(1),1);
 pick(tg('view3'),1); setEd(tg('scale3'),0);
 pick(pre,3); setBox(cbMap,true); eds = findall(fig,'Type','uinumericeditfield'); e0 = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'Unnotched laminate strength')),eds)); e0.Value = 500; e0.ValueChangedFcn(e0,[]); box2 = cbs(arrayfun(@(x) contains(x.Text,'equilibrium shear'),cbs)); setBox(box2,true); solve(fig);
 rows(end+1,:) = check('G10 notched strength line and equilibrium shear option work',startsWithLabel(fig,'Solved') && hasText(fig,'NOTCHED STRENGTH along x'),'plate report');
@@ -73,7 +74,7 @@ for k = 1:3, fid = fopen(fullfile(d,[stubs{k,1} '.m']),'w'); fprintf(fid,stubs{k
 cleanStubs = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s')})); rehash path;
 old = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow; fig = setdiff(findall(0,'Type','figure'),old); closer = onCleanup(@() delete(fig));
 tb = findall(fig,'Type','uitable'); tM = tb(arrayfun(@(x) size(x.Data,2) == 24 && strcmp(x.ColumnName{1},'Name'),tb)); tL = tb(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb));
-eds = findall(fig,'Type','uinumericeditfield'); eP = eds(arrayfun(@(x) x.Value == 0.001,eds)); eP = eP(1); eP.Value = 0.1; eP.ValueChangedFcn(eP,[]); solve(fig);
+eds = findall(fig,'Type','uinumericeditfield'); eP = eds(arrayfun(@(x) isequal(x.Value,0.001),eds)); eP = eP(1); eP.Value = 0.1; eP.ValueChangedFcn(eP,[]); solve(fig);
 a = failLine(fig); rows = cell(0,3);
 y0 = tM.Data{1,8}; s0 = tM.Data{1,10}; yc0 = tM.Data{1,9}; dm = tM.Data; dm{1,9} = 4*yc0; dm{1,10} = 4*s0; tM.Data = dm; editCell(tM,1,8,4*y0);
 b = failLine(fig); solve(fig); c = failLine(fig);
