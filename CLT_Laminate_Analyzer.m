@@ -278,7 +278,7 @@ gHc = uigridlayout(gh,[1 2]); gHc.Layout.Row = 1; gHc.Layout.Column = [1 2];
 gHc.ColumnWidth = {'fit','1x'}; gHc.Padding = [0 0 0 0];
 uilabel(gHc,'Text','Bottom-left plot:');
 ddHyg = uidropdown(gHc,'Items',{'Residual hygrothermal stress per ply','Failure mechanism indices vs temperature (applied load)', ...
-    'Failure mechanism indices vs moisture (applied load)'},'ItemsData',1:3,'ValueChangedFcn',@(~,~)drawHygro3());
+    'Failure mechanism indices vs moisture (applied load)','Moisture profile through the thickness (diffusion)','Moisture uptake over time (diffusion)'},'ItemsData',1:5,'ValueChangedFcn',@(~,~)drawHygro3());
 hyNote = uilabel(gh,'Text','Mechanism indices use the failure mechanisms set on the Failure settings tab; delamination is evaluated in the plate analysis only.', ...
     'FontAngle','italic','WordWrap','on','VerticalAlignment','top'); hyNote.Layout.Row = 2; hyNote.Layout.Column = [1 2];
 axH1 = uiaxes(gh); axH1.Layout.Row = 3; axH1.Layout.Column = 1;
@@ -1147,6 +1147,25 @@ applyScale();
         if isempty(S.R), return; end
         Hc = S.H; Mt = S.M; Lt = S.L; Fc = S.F; n = numel(Lt.t); ax = axH3; cla(ax); hold(ax,'on');
         v = ddHyg.Value;
+        if v >= 4                                              % moisture diffusion (roadmap E5 stage B)
+            P = []; if Hc.on && isfield(Hc,'Mprof'), P = Hc.Mprof; end
+            ttl = ternary(v == 4,'Moisture profile through the thickness','Moisture uptake of the laminate');
+            if isempty(P)
+                text(ax,0.5,0.5,'Set moisture to diffusion (Loads & environment tab)','Units','normalized','HorizontalAlignment','center');
+                ax.XTick = []; ax.YTick = []; title(ax,ttl); box(ax,'on'); hold(ax,'off'); return
+            end
+            ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.XLimMode = 'auto'; ax.YLimMode = 'auto'; legend(ax,'off');   % the other plots leave limits and a legend
+            if v == 4                                          % one line per ply: the moisture jumps where the plies' Mm differ
+                for k = unique(P.ply)', in = P.ply == k; plot(ax,P.M(in,end),P.z(in),'-','LineWidth',1.6,'Color',[0 0.45 0.74]); end
+                xlabel(ax,'Moisture [% mass]'); ylabel(ax,'z [mm]  (bottom to top)'); title(ax,sprintf('%s after %.1f days',ttl,P.t(end)/86400));
+            else
+                plot(ax,P.tAll/86400,P.MbarAll,'-','LineWidth',1.6,'Color',[0 0.45 0.74]);
+                yline(ax,P.Msat,'k--','saturated','LabelHorizontalAlignment','left'); xline(ax,P.t(end)/86400,'k:','exposure');
+                xlim(ax,[0 1.08*P.t(end)/86400]); ylim(ax,[0 1.12*max([P.Msat P.MbarAll])]);   % room for the two reference lines
+                xlabel(ax,'Time [days]'); ylabel(ax,'Laminate moisture [% mass]'); title(ax,ttl);
+            end
+            grid(ax,'on'); box(ax,'on'); hold(ax,'off'); return
+        end
         if v == 1
             if Hc.on
                 sm = zeros(n,3);
@@ -1181,7 +1200,7 @@ applyScale();
         end
         idx = zeros(numel(xs),7);
         for j = 1:numel(xs)
-            Hx = Hc; Hx.on = true;
+            Hx = Hc; Hx.on = true; if v == 3 && isfield(Hx,'Mprof'), Hx = rmfield(Hx,'Mprof'); end   % the moisture sweep sets M itself, not the diffusion profile
             if v == 2, Hx.T = xs(j); else, Hx.Mc = xs(j); end
             R1 = cltAnalyze(Mt,Lt,S.R.loads,0,Hx);
             [~,~,~,fim] = failMech(R1.sigMm,R1.sigMh,R1.epsMm,R1.epsMh,R1.mrow,R1.Me,Fc);
