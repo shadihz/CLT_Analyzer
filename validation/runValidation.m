@@ -860,6 +860,17 @@ L30 = makeLaminate(ML,ML.name{1},[30 30 30 30],2.5); R30 = cltAnalyze(ML,L30,zer
 P30r = P30; P30r.theory = 'rzt'; P30r.rzt = rztStiffness(R30,L30);
 rows(end+1,:) = rec('AR11 plies all at 30 degrees: no zigzag, RZT = FSDT with shear factor 1 incl. the q45 shear coupling, centre w [mm]',plateSolve(P30).w(21,21),plateSolve(P30r).w(21,21),1e-8,'Tessler, Di Sciuva, Gherlone 2010: full ply shear matrix');
 
+%% AS. RZT in the error indicator, the accuracy report and the trust notes (roadmap D5 stage 3)
+[~,eAS1] = plateErrorIndicator(PR8,R8);
+rows(end+1,:) = rec('AS1 error indicator on an RZT result: constant stress state gives zero',0,eAS1,1e-8,'zigzag resultants included');
+PU = ssPlateInput(RA,LSw,10,10,8,8); PU.press = [q0A 0 0 10 10]; PU.theory = 'rzt'; PU.rzt = RZs; [~,adU,RsU] = plateMeshAdapt(PU,0.05);
+rows(end+1,:) = rec('AS2 error-target mesh with RZT, Pagano sandwich a/h = 10 under uniform pressure: target met, w against 3-D elasticity (normalised)',3.3177,100*1e4/(q0A*10^4)*max(abs(RsU.w(:)))*adU.met,0.01,sprintf('%d rounds, %d x %d; reference = benchmark row V1',numel(adU.eta),adU.nx(end),adU.ny(end)));
+EF = resultEvidence(RL,LL,struct('plate',true,'a',5,'b',5)); ER = resultEvidence(RL,LL,struct('plate',true,'a',5,'b',5,'rzt',true));
+rows(end+1,:) = rec('AS3 thick cross-ply plate: the FSDT warning is replaced by the checked RZT accuracy when RZT is used (1 = yes)',1, ...
+    double(hasE(EF,'first-order shear theory was') && ~any(contains(ER.text,'first-order shear theory was')) && any(contains(ER.text,'refined zigzag'))),0,'trust notes');
+accR = plateAccuracy(PR10,RsR10,1,plateLinearityCheck(RsR10,1,false),[]);
+rows(end+1,:) = rec('AS4 accuracy report of an RZT result names the theory (1 = yes)',1,double(any(contains(accR.lines,'refined zigzag (RZT)')) && ~any(contains(accR.lines,'first-order shear (Mindlin)'))),0,'model form');
+
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;
 for k = 1:size(lib,1)

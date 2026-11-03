@@ -72,6 +72,13 @@ tc.Data = {true,'V-notch left',180,100,60,2}; solve(fig);
 rows(end+1,:) = check('G8 notch that does not fit shows the solver message',startsWithLabel(fig,'Warning: The notch mouth'),'error path');
 ex = dd(arrayfun(@(x) any(startsWith(x.Items,'Load example')),dd)); ids = find(contains(ex.Items,'Sandwich |')); pick(ex,ex.ItemsData(ids(1))); tc.Data = cell(0,6); setBox(cbMap,false); solve(fig);
 rows(end+1,:) = check('G9 sandwich example solves and reports the sandwich modes',startsWithLabel(fig,'Solved') && hasText(fig,'SANDWICH FAILURE MODES') && hasText(fig,'Face wrinkling'),'core material from the library');
+wF_ = reportLine(fig,'max |w| = '); pick(findall(fig,'Tag','plateTheory'),'rzt'); solve(fig);
+rows(end+1,:) = check('G44 the sandwich example solves with RZT: the report names it and w differs from FSDT',startsWithLabel(fig,'Solved') && hasText(fig,'RZT (refined zigzag)') && ~strcmp(wF_,reportLine(fig,'max |w| = ')),'roadmap D5 stage 3');
+setBox(cbNL_(fig),true); solve(fig); okN_ = labelHas(fig,'Warning: The refined zigzag theory'); setBox(cbNL_(fig),false);
+rows(end+1,:) = check('G45 RZT with large deflection: the status line shows the refusal',okN_,'roadmap D5 stage 3');
+push(fig,'Natural frequencies');
+rows(end+1,:) = check('G46 RZT with natural frequencies: the status line shows the refusal',labelHas(fig,'Warning: The refined zigzag theory'),'roadmap D5 stage 3');
+pick(findall(fig,'Tag','plateTheory'),'fsdt'); solve(fig);
 pick(tg('view3'),3); setEd(tg('solidExag'),0); setEd(tg('scale3'),1e-9); pick(tg('solidColour'),1); a3_ = tg('plate3d'); cm_ = colormap(a3_); ic_ = find(contains(tL_.Data(:,1),'foam'));
 rows(end+1,:) = check('G26 the sandwich core is grey in the ply view',~isempty(ic_) && all(all(abs(cm_(ic_,:) - 0.75) < 1e-9)),'core is not a ply');
 p_ = findall(a3_,'Type','patch'); lv_ = uniquetol(p_(1).Vertices(:,3),1e-9); d_ = diff(lv_); isC_ = false(numel(d_),1); isC_(ic_) = true;
@@ -138,6 +145,9 @@ rows(end+1,:) = check('G21 a good model reproduces its saved results',startsWith
 mM = findall(fig,'Tag','meshMode'); mT = findall(fig,'Tag','meshTarget'); pick(mM,'scenario'); setEd(mT,7); push(fig,'Save model...'); pick(mM,'manual'); setEd(mT,5); push(fig,'Load model...');
 rows(end+1,:) = check('G41 the mesh mode and the target error are saved with the model',strcmp(mM.Value,'scenario') && mT.Value == 7,'roadmap B6');
 pick(mM,'manual');
+mTh = findall(fig,'Tag','plateTheory'); pick(mTh,'rzt'); push(fig,'Save model...'); pick(mTh,'fsdt'); push(fig,'Load model...');
+rows(end+1,:) = check('G47 the plate theory is saved with the model',strcmp(mTh.Value,'rzt'),'roadmap D5 stage 3');
+pick(mTh,'fsdt');
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
 setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');
@@ -188,4 +198,14 @@ end
 
 function tf = labelHas(fig,txt)
 lb = findall(fig,'Type','uilabel'); tf = any(arrayfun(@(x) any(contains(string(x.Text),txt)),lb));
+end
+
+function s = reportLine(fig,txt)
+% first report line that contains txt ('' when none)
+ta = findall(fig,'Type','uitextarea'); s = '';
+for k = 1:numel(ta), v = string(ta(k).Value); i = find(contains(v,txt),1); if ~isempty(i), s = char(v(i)); return; end, end
+end
+
+function cb = cbNL_(fig)
+cbs = findall(fig,'Type','uicheckbox'); cb = cbs(arrayfun(@(x) startsWith(x.Text,'large deflection'),cbs));
 end
