@@ -820,8 +820,8 @@ rows(end+1,:) = rec('AQ3 notch open on the loaded edge: no load on the mouth, to
 RNq = plateSolveHole(PN); RcN = plateRecover(RNq,RL,LL,defaultFail(4),zeros(6,1)); PNg = PN; PNg.nx = 80; PNg.ny = 40; RNg = plateSolve(PNg); RcG = plateRecover(RNg,RL,LL,defaultFail(4),zeros(6,1));
 kN = RcN.xc > 180 & abs(RcN.yc - 50) < 20; kG = RcG.xc > 180 & abs(RcG.yc - 50) < 20;
 rows(end+1,:) = rec('AQ4 notch, edge tension: membrane force near the loaded edge, exact mesh against the grid mesh [N/mm]',mean(RcG.Nx(kG)),mean(RcN.Nx(kN)),0.01,'far from the notch');
-CQ = [0 0; 300 0; 360 200; 0 200]; sK = sQ; sK.mesh = plateSkewMesh(CQ,linspace(0,1,9),linspace(0,1,7)); sK.corners = CQ; sK.lines = [2 0 0 3 4 5]; [~,FK] = plateQuadAssemble(sK); FKs = fQ(FK);
-rows(end+1,:) = rec('AQ5 four-sided plate, load on the inclined right side: total force = (qx, qy, qz) x side length (max error) [N]',0,max(abs(FKs(1:3) - [3 4 5]*hypot(60,200))),1e-9,'plate axes');
+CQ = [0 0; 300 0; 360 200; 0 200]; sK = sQ; sK.mesh = plateSkewMesh(CQ,linspace(0,1,9),linspace(0,1,7)); sK.corners = CQ; sK.lines = [2 0 0 3 4 5]; [~,FKq] = plateQuadAssemble(sK); FKqs = fQ(FKq);
+rows(end+1,:) = rec('AQ5 four-sided plate, load on the inclined right side: total force = (qx, qy, qz) x side length (max error) [N]',0,max(abs(FKqs(1:3) - [3 4 5]*hypot(60,200))),1e-9,'plate axes');
 sP = sQ; sP.lines = zeros(0,6); sP.ipatch = [2 3 0 0 100 80]; [~,FP] = plateQuadAssemble(sP); FPs = fQ(FP);
 rows(end+1,:) = rec('AQ6 in-plane patch load over the whole plate on the hole mesh: total = q x mesh area (max error) [N]',0,max(abs(FPs(1:2) - [2 3]*sum(mQ.area))),1e-9,'Gauss points inside the patch');
 rows(end+1,:) = rec('AQ7 the supports balance the edge line load: sum Rx = -q b [N]',-qQ*80,RQ2.sumReact(1),1e-9,'equilibrium');

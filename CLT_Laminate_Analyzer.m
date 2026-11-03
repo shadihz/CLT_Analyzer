@@ -148,7 +148,7 @@ cbDeg = uicheckbox(g2,'Text','Degrade matrix-dominated properties (E2,G12,G13,G2
     'Value',true,'ValueChangedFcn',@(~,~)analyze());
 envInfo = uilabel(g2,'Text','','WordWrap','on','FontAngle','italic');
 
-g3 = uigridlayout(tIn3,[6 1]); g3.RowHeight = {'fit','fit','fit','fit','fit','1x'}; g3.Padding = [6 6 6 6]; g3.RowSpacing = 6;
+g3 = uigridlayout(tIn3,[7 1]); g3.RowHeight = {'fit','fit','fit','fit','fit','fit','1x'}; g3.Padding = [6 6 6 6]; g3.RowSpacing = 6;
 uilabel(g3,'Text','5) Failure criterion  (used for envelopes and summary plots)','FontWeight','bold');
 gCrit = uigridlayout(g3,[1 3]);
 gCrit.ColumnWidth = {'1x','fit',70}; gCrit.Padding = [0 0 0 0];
@@ -187,6 +187,8 @@ lbZl = uilabel(gMP,'Text','process zone [mm]'); lbZl.Layout.Row = 5; lbZl.Layout
 lbEta = uilabel(gMP,'Text','BK exponent [-]'); lbEta.Layout.Row = 5; lbEta.Layout.Column = 2;
 edZl = uieditfield(gMP,'numeric','Value',0,'ValueChangedFcn',@(~,~)analyze()); edZl.Layout.Row = 6; edZl.Layout.Column = 1;
 edEta = uieditfield(gMP,'numeric','Value',1.45,'ValueChangedFcn',@(~,~)analyze()); edEta.Layout.Row = 6; edEta.Layout.Column = 2;
+cbNlShear = uicheckbox(g3,'Text','7) Nonlinear in-plane shear (Ramberg-Osgood; measured curves of AS4/3501-6, T300/BSL914C, E-glass/MY750, E-glass/LY556): progressive damage and +-45 test in the report', ...
+    'Value',false,'Tag','nlShear','WordWrap','on','ValueChangedFcn',@(~,~)analyze());   % roadmap E3
 
 % ---- bottom buttons + status
 gB = uigridlayout(left,[1 3]); gB.Padding = [0 0 0 0]; gB.ColumnWidth = {90,'1x',100};
@@ -724,7 +726,8 @@ applyScale();
             Rs.cls = classifyLaminate(Rs,Lt);
             Rs.fail = failAll(Rs,Fc);
             S.R = Rs; S.L = Lt; S.M = Mt; S.H = Hc; S.F = Fc;
-            txt.Value = splitlines(buildReport(Rs,Lt,Mt)); S.bad = false;      % results and report match the inputs; a plotting error below must not block the plate
+            roS = []; if cbNlShear.Value, roS = shearLawData(Mt.name); end              % nonlinear in-plane shear (roadmap E3)
+            txt.Value = splitlines(buildReport(Rs,Lt,Mt,roS)); S.bad = false;      % results and report match the inputs; a plotting error below must not block the plate
             updateEnvInfo();
             refreshDropdown();
             drawAll();
@@ -2138,7 +2141,7 @@ applyScale();
         in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value);
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
-            'vf',edVf.Value,'le',edLe.Value,'geo',cbGeo.Value,'zl',edZl.Value,'eta',edEta.Value);
+            'vf',edVf.Value,'le',edLe.Value,'geo',cbGeo.Value,'zl',edZl.Value,'eta',edEta.Value,'nlShear',cbNlShear.Value);
         in.plate = struct('a',edA.Value,'b',edB.Value,'nx',edNx.Value,'ny',edNy.Value,'p',edP.Value, ...
             'notched',[edNs0.Value edNd0.Value edNa0.Value],'contact',edCW.Value,'eqShear',cbEqShear.Value,'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
             'map',[cbMap.Value edMn1.Value edMn2.Value edMnr.Value edMgr.Value], ...
@@ -2202,6 +2205,7 @@ applyScale();
             for q = 1:7, cbMech(q).Value = logical(in.fail.mechOn(q)); ddMech(q).Value = in.fail.mechCrit(q); end
             edPhi.Value = in.fail.phi0; edD.Value = in.fail.d; edIfss.Value = in.fail.ifss; edVf.Value = in.fail.vf;
             edLe.Value = in.fail.le; cbGeo.Value = logical(in.fail.geo); edZl.Value = in.fail.zl; edEta.Value = in.fail.eta;
+            cbNlShear.Value = isfield(in.fail,'nlShear') && logical(in.fail.nlShear);   % old models: linear shear
             edA.Value = in.plate.a; edB.Value = in.plate.b; edNx.Value = in.plate.nx; edNy.Value = in.plate.ny;
             edP.Value = in.plate.p; cbPHT.Value = logical(in.plate.hygro); cbStab.Value = logical(in.plate.stab);
             if isfield(in.plate,'notched'), edNs0.Value = in.plate.notched(1); edNd0.Value = in.plate.notched(2); edNa0.Value = in.plate.notched(3); edCW.Value = in.plate.contact; cbEqShear.Value = logical(in.plate.eqShear); else, edNs0.Value = 0; edCW.Value = 0; cbEqShear.Value = false; end   % older models
