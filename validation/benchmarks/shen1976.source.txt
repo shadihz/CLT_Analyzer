@@ -1,0 +1,8 @@
+Shen, Springer, Moisture absorption and desorption of composite materials, J. Compos. Mater. 10 (1976) 2-20, doi 10.1177/002199837601000101.
+Used (read from the page images, pp. 3-9): Eq. 17 exact moisture profile (Jost) and Eq. 19 exact weight gain G of a plate exposed on both faces;
+one face exposed = s = 2h; Graphite T-300 / Fiberite 1034 (vf = 0.68): Mm = 0.00014 phi^2 percent in humid air (Eq. 10, phi = relative humidity in
+percent), 1.8 percent immersed in water (Eq. 11); D = D22 = 2.6e-7 mm^2/s at 350 K (Example 1) and 1.13e-7 mm^2/s at 333 K (Example 2).
+Worked results: Example 1, 12.5 mm plate, both faces, 350 K, 90 percent, from 0.5 percent: 1 percent after 7.6e7 s (approximate Eq. 4),
+Mm = 1.13 percent; Example 2, same plate from 1 percent at 333 K and 10 percent: 0.97 percent after 10 days (approximate Eq. 4).
+The diffusivity between 333 and 350 K is an Arrhenius fit through the two printed values (Fig. 3 is a plot only); outside it is extrapolation.
+The paper itself is kept locally in validation/benchmarks/sources (not in git).
