@@ -107,6 +107,15 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | X19 | Transient analysis with large deflection, RZT, the exact hole / notch mesh and the four-sided plate | E7 | refused today |
 | X20 | Impact and contact (impactor model), explicit time integration for very short pulses, transient thermal loads, load histories per load (today one history scales all loads) | E7 | |
 
+## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/, then the listed check is added)
+| Paper | For | What it would add |
+|---|---|---|
+| J.N. Reddy, Dynamic (transient) analysis of layered anisotropic composite-material plates, Int. J. Numer. Methods Eng. 19 (1983) 237-255, doi 10.1002/nme.1620190206 | E7, X18 | FSDT finite-element transient results of cross-ply plates (a second published check; may settle the 9 percent period question of Khdeir and Reddy) |
+| N.M. Newmark, A method of computation for structural dynamics, J. Eng. Mech. Div. ASCE 85 (EM3) (1959) 67-94 (the paper itself; only its closure was supplied) | E7 | the method's own accuracy statements, cited for the period check (AX3) |
+| T.K. O'Brien, Characterization of delamination onset and growth in a composite laminate, ASTM STP 775 (1982) 140-167 | E6, X15 | edge-delamination onset by strain energy release rate, for the thicker Kim and Soni laminates |
+| S.S. Wang, F.W. Crossman, Some new results on edge effect in symmetric composite laminates, J. Compos. Mater. 11 (1977) 92-106, doi 10.1177/002199837701100107 | E6 | published sigma_z curves for [0/90]s (supplied instead: Spilker et al. 1977, which has no free-edge case) |
+| A. Puck, H. Schuermann, Failure analysis of FRP laminates by means of physically based phenomenological models, Compos. Sci. Technol. 58 (1998) 1045-1067 | E2, E3, X1 | crack model with closed shear cracks under transverse compression for the +-55 tubes |
+
 ## Open questions
 1. Confirm the ANSYS-like interpretation above (including time-history playback).
 2. Which first benchmark cases to search for (suggest: simply supported cross-ply plate, open-hole tension, sandwich beam)?
