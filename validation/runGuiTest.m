@@ -69,10 +69,12 @@ rho0 = tM.Data{1,16}; editCell(tM,1,16,4*rho0);
 rows(end+1,:) = check('G18 changing the density clears the natural frequencies',~any(startsWith(string(dE.Items),'Mode 1')),'plateAfterAnalysis');
 editCell(tM,1,16,rho0); t0 = tL.Data{1,3}; editCell(tL,1,3,0); solve(fig);
 rows(end+1,:) = check('G19 the plate refuses to solve while the laminate inputs have an error',labelHas(fig,'Warning: The laminate inputs have an error'),'stale laminate');
-fm = fullfile(d,'bad.mat'); setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...'); editCell(tL,1,3,t0); push(fig,'Load model...');
-rows(end+1,:) = check('G20 a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
+fm = fullfile(d,'model.mat'); setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...');
+rows(end+1,:) = check('G20 a model is not saved while the inputs have an error',~isfile(fm),'save path');
 editCell(tL,1,3,t0); push(fig,'Save model...'); push(fig,'Load model...');
 rows(end+1,:) = check('G21 a good model reproduces its saved results',startsWithLabel(fig,'Model loaded. Results reproduce'),'load path');
+mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
+rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
 setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');
 rows(end+1,:) = check('G22 a report that cannot be written is reported',startsWithLabel(fig,'Warning: report not saved'),'export');
 rmappdata(0,'cltGuiTestFile');

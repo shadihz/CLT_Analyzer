@@ -677,6 +677,7 @@ applyScale();
     end
 
     function exportReport()
+        if S.bad, status.Text = 'Warning: report not saved, the inputs have an error: the report belongs to older inputs.'; status.FontColor = [0.75 0 0]; return; end
         [f,p] = uiputfile('CLT_report.txt','Save report');
         if isequal(f,0), return; end
         fid = fopen(fullfile(p,f),'w');
@@ -698,7 +699,7 @@ applyScale();
             Rs.cls = classifyLaminate(Rs,Lt);
             Rs.fail = failAll(Rs,Fc);
             S.R = Rs; S.L = Lt; S.M = Mt; S.H = Hc; S.F = Fc;
-            txt.Value = splitlines(buildReport(Rs,Lt,Mt));
+            txt.Value = splitlines(buildReport(Rs,Lt,Mt)); S.bad = false;      % results and report match the inputs; a plotting error below must not block the plate
             updateEnvInfo();
             refreshDropdown();
             drawAll();
@@ -707,7 +708,6 @@ applyScale();
             drawHygro();
             drawStiffness();
             plateAfterAnalysis();
-            S.bad = false;
             if Rs.H.on && Rs.H.aboveTg
                 status.Text = 'Analysis OK - WARNING: service T is above the (wet) glass transition temperature!';
                 status.FontColor = [0.8 0.4 0];
@@ -1461,8 +1461,11 @@ applyScale();
         % called after every laminate analysis: keep the plate solution if the stiffness is unchanged
         refreshPlyDropdown();
         if ~isempty(S.plt) && isequal(plateSignature(),S.plt.sig)
-            if ~isempty(S.eig) && ~isequal(plateInertia(S.R,S.L,S.M),S.eig.I), clearEigen(); end   % same stiffness, other density: the frequencies changed
-            recoverPlate(); S.ff = plateFailureLoad(S.plt,S.rec,S.R,S.L,S.F,hygroNM()); refreshPlatePlots(); drawDeformed(); showPlateText();
+            if ~isempty(S.eig) && strcmp(S.eig.kind,'modal') && ~isequal(plateInertia(S.R,S.L,S.M),S.eig.I), clearEigen(); end   % same stiffness, other density: the frequencies changed
+            recoverPlate();
+            ffKey = {S.F,S.R.Me,hygroNM()};                       % only these change the failure load; a large-deflection result replays every load step
+            if ~isfield(S,'ffKey') || ~isequaln(ffKey,S.ffKey), S.ff = plateFailureLoad(S.plt,S.rec,S.R,S.L,S.F,hygroNM()); S.ffKey = ffKey; end
+            refreshPlatePlots(); drawDeformed(); showPlateText();
         else
             invalidatePlate();
         end
@@ -1635,7 +1638,7 @@ applyScale();
             else
                 S.lin = plateLinearityCheck(Res,S.R.h,restr);
             end
-            S.ff = plateFailureLoad(Res,S.rec,S.R,S.L,S.F,hygroNM());   % first-ply failure load (history based for large deflection)
+            S.ff = plateFailureLoad(Res,S.rec,S.R,S.L,S.F,hygroNM()); S.ffKey = {S.F,S.R.Me,hygroNM()};   % first-ply failure load (history based for large deflection)
             refreshPlatePlots(); drawDeformed(); showPlateText();
             plStatus.Text = sprintf('Solved in %.2f s (%d DOF).',Res.tt,Res.nd); plStatus.FontColor = [0 0.5 0];
             if isfield(Res,'nl')                                % large-deflection result: say how wrong the linear one would be
@@ -2017,7 +2020,7 @@ applyScale();
             plStatus.Text = 'Computing buckling modes...'; drawnow;
             tic; Res = plateSolve(Pin); Res.tt = toc;
             Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:)];
-            S.plt = Res; recoverPlate();
+            S.plt = Res; recoverPlate(); S.ff = [];                % a buckling result has no failure load
             Bk = Res.buck;
             if isempty(Bk.lambda)
                 error(['No buckling mode for this reference load: the in-plane prestress is tensile everywhere ' ...
@@ -2104,6 +2107,7 @@ applyScale();
 
     function saveModelGui()
         if isempty(S.R), uialert(fig,'Run the analysis first (Analyze).','Save model'); return; end
+        if S.bad, uialert(fig,'The inputs have an error (see the status line): the results would belong to older inputs. Fix it first.','Save model'); return; end
         [f,p] = uiputfile('*.mat','Save model','model.mat'); if isequal(f,0), return; end
         m = collectModel();
         answ = inputdlg('Note for this model (specimen, data source, purpose):','Save model',[3 60],{''});

@@ -11,7 +11,7 @@ for k = 1:numel(f)
     elseif (isnumeric(x) || islogical(x)) && (isnumeric(y) || islogical(y))
         if ~isequal(size(x),size(y)), d = Inf; return; end
         x = double(x(:)); y = double(y(:));
-        d = max([d; abs(x - y)./max(abs(x),eps)]);
+        d = max([d; abs(x - y)/max([abs(x); 1e-9])]);              % scaled by the largest value of the field: round-off on values near zero is not a deviation
     end
 end
 end
