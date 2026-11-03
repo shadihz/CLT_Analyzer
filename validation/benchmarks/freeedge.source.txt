@@ -1,0 +1,13 @@
+Free-edge references (read from the page images; PDFs kept locally in validation/benchmarks/sources, not in git):
+1. Pipes, Pagano, J. Compos. Mater. 4 (1970) 538-548: [+-45]s, b = 8 h0; E11 = 20.0e6 psi, E22 = E33 = 2.1e6 psi, G12 = G13 = G23 = 0.85e6 psi,
+   nu12 = nu13 = nu23 = 0.21. Printed lamination-theory values (Fig. 3): sx/ex = 2.96e6 psi, txy/ex = 1.15e6 psi. txz decays to about zero at
+   y/b = 0.5 (Figs. 3, 4); the near-edge txz against fibre angle changes sign near theta = 60 deg (Fig. 7 and text).
+2. Pagano, Pipes, J. Compos. Mater. 5 (1971) 50-57: boron-epoxy EL = 30e6 psi, ET = 2.15e6 psi, GLT = 0.68e6 psi, nuLT = 0.19 (in-plane only;
+   the 3-D values are assumed transversely isotropic with nu23 = 0.3 here). Near the free edge sz is tensile in [+-15/+-45]s and compressive in
+   [+-45/+-15]s (pp. 52-53).
+3. Kim, Soni, J. Compos. Mater. 18 (1984) 70-80: T300/5208, E1 = 20e6, E2 = E3 = 1.4e6, G12 = G13 = 0.8e6, G23 = 0.6e6 psi, nu12 = nu13 = 0.3,
+   nu23 = 0.6; thermal coefficients printed as 12.38e-6 (labelled longitudinal) and -0.5e-6 /F (labelled transverse): evidently swapped for a
+   carbon fibre, used here as alpha1 = -0.5e-6, alpha2 = alpha3 = 12.38e-6 /F; dT = -200 F; Zt = 7.5 ksi; average-stress criterion over one ply
+   thickness h0 at the midplane. Measured onset stresses read from Figs. 7 and 9 (+-1 ksi reading): [(+-30)n/90]s n = 1: 32, 2: 26, 4: 21,
+   6: 19 ksi; [0/+-45/90n]s n = 1: 50, 3: 41, 6: 29 ksi.
+4. Spilker et al. 1977 (hybrid-stress plate elements) was supplied but has no free-edge case; not used.

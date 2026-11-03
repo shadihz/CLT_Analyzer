@@ -27,6 +27,7 @@ pick(dH_,3); ax_ = findall(fig,'Type','axes'); t_ = arrayfun(@(a) strjoin(cellst
 if ~isempty(k_), l_ = findall(ax_(k_),'Type','line'); yv_ = l_(1).YData; okS_ = max(yv_) - min(yv_) > 0; end
 rows(end+1,:) = check('G54 diffusion: moisture profile and uptake plots are drawn, and the moisture sweep plot still varies with M',okP_ && okU_ && okS_,'roadmap E5 stage B');
 pick(dH_,1);
+push(fig,'Compute free-edge stresses'); aFE_ = findall(fig,'Tag','feAx'); tFE_ = findall(fig,'Tag','feTxt');rows(end+1,:) = check('G55 free-edge stresses: the three interlaminar stresses are plotted and the averaged values reported',~isempty(aFE_) && numel(findall(aFE_,'Type','line')) >= 3 && ~isempty(tFE_) && any(contains(string(tFE_.Value),'averaged over')),'roadmap E6');
 eDm_.Value = 'uniform'; eDD_.Value = ''; eMm_.Value = ''; setBox(cbHT_,h0_); push(fig,'Analyze');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
@@ -177,6 +178,7 @@ eDz.Value = 0; eK3.Value = '';
 eDm = findall(fig,'Tag','envMoist'); eDy = findall(fig,'Tag','envDays'); eDm.Value = 'diffusion'; eDy.Value = 45; push(fig,'Save model...'); eDm.Value = 'uniform'; eDy.Value = 1; push(fig,'Load model...');
 rows(end+1,:) = check('G53 the moisture diffusion settings are saved with the model',strcmp(eDm.Value,'diffusion') && eDy.Value == 45,'roadmap E5 stage B');
 eDm.Value = 'uniform';
+eFB = findall(fig,'Tag','feB'); eFB.Value = 14; push(fig,'Save model...'); eFB.Value = 10; push(fig,'Load model...');rows(end+1,:) = check('G56 the free-edge strip width is saved with the model',eFB.Value == 14,'roadmap E6'); eFB.Value = 10;
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
 setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');

@@ -943,6 +943,44 @@ RV2 = cltAnalyze(MV,LU,zeros(6,1),0,HV2);
 rows(end+1,:) = rec('AV9 free isotropic plate, linear moisture profile 1 to 2 percent: curvature = beta dM / h, no stress (max error)',0, ...
     max([abs(RV2.kap(1:2) - 0.003*0.01/2)/(0.003*0.01/2); max(abs(RV2.sigG(:)))/(70e3*0.003*0.01)]),1e-10,'exact');
 
+%% AW. free-edge interlaminar stresses, quasi-3-D cross-section model (roadmap E6); references in benchmarks/freeedge.source.txt
+% moduli in 'GPa' = psi/1e3, so that the stresses come out in psi (cltAnalyze convention x 1e3)
+MPP = mat3D('pp',20e3,2.1e3,0.85e3,0.85e3,0.21,0.21); LPP = makeLaminate(MPP,'pp',[45 -45 -45 45],1); HW0 = defaultEnv();
+RPP = cltAnalyze(MPP,LPP,zeros(6,1),0,HW0); exW = 1e-3; NxW = exW/RPP.abd(1,1); FW = freeEdge(MPP,LPP,NxW,HW0,struct('b',8));
+rows(end+1,:) = rec('AW1 Pipes, Pagano [+-45]s away from the edge: sx/ex = 2.96e6 and txy/ex = 1.15e6 psi (max error)',0,max(abs([abs(FW.far.sx(4))/exW/2.96e6 - 1, abs(FW.far.txy(4))/exW/1.15e6 - 1])),0.01,'Fig. 3, lamination theory');
+tW = FW.txz(:,3); [~,iE] = max(FW.y); inW = abs(FW.y) <= 4;
+rows(end+1,:) = rec('AW2 the interlaminar shear decays within one laminate thickness: |txz| at y/b <= 0.5 against the edge value (ratio)',0,max(abs(tW(inW)))/abs(tW(iE)),0.10,'Figs. 3, 4: about zero at y/b = 0.5');
+hp = FW.y >= 0; rows(end+1,:) = rec('AW3 force balance of the top ply: integral of txz over 0..b = ply thickness x far-field txy',abs(FW.far.txy(4))*1,abs(sum(tW(hp).*FW.dy(hp))),0.02,'equilibrium (Pipes, Pagano Fig. 10)');
+LCP = makeLaminate(MPP,'pp',[0 90 90 0],1); RCP = cltAnalyze(MPP,LCP,zeros(6,1),0,HW0); FC = freeEdge(MPP,LCP,exW/RCP.abd(1,1),HW0,struct('b',8)); hc = FC.y >= 0;
+rows(end+1,:) = rec('AW4 moment balance above an interface: integral of y sz over 0..b = far-field sy of the top ply x t^2/2',abs(FC.far.sy(4))/2,abs(sum(FC.y(hc).*FC.sz(hc,3).*FC.dy(hc))),0.03,'equilibrium (Pagano, Pipes Fig. 2)');
+LHW = makeLaminate(MPP,'pp',[30 30 30 30],1); RHW = cltAnalyze(MPP,LHW,zeros(6,1),0,HW0); FH = freeEdge(MPP,LHW,exW/RHW.abd(1,1),HW0,struct('b',8));
+rows(end+1,:) = rec('AW5 all plies alike: no interlaminar stresses (max / far-field sx)',0,max(abs([FH.sz(:); FH.txz(:); FH.tyz(:)]))/max(abs(FH.far.sx)),1e-8,'');
+thW = [15 30 45 55 60 62 64 66 68 70 75]; vW = zeros(size(thW));
+for kW = 1:numel(thW)
+    LkW = makeLaminate(MPP,'pp',[thW(kW) -thW(kW) -thW(kW) thW(kW)],1); RkW = cltAnalyze(MPP,LkW,zeros(6,1),0,HW0);
+    FkW = freeEdge(MPP,LkW,exW/RkW.abd(1,1),HW0,struct('b',8)); [~,iEk] = max(FkW.y); vW(kW) = FkW.txz(iEk,3);
+end
+sgW = sign(vW); kX = find(sgW(2:end) ~= sgW(1:end-1),1); thX = interp1(vW(kX:kX+1),thW(kX:kX+1),0);
+rows(end+1,:) = rec('AW6 near-edge txz against the fibre angle changes sign once, between 55 and 70 degrees (1 = yes)',1,double(nnz(diff(sgW)) == 1 && thX > 55 && thX < 70),0, ...
+    sprintf('at %.1f deg; the paper says near 60 deg from the edge node of a coarse finite-difference grid (Pipes, Pagano Fig. 7)',thX));
+MBE = mat3D('be',30e3,2.15e3,0.68e3,2.15e3/2.6,0.19,0.3); fwB = @(th) freeEdge(MBE,makeLaminate(MBE,'be',th,1),1,HW0,struct('b',10));
+FB1 = fwB([15 -15 45 -45 -45 45 -15 15]); FB2 = fwB([45 -45 15 -15 -15 15 -45 45]);
+rows(end+1,:) = rec('AW7 stacking sequence: midplane sz near the edge tensile with +-15 outside, compressive with +-45 outside (1 = yes)',1,double(FB1.szAvg(4) > 0 && FB2.szAvg(4) < 0),0,'Pagano, Pipes 1971, pp. 52-53');
+MKS = mat3D('ks',20e3,1.4e3,0.8e3,0.6e3,0.3,0.6); MKS.a1 = -0.5e-6; MKS.a2 = 12.38e-6; MKS.Zt = 7.5e3/1e3;
+HKS = HW0; HKS.on = true; HKS.T = 0; HKS.Tsf = 200; HKS.Mc = 0; HKS.degrade = false; layKS = {[30 -30 90 90 -30 30],[repmat([30 -30],1,2) 90 90 repmat([-30 30],1,2)],[repmat([30 -30],1,4) 90 90 repmat([-30 30],1,4)],[0 45 -45 90 90 -45 45 0],[0 45 -45 90 90 90 90 90 90 -45 45 0]};
+expKS = [32 26 21 50 41]*1e3; onKS = zeros(1,5);
+for kK = 1:5
+    LkK = makeLaminate(MKS,'ks',layKS{kK},1); hK = sum(LkK.t); mK = numel(LkK.t)/2; oK = struct('b',10*hK,'h0',1);
+    Fm = freeEdge(MKS,LkK,1*hK,HW0,oK); Ft = freeEdge(MKS,LkK,0,HKS,oK); onKS(kK) = (7.5e3 - Ft.szAvg(mK))/Fm.szAvg(mK);
+end
+rows(end+1,:) = rec('AW8 Kim, Soni onset of delamination, n = 1 laminates [+-30/90]s and [0/+-45/90]s (average sz over one ply at the midplane = 7.5 ksi, curing -200 F) against the tests (max error)',0,max(abs(onKS([1 4])./expKS([1 4]) - 1)),0.20, ...
+    sprintf('predicted %s ksi; measured %s (read from Figs. 7, 9); thicker n: this model gives too low an onset (future item)',mat2str(round(onKS/1e3,1)),mat2str(expKS/1e3)));
+F40 = freeEdge(MPP,LCP,exW/RCP.abd(1,1),HW0,struct('b',8,'ny',40)); F80 = freeEdge(MPP,LCP,exW/RCP.abd(1,1),HW0,struct('b',8,'ny',80)); [~,i40] = max(F40.y); [~,i80] = max(F80.y);
+rows(end+1,:) = rec('AW9 0/90 interface: the averaged sz converges with the mesh, the edge value keeps growing (singular) (1 = yes)',1,double(abs(F80.szAvg(1)/F40.szAvg(1) - 1) < 0.02 && F80.sz(i80,1)/F40.sz(i40,1) > 1.02),0, ...
+    sprintf('average %.4g -> %.4g, edge %.4g -> %.4g',F40.szAvg(1),F80.szAvg(1),F40.sz(i40,1),F80.sz(i80,1)));
+RTW = cltAnalyze(MKS,makeLaminate(MKS,'ks',[0 90 90 0],1),zeros(6,1),0,HKS); FTW = freeEdge(MKS,makeLaminate(MKS,'ks',[0 90 90 0],1),0,HKS,struct('b',10));
+rows(end+1,:) = rec('AW10 curing only: far-field ply stresses = lamination theory residual stresses (max error / max)',0,max(abs([FTW.far.sx(:) - RTW.sigG(1:2:end,1); FTW.far.sy(:) - RTW.sigG(1:2:end,2)]))/max(abs(RTW.sigG(:))),0.01,'');
+
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;
 for k = 1:size(lib,1)
@@ -1016,4 +1054,9 @@ M = M1; f = fieldnames(M1);
 for k = 1:numel(f)
     if strcmp(f{k},'name'), M.name = [M1.name; M2.name]; else, M.(f{k}) = [M1.(f{k}); M2.(f{k})]; end
 end
+end
+
+function M = mat3D(name,E1,E2,G12,G23,n12,n23)
+% transversely isotropic ply for the free-edge rows: E3 = E2, G13 = G12, nu13 = nu12, given G23 and nu23
+M = isotropicMaterial(name,E1,n12,1); M.E1 = E1; M.E2 = E2; M.G12 = G12; M.G13 = G12; M.G23 = G23; M.nu12 = n12; M.nu23 = n23;
 end
