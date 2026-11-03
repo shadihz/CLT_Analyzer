@@ -12,7 +12,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `cltAnalyze` | public | `R = cltAnalyze(M,L,loads,phi,H)` | Classical laminate theory incl. hygrothermal loads. |
 | `cltSecant` | public | `R = cltSecant(M,L,loads,H,ro)` | CLTSECANT  laminate analysis with nonlinear in-plane shear: each ply takes the secant shear modulus of its own strain (roadmap E3). |
 | `defaultEnv` | public | `H = defaultEnv()` | DEFAULTENV  environment struct: dry, room temperature, no thermal/moisture effects. |
+| `elB` | private | `B = elB(a,b,hy,hz)` | strain-displacement matrix (6 x 12) of a rectangular 4-node element at (a,b) in [-1,1]^2; DOF [U V W] per node, strains |
 | `fickSolve` | public | `S = fickSolve(t,D,Mm,rho,Mi,faces,times,nz)` | FICKSOLVE  transient moisture diffusion through the thickness of a laminate (Fick, one dimensional; roadmap E5 stage B). |
+| `freeEdge` | public | `F = freeEdge(M,L,Nx,H,opt)` | FREEEDGE  interlaminar stresses near the free edges of a laminate strip under an axial load (roadmap E6). |
 | `makeLaminate` | public | `L = makeLaminate(M,matSel,angles,t)` | MAKELAMINATE  laminate struct (bottom ply first) for the calculation modules. |
 | `retention` | public | `[f,Tgw] = retention(T,Mc,Tg0,Tref)` | Chamis hot/wet model: P/P0 = sqrt((Tgw - T)/(Tg0 - Tref)),  Tgw = (0.005 M^2 - 0.1 M + 1) Tg0 |
 | `shearLaw` | public | `[tau,Gs] = shearLaw(gam,G,ro)` | SHEARLAW  nonlinear in-plane shear of a ply, Ramberg-Osgood: gamma = tau/G + (tau/K)^n (roadmap E3). |

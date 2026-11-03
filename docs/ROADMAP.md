@@ -68,7 +68,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | E3 | DONE (Soden 1998 curves of the four WWFE laminae; laminate analysis and ply discount, not the plate solver; +-55 tubes 66 -> 58 percent mean error). Nonlinear in-plane shear (Ramberg-Osgood) for +-45 tests (A) | M | - | the +-55 error is the ply discount: needs a crack model |
 | E4 | DONE. Geometric nonlinearity (large deflection) (A) | L | - | |
 | E5 | DONE: stage A steady temperature gradient (k3 per material; degradation at the hottest face), stage B transient moisture diffusion (Fick, checked against Shen and Springer 1976; D3, Mm user input except T300/Fiberite 1034). Through-thickness temperature gradients; transient moisture diffusion (A) | M-L | - | |
-| E6 | Free-edge interlaminar stresses with a refined local model (A) | L | B1 | |
+| E6 | DONE (quasi-3-D strip under Nx and the environment; checked against Pipes and Pagano 1970, Pagano and Pipes 1971, Kim and Soni 1984 for n = 1 laminates). Free-edge interlaminar stresses with a refined local model (A) | L | B1 | |
 | E7 | Transient dynamics (Newmark time integration) for time-history playback, ANSYS-like (U via C3) | L | C3 | |
 | E8 | User-entered nonlinear shear law: Ramberg-Osgood K, n per material in the material table (and the library), so any material can use E3, not only the four with measured curves (Soden 1998); fit tool from a pasted +-45 test curve | S-M | E3 | E3 limit: today a name lookup (3501, 914, MY750, LY556) |
 | E9 | Nonlinear in-plane shear in the plate solver: secant (or tangent) ply shear modulus per element, iterated with the load like the large-deflection path; failure indices and the trust notes follow | M-L | E3 | E3 limit: the plate solver keeps linear shear |
@@ -100,6 +100,9 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | X12 | Library data for D3, Mm and k3 beyond T300 / Fiberite 1034 | E5 | user input (NOT VALIDATED) today |
 | X13 | Section cuts at any angle in the real-thickness view; camera position saved with the model | C2, C5 | cuts along x or y only |
 | X14 | Automated check of the fixed axes during animation playback | C3 | screenshot only |
+| X15 | Delamination onset of thicker laminates: Kim and Soni's [(+-30)n/90]s, [0/+-45/90n]s with n > 1 are predicted 20-45 percent too low by the quasi-3-D model with a one-ply average; try their global-local model, an averaging length that scales with the sublaminate, or a fracture-mechanics criterion (O'Brien) | E6 | papers: O'Brien 1982 (strain energy release rate for edge delamination) |
+| X16 | Free edge under bending and twisting (moments), Ny and Nxy, and curved free edges (holes) | E6 | Nx and the environment only today |
+| X17 | Delamination growth after onset | E6 | |
 
 ## Open questions
 1. Confirm the ANSYS-like interpretation above (including time-history playback).

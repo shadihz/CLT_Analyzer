@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 6: E6 free-edge interlaminar stresses (test-first; papers supplied by the user)
+- core/freeEdge: quasi-3-D (generalized plane strain) model of a laminate strip, Pipes and Pagano 1970: u = ex x + U(y,z); 4-node elements graded toward both edges and every ply face; 3-D ply stiffness (E3 = E2, nu13 = nu12, nu23 = E2/(2 G23) - 1 unless given), free thermal / moisture strains; ex from lamination theory under Nx and the environment. Output: sz, txz, tyz at every interface, the average of sz over one ply from the edge (Kim and Soni), far-field ply stresses.
+- Checks (rows AW1-AW10): Pipes-Pagano [+-45]s far field 2.96e6 and 1.15e6 psi x ex within 0.3 percent; txz decays within one laminate thickness; force balance of the top ply and moment balance above an interface (2 and 0.04 percent); identical plies give no interlaminar stresses; the near-edge txz changes sign at 66 deg (paper: near 60 deg on a coarse grid); sz sign with the stacking sequence as Pagano and Pipes 1971; Kim and Soni onset for [+-30/90]s 33.3 against 32 ksi and [0/+-45/90]s 42.7 against 50 ksi; the averaged sz converges with the mesh, the edge value does not (singular); curing-only far field = CLT residual stresses.
+- Not matched: Kim and Soni's thicker laminates ([(+-30)n/90]s n = 2, 4; [0/+-45/90n]s n = 3): this model predicts the onset 20 to 45 percent too low (future item X15).
+- GUI: new results tab 'Free edge' (after 'Plate & constraints'): strip half width / thickness, interface, plot of sz, txz, tyz near the edge, averaged values, onset factor for sz (environment held), shear ratio; width saved in model files.
+- Rows AW1-AW10, GUI checks G55-G56. Evidence: docs/tdd/E6-free-edge.tdd.md.
+
 ## sprint 6: E5 moisture plots
 - Temperature & humidity tab, bottom-left plot: 'Moisture profile through the thickness' (one line per ply, so a jump between plies with a different Mm shows) and 'Moisture uptake over time' (with the saturated level and the exposure time).
 - Found by the test: the 'indices vs moisture' sweep sets M on a copy of the environment, but a diffusion profile in that copy overrode it; the sweep now drops the profile. Found by screenshot: the new plots inherited the axis limits and legend of the previous one.
