@@ -32,8 +32,8 @@ rows(end+1,:) = check('G34 the worst-element list starts with the element of the
 pick(dF_,1); setEd(tg('scale3'),1e-9); pick(tg('view3'),1); pick(tg('solidCut'),2); setEd(tg('solidCutAt'),150); p_ = findall(tg('plate3d'),'Type','patch');
 rows(end+1,:) = check('G35 the cut also works in the true deformed view: only x <= 150',~isempty(p_) && all(p_(1).Vertices(unique(p_(1).Faces(:)),1) <= 150 + 1e-6),'roadmap C5');
 pick(tg('solidCut'),1); lastwarn(''); pick(tg('view3preset'),2); pick(tg('view3'),1); a3v_ = tg('plate3d'); okV_ = isequal(round(a3v_.View),[0 90]) && isempty(lastwarn);
-pick(tg('view3preset'),5); a3v_.View = [20 40]; pick(tg('view3'),2); okV_ = okV_ && isequal(round(a3v_.View),[20 40]);
-rows(end+1,:) = check('G36 view presets: Top survives a redraw without a warning, Keep mine keeps a hand-set view',okV_,'roadmap C5');
+lastwarn(''); pick(tg('view3preset'),5); okV_ = okV_ && isempty(lastwarn); a3v_.View = [20 40]; pick(tg('view3'),2); okV_ = okV_ && isequal(round(a3v_.View),[20 40]) && isempty(lastwarn);
+rows(end+1,:) = check('G36 view presets: Top survives a redraw, Keep mine after Top too, without a warning; Keep mine keeps a hand-set view',okV_,'roadmap C5');
 cbs_ = findall(fig,'Type','uicheckbox'); cq_ = cbs_(arrayfun(@(x) contains(x.Text,'Four-sided'),cbs_)); eds_ = findall(fig,'Type','uinumericeditfield');
 eA_ = eds_(arrayfun(@(x) any(strcmp(x.Tag,'plateA')),eds_)); eB_ = eds_(arrayfun(@(x) any(strcmp(x.Tag,'plateB')),eds_)); ab0_ = [eA_.Value eB_.Value];
 setBox(cq_,true); abQ_ = [eA_.Value eB_.Value]; setBox(cq_,false);
