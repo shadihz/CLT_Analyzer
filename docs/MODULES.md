@@ -86,6 +86,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `accuracyModelForm` | private | `L = accuracyModelForm(Res,P,h,lin,sl)` | report lines on the model-form limits, which a mesh study cannot detect; sl = largest surface slope [rad], used for large-deflection results |
 | `ddx` | private | `D = ddx(A,xc)` | derivative along dimension 1 at the element centroids xc (vector of centroid coordinates, or a scalar uniform spacing). |
 | `ddy` | private | `D = ddy(A,yc)` | derivative along dimension 2 at the centroids yc, NaN-aware (see ddx) |
+| `equiLines` | private | `t = equiLines(t0,rho,n)` | n+1 node lines that give every new element the same share of the integral of the density rho (piecewise constant on the |
 | `gradedLines` | public | `t = gradedLines(L,n,ratio,where)` | GRADEDLINES  node coordinates (1 x n+1, from 0 to L) of n elements with geometric grading (roadmap B1). |
 | `largeEig` | private | `[V,d] = largeEig(A,B,k)` | k largest eigenpairs (descending) of A v = d B v ; A symmetric, B symmetric positive definite |
 | `matchEdge` | public | `ri = matchEdge(xy,A,B)` | index of the plate edge (1 left, 2 right, 3 bottom, 4 top) equal to segment xy, else 5 |
@@ -102,6 +103,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateElemMass` | private | `Me = plateElemMass(dx,dy,I)` | consistent mass matrix of the 4-node element, DOFs [u v w bx by] |
 | `plateElemStiff` | private | `Ke = plateElemStiff(dx,dy,ABD,As)` |  |
 | `plateElemStrain` | private | `e6 = plateElemStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centroids; Ue = element DOF vectors (E x 20), m = plateMesh output. |
+| `plateErrorIndicator` | public | `[eta,etaG,skip] = plateErrorIndicator(P,Res)` | PLATEERRORINDICATOR  recovery-based (Zienkiewicz-Zhu) discretisation error estimate of a plate result on a grid mesh (roadmap B6 level 2). |
 | `plateFailureLoad` | public | `ff = plateFailureLoad(Res,Rec,R,L,Fs,NM)` | PLATEFAILURELOAD  first-ply failure load of a plate result: the fraction of the applied load at which the failure index reaches 1. |
 | `plateFieldAtZ` | public | `v = plateFieldAtZ(Rec,R,code,z,k)` | PLATEFIELDATZ  element value of a ply field at depth z (roadmap C2). |
 | `plateGeomUnit` | private | `[Gxx,Gyy,Gxy] = plateGeomUnit(dx,dy)` | unit geometric-stiffness blocks:  Kg_e = Nx0*Gxx + Ny0*Gyy + Nxy0*Gxy |
@@ -112,6 +114,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateLocate` | public | `[iex,iey,xi,et] = plateLocate(m,x,y)` | PLATELOCATE  element that contains the point (x,y) and the local coordinates (-1..1) of the point inside it (roadmap B0). |
 | `plateLocateActive` | public | `[iex,iey,xiL,etL,onMat] = plateLocateActive(mesh,active,nx,a,b,x,y,tol)` | PLATELOCATEACTIVE  element holding a point, preferring one with material: a point on a line between elements belongs to all of them, so a point on the rim of a cutout must find the element that exists. |
 | `plateMesh` | public | `m = plateMesh(P)` | PLATEMESH  structured quadrilateral mesh of the plate: node lines, element sizes, centroids, connectivity (roadmap B0 / B1). |
+| `plateMeshAdapt` | public | `[P,ad,Res] = plateMeshAdapt(P,target,opt)` | PLATEMESHADAPT  error-driven grid mesh (roadmap B6 level 2): solve, estimate the error, regrade and refine the node lines, repeat. |
+| `plateMeshAdvice` | public | `[xs,ys,why] = plateMeshAdvice(P,ratio)` | PLATEMESHADVICE  node lines graded toward the places where the stresses change fast (roadmap B6 level 1, scenario rules). |
 | `plateNLAssemble` | private | `[fint,KT] = plateNLAssemble(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of the plate for the displacement vector U, von Karman geometric nonlinearity |
 | `plateNLAssembleQ` | private | `[fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of a plate on a quadrilateral mesh (roadmap B3, von Karman geometric nonlinearity); same |
 | `plateNLSolve` | private | `[Uf,info,fintFull] = plateNLSolve(Kc,Ff,free,nd,mesh,ABD,As,act,edof,opt)` | Geometrically nonlinear static solution: load stepping (lambda = 0 ... 1 of the full load) with Newton-Raphson iterations |

@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 6: B6 mesh advisor, levels 1 and 2 (test-first)
+- Level 1, scenario rules (plate/plateMeshAdvice): keeps nx x ny and moves the node lines so the elements are small across circular holes, at rectangular cutout edges, V-notch roots, point loads, point supports and fixed or clamped edges; the size grows linearly away from them up to the size ratio of the geometry panel. Simply supported edges and distributed loads are not graded toward (smooth stresses); a plate with nothing to grade toward stays uniform.
+- Level 2, error target (plate/plateErrorIndicator, plate/plateMeshAdapt): recovery-based (Zienkiewicz-Zhu) estimate in the energy norm, element resultants against the nodal average, measured with inv(ABD); elements next to singular locations are left out. Each round regrades the columns and rows so each carries the same error and grows the counts (x1.2 to x2 per direction) until the target is met, 6 rounds or 40000 elements. Rounds are linear static; a large-deflection or eigenvalue run afterwards uses the final mesh. Level 3 (local refinement) needs B4.
+- GUI geometry tab: mesh = manual / auto: scenario / auto: error target, target error [%] (default 5); manual grading is off in the auto modes, the auto modes are off with the mapped mesh or the four-sided outline; the report lists the features graded toward and the round table; saved in model files (old models load as manual).
+- Checks: simply supported square plate under pressure 8x8 -> 44x44 in 4 rounds, 13.721 mm against 13.715 mm (Navier series); hole plate in tension, adapted 48x32 has 8.1 % estimated error against 10.9 % for a uniform 48x32; screenshots: plate with a hole, clamped plate, sandwich.
+- Rows AO1-AO11, GUI checks G38-G41. Evidence: docs/tdd/B6-mesh-advisor.tdd.md.
+
 ## sprint 5: four-sided plate switched off keeps its outline size (found in the C5 screenshots)
 - Ticking 'Four-sided plate' set a, b to the outline's bounding box and unticking left them there (360 instead of 300). The rectangle a, b is now remembered and restored; a loaded model brings its own. GUI check G37.
 
