@@ -34,6 +34,10 @@ rows(end+1,:) = check('G35 the cut also works in the true deformed view: only x 
 pick(tg('solidCut'),1); lastwarn(''); pick(tg('view3preset'),2); pick(tg('view3'),1); a3v_ = tg('plate3d'); okV_ = isequal(round(a3v_.View),[0 90]) && isempty(lastwarn);
 pick(tg('view3preset'),5); a3v_.View = [20 40]; pick(tg('view3'),2); okV_ = okV_ && isequal(round(a3v_.View),[20 40]);
 rows(end+1,:) = check('G36 view presets: Top survives a redraw without a warning, Keep mine keeps a hand-set view',okV_,'roadmap C5');
+cbs_ = findall(fig,'Type','uicheckbox'); cq_ = cbs_(arrayfun(@(x) contains(x.Text,'Four-sided'),cbs_)); eds_ = findall(fig,'Type','uinumericeditfield');
+eA_ = eds_(arrayfun(@(x) any(strcmp(x.Tag,'plateA')),eds_)); eB_ = eds_(arrayfun(@(x) any(strcmp(x.Tag,'plateB')),eds_)); ab0_ = [eA_.Value eB_.Value];
+setBox(cq_,true); abQ_ = [eA_.Value eB_.Value]; setBox(cq_,false);
+rows(end+1,:) = check('G37 switching the four-sided plate off restores the rectangle a, b',~isequal(abQ_,ab0_) && isequal([eA_.Value eB_.Value],ab0_),'found in the C5 screenshots');
 pick(tg('view3preset'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
 dd = findall(fig,'Type','uidropdown'); pre =dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
 cbs = findall(fig,'Type','uicheckbox'); cbMap = cbs(arrayfun(@(x) contains(x.Text,'Exact mesh'),cbs));
