@@ -458,7 +458,7 @@ uibutton(gQb,'Text','Add edge line load','ButtonPushedFcn',@(~,~)addEdgeLoad());
 uibutton(gQb,'Text','Delete selected','ButtonPushedFcn',@(~,~)delQLoad());
 
 % ---- sub-tab 4: analysis (static, eigen, solver options)
-gA = uigridlayout(tAnaP,[13 1]); gA.RowHeight = {'fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','1x'};
+gA = uigridlayout(tAnaP,[16 1]); gA.RowHeight = [repmat({'fit'},1,14) {160 '1x'}];
 gA.Padding = [4 4 4 4]; gA.RowSpacing = 4;
 uilabel(gA,'Text','Static analysis','FontWeight','bold');
 uibutton(gA,'Text','Solve static: pressure and loads, with failure check','ButtonPushedFcn',@(~,~)solvePlate());
@@ -483,6 +483,21 @@ cbNL = uicheckbox(gA,'Text','large deflection (geometric nonlinearity, von Karma
 gNL = uigridlayout(gA,[1 2]); gNL.Padding = [22 0 0 0]; gNL.ColumnWidth = {'fit','1x'};
 uilabel(gNL,'Text','load steps:');
 edNLsteps = uieditfield(gNL,'numeric','Value',10,'Limits',[1 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)invalidatePlate());
+uilabel(gA,'Text','Transient response (time history, linear; Newmark average acceleration)','FontWeight','bold');   % roadmap E7
+gTr = uigridlayout(gA,[2 6]); gTr.Padding = [0 0 0 0]; gTr.ColumnWidth = {'fit','1x','fit','1x','fit','1x'};
+uilabel(gTr,'Text','load history');
+ddTrH = uidropdown(gTr,'Items',{'step','rectangular pulse','ramp','half-sine pulse','sine','triangular pulse'},'ItemsData',{'step','pulse','ramp','halfsine','sine','triangle'},'Value','step','Tag','trHist');
+uilabel(gTr,'Text','duration / period [s]');
+edTrTd = uieditfield(gTr,'numeric','Value',0.01,'Limits',[0 Inf],'Tag','trTd');
+uilabel(gTr,'Text','end time [s] (0 = auto)');
+edTrT = uieditfield(gTr,'numeric','Value',0,'Limits',[0 Inf],'Tag','trT');
+uilabel(gTr,'Text','time step [s] (0 = T1/40)');
+edTrDt = uieditfield(gTr,'numeric','Value',0,'Limits',[0 Inf],'Tag','trDt');
+uilabel(gTr,'Text','damping ratio [%]');
+edTrZ = uieditfield(gTr,'numeric','Value',0,'Limits',[0 50],'Tag','trZeta');
+uilabel(gTr,'Text','');
+uibutton(gTr,'Text','Transient response','ButtonPushedFcn',@(~,~)runTransient());
+axTr = uiaxes(gA); axTr.Tag = 'trAx'; title(axTr,'w(t) at the plate centre'); xlabel(axTr,'time [s]'); ylabel(axTr,'w [mm]');
 
 % ---- right column: results
 gpr = uigridlayout(gp,[10 1]); gpr.RowHeight = {'fit','fit','fit','1.2x','fit','fit','fit','fit','1.1x','0.55x'};
@@ -1796,6 +1811,26 @@ applyScale();
         end
     end
 
+    function runTransient()
+        % transient response (roadmap E7): the plate loads scaled by the chosen history, Newmark average acceleration
+        try
+            Pin = buildPlateInput(); Pin.analysis = 'transient';
+            if Pin.mapOn, error('The transient analysis works on the rectangular grid only: switch the exact mesh / four-sided plate off.'); end
+            Pin.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value/100,'probe',[]);
+            plStatus.Text = 'Transient response: solving...'; drawnow;
+            tic; Res = plateSolve(Pin); Res.tt = toc; Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:)];
+            S.plt = Res; S.Pin = Pin; recoverPlate(); S.resLin = []; restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),Pin.cons));
+            S.lin = plateLinearityCheck(Res,S.R.h,restr); S.ff = plateFailureLoad(Res,S.rec,S.R,S.L,S.F,hygroNM()); S.ffKey = {S.F,S.R.Me,hygroNM()};
+            tr = Res.trans; cla(axTr); plot(axTr,tr.t,tr.wp,'LineWidth',1.4); yline(axTr,tr.wst,'k--','static','LabelHorizontalAlignment','left');
+            xline(axTr,tr.tpeak,'r:','peak'); grid(axTr,'on'); title(axTr,'w(t) at the plate centre'); xlabel(axTr,'time [s]'); ylabel(axTr,'w [mm]');
+            refreshPlatePlots(); drawDeformed(); showPlateText();
+            plStatus.Text = sprintf('Transient response: peak w = %.4g mm at t = %.4g s (%d steps, %.2f s); stresses shown at the peak. Play shows the history.',tr.wpeak,tr.tpeak,numel(tr.t) - 1,Res.tt);
+            plStatus.FontColor = [0 0.5 0];
+        catch ME
+            plStatus.Text = ['Warning: ' ME.message]; plStatus.FontColor = [0.75 0 0];
+        end
+    end
+
     function showPlateText()
         Res = S.plt; Rec = S.rec;
         o = S.queryLines;                                         % a node / element query (roadmap C5) stays on top until the model changes
@@ -1823,6 +1858,7 @@ applyScale();
             elseif strcmp(ddMesh.Value,'scenario'), o{end+1} = 'Mesh advisor (scenario rules): nothing to grade toward, uniform mesh.';
             end
             if ~isempty(S.adapt), o = [o S.adapt.lines]; end
+if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE (Newmark average acceleration, linear): history %s, duration %.4g s, end %.4g s, step %.3g s (T1/%.0f), first period T1 = %.4g s, damping %.3g %% (Rayleigh)', tr.hist,S.Pin.trans.td,tr.t(end),tr.dt,tr.T1/tr.dt,tr.T1,100*tr.zeta); o{end+1} = sprintf('  centre w: peak %.5g mm at t = %.4g s; static %.5g mm; dynamic amplification %.3g. The stresses and failure indices below are at the time of the peak.',tr.wpeak,tr.tpeak,tr.wst,abs(tr.wpeak/tr.wst)); end
         end
         o{end+1} = sprintf('Constrained DOFs: %d direct + %d interpolated (off-node) constraint rows',Res.nfixed,Res.nmpc);
         [~,iw] = max(abs(Res.w(:))); [ia,ja] = ind2sub(size(Res.w),iw);
@@ -2238,6 +2274,7 @@ applyScale();
         in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value,'dTz',edDTz.Value,'k3',edK3.Value, ...
             'moist',edMoist.Value,'RH',edRH.Value,'days',edDays.Value,'faces',edFaces.Value,'D3',edD3.Value,'Mm',edMm.Value);
 in.fe = struct('b',edFB.Value);                                % free-edge strip width (roadmap E6)
+in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value);   % transient settings (roadmap E7)
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
             'vf',edVf.Value,'le',edLe.Value,'geo',cbGeo.Value,'zl',edZl.Value,'eta',edEta.Value,'nlShear',cbNlShear.Value);
@@ -2302,6 +2339,7 @@ in.fe = struct('b',edFB.Value);                                % free-edge strip
             if isfield(in.env,'dTz'), edDTz.Value = in.env.dTz; edK3.Value = in.env.k3; else, edDTz.Value = 0; edK3.Value = ''; end   % old models: uniform temperature
             if isfield(in.env,'moist'), edMoist.Value = in.env.moist; edRH.Value = in.env.RH; edDays.Value = in.env.days; edFaces.Value = in.env.faces; edD3.Value = in.env.D3; edMm.Value = in.env.Mm; else, edMoist.Value = 'uniform'; end   % old models: uniform moisture
 if isfield(in,'fe'), edFB.Value = in.fe.b; end
+if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td; edTrT.Value = in.trans.T; edTrDt.Value = in.trans.dt; edTrZ.Value = in.trans.zeta; end   % transient settings (roadmap E7)
             edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
             ddCrit.Value = in.fail.crit; edF12.Value = in.fail.f12;
             for q = 1:7, cbMech(q).Value = logical(in.fail.mechOn(q)); ddMech(q).Value = in.fail.mechCrit(q); end
@@ -2541,6 +2579,8 @@ if isfield(in,'fe'), edFB.Value = in.fe.b; end
         n = round(edAnimN.Value); note = '';
         if isMode
             kinds = {'grow','mode'}; Fr = plateAnimFrames(kinds{1 + strcmp(S.eig.kind,'modal')},n); vals = Fr.f; nl = false;
+        elseif isfield(S.plt,'trans')                              % transient (roadmap E7): frames are times, states from plateAtStep
+            vals = linspace(0,S.plt.trans.ts(end),n); nl = true; note = sprintf(' (time 0 to %.3g s)',S.plt.trans.ts(end));
         elseif isfield(S.plt,'nl') && isfield(S.plt.nl,'Uhist')
             Fr = plateAnimFrames('steps',n,S.plt.nl.lambda); vals = Fr.lam; nl = true;
         else

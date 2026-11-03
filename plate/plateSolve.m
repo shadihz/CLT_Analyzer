@@ -233,10 +233,25 @@ end
 lastwarn('');
 nlOn = strcmp(amode,'static') && isfield(P,'nlin') && ~isempty(P.nlin) && isfield(P.nlin,'on') && P.nlin.on;   % large-deflection path
 if nlOn && any(P.NM(:) ~= 0), error('plateSolve:nlThermal','The nonlinear (large-deflection) analysis does not support hygrothermal loads yet.'); end
+trOn = strcmp(amode,'transient');                 % roadmap E7: linear transient response, Newmark average acceleration
+if trOn && isfield(P,'nlin') && ~isempty(P.nlin) && isfield(P.nlin,'on') && P.nlin.on
+    error('plateSolve:transient','The transient analysis is linear: switch large deflection off.');
+end
+if trOn
+    Mall = zeros(400,nu_);
+    for q_ = 1:nu_, Mu_ = plateElemMass(mesh.sizes(q_,1),mesh.sizes(q_,2),P.I); Mall(:,q_) = Mu_(:); end
+    Mm = sparse(iK,jK,reshape(Mall(:,mesh.sizeId).*aE,400*E,1),nd,nd);
+    pr_ = [a b]/2; if isfield(P.trans,'probe') && ~isempty(P.trans.probe), pr_ = P.trans.probe; end
+    [~,np_] = min((X(:) - pr_(1)).^2 + (Y(:) - pr_(2)).^2); ip_ = map(5*(np_ - 1) + 3);
+    U0_ = zeros(numel(free),1); if isfield(P.trans,'U0') && ~isempty(P.trans.U0), U0_ = P.trans.U0(free); end
+    [tr,Uf,ftp] = plateNewmark(Kf,Mm(free,free),Ff,U0_,ip_,P.trans);
+    F = F*ftp;                                    % the load at the time of the peak, for the reactions below
+else
 if nlOn
     [Uf,nlinfo,fintNL] = plateNLSolve(Kf - K(free,free),Ff,free,nd,mesh,P.ABD,P.As,aE(:) > 0,edof,P.nlin);
 else
     Uf = Kf\Ff;                                   % linear solution (unchanged path)
+end
 end
 wmsg = lastwarn;
 if any(~isfinite(Uf)) || max(abs(Uf)) > 1e9 || contains(lower(wmsg),'singular')
@@ -282,6 +297,9 @@ if nlOn, Res.nl = nlinfo; Res.e6c = plateNLStrain(U(edof),mesh); end
 Res.sumReact = [sum(rea(:,1)) sum(rea(:,2)) sum(rea(:,3))];
 Res.springF = springF; Res.nfixed = nnz(fixed) - 5*nnz(orph); Res.nmpc = numel(act); Res.warn = unique(warn);
 if isR, Res.psx = reshape(psi(1:2:end),nx+1,ny+1); Res.psy = reshape(psi(2:2:end),nx+1,ny+1); Res.rzt = P.rzt; Res.nd = nd + 2*nn; end
+if trOn                                            % transient: keep the saved states (full DOF vectors) for playback
+    Uh = zeros(numel(fixed),size(tr.Us,2)); Uh(free,:) = tr.Us; tr.Uhist = num2cell(Uh(1:nd,:),1); Res.trans = rmfield(tr,'Us');
+end
 
 %% linear buckling (reference = the static load case just solved)
 if strcmp(amode,'buckle')

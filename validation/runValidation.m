@@ -986,7 +986,7 @@ PX = ssPlateInput(RL,LL,200,200,16,16); PX.I = plateInertia(RL,LL,ML); [XX,YX] =
 PX.pts = [XX(:) YX(:) zeros(numel(XX),2) 1e-3*sin(pi*XX(:)/200).*sin(pi*YX(:)/200)*12.5^2 zeros(numel(XX),2)];      % load in the shape of mode 1
 PXm = PX; PXm.analysis = 'modal'; PXm.nmodes = 1; w1X = 2*pi*plateSolve(PXm).modal.f(1); T1X = 2*pi/w1X; RsX = plateSolve(PX); wsX = RsX.w(9,9);
 trX = @(h,td,T,dt,z) struct('hist',h,'td',td,'T',T,'dt',dt,'zeta',z,'probe',[100 100]);
-P1 = PX; P1.analysis = 'transient'; P1.trans = trX('step',0,2*T1X,T1X/200,0);   % fine step: the method's own phase error stays below 0.1 percent (AX3) R1 = plateSolve(P1); tr1 = R1.trans;
+P1 = PX; P1.analysis = 'transient'; P1.trans = trX('step',0,2*T1X,T1X/200,0); R1 = plateSolve(P1); tr1 = R1.trans;   % fine step: the method's own phase error stays below 0.1 percent (AX3)
 rows(end+1,:) = rec('AX1 load in the shape of mode 1, applied suddenly: w(t) = w_static (1 - cos w1 t) (max error / w_static)',0,max(abs(tr1.wp - wsX*(1 - cos(w1X*tr1.t))))/abs(wsX),0.03,'the nodal sine load is not exactly the element mode shape: higher modes add about 2 percent');
 P2 = PX; P2.analysis = 'transient'; P2.trans = trX('none',0,100*T1X,T1X/20,0); P2.trans.U0 = RsX.U; R2 = plateSolve(P2);
 rows(end+1,:) = rec('AX2 undamped free vibration: the energy stays constant over 100 periods (max change / start)',0,max(abs(R2.trans.E - R2.trans.E(1)))/R2.trans.E(1),1e-6,'average acceleration conserves energy');
@@ -1016,7 +1016,7 @@ pK = pi/aKR; D = RKR.D; As = PK.As; KK = [As(1,1)*pK^2 + As(2,2)*pK^2, As(1,1)*p
     As(2,2)*pK, (D(1,2) + D(3,3))*pK^2, D(3,3)*pK^2 + D(2,2)*pK^2 + As(2,2)];
 MK = diag([PK.I(1) PK.I(3) PK.I(3)]); [VK,LK2] = eig(KK,MK); wK = sqrt(diag(LK2)); fK = VK'*[68.9476;0;0]; wEx = zeros(size(tK));
 for iK = 1:3, wEx = wEx + VK(1,iK)*fK(iK)/(VK(:,iK)'*MK*VK(:,iK))/wK(iK)^2*((1 - cos(wK(iK)*tK)) - (tK > 0.006).*(1 - cos(wK(iK)*(tK - 0.006)))); end
-rows(end+1,:) = rec('AX7 Khdeir, Reddy [0/90/0], a/h = 5, step pulse 6 ms: centre w(t) during the pulse = exact FSDT modal solution (max error / peak)',0,max(abs(RK.trans.wp(tK <= 0.006) - wEx(tK <= 0.006)))/max(abs(wEx)),0.02,'Eqs. 33-37, shear factor 5/6; the element period is 0.27 percent short, so the phase error grows afterwards (3 percent at 8 ms)');
+rows(end+1,:) = rec('AX7 Khdeir, Reddy [0/90/0], a/h = 5, step pulse 6 ms: centre w(t) during the pulse = exact FSDT modal solution (max error / peak)',0,max(abs(reshape(RK.trans.wp(tK <= 0.006),[],1) - wEx(tK <= 0.006)))/max(abs(wEx)),0.02,'Eqs. 33-37, shear factor 5/6; the element period is 0.27 percent short, so the phase error grows afterwards (3 percent at 8 ms)');
 rows(end+1,:) = rec('AX8 ... and against the paper''s Fig. 1(a), read at 220 dpi: peak about 24.9 mm (0.98 in, 5 percent) and period about 1.23 ms (12 percent) (1 = yes)',1, ...
     double(abs(max(wEx(tK <= 0.006))/24.9 - 1) <= 0.05 && abs((2*pi/min(wK))/1.23e-3 - 1) <= 0.12),0,sprintf('peak %.1f mm, period %.3g ms: the period is 9 percent longer than the plot (open question, future item)',max(wEx(tK <= 0.006)),2e3*pi/min(wK)));
 okX = abs(plateAtStep(R1,R1.trans.ts(end)).w(9,9) - R1.trans.wp(end)) < 1e-12*abs(wsX); gotX = '';
