@@ -2336,18 +2336,24 @@ applyScale();
     function drawSolid(f)
         % real thickness (roadmap C2): one layer per ply, walls on the free edges and on the cut; colour by ply, fibre angle or field
         ax = axPl3; Res = S.plt; n = numel(S.L.t); N = numel(Res.X); s = plateDeformScale(Res,edScale3.Value);
-        ex = edExag.Value; if ex == 0, ex = max(1,0.05*max(Res.a,Res.b)/S.R.h); end   % auto: the thickness shows as 5 % of the plate size
+        isCore = S.R.Me.Ez(S.L.mat(:)) > 0; td = S.L.t(:); cf = 1;
+        if edExag.Value == 0 && any(isCore)                     % auto, sandwich: the core is drawn as thick as the faces together, else the faces are hairlines
+            cf = min(1,sum(td(~isCore))/sum(td(isCore))); td(isCore) = cf*td(isCore);
+        end
+        ex = edExag.Value; if ex == 0, ex = max(1,0.05*max(Res.a,Res.b)/sum(td)); end   % auto: the thickness shows as 5 % of the plate size
         cut = []; if ddCut.Value > 1, cut = [ddCut.Value - 1, edCut.Value]; end
-        Sd = plateSolid(Res,S.R,struct('exag',ex,'scale',s,'cut',cut)); V = Sd.V; F = Sd.F;
+        Sd = plateSolid(Res,S.R,struct('scale',s,'cut',cut,'zDraw',ex*(S.R.z(1) + [0; cumsum(td)]))); V = Sd.V; F = Sd.F;
         if ~any(~Sd.wall), text(ax,0.5,0.5,'Nothing is left after the cut: move the cut position.','Units','normalized','HorizontalAlignment','center'); title(ax,'Real thickness'); return; end
         if isfield(Res,'quad') && Res.quad, nodal = @(v) reshape(elem2nodeQ(v,Res.nodes,N),[],1); else, nodal = @(v) reshape(elem2node(v,Res.nx,Res.ny),[],1); end
-        ttl = sprintf('thickness x %.3g, displ. x %.3g',ex,s);
+        ttl = sprintf('thickness x %.3g, displ. x %.3g',ex,s); if cf < 1, ttl = sprintf('%s, core drawn x %.2g',ttl,cf); end
         if ddSolidCol.Value == 1
             patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',Sd.ply,'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
-            colormap(ax,lines(n)); caxis(ax,[0.5 n + 0.5]); cb = colorbar(ax); cb.Ticks = 1:n; cb.Label.String = 'ply (1 = bottom)'; ttl = ['Plies | ' ttl];
+            cm = lines(7); if n > 7, cm = turbo(n); else, cm = cm(1:n,:); end; cm(isCore,:) = 0.75;   % one colour per ply (lines has only 7), the core grey
+            colormap(ax,cm); caxis(ax,[0.5 n + 0.5]); cb = colorbar(ax); cb.Ticks = 1:n; cb.Label.String = 'ply (1 = bottom)'; ttl = ['Plies | ' ttl];
         elseif ddSolidCol.Value == 2
-            patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',cell2mat(arrayfun(@(k) angColor(S.L.th(k)),Sd.ply,'UniformOutput',false)),'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
-            ttl = ['Fibre angle (colour as the ply stack) | ' ttl];
+            Ca = cell2mat(arrayfun(@(k) angColor(S.L.th(k)),Sd.ply,'UniformOutput',false)); Ca(isCore(Sd.ply),:) = 0.75;   % a core has no fibre angle
+            patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',Ca,'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
+            ttl = ['Fibre angle (colour as the ply stack, core grey) | ' ttl];
         else
             if any(f == 12:18)                                  % through-thickness field: each ply its own bottom and top value, the top face at the chosen z
                 C = zeros(size(V,1),1); zi = S.R.z;

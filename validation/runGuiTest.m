@@ -39,6 +39,8 @@ pick(tg('view3'),3); setEd(tg('solidExag'),0); setEd(tg('scale3'),1e-9); pick(tg
 rows(end+1,:) = check('G26 the sandwich core is grey in the ply view',~isempty(ic_) && all(all(abs(cm_(ic_,:) - 0.75) < 1e-9)),'core is not a ply');
 p_ = findall(a3_,'Type','patch'); lv_ = uniquetol(p_(1).Vertices(:,3),1e-9); d_ = diff(lv_); isC_ = false(numel(d_),1); isC_(ic_) = true;
 rows(end+1,:) = check('G27 sandwich faces are drawn visible: faces at least half the drawn core, and the title says so',numel(d_) == size(tL_.Data,1) && sum(d_(~isC_)) >= 0.5*sum(d_(isC_)) && contains(a3_.Title.String,'core drawn'),'different layout');
+pick(tg('solidColour'),3); hs_ = sum(cell2mat(tL_.Data(:,3))); tt_ = strjoin(cellstr(a3_.Title.String),' ');
+rows(end+1,:) = check('G28 with no depth given the top face shows the top surface (sandwich: the face, not the core)',contains(tt_,sprintf('top at z = %.3g mm',hs_/2)) && contains(tt_,'core drawn'),'default depth');
 pick(tg('view3'),1); setEd(tg('scale3'),0);
 pick(pre,3); setBox(cbMap,true); eds = findall(fig,'Type','uinumericeditfield'); e0 = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'Unnotched laminate strength')),eds)); e0.Value = 500; e0.ValueChangedFcn(e0,[]); box2 = cbs(arrayfun(@(x) contains(x.Text,'equilibrium shear'),cbs)); setBox(box2,true); solve(fig);
 rows(end+1,:) = check('G10 notched strength line and equilibrium shear option work',startsWithLabel(fig,'Solved') && hasText(fig,'NOTCHED STRENGTH along x'),'plate report');
