@@ -6,5 +6,6 @@
 *.png
 # copyrighted papers: keep them local
 docs/*.pdf
+validation/benchmarks/sources/
 # Python
 __pycache__/

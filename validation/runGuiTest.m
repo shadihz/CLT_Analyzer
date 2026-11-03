@@ -8,6 +8,9 @@ fig = setdiff(findall(0,'Type','figure'),old); assert(isscalar(fig),'runGuiTest:
 rows = cell(0,3);
 rows(end+1,:) = check('G1 start-up analysis succeeds',startsWithLabel(fig,'Analysis OK'),'status label');
 rows(end+1,:) = check('G1b laminate report shows the progressive damage block',hasText(fig,'PROGRESSIVE DAMAGE'),'report tab');
+cNs_ = findall(fig,'Tag','nlShear'); setBox(cNs_,true); push(fig,'Analyze');
+rows(end+1,:) = check('G48 nonlinear in-plane shear on: the laminate report shows the +-45 shear test block',startsWithLabel(fig,'Analysis OK') && hasText(fig,'+-45 SHEAR TEST'),'roadmap E3');
+setBox(cNs_,false); push(fig,'Analyze');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
 tg = @(t) findall(fig,'Tag',t); tb_ = findall(fig,'Type','uitable'); tL_ = tb_(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb_)); h_ = sum(cell2mat(tL_.Data(:,3)));
@@ -148,6 +151,9 @@ pick(mM,'manual');
 mTh = findall(fig,'Tag','plateTheory'); pick(mTh,'rzt'); push(fig,'Save model...'); pick(mTh,'fsdt'); push(fig,'Load model...');
 rows(end+1,:) = check('G47 the plate theory is saved with the model',strcmp(mTh.Value,'rzt'),'roadmap D5 stage 3');
 pick(mTh,'fsdt');
+cNs = findall(fig,'Tag','nlShear'); setBox(cNs,true); push(fig,'Save model...'); setBox(cNs,false); push(fig,'Load model...');
+rows(end+1,:) = check('G49 the nonlinear shear option is saved with the model',cNs.Value,'roadmap E3');
+setBox(cNs,false);
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
 setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');
