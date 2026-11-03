@@ -7,7 +7,7 @@ function Res = plateSolveHole(P)
 %   Large deflection (P.nlin.on) is supported. Not supported on this mesh yet: modal / buckling analysis, rectangular cutouts.
 % Module: plate (public)  |  used by: <GUI>, validation
 if isfield(P,'analysis') && ~strcmp(P.analysis,'static'), error('plateSolveHole:analysis','The mapped hole mesh supports the static analysis only.'); end
-if isfield(P,'theory') && strcmpi(P.theory,'rzt'), error('plateSolve:theory','The refined zigzag theory (RZT) works on the rectangular grid mesh only, not on the exact hole / notch mesh or the four-sided plate.'); end
+if isfield(P,'theory') && strcmpi(P.theory,'rzt'), error('plateSolve:theory','The refined zigzag theory (RZT) works on the rectangular grid mesh only, not on the exact hole / notch mesh or the four-sided plate: switch the exact mesh off or choose first-order shear (FSDT).'); end
 if ~isfield(P,'cut') || size(P.cut,1) ~= 1 || ~ismember(P.cut(1,1),[2 3])
     error('plateSolveHole:cut','The mapped mesh needs exactly one circular hole or one V-notch and no other cutout.');
 end

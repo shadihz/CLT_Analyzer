@@ -7,7 +7,7 @@ mesh = plateMesh(P); xs = mesh.xs; ys = mesh.ys; ex = mesh.ex; ey = mesh.ey; nod
 nn = (nx+1)*(ny+1); nd = 5*nn; E = nx*ny; tol = 1e-7*max(a,b);
 isR = isfield(P,'theory') && strcmpi(P.theory,'rzt');     % refined zigzag theory (roadmap D5): psix, psiy per node in a block after the 5*nn DOF; P.rzt = rztStiffness
 if isR && ((isfield(P,'analysis') && ~strcmp(P.analysis,'static')) || (isfield(P,'nlin') && ~isempty(P.nlin) && P.nlin.on))
-    error('plateSolve:theory','The refined zigzag theory (RZT) is available for the linear static analysis only (not for natural frequencies, buckling or large deflection yet).');
+    error('plateSolve:theory','The refined zigzag theory (RZT) is available for the linear static analysis only (not for natural frequencies, buckling or large deflection yet): choose first-order shear (FSDT) as the plate theory on the Analysis tab for those.');
 end
 [X,Y] = ndgrid(xs,ys);
 Kall = zeros(400,nu_);                                    % one element matrix per distinct element size

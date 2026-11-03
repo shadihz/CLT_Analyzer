@@ -1,10 +1,11 @@
 function ev = resultEvidence(R,L,ctx)
 % RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it.
-%   ev = resultEvidence(R,L,ctx)  R, L from cltAnalyze / makeLaminate; ctx (all fields optional): plate true, a, b [mm], large true, notch [d s0 d0 a0 off] [mm, MPa, mm, mm, mm; off optional: distance of the hole centre from the centre line of the plate], contact [mm], biaxial true.
+%   ev = resultEvidence(R,L,ctx)  R, L from cltAnalyze / makeLaminate; ctx (all fields optional): plate true, a, b [mm], large true, notch [d s0 d0 a0 off] [mm, MPa, mm, mm, mm; off optional: distance of the hole centre from the centre line of the plate], contact [mm], biaxial true, rzt true (plate solved with the refined zigzag theory).
 %   ev.level  cell array: 'TESTED' compared here with published tests, 'CHECKED' against theory only, 'NOT VALIDATED' no data behind it: do not rely on it, or outside the tested range.
 %   ev.text   one line per item;  ev.nBad  number of NOT VALIDATED items;  ev.lines  report block.  Each rule states the range of the data in validation/benchmarks and runValidation.
 % Module: failure (public)  |  used by: buildReport, <GUI>, validation
 if nargin < 3, ctx = struct(); end
+isRz = isfield(ctx,'rzt') && ctx.rzt;                     % plate solved with the refined zigzag theory (roadmap D5)
 it = cell(0,2); h = R.h; Me = R.Me; ic = find(Me.Ez(L.mat) > 0); isPl = isfield(ctx,'plate') && ctx.plate;
 it(end+1,:) = {'CHECKED','Laminate stiffness (CLT): closed forms; no test comparison needed for elastic constants of given plies.'};
 isUD = Me.E1(L.mat) > 1.5*Me.E2(L.mat)./R.H.factor(L.mat);   % per ply, nominal E2: hot plies must not count as unidirectional; stiff-matrix glass has E1/E2 under 3
@@ -22,7 +23,8 @@ if R.H.on, it(end+1,:) = {'NOT VALIDATED','Hygrothermal stress and property degr
 if isPl
     S = min(ctx.a,ctx.b)/h;
     if isempty(ic)
-        if S < 10, it(end+1,:) = {'NOT VALIDATED',sprintf('Plate is thick (shorter side / h = %.1f): first-order shear theory was 11 to 16 percent off the 3-D solution at side / h = 4 to 10 in the benchmarks.',S)};
+        if S < 10 && isRz, it(end+1,:) = {'CHECKED',sprintf('Plate is thick (shorter side / h = %.1f), refined zigzag theory: 2 to 3 percent off the 3-D solution at side / h = 4 to 10 in the benchmarks (closed form; first-order shear theory 11 to 16).',S)};
+        elseif S < 10, it(end+1,:) = {'NOT VALIDATED',sprintf('Plate is thick (shorter side / h = %.1f): first-order shear theory was 11 to 16 percent off the 3-D solution at side / h = 4 to 10 in the benchmarks.',S)};
         else, it(end+1,:) = {'CHECKED',sprintf('Plate deflection and in-plane stress: 3-D solutions (Pagano, Zenkour), error under 1 percent above side / h = 50, about 5 percent at 20 (here %.0f).',S)}; end
     end
     if isfield(ctx,'large') && ctx.large, it(end+1,:) = {'CHECKED','Large deflection: exact strip solution only; no plate tests.'}; end
@@ -34,7 +36,8 @@ if ~isempty(ic)
     else, it(end+1,:) = {'TESTED','Sandwich core shear and face failure: 28 beams (Steeves and Fleck, glass faces on PVC foam), wrinkling 9 panels (Fagerberg, carbon faces on PVC foam). Other materials are extrapolation.'}; end
     if isPl
         S = min(ctx.a,ctx.b)/h;
-        if S >= 4, it(end+1,:) = {'CHECKED',sprintf('Sandwich deflection: 3-D solution, under 1 percent at side / h = 10 or more, 3.4 percent at 4 (here %.1f).',S)};
+        if S >= 4 && isRz, it(end+1,:) = {'CHECKED',sprintf('Sandwich deflection and stresses, refined zigzag theory: 3-D solution, deflection 0.7 percent at side / h = 4, face stress 0.4 percent and core shear 1 percent at 10 (here %.1f).',S)};
+        elseif S >= 4, it(end+1,:) = {'CHECKED',sprintf('Sandwich deflection: 3-D solution, under 1 percent at side / h = 10 or more, 3.4 percent at 4 (here %.1f).',S)};
         else, it(end+1,:) = {'NOT VALIDATED',sprintf('Very thick sandwich (side / h = %.1f): below the range of the checks.',S)}; end
         if tf/c > 0.15 && min(ctx.a,ctx.b)/c <= 5, it(end+1,:) = {'NOT VALIDATED','Stubby sandwich with thick faces: the formulas failed on the closest test (beam H1, predicted 0.46 of the measured load).'}; end
     end

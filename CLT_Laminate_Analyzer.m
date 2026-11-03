@@ -428,7 +428,7 @@ uibutton(gQb,'Text','Add edge line load','ButtonPushedFcn',@(~,~)addEdgeLoad());
 uibutton(gQb,'Text','Delete selected','ButtonPushedFcn',@(~,~)delQLoad());
 
 % ---- sub-tab 4: analysis (static, eigen, solver options)
-gA = uigridlayout(tAnaP,[12 1]); gA.RowHeight = {'fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','1x'};
+gA = uigridlayout(tAnaP,[13 1]); gA.RowHeight = {'fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','fit','1x'};
 gA.Padding = [4 4 4 4]; gA.RowSpacing = 4;
 uilabel(gA,'Text','Static analysis','FontWeight','bold');
 uibutton(gA,'Text','Solve static: pressure and loads, with failure check','ButtonPushedFcn',@(~,~)solvePlate());
@@ -445,6 +445,10 @@ uibutton(gA,'Text','Convergence study: current mesh x1, x2, x4 (Richardson)','To
 uilabel(gA,'Text','Solver options','FontWeight','bold');
 cbStab = uicheckbox(gA,'Text','stabilise in-plane','Value',true,'ValueChangedFcn',@(~,~)invalidatePlate());
 cbEqShear = uicheckbox(gA,'Text','equilibrium shear stiffness for all laminates (default: 5/6, sandwich cores always use it)','Value',false,'Tooltip','Replaces the factor 5/6 by the value from the equilibrium shear stress. More accurate for thick laminates; changes their results.','ValueChangedFcn',@(~,~)invalidatePlate());
+gTh = uigridlayout(gA,[1 2]); gTh.Padding = [0 0 0 0]; gTh.ColumnWidth = {'fit','1x'};
+uilabel(gTh,'Text','plate theory:');
+ddTheory = uidropdown(gTh,'Items',{'first-order shear (FSDT)','refined zigzag (RZT, thick sandwich and laminates)'},'ItemsData',{'fsdt','rzt'}, ...
+    'Value','fsdt','Tag','plateTheory','ValueChangedFcn',@(~,~)invalidatePlate());   % roadmap D5
 cbNL = uicheckbox(gA,'Text','large deflection (geometric nonlinearity, von Karman)','Value',false,'ValueChangedFcn',@(~,~)invalidatePlate());
 gNL = uigridlayout(gA,[1 2]); gNL.Padding = [22 0 0 0]; gNL.ColumnWidth = {'fit','1x'};
 uilabel(gNL,'Text','load steps:');
@@ -1629,6 +1633,8 @@ applyScale();
         % Analysis tab: solver options
         an.stab = cbStab.Value;
         an.nlin = struct('on',logical(cbNL.Value),'steps',round(edNLsteps.Value),'tol',1e-6,'maxit',30);   % large-deflection analysis
+        an.theory = ddTheory.Value;                                  % plate theory (roadmap D5); the solvers refuse RZT where it is not available
+        if strcmp(an.theory,'rzt'), an.rzt = rztStiffness(S.R,S.L); end
     end
 
     function updateMeshInfo()
@@ -1709,8 +1715,8 @@ applyScale();
                 if Ntm_ > 1e-9, o{end+1} = sprintf('Edge of the hole / notch: largest tangential membrane resultant |N_t| = %.4g N/mm (mean stress %.4g MPa) at (%.2f, %.2f), extrapolated to the edge. Divide by your nominal resultant for Kt.',Ntm_,Ntm_/S.R.h,xr_(ir_),yr_(ir_)); end   % zero in pure bending
             end
         else
-            o{end+1} = sprintf('Plate %g x %g mm, mesh %d x %d, %d DOF, FSDT/MITC4, solve %.2f s', ...
-                Res.a,Res.b,Res.nx,Res.ny,Res.nd,Res.tt);
+            o{end+1} = sprintf('Plate %g x %g mm, mesh %d x %d, %d DOF, %s/MITC4, solve %.2f s', ...
+                Res.a,Res.b,Res.nx,Res.ny,Res.nd,ternary(isfield(Res,'psx'),'RZT (refined zigzag)','FSDT'),Res.tt);
             if ~isempty(S.meshWhy)
                 o{end+1} = sprintf('Mesh advisor: element size x %.3g..%.3g mm, y %.3g..%.3g mm; the%s mesh was graded toward: %s', ...
                     min(Res.mesh.dxv),max(Res.mesh.dxv),min(Res.mesh.dyv),max(Res.mesh.dyv),ternary(isempty(S.adapt),'',' start'),strjoin(S.meshWhy,'; '));
@@ -1805,7 +1811,7 @@ applyScale();
             nsp = notchedStrength(S.R,edNs0.Value,2*S.Pin.cut(1,4),S.Pin.b,edNd0.Value,edNa0.Value);
             o{end+1} = sprintf('NOTCHED STRENGTH along x (Whitney-Nuismer, gross section): point stress %.4g MPa (d0 = %g mm), average stress %.4g MPa (a0 = %g mm); Kt infinite %.3g, finite width %.3g. Only as good as d0, a0: they must come from a test on this laminate.',nsp.PSC,edNd0.Value,nsp.ASC,edNa0.Value,nsp.KT,nsp.KTW);
         end
-        ctxE = struct('plate',true,'a',S.Pin.a,'b',S.Pin.b,'large',isfield(Res,'nl'),'contact',edCW.Value,'biaxial',any(Rec.Nx < 0 & Rec.Ny < 0) || max(abs(Rec.Nxy)) > 0.1*max(abs(Rec.Nx)));
+        ctxE = struct('plate',true,'a',S.Pin.a,'b',S.Pin.b,'large',isfield(Res,'nl'),'rzt',isfield(Res,'psx'),'contact',edCW.Value,'biaxial',any(Rec.Nx < 0 & Rec.Ny < 0) || max(abs(Rec.Nxy)) > 0.1*max(abs(Rec.Nx)));
         if hasNs_, ctxE.notch = [2*S.Pin.cut(1,4) edNs0.Value edNd0.Value edNa0.Value abs(S.Pin.cut(1,3) - S.Pin.b/2)]; end
         evP = resultEvidence(S.R,S.L,ctxE); o = [o evP.lines];
         S.evBad = evP.nBad;
@@ -2136,7 +2142,7 @@ applyScale();
         in.plate = struct('a',edA.Value,'b',edB.Value,'nx',edNx.Value,'ny',edNy.Value,'p',edP.Value, ...
             'notched',[edNs0.Value edNd0.Value edNa0.Value],'contact',edCW.Value,'eqShear',cbEqShear.Value,'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
             'map',[cbMap.Value edMn1.Value edMn2.Value edMnr.Value edMgr.Value], ...
-            'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value],'mesh',ddMesh.Value,'target',edTarget.Value);
+            'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value],'mesh',ddMesh.Value,'target',edTarget.Value,'theory',ddTheory.Value);
         in.constraints = tblC.Data; in.pointLoads = tblP.Data; in.distLoads = tblQ.Data; in.cutouts = tblCut.Data;
         in.view = struct('colour',ddCS.Value,'envView',ddEnv.Value);
         m = struct('inputs',in,'results',collectResults(),'notes','');
@@ -2199,6 +2205,7 @@ applyScale();
             edA.Value = in.plate.a; edB.Value = in.plate.b; edNx.Value = in.plate.nx; edNy.Value = in.plate.ny;
             edP.Value = in.plate.p; cbPHT.Value = logical(in.plate.hygro); cbStab.Value = logical(in.plate.stab);
             if isfield(in.plate,'notched'), edNs0.Value = in.plate.notched(1); edNd0.Value = in.plate.notched(2); edNa0.Value = in.plate.notched(3); edCW.Value = in.plate.contact; cbEqShear.Value = logical(in.plate.eqShear); else, edNs0.Value = 0; edCW.Value = 0; cbEqShear.Value = false; end   % older models
+            if isfield(in.plate,'theory'), ddTheory.Value = in.plate.theory; else, ddTheory.Value = 'fsdt'; end   % old models: first-order shear theory
             if isfield(in.plate,'mesh'), ddMesh.Value = in.plate.mesh; edTarget.Value = in.plate.target; else, ddMesh.Value = 'manual'; end   % old models: manual mesh
             if isfield(in.plate,'gx'), ddGx.Value = in.plate.gx; ddGy.Value = in.plate.gy; edGr.Value = in.plate.gr; else, ddGx.Value = 'uniform'; ddGy.Value = 'uniform'; end   % old models: uniform mesh
             if isfield(in.plate,'map'), cbMap.Value = logical(in.plate.map(1)); edMn1.Value = in.plate.map(2); edMn2.Value = in.plate.map(3); edMnr.Value = in.plate.map(4); edMgr.Value = in.plate.map(5); else, cbMap.Value = false; end   % old models: standard mesh
@@ -2300,6 +2307,7 @@ applyScale();
             tblL,'Layers from bottom (row 1) to top: material, fibre angle from x [deg], thickness [mm]'; ...
             edA,'Plate length along x [mm]'; edB,'Plate width along y [mm]'; ...
             edNx,'Elements along x (2-100)'; edNy,'Elements along y (2-100)'; ...
+            ddTheory,'First-order shear theory (FSDT) is the default. Refined zigzag theory (RZT) lets the in-plane displacement kink at every ply interface: checked against 3-D elasticity, sandwich 0.7 % (FSDT 3.4 %) at side / h = 4, stresses 0.4 % (FSDT 14 %) at 10. Linear static on the rectangular grid only'; ...
             ddMesh,'Manual: the grading above. Auto, scenario rules: small elements at holes, cutouts, notch roots, point loads and supports, clamped or fixed edges (same element count; size ratio as set). Auto, error target: also solves, estimates the error and refines until the target is met (rectangular grid only)'; ...
             edTarget,'Target of the estimated discretisation error in the energy norm [%] (accuracy policy: 5 % for local stresses)'; ...
             ddGx,'Mesh grading along x: small elements where the stresses change fastest (edges, supports, loads, holes)'; ddGy,'Mesh grading along y'; edGr,'Ratio of the largest to the smallest element along a graded direction (1 = uniform, 3-6 is typical; more than about 10 makes elements slender)'; ...

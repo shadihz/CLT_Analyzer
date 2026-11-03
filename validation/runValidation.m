@@ -862,7 +862,7 @@ rows(end+1,:) = rec('AR11 plies all at 30 degrees: no zigzag, RZT = FSDT with sh
 
 %% AS. RZT in the error indicator, the accuracy report and the trust notes (roadmap D5 stage 3)
 [~,eAS1] = plateErrorIndicator(PR8,R8);
-rows(end+1,:) = rec('AS1 error indicator on an RZT result: constant stress state gives zero',0,eAS1,1e-8,'zigzag resultants included');
+rows(end+1,:) = rec('AS1 error indicator on an RZT result: constant stress state gives zero',0,eAS1,1e-8,'estimate from the membrane and bending resultants; the zigzag gradients are not in it');
 PU = ssPlateInput(RA,LSw,10,10,8,8); PU.press = [q0A 0 0 10 10]; PU.theory = 'rzt'; PU.rzt = RZs; [~,adU,RsU] = plateMeshAdapt(PU,0.05);
 rows(end+1,:) = rec('AS2 error-target mesh with RZT, Pagano sandwich a/h = 10 under uniform pressure: target met, w against 3-D elasticity (normalised)',3.3177,100*1e4/(q0A*10^4)*max(abs(RsU.w(:)))*adU.met,0.01,sprintf('%d rounds, %d x %d; reference = benchmark row V1',numel(adU.eta),adU.nx(end),adU.ny(end)));
 EF = resultEvidence(RL,LL,struct('plate',true,'a',5,'b',5)); ER = resultEvidence(RL,LL,struct('plate',true,'a',5,'b',5,'rzt',true));
