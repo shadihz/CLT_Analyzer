@@ -58,6 +58,18 @@ if H.dTz ~= 0                                               % through-thickness 
         end
     end
 end
+dCs = H.dC*ones(2,n); dCm = H.dC*ones(n,1);                % moisture per ply surface and ply mean (mass fraction)
+if H.on && isfield(H,'Mprof') && ~isempty(H.Mprof)         % moisture profile from diffusion (roadmap E5, fickSolve): piecewise linear in z
+    zP = H.Mprof.z(:); cP = H.Mprof.M(:,end)/100; NH = NH - NC*H.dC; MH = MH - MC*H.dC;
+    for k = 1:n
+        if isfield(H.Mprof,'ply'), in = H.Mprof.ply(:) == k; else, in = zP >= z(k) - 1e-12 & zP <= z(k+1) + 1e-12; end
+        zk = zP(in); ck = cP(in); [zk,o] = sort(zk); ck = ck(o); ce = interp1(zk,ck,[z(k); z(k+1)],'linear','extrap');
+        zs = [z(k); zk(zk > z(k) & zk < z(k+1)); z(k+1)]; cs = [ce(1); ck(zk > z(k) & zk < z(k+1)); ce(2)];
+        a = zs(1:end-1); b = zs(2:end); ca = cs(1:end-1); cb = cs(2:end);
+        I0 = sum((b - a).*(ca + cb)/2); I1 = sum((b - a)/6.*(a.*(2*ca + cb) + b.*(ca + 2*cb)));   % exact for a linear profile per segment
+        q = Qb(:,:,k)*eC(:,k); NH = NH + q*I0; MH = MH + q*I1; dCs(:,k) = ce; dCm(k) = I0/t(k);
+    end
+end
 R.H = H;
 sM = ABD\loads(:); sH = ABD\[NH; MH];
 R.eps0m = sM(1:3); R.kapm = sM(4:6); R.eps0h = sH(1:3); R.kaph = sH(4:6);
@@ -69,10 +81,10 @@ R.epsG = zeros(n2,3); R.sigG = R.epsG; R.epsM = R.epsG; R.sigM = R.epsG;
 R.sigMm = R.epsG; R.sigMh = R.epsG; R.epsMm = R.epsG; R.epsMh = R.epsG;
 sn = {'bottom','top'};
 for k = 1:n
-    R.eHTply(:,k) = eT(:,k)*(dTi(k) + dTi(k+1))/2 + eC(:,k)*H.dC;    % free hygrothermal strain of ply k at mid-ply (x-y)
+    R.eHTply(:,k) = eT(:,k)*(dTi(k) + dTi(k+1))/2 + eC(:,k)*dCm(k);    % free hygrothermal strain of ply k at mid-ply (x-y)
     for j = 1:2
         r = 2*(k-1)+j; zz = z(k+j-1);
-        eHT = eT(:,k)*dTi(k+j-1) + eC(:,k)*H.dC; R.eHTsurf(:,r) = eHT;  % at this surface (differs from mid-ply with a gradient)
+        eHT = eT(:,k)*dTi(k+j-1) + eC(:,k)*dCs(j,k); R.eHTsurf(:,r) = eHT;  % at this surface (differs from mid-ply with a gradient)
         emech = R.eps0m + zz*R.kapm;             % strain caused by mechanical loads
         ehyg  = R.eps0h + zz*R.kaph - eHT;       % stress-producing strain from hygrothermal loads
         smech = Qb(:,:,k)*emech; shyg = Qb(:,:,k)*ehyg;

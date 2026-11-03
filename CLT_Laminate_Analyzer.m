@@ -136,8 +136,8 @@ ef(1).Value = 100;
 uilabel(g2,'Text','4) Temperature & humidity (hygrothermal environment)','FontWeight','bold');
 cbHT = uicheckbox(g2,'Text','Include thermal / moisture strains (residual stresses, warpage)', ...
     'Value',false,'ValueChangedFcn',@(~,~)analyze());
-gEnv = uigridlayout(g2,[5 2]);
-gEnv.ColumnWidth = {'1x',90}; gEnv.RowHeight = {'fit','fit','fit','fit','fit'}; gEnv.Padding = [0 0 0 0];
+gEnv = uigridlayout(g2,[11 2]);
+gEnv.ColumnWidth = {'1x',90}; gEnv.RowHeight = repmat({'fit'},1,11); gEnv.Padding = [0 0 0 0];
 uilabel(gEnv,'Text','Service temperature T [C]  (bottom face if a gradient is set)');
 edT = uieditfield(gEnv,'numeric','Value',23,'ValueChangedFcn',@(~,~)analyze());
 uilabel(gEnv,'Text','Stress-free temperature Tsf [C]  (cure)');
@@ -148,6 +148,18 @@ uilabel(gEnv,'Text','Top minus bottom face temperature [K]  (0 = uniform)');    
 edDTz = uieditfield(gEnv,'numeric','Value',0,'Tag','envDTz','ValueChangedFcn',@(~,~)analyze());
 uilabel(gEnv,'Text','Through-thickness conductivity k3 per material [W/mK], in material order (empty = equal)');
 edK3 = uieditfield(gEnv,'text','Value','','Tag','envK3','ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Moisture through the thickness');                                      % roadmap E5 stage B
+edMoist = uidropdown(gEnv,'Items',{'uniform (M above)','diffusion (M above = initial)'},'ItemsData',{'uniform','diffusion'},'Value','uniform','Tag','envMoist','ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Relative humidity of the exposure [%]');
+edRH = uieditfield(gEnv,'numeric','Value',85,'Limits',[0 100],'Tag','envRH','ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Exposure time [days]');
+edDays = uieditfield(gEnv,'numeric','Value',365,'Limits',[0 Inf],'Tag','envDays','ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Wet faces (the others sealed)');
+edFaces = uidropdown(gEnv,'Items',{'both','top','bottom'},'Value','both','Tag','envFaces','ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Diffusivity D3 per material [mm^2/s], in material order (empty = published data: T300/Fiberite 1034 only)');
+edD3 = uieditfield(gEnv,'text','Value','','Tag','envD3','ValueChangedFcn',@(~,~)analyze());
+uilabel(gEnv,'Text','Saturation moisture Mm per material [% mass] at this humidity (empty = published data)');
+edMm = uieditfield(gEnv,'text','Value','','Tag','envMm','ValueChangedFcn',@(~,~)analyze());
 cbDeg = uicheckbox(g2,'Text','Degrade matrix-dominated properties (E2,G12,G13,G23,Yt,Yc,S) with T and M (per-material Tg0)', ...
     'Value',true,'ValueChangedFcn',@(~,~)analyze());
 envInfo = uilabel(g2,'Text','','WordWrap','on','FontAngle','italic');
@@ -724,6 +736,7 @@ applyScale();
         try
             [Mt,Lt] = readInputs();
             Hc = readEnv(); Fc = readFail();
+            if Hc.on && strcmp(edMoist.Value,'diffusion'), Hc.Mprof = diffusionProfile(Mt,Lt,Hc); end   % roadmap E5 stage B
             Ld = zeros(6,1);
             for q = 1:6, Ld(q) = ef(q).Value; end
             Rs = cltAnalyze(Mt,Lt,Ld,0,Hc);
@@ -804,9 +817,24 @@ applyScale();
         Hc = struct('on',logical(cbHT.Value),'T',edT.Value,'Tsf',edTsf.Value, ...
             'Mc',edM.Value,'Tref',23,'degrade',logical(cbDeg.Value));
         if Hc.Mc < 0, error('Moisture content must be >= 0.'); end
-        Hc.dTz = edDTz.Value; k3s = strtrim(edK3.Value); Hc.k3 = [];                % temperature gradient (roadmap E5)
-        if ~isempty(k3s), Hc.k3 = str2double(regexp(k3s,'[,;\s]+','split')); end
-        if any(~(Hc.k3 > 0)), error('Conductivities k3: positive numbers separated by commas, one per material.'); end
+        Hc.dTz = edDTz.Value; Hc.k3 = numList(edK3.Value,'Conductivities k3');    % temperature gradient (roadmap E5)
+    end
+
+    function v = numList(s,what)
+        % positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated
+        v = []; s = strtrim(s);
+        if ~isempty(s), v = str2double(regexp(s,'[,;\s]+','split')); end
+        if any(~(v > 0)), error('%s: positive numbers separated by commas, one per material.',what); end
+    end
+
+    function P = diffusionProfile(Mt,Lt,Hc)
+        % moisture profile after the exposure (roadmap E5 stage B): D3, Mm typed per material, else published data (moistureData)
+        [Dk,Mk] = moistureData(Mt.name,Hc.T + 273.15,edRH.Value); nmt = numel(Mt.name);
+        d = numList(edD3.Value,'Diffusivities D3'); m = numList(edMm.Value,'Saturation moisture Mm');
+        if ~isempty(d), if numel(d) ~= nmt, error('Give one diffusivity D3 per material (%d).',nmt); end, Dk = d(:); end
+        if ~isempty(m), if numel(m) ~= nmt, error('Give one saturation moisture Mm per material (%d).',nmt); end, Mk = m(:); end
+        if any(isnan([Dk; Mk])), error('Moisture diffusion: give D3 and Mm for every material (published data only for T300/Fiberite 1034).'); end
+        rho = Mt.rho(:); P = fickSolve(Lt.t,Dk(Lt.mat),Mk(Lt.mat),rho(Lt.mat),Hc.Mc,edFaces.Value,max(edDays.Value,1e-6)*86400);
     end
 
     function Fc = readFail()
@@ -2145,7 +2173,8 @@ applyScale();
         % every user input of the window in one struct (no results, no handles)
         in.materials = tblM.Data; in.layers = tblL.Data;
         in.loads = arrayfun(@(h) h.Value,ef);
-        in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value,'dTz',edDTz.Value,'k3',edK3.Value);
+        in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value,'dTz',edDTz.Value,'k3',edK3.Value, ...
+            'moist',edMoist.Value,'RH',edRH.Value,'days',edDays.Value,'faces',edFaces.Value,'D3',edD3.Value,'Mm',edMm.Value);
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
             'vf',edVf.Value,'le',edLe.Value,'geo',cbGeo.Value,'zl',edZl.Value,'eta',edEta.Value,'nlShear',cbNlShear.Value);
@@ -2208,6 +2237,7 @@ applyScale();
             for q = 1:6, ef(q).Value = in.loads(q); end
             cbHT.Value = logical(in.env.on); edT.Value = in.env.T; edTsf.Value = in.env.Tsf;
             if isfield(in.env,'dTz'), edDTz.Value = in.env.dTz; edK3.Value = in.env.k3; else, edDTz.Value = 0; edK3.Value = ''; end   % old models: uniform temperature
+            if isfield(in.env,'moist'), edMoist.Value = in.env.moist; edRH.Value = in.env.RH; edDays.Value = in.env.days; edFaces.Value = in.env.faces; edD3.Value = in.env.D3; edMm.Value = in.env.Mm; else, edMoist.Value = 'uniform'; end   % old models: uniform moisture
             edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
             ddCrit.Value = in.fail.crit; edF12.Value = in.fail.f12;
             for q = 1:7, cbMech(q).Value = logical(in.fail.mechOn(q)); ddMech(q).Value = in.fail.mechCrit(q); end

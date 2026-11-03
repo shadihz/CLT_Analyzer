@@ -8,10 +8,11 @@ if ~isfield(M,'Ez'), M.Ez = zeros(size(M.E1)); M.cell = zeros(size(M.E1)); end  
 Me = M; nm = numel(M.E1);
 if H.on, H.dT = H.T - H.Tsf; H.dC = H.Mc/100; else, H.dT = 0; H.dC = 0; end
 if ~isfield(H,'dTz') || isempty(H.dTz) || ~H.on, H.dTz = 0; end       % top minus bottom face temperature (roadmap E5); H.T is the bottom face
+H.Mret = H.Mc; if isfield(H,'Mprof') && ~isempty(H.Mprof), H.Mret = max(H.Mprof.M(:,end)); end   % diffusion: degradation at the wettest point
 H.Thot = H.T + max(H.dTz,0);                            % degradation and the Tg check use the hottest face (conservative)
 f = ones(nm,1); Tgw = inf(nm,1);
 for i = 1:nm
-    [f(i),Tgw(i)] = retention(H.Thot,H.Mc,M.Tg0(i),H.Tref);
+    [f(i),Tgw(i)] = retention(H.Thot,H.Mret,M.Tg0(i),H.Tref);
 end
 H.Tgw = Tgw;
 if H.on && H.degrade, H.factor = f; else, H.factor = ones(nm,1); end
