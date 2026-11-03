@@ -711,11 +711,13 @@ rows(end+1,:) = rec('AL1 the solid is exag x h thick without displacement [mm]',
 rows(end+1,:) = rec('AL2 one wall per ply along every free edge (count)',numel(LL.t)*size(plateBoundary(ResL),1),nnz(SL.wall),0,'outline only, no inner faces');
 SC = plateSolid(ResL,RL,struct('exag',1,'scale',0,'cut',[1 50]));
 rows(end+1,:) = rec('AL3 a cut at x = 50 keeps only material at x <= 50 (1 = yes)',1,double(all(SC.V(unique(SC.F(:)),1) <= 50 + 1e-9) && any(SC.wall)),0,'section cut');
-SD = plateSolid(ResL,RL,struct('exag',1,'scale',1)); N = numel(ResL.X); nL = numel(LL.t); iC = sub2ind(size(ResL.X),[4 5],[4 4]);   % two nodes around the centre on y = 40
-eTop = (diff(SD.V(iC + nL*N,1)) - diff(ResL.X(iC)))/diff(ResL.X(iC)); [~,eC] = min(hypot(RecL.xc - mean(ResL.X(iC)),RecL.yc - 40));
+SD = plateSolid(ResL,RL,struct('exag',1,'scale',1)); nL = numel(LL.t); iC = sub2ind(size(ResL.X),[4 5],[4 4]);   % two nodes around the centre on y = 40
+iT = find(ismember(SD.node,iC) & SD.z == max(SD.z)); eTop = (diff(SD.V(iT,1)) - diff(ResL.X(iC)))/diff(ResL.X(iC)); [~,eC] = min(hypot(RecL.xc - mean(ResL.X(iC)),RecL.yc - 40));
 rows(end+1,:) = rec('AL4 the drawn top surface stretches with the sign of the recovered top stress (1 = yes)',1,double(sign(eTop) == sign(RecL.sgx(eC,2*nL)) && eTop ~= 0),0,'u(z) = u + z beta_x');
 zL = RL.z; mid = (zL(2) + zL(3))/2;
 rows(end+1,:) = rec('AL5 ply stress at z: surface values at the ply faces, linear in between (max error) [MPa]',0,max(abs([plateFieldAtZ(RecL,RL,15,zL(2)) - RecL.sgx(:,3); plateFieldAtZ(RecL,RL,15,mid) - (RecL.sgx(:,3) + RecL.sgx(:,4))/2; plateFieldAtZ(RecL,RL,15,zL(end)) - RecL.sgx(:,2*nL)])),1e-12,'stress is linear through a ply');
+rows(end+1,:) = rec('AL7 every wall corner belongs to the ply of its wall, so a stress jump between plies shows (1 = yes)',1,double(isfield(SL,'plyV') && all(all(SL.plyV(SL.F(SL.wall,:)) == SL.ply(SL.wall)))),0,'own corners per ply');
+rows(end+1,:) = rec('AL8 with the ply given, the value at its top face is the top value of that ply (max error) [MPa]',0,max(abs(plateFieldAtZ(RecL,RL,15,zL(3),2) - RecL.sgx(:,4))),1e-12,'interface belongs to both plies');
 gotL = ''; try, plateFieldAtZ(RecL,RL,15,zL(end) + 0.1); catch eL, gotL = eL.identifier; end
 rows(end+1,:) = rec('AL6 a depth outside the laminate is refused (1 = yes)',1,double(strcmp(gotL,'plateFieldAtZ:z')),0,'');
 

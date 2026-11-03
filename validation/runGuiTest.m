@@ -10,7 +10,14 @@ rows(end+1,:) = check('G1 start-up analysis succeeds',startsWithLabel(fig,'Analy
 rows(end+1,:) = check('G1b laminate report shows the progressive damage block',hasText(fig,'PROGRESSIVE DAMAGE'),'report tab');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
-dd = findall(fig,'Type','uidropdown'); pre = dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
+tg = @(t) findall(fig,'Tag',t); tb_ = findall(fig,'Type','uitable'); tL_ = tb_(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb_)); h_ = sum(cell2mat(tL_.Data(:,3)));
+setEd(tg('scale3'),1e-9); setEd(tg('solidExag'),10); pick(tg('view3'),3); okC = true;
+for c = 1:3, pick(tg('solidColour'),c); p_ = findall(tg('plate3d'),'Type','patch'); okC = okC && ~isempty(p_) && abs(max(p_(1).Vertices(:,3)) - min(p_(1).Vertices(:,3)) - 10*h_) < 1e-3*h_; end
+rows(end+1,:) = check('G23 real-thickness view draws in every colouring, 10 x the laminate thickness',okC,'roadmap C2');
+pick(tg('solidCut'),2); setEd(tg('solidCutAt'),150); p_ = findall(tg('plate3d'),'Type','patch');
+rows(end+1,:) = check('G24 a section cut at x = 150 shows only material at x <= 150',~isempty(p_) && all(p_(1).Vertices(unique(p_(1).Faces(:)),1) <= 150 + 1e-6),'roadmap C2');
+pick(tg('solidCut'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
+dd = findall(fig,'Type','uidropdown'); pre =dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
 cbs = findall(fig,'Type','uicheckbox'); cbMap = cbs(arrayfun(@(x) contains(x.Text,'Exact mesh'),cbs));
 pick(pre,5); setBox(cbMap,true); solve(fig);
 rows(end+1,:) = check('G3 V-notch preset on the exact mesh solves',startsWithLabel(fig,'Solved') && hasText(fig,'with a V-notch'),'solver dispatch');
@@ -103,6 +110,10 @@ end
 
 function pick(dd,value)
 dd.Value = value; dd.ValueChangedFcn(dd,[]); drawnow;
+end
+
+function setEd(ed,value)
+ed.Value = value; ed.ValueChangedFcn(ed,[]); drawnow;
 end
 
 function setBox(cb,value)
