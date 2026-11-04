@@ -748,13 +748,25 @@ applyScale();
 
     function exportReport()
         if S.bad, status.Text = 'Warning: report not saved, the inputs have an error: the report belongs to older inputs.'; status.FontColor = [0.75 0 0]; return; end
-        [f,p] = uiputfile('CLT_report.txt','Save report');
+        [f,p] = uiputfile({'*.docx','Word document (*.docx)';'*.pdf','PDF (*.pdf)';'*.txt','Text only (*.txt)'},'Save report','CLT_report.docx');
         if isequal(f,0), return; end
-        fid = fopen(fullfile(p,f),'w');
-        if fid < 0, status.Text = ['Warning: report not saved, cannot write ' fullfile(p,f)]; status.FontColor = [0.75 0 0]; return; end
-        fprintf(fid,'%s\n',txt.Value{:});
-        fclose(fid);
-        status.Text = ['Report saved to ' fullfile(p,f)]; status.FontColor = [0 0.5 0];
+        file = fullfile(p,f); [~,~,e] = fileparts(f); fp = {}; ax = []; note = '';
+        if ~strcmpi(e,'.txt')                             % roadmap F1: Word / PDF with the model fingerprint and the plots
+            if exist('mlreportgen.dom.Document','class') ~= 8, file = fullfile(p,[erase(f,e) '.txt']); note = ' (MATLAB Report Generator not installed: text only)';
+            else
+                m = collectModel(); m.meta = modelMeta(m.inputs); m.results = collectResults();
+                answ = inputdlg('Note for this report (specimen, data source, purpose):','Export report',[3 60],{''});
+                m.notes = ''; if ~isempty(answ), m.notes = strjoin(cellstr(answ{1}),' '); end
+                fp = modelSummary(m); ax = findall(fig,'Type','axes'); ax = ax(arrayfun(@(a) ~isempty(a.Children),ax));
+            end
+        end
+        status.Text = 'Writing the report...'; status.FontColor = [0 0 0]; drawnow;
+        try
+            exportReportDoc(file,txt.Value,fp,ax);
+        catch ME
+            status.Text = ['Warning: report not saved, cannot write ' file ' (' ME.message ')']; status.FontColor = [0.75 0 0]; return
+        end
+        status.Text = ['Report saved to ' file note]; status.FontColor = [0 0.5 0];
     end
 
 %% ------------------------------------------------------------ main analysis

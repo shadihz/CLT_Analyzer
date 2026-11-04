@@ -189,6 +189,7 @@ tD_ = ''; zD_ = {}; if isfile(fD_), tD_ = char(extractFileText(fD_)); zD_ = unzi
 rows(end+1,:) = check('G59 Export report writes a Word file with the input hash of the saved model, the report text and the plots',contains(tD_,hY_) && contains(tD_,'LAMINATE RECOGNITION') && any(contains(zD_,[filesep 'media' filesep])) && startsWithLabel(fig,'Report saved'),'roadmap F1');
 fP_ = fullfile(d,'r.pdf'); setappdata(0,'cltGuiTestFile',fP_); push(fig,'Export report'); tP_ = ''; if isfile(fP_), tP_ = char(extractFileText(fP_)); end
 rows(end+1,:) = check('G60 Export report writes a PDF with the input hash',contains(tP_,hY_) && startsWithLabel(fig,'Report saved'),'roadmap F1');
+setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
 setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');
