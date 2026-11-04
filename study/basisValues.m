@@ -12,9 +12,7 @@ function R = basisValues(x,opt)
 if nargin < 2, opt = struct(); end
 x = x(:);
 if numel(x) < 2 || any(~isfinite(x)), error('basisValues:data','Basis values need at least 2 finite values.'); end
-n = numel(x); xs = sort(x); m = mean(x); s = std(x); T = basisTables();
-if n < 16, kB = T.K(n - 1,2); kA = T.K(n - 1,3);              % normal factors as STAT17 / NCAMP: table below 16, CMH-17 Eqs. 8.5.10, 8.5.11 above
-else, kB = 1.282 + exp(0.958 - 0.520*log(n) + 3.19/n); kA = 2.326 + exp(1.34 - 0.522*log(n) + 3.87/n); end
+n = numel(x); xs = sort(x); m = mean(x); s = std(x); T = basisTables(); [kB,kA] = normalK(n);   % normal factors as STAT17 / NCAMP
 R = struct('n',n,'mean',m,'sd',s,'cv',100*s/m);
 out = []; idx = (1:n)';                                   % maximum normed residual, critical value CMH-17 8.5.7
 while numel(idx) > 2

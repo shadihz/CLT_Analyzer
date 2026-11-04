@@ -1,5 +1,9 @@
-function lib = materialLibrary()
+function lib = materialLibrary(userFile)
 % Module: materials (public)  |  used by: <GUI>
+% userFile (optional): the user library, a CSV written by exportMaterialCSV (roadmap F4); its materials are appended in the category
+% 'User library' with their source as notes. Default: appdata 'cltUserLibrary' if set, else <prefdir>/CLT_Analyzer_user_materials.csv;
+% '' = built-in library only.
+if nargin < 1, userFile = getappdata(0,'cltUserLibrary'); if isempty(userFile), userFile = fullfile(prefdir,'CLT_Analyzer_user_materials.csv'); end, end
 m = matNames();
 cF = 'Carbon/epoxy UD';        cW = 'Carbon/epoxy fabric';
 cH = 'Carbon high-temp / thermoplastic';
@@ -50,4 +54,11 @@ cC, m.Balsa,  0.100, 0.100, 0.010, 0.30, 13.2,12.9,13.2,12.9,3.0,  3,  3,  0, 0,
 cC, m.T92,    0.110, 0.110, 0.023, 0.30, 2.3, 1.75,2.3, 1.75,0.9,  40, 40, 0, 0, 0, 100, 2.3, 0.9,  500, 1000, 0.023, 0.023, 'AIREX T92.100 PET foam data sheet (01.2020), average values, parallel shear; nu, CTE and GIc/GIIc ESTIMATED', 0.090, 0;
 cA, m.AF163,  1.110, 1.110, 0.414, 0.34, 48,  48,  48,  48,  47.9, 40, 40, 0, 0, 0, 1215,48,  47.9, 500, 1000, 0.414, 0.414, '3M AF 163-2 data sheet, 75 F: free film tension, thick adherend shear. Xc = Xt, CTE, GIc/GIIc ESTIMATED; rho from 0.060 lb/ft2 at 9.5 mil. An ordinary layer, about 0.24 mm', 0, 0;
 };
+if ~isempty(userFile) && isfile(userFile)
+    [ru,su] = importMaterialCSV(userFile);
+    for k = 1:size(ru,1)
+        sk = su.source(strcmp(su.material,ru{k,1}) & ~cellfun(@isempty,su.source)); if isempty(sk), sk = {'user library'}; end
+        lib(end+1,:) = [{'User library'} ru(k,1) ru(k,2:22) sk(1) ru(k,23:24)]; %#ok<AGROW>
+    end
+end
 end

@@ -64,6 +64,7 @@ o{end+1} = '--- MATERIALS ----------------------------------------------------';
 for i = 1:numel(M.name)
     E1 = M.E1(i); E2 = M.E2(i); G = M.G12(i); n12 = M.nu12(i); n21 = n12*E2/E1; den = 1-n12*n21;
     o{end+1} = sprintf('m%d = %s',i,M.name{i}); %#ok<AGROW>
+    if isfield(M,'source') && numel(M.source) >= i && ~isempty(M.source{i}), o{end+1} = ['   source: ' M.source{i}]; end %#ok<AGROW> imported material (roadmap F4)
     o{end+1} = sprintf('   E1=%.3f  E2=%.3f  G12=%.3f GPa   nu12=%.4f  nu21=%.4f',E1,E2,G,n12,n21); %#ok<AGROW>
     o{end+1} = sprintf('   Q11=%.3f  Q22=%.3f  Q12=%.3f  Q66=%.3f GPa  (nominal)',E1/den,E2/den,n12*E2/den,G); %#ok<AGROW>
     o{end+1} = sprintf('   Xt=%g Xc=%g Yt=%g Yc=%g S=%g MPa   a1=%g a2=%g [1e-6/K]  b1=%g b2=%g', ...

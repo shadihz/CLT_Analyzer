@@ -40,6 +40,7 @@ function CLT_Laminate_Analyzer()
 here = fileparts(mfilename('fullpath')); addpath(genpath(here));   % make the module folders visible
 S = struct('selM',[],'selL',[],'R',[],'L',[],'M',[],'H',[],'F',[],'libSel',[],'plt',[],'env',[],'selCut',[],'selC',[],'selP',[],'selQ',[],'rec',[],'eig',[]);
 S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = []; S.queryLines = {}; S.view3Keep = []; S.rectAB = []; S.adapt = []; S.meshWhy = {};   % rectangle a, b while the four-sided outline is on; mesh advisor result (roadmap B6)        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
+S.matStats = table(cell(0,1),cell(0,1),zeros(0,1),zeros(0,1),zeros(0,1),cell(0,1),'VariableNames',{'material','property','mean','sd','n','source'});   % imported material statistics (roadmap F4)
 deg = char(176);
 critNames = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based (scenarios)'};
 
@@ -87,9 +88,14 @@ tblM = uitable(g1,'ColumnName',{'Name','E1 [GPa]','E2 [GPa]','G12 [GPa]','nu12',
     'ColumnWidth',[{190},repmat({70},1,13),{90,85,70,75,75,80},{70,70,110,100}], ...
     'CellEditCallback',@onEditM,'CellSelectionCallback',@onSelM);
 
-gM = uigridlayout(g1,[1 2]); gM.Padding = [0 0 0 0];
+gM = uigridlayout(g1,[2 3]); gM.Padding = [0 0 0 0]; gM.RowHeight = {'fit','fit'};
 uibutton(gM,'Text','New blank material','ButtonPushedFcn',@(~,~)addMat());
 uibutton(gM,'Text','Delete selected material','ButtonPushedFcn',@(~,~)delMat());
+uibutton(gM,'Text','Import materials (CSV)...','ButtonPushedFcn',@(~,~)importMats(), ...
+    'Tooltip','Materials with mean, SD, n and source (roadmap F4); long or wide layout, US or SI units; see docs/material_import_template.csv.');
+cbMatB = uicheckbox(gM,'Text','strengths as B-basis','Tag','matBasis','Tooltip','Import strengths as normal B-basis values (mean - kB SD, STAT17 factors) where SD and n are given.');
+uibutton(gM,'Text','Export materials (CSV)...','ButtonPushedFcn',@(~,~)exportMats());
+uibutton(gM,'Text','Save imported materials to my library','ButtonPushedFcn',@(~,~)saveUserLib());
 
 gLib = uigridlayout(g1,[2 2]);
 gLib.ColumnWidth = {'0.8x','1.2x'}; gLib.RowHeight = {'fit','fit'}; gLib.Padding = [0 0 0 0];
@@ -325,7 +331,7 @@ tbRv = uitable(gSt3,'Tag','stRv','ColumnName',{'Monte Carlo: random input','targ
     'ColumnFormat',{{'Material property','Load component','Ply thickness','Ply angle'},'char',{'normal','lognormal','weibull'},'numeric'}, ...
     'Data',{'Material property','1 Xt','weibull',8; 'Material property','1 Yt','weibull',10; 'Load component','1','lognormal',10}, ...
     'Tooltip','Mean = the current value. Target as for the sweep: material row and property (1 Xt), load component (1 = Nx), ply numbers. Inputs are independent.');
-gSt4 = uigridlayout(gSt3,[4 4]); gSt4.ColumnWidth = {'fit',70,'fit',50}; gSt4.RowHeight = {'fit','fit','fit','fit'}; gSt4.Padding = [0 0 0 0];
+gSt4 = uigridlayout(gSt3,[5 4]); gSt4.ColumnWidth = {'fit',70,'fit',50}; gSt4.RowHeight = {'fit','fit','fit','fit','fit'}; gSt4.Padding = [0 0 0 0];
 uilabel(gSt4,'Text','samples'); edMcN = uieditfield(gSt4,'numeric','Value',2000,'Limits',[10 1e6],'RoundFractionalValues','on','Tag','stMcN');
 uilabel(gSt4,'Text','seed'); edSeed = uieditfield(gSt4,'numeric','Value',1,'Limits',[0 2^31],'RoundFractionalValues','on','Tag','stSeed');
 cbUlt = uicheckbox(gSt4,'Text','ultimate too (slower)','Tag','stUlt'); cbUlt.Layout.Column = [1 4];
@@ -334,6 +340,7 @@ bRvD = uibutton(gSt4,'Text','Delete random input','ButtonPushedFcn',@(~,~)delete
 bBat = uibutton(gSt4,'Text','Batch run model files...','ButtonPushedFcn',@(~,~)batchRun(), ...
     'Tooltip','Analyse saved model files one after the other: one table row each (input hash, stiffness, largest failure index); this window keeps its inputs.');
 bBat.Layout.Column = [1 4];
+bSD = uibutton(gSt4,'Text','Random inputs from material SD','ButtonPushedFcn',@(~,~)rvFromSD(),'Tooltip','One random input per imported property with an SD (strengths Weibull, others normal), CoV = SD / mean.'); bSD.Layout.Column = [1 4];
 gSt5 = uigridlayout(gSt3,[3 1]); gSt5.RowHeight = {'fit','1x','fit'}; gSt5.Padding = [0 0 0 0]; gSt5.RowSpacing = 2;
 uilabel(gSt5,'Text','Test data for basis values (one sample):');
 edDat = uitextarea(gSt5,'Value',{''},'Tag','stData','Tooltip','Paste the test values (spaces, commas or new lines). CMH-17 single-sample procedure: batches are not considered.');
@@ -683,6 +690,77 @@ applyScale();
         analyze();
     end
 
+    function importMats()
+        % materials with mean, SD, n and source from a CSV file (roadmap F4); names already in the table get a suffix
+        [f,p] = uigetfile({'*.csv;*.txt','CSV files (*.csv, *.txt)'},'Import materials'); if isequal(f,0), return; end
+        try
+            [rw,st,inf_] = importMaterialCSV(fullfile(p,f));
+        catch ME
+            status.Text = ['Import failed: ' ME.message]; status.FontColor = [0.75 0 0]; return
+        end
+        pl = {'E1','E2','G12','nu12','Xt','Xc','Yt','Yc','S'}; dm = tblM.Data; nbB = 0;
+        for k = 1:size(rw,1)
+            nm0 = rw{k,1}; nm = nm0; q = 2; while any(strcmp(dm(:,1),nm)), nm = sprintf('%s (%d)',nm0,q); q = q + 1; end
+            st.material(strcmp(st.material,nm0)) = {nm}; rw{k,1} = nm;
+            if cbMatB.Value                                                      % strengths as normal B-basis where SD and n are given
+                for j = 5:9
+                    i = find(strcmp(st.material,nm) & strcmp(st.property,pl{j}),1);
+                    if ~isempty(i), bv = basisFromStats(st.mean(i),st.sd(i),st.n(i)); if isfinite(bv), rw{k,j+1} = bv; nbB = nbB + 1; end, end
+                end
+            end
+            dm(end+1,:) = rw(k,:); %#ok<AGROW>
+        end
+        tblM.Data = dm; updateFormats(); S.matStats = [S.matStats; st];
+        msg = sprintf('Imported %d material(s) from %s',size(rw,1),f);
+        if nbB > 0, msg = sprintf('%s; %d strengths set to B-basis',msg,nbB); end
+        if ~isempty(inf_.estimated), msg = sprintf('%s; estimated: %s',msg,strjoin(inf_.estimated,', ')); end
+        if ~isempty(inf_.notGiven), msg = sprintf('%s; not given (0): %s',msg,strjoin(inf_.notGiven,', ')); end
+        if ~isempty(inf_.warnings), msg = sprintf('%s; WARNINGS: %s',msg,strjoin(inf_.warnings,'; ')); end
+        status.Text = msg; status.FontColor = [0 0.5 0]; if ~isempty(inf_.warnings), status.FontColor = [0.8 0.4 0]; end
+    end
+
+    function exportMats()
+        [f,p] = uiputfile('*.csv','Export materials','materials.csv'); if isequal(f,0), return; end
+        try
+            exportMaterialCSV(fullfile(p,f),tblM.Data,S.matStats);
+        catch ME
+            status.Text = ['Warning: materials not saved (' ME.message ')']; status.FontColor = [0.75 0 0]; return
+        end
+        status.Text = ['Materials saved to ' fullfile(p,f)]; status.FontColor = [0 0.5 0];
+    end
+
+    function saveUserLib()
+        % imported materials (those with statistics) into the user library file, read by materialLibrary at every start
+        uf = getappdata(0,'cltUserLibrary'); if isempty(uf), uf = fullfile(prefdir,'CLT_Analyzer_user_materials.csv'); end
+        dm = tblM.Data; sel = ismember(dm(:,1),S.matStats.material);
+        if ~any(sel), status.Text = 'No imported material in the table to save.'; status.FontColor = [0.75 0 0]; return; end
+        try
+            r0 = cell(0,24); s0 = S.matStats([],:); if isfile(uf), [r0,s0] = importMaterialCSV(uf); end
+            keep = ~ismember(r0(:,1),dm(sel,1));
+            exportMaterialCSV(uf,[r0(keep,:); dm(sel,:)],[s0(ismember(s0.material,r0(keep,1)),:); S.matStats(ismember(S.matStats.material,dm(sel,1)),:)]);
+        catch ME
+            status.Text = ['Warning: library not saved (' ME.message ')']; status.FontColor = [0.75 0 0]; return
+        end
+        libAll = materialLibrary(); ddCat.Items = [{'All categories'}, unique(libAll(:,1),'stable')']; refreshLibList();
+        status.Text = sprintf('Saved %d material(s) to your library (%s)',nnz(sel),uf); status.FontColor = [0 0.5 0];
+    end
+
+    function rvFromSD()
+        rvS = rvFromStats(S.matStats,tblM.Data(:,1)');
+        if isempty(rvS), status.Text = 'No imported material statistics with an SD.'; status.FontColor = [0.75 0 0]; return; end
+        tbRv.Data = [repmat({'Material property'},numel(rvS),1) arrayfun(@(r) sprintf('%d %s',r.mat,r.prop),rvS(:),'UniformOutput',false) ...
+            {rvS.dist}' num2cell(100*[rvS.cov]')];
+        status.Text = sprintf('Monte Carlo: %d random inputs from the imported SDs.',numel(rvS)); status.FontColor = [0 0.5 0];
+    end
+
+    function Mr = withSource(Mx)
+        % material set with the source of each imported material (report only)
+        Mr = Mx; Mr.source = repmat({''},numel(Mx.name),1);
+        for k = 1:numel(Mx.name)
+            s_ = S.matStats.source(strcmp(S.matStats.material,Mx.name{k}) & ~cellfun(@isempty,S.matStats.source)); if ~isempty(s_), Mr.source{k} = s_{1}; end
+        end
+    end
+
     function addMat()
         dm = tblM.Data; n = size(dm,1)+1;
         while any(strcmp(dm(:,1),sprintf('Material %d',n))), n = n+1; end
@@ -851,7 +929,7 @@ applyScale();
             Rs.fail = failAll(Rs,Fc);
             S.R = Rs; S.L = Lt; S.M = Mt; S.H = Hc; S.F = Fc;
             roS = []; if cbNlShear.Value, roS = shearLawData(Mt.name); end              % nonlinear in-plane shear (roadmap E3)
-            txt.Value = splitlines(buildReport(Rs,Lt,Mt,roS)); S.bad = false;      % results and report match the inputs; a plotting error below must not block the plate
+            txt.Value = splitlines(buildReport(Rs,Lt,withSource(Mt),roS)); S.bad = false;      % results and report match the inputs; a plotting error below must not block the plate
             updateEnvInfo();
             refreshDropdown();
             drawAll();
@@ -2549,6 +2627,7 @@ in.study = struct('kind',ddStK.Value,'par',ddStP.Value,'target',edStT.Value,'fro
     'out',ddStO.Value,'delta',edStD.Value,'rv',{tbRv.Data},'mcN',edMcN.Value,'seed',edSeed.Value,'ult',cbUlt.Value,'data',{edDat.Value},'modcv',cbMod.Value);   % study settings (roadmap F2 stages A-C)
 in.lo = struct('obj',ddLoO.Value,'plies',edLoN.Value,'mat',edLoM.Value,'t',edLoT.Value,'sf',edLoSF.Value,'contig',edLoC.Value, ...
     'min10',cbLo10.Value,'outer',cbLoOut.Value,'n090',cbLo09.Value,'share',edLoS.Value,'mn',edLoMN.Value,'ang',edLoA.Value);   % layup optimisation settings (roadmap F3)
+in.matStats = table2struct(S.matStats);                         % imported material statistics (roadmap F4)
 in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value);   % transient settings (roadmap E7)
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
@@ -2622,6 +2701,7 @@ if isfield(in,'lo'), lo = in.lo; ddLoO.Value = lo.obj; edLoN.Value = lo.plies; e
     cbLo10.Value = lo.min10; cbLoOut.Value = lo.outer; cbLo09.Value = lo.n090; edLoS.Value = lo.share; edLoMN.Value = lo.mn;
     if isfield(lo,'ang'), edLoA.Value = lo.ang; end
 end
+S.matStats = S.matStats([],:); if isfield(in,'matStats') && ~isempty(in.matStats), S.matStats = struct2table(in.matStats(:),'AsArray',true); end   % roadmap F4
 if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td; edTrT.Value = in.trans.T; edTrDt.Value = in.trans.dt; edTrZ.Value = in.trans.zeta; end   % transient settings (roadmap E7)
             edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
             ddCrit.Value = in.fail.crit; edF12.Value = in.fail.f12;
