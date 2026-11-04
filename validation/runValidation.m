@@ -1054,11 +1054,11 @@ rmdir(dY,'s');
 HZ = defaultEnv(); FZ = defaultFail(); LZ1 = makeLaminate(ML,1,0,1); thZ = 0:15:90;
 TZ = paramStudy(ML,LZ1,[100;0;0;0;0;0],HZ,FZ,struct('kind','angle','plies',1),thZ); cZ = cosd(thZ(:)); sZ = sind(thZ(:));
 ExZ = 1./(cZ.^4/ML.E1 + (1/ML.G12 - 2*ML.nu12/ML.E1)*cZ.^2.*sZ.^2 + sZ.^4/ML.E2);
-rows(end+1,:) = rec('AZ1 angle sweep of one ply: Ex(theta) = transformation of the compliance (max error / E1)',0,max(abs(TZ.Ex - ExZ))/ML.E1,1e-9,'theta = 0, 15, ..., 90');
+rows(end+1,:) = rec('AZ1 angle sweep of one ply: Ex(theta) = transformation of the compliance (max error / E1)',0,max(abs(TZ.Ex/1e3 - ExZ))/ML.E1,1e-9,'theta = 0, 15, ..., 90; Ex in MPa, library moduli in GPa');
 SZ1 = sensitivity(ML,LZ1,[100;0;0;0;0;0],HZ,FZ,0.01); gZ = @(T,nm,c) T.(c)(strcmp(T.input,nm));
 rows(end+1,:) = rec('AZ2 0 deg ply under Nx: first-ply load = Xt h, and its sensitivity is 1 to Xt and to the thickness, 0 to E2 (max error)',0, ...
     max(abs([TZ.fpf(1)*100/(ML.Xt*1) - 1, gZ(SZ1,[ML.name{1} ' Xt'],'fpf') - 1, gZ(SZ1,'thickness (all plies)','fpf') - 1, gZ(SZ1,[ML.name{1} ' E2'],'fpf')])),1e-6,'Tsai-Wu gives Xt under sigma1 alone');
-LZq = makeLaminate(ML,1,[0 45 -45 90 90 -45 45 0],0.125); SZ = sensitivity(ML,LZq,[100;0;0;0;0;0],HZ,FZ,0.01); nZ = @(p) strcat(ML.name{1},{' '},p);
+LZq = makeLaminate(ML,ML.name{1},[0 45 -45 90 90 -45 45 0],0.125); SZ = sensitivity(ML,LZq,[100;0;0;0;0;0],HZ,FZ,0.01); nZ = @(p) strcat(ML.name{1},{' '},p);
 sumZ = @(ps,c) sum(cellfun(@(p) gZ(SZ,p,c),nZ(ps)));
 eZ = [sumZ({'E1','E2','G12'},'Ex') - 1, sumZ({'E1','E2','G12'},'fpf'), sumZ({'Xt','Xc','Yt','Yc','S'},'fpf') - 1, gZ(SZ,'thickness (all plies)','fpf') - 1, gZ(SZ,'thickness (all plies)','Ex')];
 rows(end+1,:) = rec('AZ3 quasi-isotropic: sensitivities sum as Euler''s theorem says (Ex degree 1 in E1, E2, G12; first-ply load degree 0 in the moduli, 1 in the strengths and the thickness) (max error)',0,max(abs(eZ)),2e-3,mat2str(round(eZ,5)));
