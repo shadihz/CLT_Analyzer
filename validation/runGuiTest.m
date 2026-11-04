@@ -34,6 +34,9 @@ push(fig,'Run study'); aS_ = findall(fig,'Tag','stAx'); tS_ = findall(fig,'Tag',
 rows(end+1,:) = check('G61 parameter sweep: Ex over 7 angles of ply 1 is plotted and tabulated',~isempty(lS_) && numel(lS_(1).XData) == 7 && size(tS_.Data,1) == 7 && labelHas(fig,'Study'),'roadmap F2 stage A');
 sw_('stKind','Sensitivity (one at a time)'); push(fig,'Run study'); bS_ = findall(aS_,'Type','bar');
 rows(end+1,:) = check('G62 sensitivity: tornado bars and a table with the material properties and the thickness',~isempty(bS_) && size(tS_.Data,1) >= 10 && any(contains(string(tS_.Data(:,1)),'thickness')),'roadmap F2 stage A');
+sw_('stKind','Monte Carlo'); sw_('stMcN',500); push(fig,'Run study'); aS_ = findall(fig,'Tag','stAx'); tS_ = findall(fig,'Tag','stTab');
+rows(end+1,:) = check('G65 Monte Carlo: probability-of-failure curve drawn, summary with the probability of failure and the B-basis value',~isempty(aS_) && ~isempty(findall(aS_,'Type','line')) && ...
+    any(contains(string(tS_.Data(:,1)),'probability of failure')) && any(contains(string(tS_.Data(:,1)),'B-basis')) && labelHas(fig,'Monte Carlo'),'roadmap F2 stage B');
 sw_('stKind','Parameter sweep');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
@@ -201,6 +204,13 @@ if isfile(fC_), tC_ = readtable(fC_); end
 rows(end+1,:) = check('G63 the study table is exported as CSV (7 rows, column Ex)',height(tC_) == 7 && any(strcmp(tC_.Properties.VariableNames,'Ex')),'roadmap F2 stage A');
 setappdata(0,'cltGuiTestFile',fm); sw_('stTarget','1 2'); push(fig,'Save model...'); sw_('stTarget',''); push(fig,'Load model...');
 rows(end+1,:) = check('G64 the study settings are saved with the model',strcmp(findall(fig,'Tag','stTarget').Value,'1 2'),'roadmap F2 stage A'); sw_('stTarget','1');
+fM_ = fullfile(d,'mc.csv'); setappdata(0,'cltGuiTestFile',fM_); sw_('stKind','Monte Carlo'); sw_('stMcN',200); push(fig,'Run study'); push(fig,'Export study CSV...'); tM_ = table();
+if isfile(fM_), tM_ = readtable(fM_); end
+rows(end+1,:) = check('G66 the Monte Carlo samples are exported as CSV (200 rows, column lambda)',height(tM_) == 200 && any(strcmp(tM_.Properties.VariableNames,'lambda')),'roadmap F2 stage B');
+tR_ = findall(fig,'Tag','stRv'); rv0_ = tR_.Data; rv1_ = rv0_; rv1_{1,4} = 13; tR_.Data = rv1_; sw_('stMcN',321); setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...');
+tR_.Data = rv0_; sw_('stMcN',100); push(fig,'Load model...');
+rows(end+1,:) = check('G67 the random inputs and the number of samples are saved with the model',isequal(tR_.Data{1,4},13) && findall(fig,'Tag','stMcN').Value == 321,'roadmap F2 stage B');
+tR_.Data = rv0_; sw_('stKind','Parameter sweep');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
