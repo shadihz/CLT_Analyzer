@@ -1279,6 +1279,73 @@ rows(end+1,:) = rec('BF7 one material per environment (Gr (RTD), Gr (ETW)); save
     double(isequal(rE(:,1)',{'Gr (RTD)','Gr (ETW)'}) && ~isempty(iL) && lbU{iL,5} == 3.5 && strcmp(lbU{iL,1},'User library') && size(lbU,1) == size(lbF,1) + 2),0,'');
 rmdir(dF,'s');
 
+%% BF8-BF11. material tables from NCAMP reports and CMH-17 Vol. 2 (roadmap F4 stage C); PDFs in benchmarks/sources (not in git)
+sF = fullfile(fileparts(mfilename('fullpath')),'benchmarks','sources'); fN = fullfile(sF,'NCP-RP-2009-028-Rev-B-HEXCEL-8552-IM7-Uni-SAR-4-16-2019.pdf');
+fC = fullfile(sF,'Polymer_Matrix_Composites_Materials_Properties.pdf'); ks = 6.894757; nS = 'source PDF not in benchmarks/sources: SKIPPED';
+if isfile(fN)
+    [rN,sN,iN] = importMaterialPDF(fN); kR = find(endsWith(rN(:,1),'(RTD)')); [rNn,~,~] = importMaterialPDF(fN,struct('data','normalized'));
+    vN = [23.51 1.30 0.68 0.316 371.08 251.13 9.29 41.44 13.22].*[ks ks ks 1 ks ks ks ks ks]; gN = cell2mat(rN(kR,2:10));   % Table 3-3, RTD as measured
+    bN = iN.B.B(strcmp(iN.B.material,rN{kR,1}) & strcmp(iN.B.property,'Xt')); qN = strcmp(sN.material,rN{kR,1}) & strcmp(sN.property,'Xt');
+    eN = max([abs(gN./vN - 1), abs(bN/(345.66*ks) - 1), abs(rNn{endsWith(rNn(:,1),'(RTD)'),6}/(362.69*ks) - 1), abs(rN{kR,18}/(17.13*ks) - 1)]);
+    okN = isequal(sort(rN(:,1))',sort(strcat('Hexcel 8552 IM7 Unidirectional (',{'CTD','RTD','ETW'},')'))) && any(contains(iN.skipped,'ETD')) && strcmp(iN.format,'NCAMP');
+    rows(end+1,:) = rec('BF8 NCAMP NCP-RP-2009-028 PDF: RTD as measured E1 E2 G12 nu12 Xt (LT) Xc Yt Yc S, SBS, B-basis of Xt, normalized Xt = the report''s summary Table 3-3 (max relative error; CTD, RTD, ETW imported, ETD left out)',0, ...
+        eN + ~okN,1e-6,sprintf('SD of Xt %.1f MPa, n %d (Table 4-3)',sN.sd(qN),sN.n(qN)));
+else
+    rows(end+1,:) = rec('BF8 NCAMP NCP-RP-2009-028 PDF = its summary Table 3-3',0,0,1e-6,nS);
+end
+if isfile(fC)
+    [rC,sC,iC] = importMaterialPDF(fC,struct('material','T700GC 12k/2510')); kC = find(endsWith(rC(:,1),'(75F/A)'));   % Tables 2.2.1.1(a), (c), (d), (f), (g), read from the page images
+    vC = [18.1*ks 1.22*ks 0.61*ks 0.309 314*ks 210*ks 7.09*ks 28.8*ks 22.4*ks]; gC = cell2mat(rC(kC,2:10)); qC = @(p) strcmp(sC.material,rC{kC,1}) & strcmp(sC.property,p);
+    bC = arrayfun(@(p) iC.B.B(strcmp(iC.B.material,rC{kC,1}) & strcmp(iC.B.property,p{1})),{'Xt','Yt','Xc','Yc','S'})./([274 6.23 184 26.3 21.1]*ks);
+    eC = max(abs([gC./vC, bC, sC.sd(qC('Xt'))/(0.0756*314*ks), sC.n(qC('Yt'))/146] - 1));
+    okC = size(rC,1) == 3 && any(contains(iC.skipped,'-65F/A (missing E2 G12)')) && strcmp(iC.format,'CMH-17');
+    rows(end+1,:) = rec('BF9 CMH-17-2H T700GC/2510 tape PDF, 75F/A as measured: E1 E2 G12 nu12 Xt Xc Yt Yc S, five B-values, SD (CV x mean), n = Tables 2.2.1.1(a)-(g) (max relative error; -65F/A left out: no E2, G12)',0, ...
+        eC + ~okC,1e-9,'75F/A, 180F/A, 180F/W imported');
+    rI = importMaterialPDF(fC,struct('material','IM7 12k/8552')); kI = endsWith(rI(:,1),'(70F/A)');
+    if isfile(fN), eI = max(abs(cell2mat(rI(kI,2:10))./gN - 1)); else, eI = 0; end
+    rows(end+1,:) = rec('BF10 CMH-17-2H IM7/8552 tape 70F/A (three figures) = the NCAMP report RTD (same test data, other document and parser path) (max relative difference)',0,eI,0.003, ...
+        'E1, E2, G12, nu12, Xt, Xc, Yt, Yc, S');
+else
+    rows(end+1,:) = rec('BF9 CMH-17-2H T700GC/2510 tape = Tables 2.2.1.1(a)-(g)',0,0,1e-9,nS);
+    rows(end+1,:) = rec('BF10 CMH-17-2H IM7/8552 = NCAMP report RTD',0,0,0.003,nS);
+end
+dP = tempname; mkdir(dP); fP = fullfile(dP,'n.txt'); fileWriteText(fP,sprintf(['Prepreg Material: Test tape\n\n                 Normalized        As Measured\n   Env        RTD     ETW     RTD     ETW\n   Mean      300.0   310.0   290.0   300.0\n' ...
+    '   Stdev      10.0    11.0     9.0    10.0\n   No. Spec.   18      18      18      18\n   B-basis Value 280.0 290.0 270.0 280.0\n      Table 4-1: Statistics and Basis values for F1tu from LT strength\n']));
+fQ = fullfile(dP,'c.csv'); fileWriteText(fQ,sprintf('material,property,value\nA,E1,100\n')); okP = 0;
+try, importMaterialPDF(fP); catch ME, okP = okP + strcmp(ME.identifier,'importMaterialPDF:missing'); end
+try, importMaterialPDF(fQ); catch ME, okP = okP + strcmp(ME.identifier,'importMaterialPDF:format'); end
+try, importMaterialPDF(fullfile(dP,'none.pdf')); catch ME, okP = okP + strcmp(ME.identifier,'importMaterialPDF:file'); end
+rows(end+1,:) = rec('BF11 layout text with only Xt is refused as incomplete (the missing properties named), a CSV file as not a table document, a missing PDF as not found (refused)',3,okP,0,'');
+rmdir(dP,'s');
+
+%% BG. correlated random inputs in the Monte Carlo, Gaussian copula (roadmap F4 stage B, X27)
+LG = makeLaminate(ML,ML.name{1},0,1); NG = 1e5; PhiG = @(z) 0.5*erfc(-z/sqrt(2));
+rvG = struct('kind',{'mat','load'},'mat',1,'prop','Xt','comp',1,'dist','normal','cov',{0.08,0.15}); eG1 = zeros(1,2); rhG = [0 0.7]; pG1 = eG1;
+for kG = 1:2
+    RG1 = monteCarlo(ML,LG,[1200;0;0;0;0;0],HZ,FZ,rvG,NG,struct('seed',11,'corr',[1 rhG(kG); rhG(kG) 1]));
+    sR = 0.08*ML.Xt; sS = 0.15*1200; pG1(kG) = PhiG(-(ML.Xt - 1200)/sqrt(sR^2 + sS^2 - 2*rhG(kG)*sR*sS));
+    eG1(kG) = abs(RG1.pof - pG1(kG))/(3*sqrt(pG1(kG)*(1 - pG1(kG))/NG));
+end
+rows(end+1,:) = rec('BG1 0 deg ply, normal Xt and normal Nx correlated (rho 0 and 0.7): probability of failure = the closed form Phi(-(muR - muS)/sqrt(sR^2 + sS^2 - 2 rho sR sS)) (error / 3 binomial sigma)',0,max(eG1),1, ...
+    sprintf('closed form %.4f (rho 0), %.4f (rho 0.7)',pG1));
+rvG2 = struct('kind',{'mat','load'},'mat',1,'prop','Xt','comp',1,'dist',{'weibull','lognormal'},'cov',{0.08,0.2});
+RG2 = monteCarlo(ML,LG,[1200;0;0;0;0;0],HZ,FZ,rvG2,NG,struct('seed',12,'corr',[1 0.8; 0.8 1]));
+x1 = sort(RG2.X(:,1)); x2 = sort(RG2.X(:,2)); eCd = ((1:NG)' - 0.5)/NG;
+ksG = max([abs(1 - exp(-(x1/RG2.par(1,1)).^RG2.par(1,2)) - eCd); abs(PhiG((log(x2) - RG2.par(2,1))/RG2.par(2,2)) - eCd)]);
+[~,i1] = sort(RG2.X(:,1)); [~,i2] = sort(RG2.X(:,2)); r1 = zeros(NG,1); r2 = r1; r1(i1) = 1:NG; r2(i2) = 1:NG; cG = corrcoef(r1,r2); spG = cG(1,2);
+rows(end+1,:) = rec('BG2 Weibull Xt and lognormal Nx correlated 0.8: each keeps its distribution (Kolmogorov-Smirnov, limit 1.63/sqrt(N)) and the rank correlation = (6/pi) asin(rho/2) (error / limit)',0, ...
+    max(ksG/(1.63/sqrt(NG)),abs(spG - 6/pi*asin(0.4))/(4/sqrt(NG))),1,sprintf('Spearman %.4f, Gaussian copula %.4f',spG,6/pi*asin(0.4)));
+rvG3 = struct('kind','mat','mat',1,'prop',{'E1','Xt'},'dist','normal','cov',{0.05,0.08});
+RG3 = monteCarlo(ML,LG,[1200;0;0;0;0;0],HZ,FZ,rvG3,3000,struct('seed',13,'corr',[1 0.6; 0.6 1])); cG = corrcoef(RG3.X); eG3 = max(abs(RG3.lam.*1200./RG3.X(:,2) - 1));
+rows(end+1,:) = rec('BG3 per-sample path (random E1 with Xt, rho 0.6): sample correlation = 0.6 (limit 4 (1 - rho^2)/sqrt(N)) and lambda = Xt h / Nx in every sample (error / limit)',0, ...
+    max(abs(cG(1,2) - 0.6)/(4*0.64/sqrt(3000)),eG3/1e-9),1,sprintf('correlation %.4f',cG(1,2)));
+RG4a = monteCarlo(ML,LG,[1200;0;0;0;0;0],HZ,FZ,rvG,500,struct('seed',14)); RG4b = monteCarlo(ML,LG,[1200;0;0;0;0;0],HZ,FZ,rvG,500,struct('seed',14,'corr',eye(2)));
+rows(end+1,:) = rec('BG4 an identity correlation matrix gives exactly the independent run (1 = yes)',1,double(isequal(RG4a.X,RG4b.X)),0,'older runs repeat');
+rvG5 = struct('kind',{'mat','mat','load'},'mat',1,'prop',{'Xt','Yt',''},'comp',1,'dist','normal','cov',0.1);
+bG = {eye(2), [1 0.5 0; 0.4 1 0; 0 0 1], [1 0 0; 0 0.9 0; 0 0 1], [1 1.2 0; 1.2 1 0; 0 0 1], [1 0.9 -0.9; 0.9 1 0.9; -0.9 0.9 1]}; okG = 0;
+for kG = 1:numel(bG), try, monteCarlo(ML,LG,[1200;0;0;0;0;0],HZ,FZ,rvG5,10,struct('corr',bG{kG})); catch ME, okG = okG + strcmp(ME.identifier,'monteCarlo:corr'); end, end
+rows(end+1,:) = rec('BG5 wrong correlation matrices are refused: wrong size, not symmetric, diagonal not 1, |rho| > 1, not positive definite (refused)',5,okG,0,'');
+
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;
 for k = 1:size(lib,1)

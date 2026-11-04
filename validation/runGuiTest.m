@@ -235,7 +235,7 @@ fO_ = fullfile(d,'opt.csv'); setappdata(0,'cltGuiTestFile',fO_); push(fig,'Expor
 rows(end+1,:) = check('G75 the optimisation table is exported as CSV',height(tC2_) == size(tO_.Data,1) && width(tC2_) == numel(tO_.ColumnName),'LaminateOptimizer features');
 fI_ = fullfile(d,'mat.csv'); fidI_ = fopen(fI_,'w'); fprintf(fidI_,'material,property,value,sd,n,unit,source\nImpGr,E1,127.5,2.1,12,GPa,lab report 7\nImpGr,E2,9.3,,,GPa,\nImpGr,G12,5.0,,,GPa,\nImpGr,nu12,0.3,,,,\nImpGr,Xt,2200,110,18,MPa,\nImpGr,Xc,1400,,,MPa,\nImpGr,Yt,60,4,20,MPa,\nImpGr,Yc,220,,,MPa,\nImpGr,S,90,,,MPa,\n'); fclose(fidI_);
 tbI_ = findall(fig,'Type','uitable'); tMI_ = tbI_(arrayfun(@(x) size(x.Data,2) == 24 && strcmp(x.ColumnName{1},'Name'),tbI_)); nI_ = size(tMI_.Data,1);
-setappdata(0,'cltGuiTestFile',fI_); push(fig,'Import materials (CSV)...');
+setappdata(0,'cltGuiTestFile',fI_); push(fig,'Import materials...');
 rows(end+1,:) = check('G76 import materials from CSV: the material appears in the material table with its values, the status gives the source and the estimates',size(tMI_.Data,1) == nI_ + 1 && ...
     strcmp(tMI_.Data{end,1},'ImpGr') && tMI_.Data{end,2} == 127.5 && labelHas(fig,'Imported 1 material') && labelHas(fig,'estimated'),'roadmap F4');
 setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...'); push(fig,'Load model...'); tR2_ = findall(fig,'Tag','stRv'); push(fig,'Random inputs from material SD');
@@ -246,6 +246,24 @@ lbG_ = materialLibrary(uL_);
 rows(end+1,:) = check('G78 imported materials saved to the user library appear in the library (category User library, source as notes)',isfile(uL_) && any(strcmp(lbG_(:,2),'ImpGr')) && ...
     strcmp(lbG_{strcmp(lbG_(:,2),'ImpGr'),24},'lab report 7'),'roadmap F4');
 rmappdata(0,'cltUserLibrary');
+fN_ = fullfile(fileparts(mfilename('fullpath')),'benchmarks','sources','NCP-RP-2009-028-Rev-B-HEXCEL-8552-IM7-Uni-SAR-4-16-2019.pdf');
+if isfile(fN_)                                                                    % roadmap F4 stage C: NCAMP report PDF (not in git)
+    nI2_ = size(tMI_.Data,1); cB_ = findall(fig,'Tag','matBasis'); cB_.Value = true; setappdata(0,'cltGuiTestFile',fN_); push(fig,'Import materials...'); cB_.Value = false;
+    iR_ = find(strcmp(tMI_.Data(:,1),'Hexcel 8552 IM7 Unidirectional (RTD)'),1);
+    rows(end+1,:) = check('G79 import from an NCAMP report PDF: three environments added, strengths as B-basis take the report''s B-basis (RTD Xt 345.66 ksi)',size(tMI_.Data,1) == nI2_ + 3 && ...
+        ~isempty(iR_) && abs(tMI_.Data{iR_,6}/(345.66*6.894757) - 1) < 1e-6 && labelHas(fig,'Imported 3 material') && labelHas(fig,'NCAMP'),'roadmap F4 stage C');
+else
+    rows(end+1,:) = check('G79 import from an NCAMP report PDF (SKIPPED: the PDF is not in validation/benchmarks/sources)',true,'roadmap F4 stage C');
+end
+tR_ = findall(fig,'Tag','stRv'); rv0_ = tR_.Data; tR_.Data = {'Material property','1 Xt','weibull',8; 'Load component','1','lognormal',10}; eCo_ = findall(fig,'Tag','stCorr');
+okC1_ = false; okC2_ = false; okC3_ = false;
+if ~isempty(eCo_)
+    sw_('stKind','Monte Carlo'); sw_('stMcN',300); eCo_.Value = '1 2 0.8'; push(fig,'Run study'); okC1_ = labelHas(fig,'correlated');
+    eCo_.Value = '1 2 1.5'; push(fig,'Run study'); okC2_ = startsWithLabel(fig,'Study failed') && labelHas(fig,'correlation');
+    eCo_.Value = '1 2 0.5'; setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...'); eCo_.Value = ''; push(fig,'Load model...'); okC3_ = strcmp(eCo_.Value,'1 2 0.5'); eCo_.Value = '';
+end
+rows(end+1,:) = check('G80 correlated Monte Carlo inputs: pairs ''row row rho'' are used (status says correlated), a wrong value is refused, the pairs are saved with the model',okC1_ && okC2_ && okC3_,'roadmap F4 stage B');
+tR_.Data = rv0_; sw_('stKind','Parameter sweep');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
