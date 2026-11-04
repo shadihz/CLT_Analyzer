@@ -1,0 +1,41 @@
+Sources for rows BC1-BC8 (roadmap F2 stage C, basis values from test data). Documents supplied by the user, kept locally in
+validation/benchmarks/sources (not in git); numbers read from the text and checked against page images (pdftoppm).
+
+1) CMH-17-1H Vol. 1 Ch. 8 (SAE 2022). Procedure used: 8.3.3.1 maximum normed residual (critical value 8.5.7: Vc = (n-1)/sqrt(n) sqrt(t^2/(n-2+t^2)),
+   t the 1 - 0.05/(2n) quantile, n - 2 degrees of freedom); 8.3.6.5 Anderson-Darling with OSL = 1/(1 + exp(-0.48 + 0.78 ln AD* + 4.58 AD*)),
+   AD* = (1 + 4/n - 25/n^2) AD (normal, lognormal on logs) and OSL = 1/(1 + exp(-0.10 + 1.24 ln AD* + 4.48 AD*)), AD* = (1 + 0.2/sqrt(n)) AD
+   (Weibull; sqrt(n) confirmed by Stephens 1977); 8.3.6.5.4 model choice; 8.3.6.6 basis values; 8.4.4 modified CV.
+   Tables 8.5.14 (Hanson-Koopmans B: n, r, k for n = 2..28) and 8.5.15 (A: n, k for n = 2..299) copied into study/private/basisTables.m,
+   checked entry by entry against the page images (PDF pages 769-770).
+   STAT17 Example 1 (8.4.8.2.1, Graphite/Epoxy compression, ETW, 22 values in 3 batches) and its output (Figure 8.4.8.2.1(a)):
+     mean 96.9, sd 18.8; normal OSL 0.006051, B 61.5, A 36.1; lognormal OSL 0.000307, log mean 4.55, log sd 0.235, B 60.8, A 44.3;
+     Weibull OSL 0.0219, scale 104, shape 7.29, B 65.2, A 41.5; nonparametric (Hanson-Koopmans) rank 10, k 1.18 / 2.26, B 37.9, A 13.0;
+     44.322 flagged as an outlier after pooling. Ours: 61.46, 36.13; 60.84, 44.35; 65.20, 41.49; 37.89, 13.00 (BC1, BC2).
+   Normal tolerance factors: Table 8.5.10 (kB) was computed with the rounded z = 1.282 (n = 3: 6.157; exact z gives 6.155; n = 2 is the
+   exception, 20.581 = exact z); Table 8.5.11 (kA) with the exact z. STAT17 (NCAMP Sec. 2.2.2) uses the table for n < 16 and the
+   approximations kB = 1.282 + exp(0.958 - 0.520 ln n + 3.19/n), kA = 2.326 + exp(1.34 - 0.522 ln n + 3.87/n) for n >= 16; basisValues
+   does the same (reproduces STAT17: normal B 61.46 -> 61.5; the rounded-z factor would give 61.44 -> 61.4).
+   Weibull factors: the printed approximation VB = 3.803 + exp(1.79 - 0.516 ln n + 5.1/(n-1)) (also NCAMP Eq. 45) is 0.7 % above Table 8.5.8
+   at n = 16 (5.815 against 5.774), although the text states 0.5 %; used as printed (as STAT17), effect on a B-basis about 0.15 %.
+   Table 8.5.8 prints VB(59) = 4.631 between 4.622 (58) and 4.605 (60): misprint, not used.
+
+2) NCAMP NCP-RP-2009-028 Rev B (Hexcel 8552 IM7 unidirectional, 2019). Table 2-1 (normal k, n = 2..15) and Table 2-2 (Weibull V, n = 2..15,
+   = CMH-17 Tables 8.5.8 / 8.5.9 for n >= 10). Single-point Normal and Mod CV basis values (mean, sd, n -> B, A) used in BC5:
+     TT (Table 4-4): RTD 9.29 0.88 20 -> 7.59 6.39; ETW 3.49 0.22 19 -> 3.06 2.76, Mod CV 3.00 2.66
+     TC (Table 4-8): CTD 55.31 2.87 20 -> 49.78 45.84, Mod CV 48.28 43.29; RTD Mod CV (41.44 1.86 20) 36.45 32.90; ETW 19.02 1.04 25 -> 17.11 15.73, Mod CV 16.66 14.97
+     UNT1 (Table 5-1): normalized CTD 99.35 3.44 16 -> 92.35 87.41; as measured CTD 98.79 2.75 16 -> 93.20 89.25
+   Pooled, ANOVA and Weibull entries are not used (no raw data; pooling is roadmap X26).
+
+3) M.G. Natrella, Experimental Statistics, NBS Handbook 91 (1963), Table A-7 (pp. T-14, T-15) and the example on p. 2-14 (K(10, 0.90, 0.99)
+   = 3.532). Used entries in BC3. Two small-n entries differ from the exact noncentral t (and from MATLAB nctinv) by 0.05-0.07 %:
+   n = 3 (0.95, 0.90) 6.158 against 6.1553; n = 6 (0.99, 0.90) 4.408 against 4.4111 (older computation; Lieberman 1958 tables).
+
+4) M.A. Stephens, EDF statistics for goodness of fit and some comparisons, J. Am. Stat. Assoc. 69 (1974) 730-737. Table 1A, Case 3:
+   A2(1 + 4/n - 25/n^2) critical 0.576 / 0.656 / 0.787 / 0.918 / 1.092 at 15 / 10 / 5 / 2.5 / 1 %; CMH-17's normal OSL at 0.787 is 0.050.
+   Illustration 2 (weights 148 ... 236, n = 11): A2* = 1.095 (BC6, ours 1.0954).
+
+5) M.A. Stephens, Goodness of fit for the extreme value distribution, Biometrika 64 (1977) 583-588. Table 1, case 3:
+   A2(1 + 0.2/sqrt(n)) critical 0.637 / 0.757 / 0.877 / 1.038 at 10 / 5 / 2.5 / 1 %; CMH-17's Weibull OSL at 0.757 is 0.050.
+
+6) D.L. Hanson, L.H. Koopmans, Tolerance limits for the class of distributions with increasing hazard rates, Ann. Math. Statist. 35 (1964)
+   1561-1570: the method behind CMH-17 Tables 8.5.14 / 8.5.15 (used through the tables).
