@@ -3,8 +3,11 @@ function R = monteCarlo(M,L,loads,H,F,rv,N,opt)
 %   R = monteCarlo(M,L,loads,H,F,rv,N,opt)  rv: struct array, one random input each:
 %     kind 'mat' (mat, prop), 'load' (comp 1..6), 'thick' or 'angle' (plies; angles keep their signs);
 %     dist 'normal' | 'lognormal' (mean, default the current value, and cov) | 'weibull' (scale and shape, or mean and cov).
-%   Inputs are independent. Normal draws of a material property or thickness that come out <= 0 are drawn again (slight truncation).
-%   opt: seed (default 1, private random stream), ult (true: ultimate load factor too, progressive damage, about 13 ms per sample),
+%   Inputs are independent unless opt.corr is given. Normal draws of a material property or thickness that come out <= 0 are drawn
+%   again (slight truncation; with correlation the whole sample is drawn again).
+%   opt: corr (correlation matrix, one row per random input, roadmap F4 stage B: Gaussian copula, i.e. correlated standard normal
+%   scores mapped through each input's distribution; rho is the correlation of the normal scores, exact for normal inputs; an
+%   identity matrix gives the independent run), seed (default 1, private random stream), ult (true: ultimate load factor too, progressive damage, about 13 ms per sample),
 %   progress (function of the done fraction, called every 50 samples on the per-sample path; returns true to stop).
 %   Strength and load inputs only: stresses superposed from unit loads and one stacked failure evaluation (fast); a random modulus,
 %   thickness or angle: one lamination analysis per sample. A sampled strength keeps the environmental retention of its material.
@@ -52,8 +55,33 @@ for j = 1:nr
         otherwise, bad(sprintf('Unknown distribution ''%s''.',r.dist));
     end
 end
+C = []; if isfield(opt,'corr'), C = opt.corr; end
+if ~isempty(C)
+    badC = @(m) error('monteCarlo:corr',m);
+    if ~isequal(size(C),[nr nr]), badC(sprintf('The correlation matrix must be %d x %d (one row and column per random input).',nr,nr)); end
+    if any(abs(C - C') > 1e-12,'all'), badC('The correlation matrix must be symmetric.'); end
+    if any(abs(diag(C) - 1) > 1e-12), badC('The correlation matrix needs 1 on its diagonal.'); end
+    if any(abs(C) > 1,'all'), badC('A correlation must lie between -1 and 1.'); end
+    [Lc,p] = chol(C); if p > 0, badC('The correlation matrix is not positive definite (the correlations contradict each other).'); end
+    if isequal(C,eye(nr)), C = []; end                                   % independent: the same stream as without opt.corr
+end
 st = RandStream('mt19937ar','Seed',seed); X = zeros(N,nr);
-for j = 1:nr
+    function x = fromScores(Z)                                           % normal scores -> each input's distribution
+        x = zeros(size(Z));
+        for jj = 1:nr
+            switch dist{jj}
+                case 'normal',    x(:,jj) = par(jj,1) + par(jj,2)*Z(:,jj);
+                case 'lognormal', x(:,jj) = exp(par(jj,1) + par(jj,2)*Z(:,jj));
+                case 'weibull',   x(:,jj) = par(jj,1)*(-log(0.5*erfc(Z(:,jj)/sqrt(2)))).^(1/par(jj,2));   % 1 - Phi(z) = Phi(-z)
+            end
+        end
+    end
+if ~isempty(C)
+    pos = strcmp(dist','normal') & ~ismember({rv.kind},{'load','angle'});   % must stay positive
+    Z = randn(st,N,nr)*Lc; X = fromScores(Z); bad = any(X(:,pos) <= 0,2);
+    while any(bad), Z(bad,:) = randn(st,nnz(bad),nr)*Lc; X(bad,:) = fromScores(Z(bad,:)); bad = any(X(:,pos) <= 0,2); end
+end
+for j = 1:nr*isempty(C)                           % independent inputs: one column after the other (runs before F4 repeat exactly)
     switch dist{j}
         case 'normal'
             x = par(j,1) + par(j,2)*randn(st,N,1);

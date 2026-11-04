@@ -91,11 +91,12 @@ tblM = uitable(g1,'ColumnName',{'Name','E1 [GPa]','E2 [GPa]','G12 [GPa]','nu12',
 gM = uigridlayout(g1,[2 3]); gM.Padding = [0 0 0 0]; gM.RowHeight = {'fit','fit'};
 uibutton(gM,'Text','New blank material','ButtonPushedFcn',@(~,~)addMat());
 uibutton(gM,'Text','Delete selected material','ButtonPushedFcn',@(~,~)delMat());
-uibutton(gM,'Text','Import materials (CSV)...','ButtonPushedFcn',@(~,~)importMats(), ...
-    'Tooltip','Materials with mean, SD, n and source (roadmap F4); long or wide layout, US or SI units; see docs/material_import_template.csv.');
+uibutton(gM,'Text','Import materials...','ButtonPushedFcn',@(~,~)importMats(), ...
+    'Tooltip',['Materials with mean, SD, n and source (roadmap F4): a CSV file (long or wide layout, US or SI units; see docs/material_import_template.csv), ' ...
+    'or an NCAMP statistical analysis report or CMH-17 Vol. 2 as PDF or layout text (one material per environment).']);
 cbMatB = uicheckbox(gM,'Text','strengths as B-basis','Tag','matBasis','Tooltip','Import strengths as normal B-basis values (mean - kB SD, STAT17 factors) where SD and n are given.');
 uibutton(gM,'Text','Export materials (CSV)...','ButtonPushedFcn',@(~,~)exportMats());
-uibutton(gM,'Text','Save imported materials to my library','ButtonPushedFcn',@(~,~)saveUserLib());
+uibutton(gM,'Text','Save to my library','ButtonPushedFcn',@(~,~)saveUserLib(),'Tooltip','Save the imported materials (those with statistics) to your user library: they appear in the library under User library at every start.');
 
 gLib = uigridlayout(g1,[2 2]);
 gLib.ColumnWidth = {'0.8x','1.2x'}; gLib.RowHeight = {'fit','fit'}; gLib.Padding = [0 0 0 0];
@@ -307,7 +308,7 @@ axFE2 = uiaxes(gFE); axFE2.Tag = 'feAx';
 txFE = uitextarea(gFE,'Value',{'Uses the applied Nx (Loads & environment) and the environment; Ny, Nxy and moments are not included.'},'Editable','off','Tag','feTxt','FontName','Consolas');
 
 % Parametric study and one-at-a-time sensitivity of the analysed laminate (roadmap F2 stage A)
-gSt = uigridlayout(tStd,[4 1]); gSt.RowHeight = {'fit',132,'1x',170};
+gSt = uigridlayout(tStd,[4 1]); gSt.RowHeight = {'fit',178,'1x',170};   % row 2: Monte Carlo inputs and controls (six rows)
 gStc = uigridlayout(gSt,[2 1]); gStc.RowHeight = {'fit','fit'}; gStc.Padding = [0 0 0 0];
 gSt1 = uigridlayout(gStc,[1 5]); gSt1.ColumnWidth = {'fit','fit','fit','1x','fit'}; gSt1.Padding = [0 0 0 0];
 ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo','Basis values from test data'},'Tag','stKind');
@@ -330,8 +331,8 @@ gSt3 = uigridlayout(gSt,[1 3]); gSt3.ColumnWidth = {'1x','fit',230}; gSt3.Paddin
 tbRv = uitable(gSt3,'Tag','stRv','ColumnName',{'Monte Carlo: random input','target','distribution','CoV [%]'},'ColumnEditable',true, ...
     'ColumnFormat',{{'Material property','Load component','Ply thickness','Ply angle'},'char',{'normal','lognormal','weibull'},'numeric'}, ...
     'Data',{'Material property','1 Xt','weibull',8; 'Material property','1 Yt','weibull',10; 'Load component','1','lognormal',10}, ...
-    'Tooltip','Mean = the current value. Target as for the sweep: material row and property (1 Xt), load component (1 = Nx), ply numbers. Inputs are independent.');
-gSt4 = uigridlayout(gSt3,[5 4]); gSt4.ColumnWidth = {'fit',70,'fit',50}; gSt4.RowHeight = {'fit','fit','fit','fit','fit'}; gSt4.Padding = [0 0 0 0];
+    'Tooltip','Mean = the current value. Target as for the sweep: material row and property (1 Xt), load component (1 = Nx), ply numbers. Independent unless correlations are given.');
+gSt4 = uigridlayout(gSt3,[6 4]); gSt4.ColumnWidth = {'fit',70,'fit',50}; gSt4.RowHeight = {'fit','fit','fit','fit','fit','fit'}; gSt4.Padding = [0 0 0 0];
 uilabel(gSt4,'Text','samples'); edMcN = uieditfield(gSt4,'numeric','Value',2000,'Limits',[10 1e6],'RoundFractionalValues','on','Tag','stMcN');
 uilabel(gSt4,'Text','seed'); edSeed = uieditfield(gSt4,'numeric','Value',1,'Limits',[0 2^31],'RoundFractionalValues','on','Tag','stSeed');
 cbUlt = uicheckbox(gSt4,'Text','ultimate too (slower)','Tag','stUlt'); cbUlt.Layout.Column = [1 4];
@@ -341,6 +342,9 @@ bBat = uibutton(gSt4,'Text','Batch run model files...','ButtonPushedFcn',@(~,~)b
     'Tooltip','Analyse saved model files one after the other: one table row each (input hash, stiffness, largest failure index); this window keeps its inputs.');
 bBat.Layout.Column = [1 4];
 bSD = uibutton(gSt4,'Text','Random inputs from material SD','ButtonPushedFcn',@(~,~)rvFromSD(),'Tooltip','One random input per imported property with an SD (strengths Weibull, others normal), CoV = SD / mean.'); bSD.Layout.Column = [1 4];
+uilabel(gSt4,'Text','correlations'); edCorr = uieditfield(gSt4,'text','Value','','Tag','stCorr','Placeholder','e.g. 1 2 0.7; 1 3 -0.3', ...
+    'Tooltip','Correlated random inputs (roadmap F4 stage B): triples ''row row rho'' of the table above, separated by ;. Gaussian copula: rho is the correlation of the normal scores.');
+edCorr.Layout.Column = [2 4];
 gSt5 = uigridlayout(gSt3,[3 1]); gSt5.RowHeight = {'fit','1x','fit'}; gSt5.Padding = [0 0 0 0]; gSt5.RowSpacing = 2;
 uilabel(gSt5,'Text','Test data for basis values (one sample):');
 edDat = uitextarea(gSt5,'Value',{''},'Tag','stData','Tooltip','Paste the test values (spaces, commas or new lines). CMH-17 single-sample procedure: batches are not considered.');
@@ -691,27 +695,42 @@ applyScale();
     end
 
     function importMats()
-        % materials with mean, SD, n and source from a CSV file (roadmap F4); names already in the table get a suffix
-        [f,p] = uigetfile({'*.csv;*.txt','CSV files (*.csv, *.txt)'},'Import materials'); if isequal(f,0), return; end
+        % materials with mean, SD, n and source from a CSV file or an NCAMP / CMH-17 table document (roadmap F4); names already in the table get a suffix
+        [f,p] = uigetfile({'*.csv;*.txt;*.pdf','CSV, layout text or PDF (*.csv, *.txt, *.pdf)'},'Import materials'); if isequal(f,0), return; end
+        fp = fullfile(p,f); [~,~,ext] = fileparts(f);
         try
-            [rw,st,inf_] = importMaterialCSV(fullfile(p,f));
+            if strcmpi(ext,'.pdf'), [rw,st,inf_] = importMaterialPDF(fp); else, [rw,st,inf_] = importMaterialCSV(fp); end
         catch ME
-            status.Text = ['Import failed: ' ME.message]; status.FontColor = [0.75 0 0]; return
+            ok_ = false;
+            if ~strcmpi(ext,'.pdf')                                              % a .txt may be the layout text of a table document
+                try, [rw,st,inf_] = importMaterialPDF(fp); ok_ = true; catch ME2, if ~strcmp(ME2.identifier,'importMaterialPDF:format'), ME = ME2; end, end
+            end
+            if ~ok_, status.Text = ['Import failed: ' ME.message]; status.FontColor = [0.75 0 0]; return; end
+        end
+        if ~isfield(inf_,'B'), inf_.B = []; inf_.format = 'CSV'; inf_.skipped = {}; end   % CSV: no document B-basis
+        if size(rw,1) > 6                                                        % a whole CMH-17 volume: choose
+            [sl_,ok_] = listdlg('ListString',rw(:,1),'SelectionMode','multiple','ListSize',[460 320],'Name','Import materials', ...
+                'PromptString',sprintf('%d complete materials found. Import:',size(rw,1)));
+            if ~ok_ || isempty(sl_), return; end
+            rw = rw(sl_,:); st = st(ismember(st.material,rw(:,1)),:);
         end
         pl = {'E1','E2','G12','nu12','Xt','Xc','Yt','Yc','S'}; dm = tblM.Data; nbB = 0;
         for k = 1:size(rw,1)
             nm0 = rw{k,1}; nm = nm0; q = 2; while any(strcmp(dm(:,1),nm)), nm = sprintf('%s (%d)',nm0,q); q = q + 1; end
             st.material(strcmp(st.material,nm0)) = {nm}; rw{k,1} = nm;
-            if cbMatB.Value                                                      % strengths as normal B-basis where SD and n are given
+            if cbMatB.Value                                                      % strengths as B-basis: the document's, else normal from mean, SD, n
                 for j = 5:9
+                    bv = NaN; if ~isempty(inf_.B), bv = inf_.B.B(strcmp(inf_.B.material,nm0) & strcmp(inf_.B.property,pl{j})); end
                     i = find(strcmp(st.material,nm) & strcmp(st.property,pl{j}),1);
-                    if ~isempty(i), bv = basisFromStats(st.mean(i),st.sd(i),st.n(i)); if isfinite(bv), rw{k,j+1} = bv; nbB = nbB + 1; end, end
+                    if (isempty(bv) || isnan(bv)) && ~isempty(i), bv = basisFromStats(st.mean(i),st.sd(i),st.n(i)); end
+                    if ~isempty(bv) && isfinite(bv), rw{k,j+1} = bv; nbB = nbB + 1; end
                 end
             end
             dm(end+1,:) = rw(k,:); %#ok<AGROW>
         end
         tblM.Data = dm; updateFormats(); S.matStats = [S.matStats; st];
         msg = sprintf('Imported %d material(s) from %s',size(rw,1),f);
+        if ~strcmp(inf_.format,'CSV'), msg = sprintf('%s (%s tables; %d incomplete environment(s) left out)',msg,inf_.format,numel(inf_.skipped)); end
         if nbB > 0, msg = sprintf('%s; %d strengths set to B-basis',msg,nbB); end
         if ~isempty(inf_.estimated), msg = sprintf('%s; estimated: %s',msg,strjoin(inf_.estimated,', ')); end
         if ~isempty(inf_.notGiven), msg = sprintf('%s; not given (0): %s',msg,strjoin(inf_.notGiven,', ')); end
@@ -979,7 +998,7 @@ applyScale();
         Mt.Ez = col(23); Mt.cell = col(24);              % sandwich core: through-thickness modulus [GPa], cell size [mm]; 0 = ordinary ply, solid core
         pos = [Mt.E1;Mt.E2;Mt.G12;Mt.G13;Mt.G23;Mt.Xt;Mt.Xc;Mt.Yt;Mt.Yc;Mt.S];
         allv = [pos;Mt.nu12;Mt.a1;Mt.a2;Mt.b1;Mt.b2;Mt.Tg0;Mt.rho;Mt.Zt;Mt.ILSS;Mt.GIc;Mt.GIIc];
-        if any(~isfinite(allv)) || any(~isfinite([Mt.Ez;Mt.cell])) || any([Mt.Ez;Mt.cell] < 0) || any(pos <= 0) || any(Mt.Tg0 < 0) || any(Mt.rho < 0) || any([Mt.Zt;Mt.ILSS;Mt.GIc;Mt.GIIc] <= 0)
+        if any(~isfinite(allv)) || any(~isfinite([Mt.Ez;Mt.cell])) || any([Mt.Ez;Mt.cell] < 0) || any(pos <= 0) || any(Mt.Tg0 < 0) || any(Mt.rho < 0) || any([Mt.Zt;Mt.ILSS;Mt.GIc;Mt.GIIc] < 0)
             error('Moduli and strengths must be positive numbers (use positive values for compressive strengths).');
         end
         if any(Mt.nu12.^2 .* Mt.E2 ./ Mt.E1 >= 1)
@@ -991,6 +1010,11 @@ applyScale();
             id = find(strcmp(Mt.name,dl{q,1}),1);
             if isempty(id), error('Layer %d uses an unknown material.',q); end
             Lt.mat(q) = id;
+        end
+        u_ = unique(Lt.mat); zG = [Mt.Zt(u_) Mt.ILSS(u_) Mt.GIc(u_) Mt.GIIc(u_)] <= 0;   % 0 = not given (imported materials): only an unused material may lack them
+        if any(zG(:))
+            kG = find(any(zG,2),1); nG = {'Zt','ILSS','GIc','GIIc'};
+            error('Material %s: %s not given (0). The interlaminar checks need them: enter values in the material table.',Mt.name{u_(kG)},strjoin(nG(zG(kG,:)),', '));
         end
         Lt.th = cell2mat(dl(:,2)); Lt.t = cell2mat(dl(:,3));
         if numel(Lt.th) ~= n || numel(Lt.t) ~= n || any(~isfinite([Lt.th;Lt.t])) || any(Lt.t <= 0)
@@ -1360,7 +1384,7 @@ applyScale();
             elseif strcmp(ddStK.Value,'Monte Carlo')                % roadmap F2 stage B
                 rvT = rvFromTable(); nMc = edMcN.Value;
                 dlg = uiprogressdlg(fig,'Title','Monte Carlo','Message',sprintf('%d samples ...',nMc),'Cancelable','on'); cDlg = onCleanup(@() delete(dlg));
-                oMc = opt; oMc.seed = edSeed.Value; oMc.ult = cbUlt.Value; oMc.progress = @(f) mcProgress(dlg,f);
+                oMc = opt; oMc.seed = edSeed.Value; oMc.ult = cbUlt.Value; oMc.progress = @(f) mcProgress(dlg,f); oMc.corr = corrFromText(edCorr.Value,numel(rvT));
                 Rm = monteCarlo(S.M,S.L,S.R.loads,S.H,S.F,rvT,nMc,oMc); delete(dlg);
                 lamP = Rm.lam; lbl = 'first-ply'; if strcmp(o,'ult') && ~isempty(Rm.ult), lamP = Rm.ult; lbl = 'ultimate'; end
                 sP = sort(lamP(isfinite(lamP))); nP = numel(sP); rBp = basisRank(nP,0.1,0.95); Bp = NaN; if rBp > 0, Bp = sP(rBp); end
@@ -1377,6 +1401,7 @@ applyScale();
                 colN = {'quantity','value'}; vn = matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(Rm.names(:)'));
                 T = array2table([Rm.X Rm.lam],'VariableNames',[vn {'lambda'}]); if ~isempty(Rm.ult), T.lambdaUlt = Rm.ult; end
                 msg = sprintf('Study: Monte Carlo, %d samples, probability of failure at the applied load %.3g (%s).',nP,pofP,lbl);
+                if ~isempty(oMc.corr), msg = sprintf('%s Inputs correlated (%d pair(s)).',msg,nnz(triu(oMc.corr,1))); end
             elseif startsWith(ddStK.Value,'Sensitivity')
                 T = sensitivity(S.M,S.L,S.R.loads,S.H,S.F,edStD.Value/100,opt); [~,i] = sort(abs(T.(o)),'descend');
                 barh(ax,T.(o)(i)); ax.YTick = 1:numel(i); ax.YTickLabel = T.input(i); ax.YDir = 'reverse';
@@ -1416,6 +1441,20 @@ applyScale();
                 otherwise,                r.kind = 'angle'; r.plies = nr_;
             end
             rvT(end+1) = r; %#ok<AGROW>
+        end
+    end
+
+    function Cm = corrFromText(sC,nC)
+        % 'row row rho; ...' of the random input table -> correlation matrix ([] = independent inputs)
+        Cm = []; if isempty(strtrim(sC)), return; end
+        Cm = eye(nC);
+        for tCo = strsplit(sC,';')
+            if isempty(strtrim(tCo{1})), continue; end
+            vCo = str2double(strsplit(strtrim(tCo{1})));
+            if numel(vCo) ~= 3 || any(isnan(vCo)) || any(vCo(1:2) ~= round(vCo(1:2)) | vCo(1:2) < 1 | vCo(1:2) > nC) || vCo(1) == vCo(2)
+                error('Wrong correlation pairs: write ''row row rho'' triples separated by ; (rows 1 to %d of the random input table).',nC);
+            end
+            Cm(vCo(1),vCo(2)) = vCo(3); Cm(vCo(2),vCo(1)) = vCo(3);
         end
     end
 
@@ -2624,7 +2663,7 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
             'moist',edMoist.Value,'RH',edRH.Value,'days',edDays.Value,'faces',edFaces.Value,'D3',edD3.Value,'Mm',edMm.Value);
 in.fe = struct('b',edFB.Value);                                % free-edge strip width (roadmap E6)
 in.study = struct('kind',ddStK.Value,'par',ddStP.Value,'target',edStT.Value,'from',edStF.Value,'to',edStTo.Value,'n',edStN.Value, ...
-    'out',ddStO.Value,'delta',edStD.Value,'rv',{tbRv.Data},'mcN',edMcN.Value,'seed',edSeed.Value,'ult',cbUlt.Value,'data',{edDat.Value},'modcv',cbMod.Value);   % study settings (roadmap F2 stages A-C)
+    'out',ddStO.Value,'delta',edStD.Value,'rv',{tbRv.Data},'mcN',edMcN.Value,'seed',edSeed.Value,'ult',cbUlt.Value,'data',{edDat.Value},'modcv',cbMod.Value,'corr',edCorr.Value);   % study settings (roadmap F2 stages A-C, F4 stage B)
 in.lo = struct('obj',ddLoO.Value,'plies',edLoN.Value,'mat',edLoM.Value,'t',edLoT.Value,'sf',edLoSF.Value,'contig',edLoC.Value, ...
     'min10',cbLo10.Value,'outer',cbLoOut.Value,'n090',cbLo09.Value,'share',edLoS.Value,'mn',edLoMN.Value,'ang',edLoA.Value);   % layup optimisation settings (roadmap F3)
 in.matStats = table2struct(S.matStats);                         % imported material statistics (roadmap F4)
@@ -2695,6 +2734,7 @@ in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTr
 if isfield(in,'fe'), edFB.Value = in.fe.b; end
 if isfield(in,'study'), st = in.study; ddStK.Value = st.kind; ddStP.Value = st.par; edStT.Value = st.target; edStF.Value = st.from; edStTo.Value = st.to; edStN.Value = st.n; ddStO.Value = st.out; edStD.Value = st.delta;
     if isfield(st,'rv'), tbRv.Data = st.rv; edMcN.Value = st.mcN; edSeed.Value = st.seed; cbUlt.Value = st.ult; end   % stage B settings (older models: defaults)
+    edCorr.Value = ''; if isfield(st,'corr'), edCorr.Value = st.corr; end                                              % roadmap F4 stage B
     if isfield(st,'data'), edDat.Value = st.data; cbMod.Value = st.modcv; end                                         % stage C settings
 end
 if isfield(in,'lo'), lo = in.lo; ddLoO.Value = lo.obj; edLoN.Value = lo.plies; edLoM.Value = lo.mat; edLoT.Value = lo.t; edLoSF.Value = lo.sf; edLoC.Value = lo.contig;

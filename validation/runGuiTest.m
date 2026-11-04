@@ -241,7 +241,7 @@ rows(end+1,:) = check('G76 import materials from CSV: the material appears in th
 setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...'); push(fig,'Load model...'); tR2_ = findall(fig,'Tag','stRv'); push(fig,'Random inputs from material SD');
 rows(end+1,:) = check('G77 the imported statistics are saved with the model and fill the Monte Carlo inputs (E1, Xt, Yt with their CoV)',size(tR2_.Data,1) == 3 && ...
     any(strcmp(tR2_.Data(:,2),sprintf('%d Xt',nI_ + 1))) && abs(tR2_.Data{strcmp(tR2_.Data(:,2),sprintf('%d Xt',nI_ + 1)),4} - 5) < 1e-9,'roadmap F4');
-uL_ = fullfile(d,'userlib.csv'); setappdata(0,'cltUserLibrary',uL_); push(fig,'Save imported materials to my library');
+uL_ = fullfile(d,'userlib.csv'); setappdata(0,'cltUserLibrary',uL_); push(fig,'Save to my library');
 lbG_ = materialLibrary(uL_);
 rows(end+1,:) = check('G78 imported materials saved to the user library appear in the library (category User library, source as notes)',isfile(uL_) && any(strcmp(lbG_(:,2),'ImpGr')) && ...
     strcmp(lbG_{strcmp(lbG_(:,2),'ImpGr'),24},'lab report 7'),'roadmap F4');
@@ -258,12 +258,16 @@ end
 tR_ = findall(fig,'Tag','stRv'); rv0_ = tR_.Data; tR_.Data = {'Material property','1 Xt','weibull',8; 'Load component','1','lognormal',10}; eCo_ = findall(fig,'Tag','stCorr');
 okC1_ = false; okC2_ = false; okC3_ = false;
 if ~isempty(eCo_)
-    sw_('stKind','Monte Carlo'); sw_('stMcN',300); eCo_.Value = '1 2 0.8'; push(fig,'Run study'); okC1_ = labelHas(fig,'correlated');
+    push(fig,'Analyze'); sw_('stKind','Monte Carlo'); sw_('stMcN',300); eCo_.Value = '1 2 0.8'; push(fig,'Run study'); okC1_ = labelHas(fig,'correlated');   % imports above made the analysis stale
     eCo_.Value = '1 2 1.5'; push(fig,'Run study'); okC2_ = startsWithLabel(fig,'Study failed') && labelHas(fig,'correlation');
     eCo_.Value = '1 2 0.5'; setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...'); eCo_.Value = ''; push(fig,'Load model...'); okC3_ = strcmp(eCo_.Value,'1 2 0.5'); eCo_.Value = '';
 end
 rows(end+1,:) = check('G80 correlated Monte Carlo inputs: pairs ''row row rho'' are used (status says correlated), a wrong value is refused, the pairs are saved with the model',okC1_ && okC2_ && okC3_,'roadmap F4 stage B');
 tR_.Data = rv0_; sw_('stKind','Parameter sweep');
+tbL_ = findall(fig,'Type','uitable'); tbL_ = tbL_(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tbL_)); lay0_ = tbL_.Data;
+tbL_.Data{1,1} = 'ImpGr'; push(fig,'Analyze'); okZ_ = labelHas(fig,'ImpGr') && labelHas(fig,'Zt') && labelHas(fig,'not given');
+tbL_.Data = lay0_; push(fig,'Analyze');
+rows(end+1,:) = check('G81 imported materials without Zt, GIc, GIIc: unused they do not block the analysis (G80), used in a layer the message names them',okZ_ && startsWithLabel(fig,'Analysis OK'),'roadmap F4');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');

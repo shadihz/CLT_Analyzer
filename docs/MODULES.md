@@ -67,14 +67,19 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | function | visibility | signature | purpose |
 |---|---|---|---|
 | `exampleLibrary` | public | `ex = exampleLibrary()` | ---- basic layups |
+| `exportMaterialCSV` | public | `exportMaterialCSV(file,rows,stats)` | EXPORTMATERIALCSV  material table rows (and their statistics) to a long-layout CSV that importMaterialCSV reads back (roadmap F4). |
+| `importMaterialCSV` | public | `[rows,stats,info] = importMaterialCSV(file)` | IMPORTMATERIALCSV  materials with mean, SD, n and source from a CSV file (roadmap F4). |
+| `importMaterialPDF` | public | `[rows,stats,info] = importMaterialPDF(file,opt)` | IMPORTMATERIALPDF  materials from NCAMP statistical analysis reports and CMH-17 Volume 2 data tables (roadmap F4 stage C). |
 | `isotropicMaterial` | public | `M = isotropicMaterial(name,E,nu,rho)` | ISOTROPICMATERIAL  isotropic material in the calculation-module format (for benchmarks and metals). |
 | `libSummary` | public | `s = libSummary(r)` | one-line description of a library row (cell array row of 26 entries) |
 | `libraryMaterial` | public | `M = libraryMaterial(names)` | LIBRARYMATERIAL  material struct (the format used by all calculation modules) from library names. |
 | `matNames` | public | `m = matNames()` | single place where library names are defined (used by library AND examples) |
-| `materialLibrary` | public | `lib = materialLibrary()` |  |
+| `materialLibrary` | public | `lib = materialLibrary(userFile)` | userFile (optional): the user library, a CSV written by exportMaterialCSV (roadmap F4); its materials are appended in the category |
 | `mkEx` | private | `e = mkEx(title,mats,ang,t,loads,env)` | mats : one library name (all plies) or cell array with one name per ply |
 | `moistureData` | public | `[D,Mm,src] = moistureData(names,TK,RH)` | MOISTUREDATA  through-thickness diffusivity D [mm^2/s] and saturation moisture Mm [%] of materials with published data (roadmap E5). |
+| `pdfLayoutText` | private | `txt = pdfLayoutText(file)` | text of a PDF with its page layout kept (pdftotext -layout: poppler on the path, or Calibre's copy); other files are read as text |
 | `shearLawData` | public | `[ro,src] = shearLawData(names)` | SHEARLAWDATA  Ramberg-Osgood shear law [K n] of materials with a measured in-plane shear curve (roadmap E3). |
+| `unitFactor` | private | `[fa,off] = unitFactor(c,u)` | factor (and offset, temperatures) from the unit u to the material table unit of the property class c |
 
 ## modelio
 
@@ -182,6 +187,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `basisFromStats` | public | `[B,A] = basisFromStats(m,s,n)` | BASISFROMSTATS  normal B- and A-basis values from a mean, SD and sample size (CMH-17 single sample, STAT17 factors; roadmap F4). |
 | `basisRank` | public | `r = basisRank(n,p,conf)` | BASISRANK  rank of the nonparametric basis value: the r-th smallest of n values lies below the p-quantile with confidence conf |
 | `basisTables` | private | `T = basisTables()` | factor tables for basis values (checked against the page images, see validation/benchmarks/basisvalues.source.txt): |
 | `basisValues` | public | `R = basisValues(x,opt)` | BASISVALUES  B- and A-basis values of one sample of test data, CMH-17-1H single-sample (unstructured) procedure (roadmap F2 stage C). |
@@ -189,7 +195,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `kFactor` | public | `k = kFactor(n,p,conf)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
 | `layupOptimise` | public | `O = layupOptimise(M,mat,plate,loads,H,F,opt)` | LAYUPOPTIMISE  stacking sequence optimisation of a symmetric balanced laminate, exact (roadmap F3). |
 | `monteCarlo` | public | `R = monteCarlo(M,L,loads,H,F,rv,N,opt)` | MONTECARLO  first-ply (and optionally ultimate) load factor of the laminate with random inputs (roadmap F2 stage B). |
+| `normalK` | private | `[kB,kA] = normalK(n)` | one-sided normal tolerance factors as STAT17 / NCAMP: table below n = 16, the CMH-17 approximations (Eqs. 8.5.10, 8.5.11) above |
 | `paramStudy` | public | `T = paramStudy(M,L,loads,H,F,par,values,opt)` | PARAMSTUDY  vary one input over a list of values (roadmap F2 stage A); everything else as given. |
+| `rvFromStats` | public | `rv = rvFromStats(stats,names)` | RVFROMSTATS  Monte Carlo random inputs from imported material statistics (roadmap F4 -> F2 stage B). |
 | `sensitivity` | public | `T = sensitivity(M,L,loads,H,F,delta,opt)` | SENSITIVITY  one-at-a-time sensitivity of the laminate results (roadmap F2 stage A). |
 | `studyCase` | private | `row = studyCase(M,L,loads,H,F,opt)` | one analysis: [Ex Ey Gxy nuxy fpf ult firstPly]; fpf, ult = load factors of the progressive damage (NaN if it cannot run, e.g. no load) |
 | `weibullV` | public | `V = weibullV(n,p)` | WEIBULLV  tolerance factor V of the two-parameter Weibull basis value, B = q exp(-V / (beta sqrt(n))) (CMH-17 8.3.6.6.2); |
