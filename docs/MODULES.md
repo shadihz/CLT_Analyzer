@@ -182,6 +182,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `basisRank` | public | `r = basisRank(n,p,conf)` | BASISRANK  rank of the nonparametric basis value: the r-th smallest of n values lies below the p-quantile with confidence conf |
+| `monteCarlo` | public | `R = monteCarlo(M,L,loads,H,F,rv,N,opt)` | MONTECARLO  first-ply (and optionally ultimate) load factor of the laminate with random inputs (roadmap F2 stage B). |
 | `paramStudy` | public | `T = paramStudy(M,L,loads,H,F,par,values,opt)` | PARAMSTUDY  vary one input over a list of values (roadmap F2 stage A); everything else as given. |
 | `sensitivity` | public | `T = sensitivity(M,L,loads,H,F,delta,opt)` | SENSITIVITY  one-at-a-time sensitivity of the laminate results (roadmap F2 stage A). |
 | `studyCase` | private | `row = studyCase(M,L,loads,H,F,opt)` | one analysis: [Ex Ey Gxy nuxy fpf ult firstPly]; fpf, ult = load factors of the progressive damage (NaN if it cannot run, e.g. no load) |

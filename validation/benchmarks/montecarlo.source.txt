@@ -1,0 +1,24 @@
+Sources for rows BA1-BA11 (roadmap F2 stage B, Monte Carlo of the laminate). Papers supplied by the user, kept locally in
+validation/benchmarks/sources (not in git); numbers read from the text and from page images (pdftoppm).
+
+1) T.P. Philippidis, D.J. Lekou, Probabilistic failure prediction for FRP composites, Compos. Sci. Technol. 58 (1998) 1973-1982.
+   Table 1 (p. 1977), UD glass/epoxy (Scotchply 1002, their Ref. 1), strengths [MPa]: mean, variance, Weibull scale alpha, shape beta:
+     XT 853.175 2665.296 875.862 20.500 | XC 511.905 1621.580 529.441 15.619 | YT 6.823 1.947 7.379 5.660
+     YC 27.294 52.633 30.008 4.246 | S 20.111 7.199 21.241 8.960   (mean and variance follow from alpha, beta exactly: BA1)
+   Criterion: Tsai-Hahn, F12 = -1/2 sqrt(F11 F22) (their eqn 4) = our Tsai-Wu with f12 = -0.5. Off-axis tensile coupons, uniaxial sigma_x.
+   Read at 300 dpi: Fig. 4 (15 deg, their Monte Carlo curve): POF 0.5 at about 59.5 MPa, 0.9 at about 69.5 MPa, POF at 50 MPa about 0.15.
+   Fig. 5 (EDW curves; they state the MC data lie on them): 20 deg median about 39.2 MPa, 45 deg about 12.2 MPa (their ROS curve about 12.7).
+   Fig. 6: 30 deg median about 22.2 MPa, 60 deg about 9.0 MPa. Fig. 2 (15/20 deg, "2 terms / 3 terms") does not match the other figures
+   (15 deg median about 55 MPa) and is not used. Ours (BA8, 20,000 samples): 58.8, 39.8, 22.4, 12.7, 8.9 MPa; 15 deg: 90 % at 68.1 MPa, POF(50) 0.147.
+
+2) D.M. Frangopol, S. Recek, Reliability of fiber-reinforced composite laminate plates, Probab. Eng. Mech. 18 (2003) 119-137.
+   Glass-epoxy (Sec. 4.2.1, p. 127): E1 = 55 GPa, E2 = 18 GPa, nu12 = 0.25, G12 = 8 GPa; strengths (p. 126): sT1 = 1500, sC1 = 1250,
+   sT2 = 50, sC2 = 200, tF12 = 100 MPa; Tsai-Wu; plate fails at first layer failure (weakest link). Fig. 14 (p. 131): two layers [90, 0],
+   t2 = 3 mm, t1 varied; Nx, Ny lognormal, E(Nx) = 2 E(Ny) = 200 kN/m (= N/mm), V = 20 %, 50,000 samples. Read at 250 dpi (t1/t2: POF):
+     0.0033: 0.0131 | 0.0167: 0.0180 | 0.033: 0.0226 | 0.167: 0.0193 | 0.2: 0.0161 | 0.25: 0.0126 | 0.333: 0.0138 | 0.5: 0.0292 |
+     1: 0.0302 | 1.333: 0.0118 | 1.667: 0.0029 | 2: 0.0006 | 10: 0
+   Ours (BA9, 50,000 samples, f12 = -0.5, independent loads): within 0.0037 everywhere (largest at t1/t2 = 0.5), same shape (dip at 0.25).
+   Fig. 11 (uniaxial) is not used: the load CoV of that example is not stated.
+
+3) CMH-17-1H Vol. 1 (SAE 2022), Ch. 8: Table 8.5.12 ranks rB (n, r): 29 1, 46 2, 61 3, 76 4, 89 5, 103 6, 154 10, 298 22, 660 54;
+   Table 8.5.13 ranks rA: 299 1, 473 2, 628 3, 1049 6 (BA7: our exact binomial rank, and n - 1 gives one rank less).
