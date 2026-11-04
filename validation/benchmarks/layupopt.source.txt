@@ -1,0 +1,37 @@
+Sources for rows BD1-BD7 (roadmap F3, layup optimisation). Documents supplied by the user, kept locally in validation/benchmarks/sources
+(not in git); numbers read from the text and checked against page images (pdftoppm).
+Material of all three papers (graphite-epoxy): E1 = 18.5e6 psi, E2 = 1.89e6 psi, G12 = 0.93e6 psi, nu12 = 0.3, ply t = 0.005 in.
+Buckling: lambda(m,n) = pi^2 [D11 (m/a)^4 + 2 (D12 + 2 D66)(m/a)^2 (n/b)^2 + D22 (n/b)^4] / [(m/a)^2 Nx + (n/b)^2 Ny], simply supported,
+specially orthotropic (D16, D26 neglected), minimum over m, n.
+
+1) G. Soremekun, Z. Guerdal, R.T. Haftka, L.T. Watson, Composite laminate design optimization by genetic algorithm with generalized elitist
+   selection, Computers and Structures 79 (2001) 131-143. Sec. 5: 20 x 10 in panel, Nx = Ny = 1.0 lb/in, 64 plies of stacks 0_2, +-45, 90_2,
+   {M, N} = 2 (m, n <= 2), no other constraint. Table 3 (p. 139): designs with buckling load factor 3973.01:
+     [+-45/90_10/+-45/90_8/+-45/90_8]s, [90_2/+-45/90_6/+-45/90_8/+-45/90_10]s, [+-45/90_8/+-45/90_18/+-45]s, [90_10/+-45_2/90_2/+-45_3/90_2/+-45_4]s,
+     [90_4/+-45_2/90_16/+-45/90_6]s; the eighth entry [90_5/+-45/90/+-45_7/90_2/+-45]s has 26 plies in the half (misprint, not used).
+   Ours: 3973.01 for all five (relative 4.5e-8); branch and bound proves 3973.01 the optimum in 2,646 nodes (of 43 million designs).
+
+2) R. Le Riche, R.T. Haftka, Improved genetic algorithm for minimum thickness composite laminate design, Composites Engineering 5 (1995)
+   143-161. 20 x 5 in plate; maximum strain criterion, allowables eps1 = 0.008, eps2 = 0.029, gamma12 = 0.015, safety factor 1.5; critical
+   factor min(buckling, strain); at most 4 contiguous plies; up to 64 plies. Load cases (lb/in): 1: Nx 13000, Ny 1625; 2: 12500, 3125;
+   3: 9800, 4900; multiple: (12000, 1500), (10800, 2700), (9000, 4500). Table 2 (p. 152): optimal designs (all 48 plies)
+     1: [+-45_5/0_4/+-45/0_4/90_2/0_2]s strain, > 13 practical optima; 2: [+-45_2/90_2/+-45_3/0_2/+-45/0_4/+-45/0_2]s strain, 3;
+     3: [90_2/+-45_2/(90_2/+-45)_2/+-45_5]s buckling, 13; multiple: [90_4/+-45_3/0_4/+-45/0_4/90_2/0_2]s buckling and strain, 4.
+   Ours (m, n <= 10): critical factors 1.0399 (strain), 1.0143 (strain), 1.0202 (buckling), multiple 1.0067; each the proven optimum at 48 plies;
+   no 44-ply design is feasible (best 0.879, 0.807, 0.786 by full enumeration of the 86,031 designs within the contiguity rule; the branch and
+   bound proves the same). Designs within 0.1 % of the optimum: 175, 3, 17 (paper: > 13, 3, 13; load case 3 differs, their half-wave range
+   is not stated).
+   (Le Riche and Haftka 1993, AIAA J. 31, 951-956, the original buckling paper, was not available; its problem is restated in 1).
+
+3) Z. Jing, X. Fan et al., Stacking sequence optimization of composite laminates for maximum buckling load using permutation search algorithm,
+   Composite Structures 121 (2015) 225-236: 24 x 24 in, normal and shear loads (Table 2), optimal sequences and factors (Table 3). Not used:
+   their combined normal / shear buckling factor (Eqs. 12-14) is not reproduced here (roadmap: shear buckling in the optimiser).
+
+4) Manufacturing rules: J.A. Bailie, R.P. Ley, A. Pasricha, A Summary and Review of Composite Laminate Design Guidelines, NASA contract
+   NAS1-19347, Task 22 final report (Northrop Grumman, 1997): guidelines 1 symmetric, 2 balanced, 4 at least 10 % in each of 0, +-45, 90,
+   5 keep 0 deg plies away from the surfaces, 7 +-45 on the outer surfaces, 13 layer thickness <= 0.020 in (4 plies of 0.005 in), 17 at most
+   60 % in any direction. CMH-17-3H Vol. 3 (2025) Ch. 7 (p. 7-78/79): B-4 balanced and symmetric, B-5 at least 10 % in each of the four
+   directions, B-7 optimise for the envelope of load cases, B-8 at most 40 % in one direction where fastened, B-9 no more than 4 grouped plies,
+   B-10 avoid grouping 90 deg plies, B-12 +-45 at each surface for 0 / 90 loaded laminates.
+5) Z. Guerdal, R.T. Haftka, P. Hajela, Design and Optimization of Laminated Composite Materials (Wiley 1999): the Google Books preview the user
+   linked shows no pages (snippets only), not used.

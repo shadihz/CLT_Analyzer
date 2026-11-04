@@ -78,7 +78,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 |---|---|---|---|
 | F1 | DONE (Export report: Word, PDF or text; page 1 = model fingerprint: input SHA-256, program version, MATLAB, date, key results, note; report sections as headings, tables in a fixed-width font, every plot with its title). Report export (Word / PDF) with model fingerprint | M | MATLAB Report Generator; without it the report is saved as text |
 | F2 | DONE: STAGES A, B, C (C basis values from test data, CMH-17 single sample, checked against the STAT17 example, NCAMP, Natrella, Stephens; batch run of model files; A parametric study and sensitivity; B Monte Carlo of the laminate, checked against Philippidis and Lekou 1998, Frangopol and Recek 2003, CMH-17 ranks). Batch and parametric studies, sensitivity, Monte Carlo, B-basis allowables. Stages: A parametric study and sensitivity; B Monte Carlo; C B-basis from test data (CMH-17) and batch runs | M-L | papers supplied: CMH-17 Vol. 1 (2022), Natrella 1963, Stephens 1974, NCAMP NCP-RP-2009-028 Rev B (Hexcel 8552 IM7) |
-| F3 | Layup optimisation with manufacturing rules | M-L | |
+| F3 | DONE (exact branch and bound over symmetric stacks 0_2, +-45, 90_2 or +-theta; buckling, first-ply failure, both, fewest plies; several load sets; rules: contiguity, 10 %, +-45 outside, no 0/90 contact, max share; the result is a proven optimum or reports its upper bound; checked against Soremekun et al. 2001 and Le Riche and Haftka 1995). Layup optimisation with manufacturing rules | M-L | |
 | F4 | Material import from CSV with mean, SD and source | S-M | |
 | F5 | DONE. git repository, semantic versions, one command `runAll` (validation, dependency check, smoke test) | S | devtools/pkgtool.py already provides the static checks |
 | F6 | DONE. MATLAB MCP connection so the assistant can run tests directly | S (user side) | removes most of the manual loop |
@@ -117,6 +117,8 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | X29 | HIGH PRIORITY. Design of experiments and response surfaces (two or more inputs varied together, interaction effects) | F2 | stage A varies one input at a time |
 | X30 | Monte Carlo summary (probability of failure, basis values, drivers, the curve) in the Word / PDF report; Monte Carlo basis values below 29 samples (Hanson-Koopmans, now in study/basisValues) | F2 | low priority |
 | X31 | Three-parameter Weibull for basis values; basis-value block in the Word / PDF report; basis values written into the material library (with F4) | F2 | low priority |
+| X32 | Layup optimisation on the FE plate model (other supports, holes, D16 / D26 included) and with shear Nxy in buckling (Jing et al. 2015 Eqs. 12-14, supplied) | F3 | closed form today: simply supported, Nx and Ny |
+| X33 | Layup optimisation: continuous angles / lamination parameters, ply drops and variable thickness, multi-objective (Pareto) results, weight or cost with sandwich cores, moments as loads; a genetic algorithm only if exact search becomes too slow for very thick laminates | F3 | |
 
 ## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/, then the listed check is added)
 | Paper | For | What it would add |

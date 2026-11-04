@@ -185,7 +185,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `basisRank` | public | `r = basisRank(n,p,conf)` | BASISRANK  rank of the nonparametric basis value: the r-th smallest of n values lies below the p-quantile with confidence conf |
 | `basisTables` | private | `T = basisTables()` | factor tables for basis values (checked against the page images, see validation/benchmarks/basisvalues.source.txt): |
 | `basisValues` | public | `R = basisValues(x,opt)` | BASISVALUES  B- and A-basis values of one sample of test data, CMH-17-1H single-sample (unstructured) procedure (roadmap F2 stage C). |
+| `compositions` | private | `c = compositions(n,k)` | all k-tuples of non-negative integers summing to n (number of stacks of each kind in the half laminate) |
 | `kFactor` | public | `k = kFactor(n,p,conf)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
+| `layupOptimise` | public | `O = layupOptimise(M,mat,plate,loads,H,F,opt)` | LAYUPOPTIMISE  stacking sequence optimisation of a symmetric balanced laminate, exact (roadmap F3). |
 | `monteCarlo` | public | `R = monteCarlo(M,L,loads,H,F,rv,N,opt)` | MONTECARLO  first-ply (and optionally ultimate) load factor of the laminate with random inputs (roadmap F2 stage B). |
 | `paramStudy` | public | `T = paramStudy(M,L,loads,H,F,par,values,opt)` | PARAMSTUDY  vary one input over a list of values (roadmap F2 stage A); everything else as given. |
 | `sensitivity` | public | `T = sensitivity(M,L,loads,H,F,delta,opt)` | SENSITIVITY  one-at-a-time sensitivity of the laminate results (roadmap F2 stage A). |
