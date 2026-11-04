@@ -184,6 +184,11 @@ eDm.Value = 'uniform';
 eFB = findall(fig,'Tag','feB'); eFB.Value = 14; push(fig,'Save model...'); eFB.Value = 10; push(fig,'Load model...');rows(end+1,:) = check('G56 the free-edge strip width is saved with the model',eFB.Value == 14,'roadmap E6'); eFB.Value = 10;
 eTz = findall(fig,'Tag','trZeta'); eTz.Value = 3; push(fig,'Save model...'); eTz.Value = 0; push(fig,'Load model...');
 rows(end+1,:) = check('G58 the transient settings are saved with the model',eTz.Value == 3,'roadmap E7'); eTz.Value = 0;
+push(fig,'Save model...'); hY_ = loadModel(fm).meta.hash; fD_ = fullfile(d,'r.docx'); setappdata(0,'cltGuiTestFile',fD_); push(fig,'Export report');
+tD_ = ''; zD_ = {}; if isfile(fD_), tD_ = char(extractFileText(fD_)); zD_ = unzip(fD_,fullfile(d,'xd')); end
+rows(end+1,:) = check('G59 Export report writes a Word file with the input hash of the saved model, the report text and the plots',contains(tD_,hY_) && contains(tD_,'LAMINATE RECOGNITION') && any(contains(zD_,[filesep 'media' filesep])) && startsWithLabel(fig,'Report saved'),'roadmap F1');
+fP_ = fullfile(d,'r.pdf'); setappdata(0,'cltGuiTestFile',fP_); push(fig,'Export report'); tP_ = ''; if isfile(fP_), tP_ = char(extractFileText(fP_)); end
+rows(end+1,:) = check('G60 Export report writes a PDF with the input hash',contains(tP_,hY_) && startsWithLabel(fig,'Report saved'),'roadmap F1');
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
 setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');
