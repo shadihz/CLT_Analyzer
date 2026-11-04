@@ -84,6 +84,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `loadModel` | public | `model = loadModel(file)` | LOADMODEL  read a model file written by saveModel and check that it can be used. |
 | `modelFormatVersion` | public | `v = modelFormatVersion()` | MODELFORMATVERSION  version number of the model-file format (increase when fields change). |
 | `modelHash` | public | `h = modelHash(inputs)` | MODELHASH  SHA-256 fingerprint of the model INPUTS: equal hash = identical inputs. |
+| `modelMeta` | public | `meta = modelMeta(inputs)` | MODELMETA  metadata of a model: format version, program and its version, time, MATLAB release, SHA-256 hash of the inputs. |
 | `modelSummary` | public | `lines = modelSummary(model)` | MODELSUMMARY  short text description of a model (for logs, reports and the load message). |
 | `saveModel` | public | `model = saveModel(file,model)` | SAVEMODEL  write a model struct (fields: inputs, results, notes) to a .mat file with metadata. |
 
@@ -173,6 +174,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | function | visibility | signature | purpose |
 |---|---|---|---|
 | `buildReport` | public | `s = buildReport(R,L,M,ro)` | ro (optional) = [K n] per material: nonlinear in-plane shear (shearLaw, roadmap E3) in the progressive damage, plus the +-45 test block |
+| `exportReportDoc` | public | `exportReportDoc(file,lines,fp,ax)` | writes the report by file type (roadmap F1): .txt the report lines only (as before); .docx / .pdf (MATLAB Report Generator) a title, |
 | `fmtMat` | private | `s = fmtMat(X,fmt)` |  |
 | `layupString` | private | `s = layupString(L,C)` |  |
 
@@ -181,5 +183,6 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | function | visibility | signature | purpose |
 |---|---|---|---|
 | `animWrite` | public | `animWrite(file,frames,fps)` | ANIMWRITE  write animation frames (cell array of RGB images of one size, e.g. from getframe) to a .gif or .mp4 file (roadmap C3). |
+| `appVersion` | public | `v = appVersion()` | APPVERSION  program version (semantic), written into model files and reports; raise it with each release in docs/CHANGELOG.md. |
 | `mergeStruct` | public | `s = mergeStruct(s,t)` | MERGESTRUCT  copy every field of t into s (fields of t overwrite fields of s with the same name). |
 | `ternary` | public | `out = ternary(cond,a,b)` |  |

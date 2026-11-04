@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## version 2.1.0, sprint 7: F1 report export to Word / PDF with the model fingerprint (test-first)
+- Export report saves Word (.docx), PDF or text. Word and PDF (MATLAB Report Generator): page 1 is the model fingerprint (input SHA-256, program version, MATLAB release, date, materials and layup, loads, environment, plate, key results, the user's note), then the report with its sections as headings and the tables in a fixed-width font, then every plot that has content, with its title as caption (at most 16 x 11 cm, so a picture and its caption share a page). Text export unchanged. Without Report Generator the report is saved as text and the status line says so.
+- New: report/exportReportDoc, modelio/modelMeta (now used by saveModel; model files also store the program version), utils/appVersion (2.1.0). modelSummary shows the program version and the key results.
+- Found while testing: a tall plot at full width filled a page and pushed its caption to the next one (height capped). The new GUI checks first left the file-dialog stand-in pointing at the PDF, so the next check loaded the PDF as a model (test fixed).
+- Rows AY1-AY7, GUI checks G59-G60. Evidence: docs/tdd/F1-report-export.tdd.md. Left for later: X21-X24.
+
 ## sprint 6: E7 Newmark 1959 check (paper supplied by the user)
 - Row AX10: relative period error of the average-acceleration method at h/T = 0.05, 0.10, 0.20, 0.25 against Newmark 1959 Table 2(a), beta = 1/4 (printed 0.008, 0.033, 0.121, 0.179; measured 0.0082, 0.0321, 0.1199, 0.1800). Eqs. 13, 16, 21 confirm the closed form used by AX3. Source note: validation/benchmarks/newmark1959.source.txt.
 

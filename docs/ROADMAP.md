@@ -76,7 +76,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 ## Phase F - Productivity and quality (A)
 | ID | Item | Cost | Notes |
 |---|---|---|---|
-| F1 | Report export (Word / PDF) with model fingerprint | M | |
+| F1 | DONE (Export report: Word, PDF or text; page 1 = model fingerprint: input SHA-256, program version, MATLAB, date, key results, note; report sections as headings, tables in a fixed-width font, every plot with its title). Report export (Word / PDF) with model fingerprint | M | MATLAB Report Generator; without it the report is saved as text |
 | F2 | Batch and parametric studies, sensitivity, Monte Carlo, B-basis allowables | M-L | |
 | F3 | Layup optimisation with manufacturing rules | M-L | |
 | F4 | Material import from CSV with mean, SD and source | S-M | |
@@ -106,6 +106,10 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | X18 | Khdeir and Reddy 1989 period: our exact FSDT and the elements give 1.34 ms, their Fig. 1(a) about 1.23 ms with the same static level; check their mass density units (lb/in^3) or ask for their table values | E7 | open question |
 | X19 | Transient analysis with large deflection, RZT, the exact hole / notch mesh and the four-sided plate | E7 | refused today |
 | X20 | Impact and contact (impactor model), explicit time integration for very short pulses, transient thermal loads, load histories per load (today one history scales all loads) | E7 | |
+| X21 | git commit id (or a hash of the program files) in the report fingerprint, so a report names the exact code that produced it | F1 | today: version number only; outside a git checkout there is no commit id |
+| X22 | Report template: company logo, title page, page header and footer, editable styles (a .dotx / PDF template) | F1 | today: the Report Generator default styles |
+| X23 | Choose which plots go into the report (today every plot that has content; plots that cannot be drawn are left out) | F1 | |
+| X24 | Locked or signed PDF for formal records | F1 | |
 
 ## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/, then the listed check is added)
 | Paper | For | What it would add |
