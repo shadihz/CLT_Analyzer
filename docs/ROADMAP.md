@@ -119,6 +119,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | X31 | Three-parameter Weibull for basis values; basis-value block in the Word / PDF report; basis values written into the material library (with F4) | F2 | low priority |
 | X32 | Layup optimisation on the FE plate model (other supports, holes, D16 / D26 included) and with shear Nxy in buckling (Jing et al. 2015 Eqs. 12-14, supplied) | F3 | closed form today: simply supported, Nx and Ny |
 | X33 | Layup optimisation: continuous angles / lamination parameters, ply drops and variable thickness, multi-objective (Pareto) results, weight or cost with sandwich cores, moments as loads; a genetic algorithm only if exact search becomes too slow for very thick laminates | F3 | |
+| X34 | Layup optimisation with bending moments as loads and with unsymmetric or unbalanced layups (single-ply genes), as the user's LaminateOptimizer.m allows; needs a bound for position-dependent failure | F3 | today refused (moments) or excluded (unbalanced stacks) |
 
 ## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/, then the listed check is added)
 | Paper | For | What it would add |
