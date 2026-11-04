@@ -227,6 +227,7 @@ tHyg  = uitab(tabs,'Title','Temperature & humidity effects');
 tSti  = uitab(tabs,'Title','Stiffness vs. direction');
 tPlt  = uitab(tabs,'Title','Plate & constraints');
 tFE   = uitab(tabs,'Title','Free edge');                       % roadmap E6 (after the plate tab, so that tab stays in view)
+tStd  = uitab(tabs,'Title','Studies');                         % roadmap F2 stage A
 
 % Results
 gr = uigridlayout(tRes,[1 1]); gr.Padding = [4 4 4 4];
@@ -297,6 +298,29 @@ ddFI = uidropdown(gFEc,'Items',{'(analyse first)'},'ItemsData',0,'Tag','feIf');
 uibutton(gFEc,'Text','Compute free-edge stresses','ButtonPushedFcn',@(~,~)computeFreeEdge());
 axFE2 = uiaxes(gFE); axFE2.Tag = 'feAx';
 txFE = uitextarea(gFE,'Value',{'Uses the applied Nx (Loads & environment) and the environment; Ny, Nxy and moments are not included.'},'Editable','off','Tag','feTxt','FontName','Consolas');
+
+% Parametric study and one-at-a-time sensitivity of the analysed laminate (roadmap F2 stage A)
+gSt = uigridlayout(tStd,[3 1]); gSt.RowHeight = {'fit','1x',170};
+gStc = uigridlayout(gSt,[2 1]); gStc.RowHeight = {'fit','fit'}; gStc.Padding = [0 0 0 0];
+gSt1 = uigridlayout(gStc,[1 5]); gSt1.ColumnWidth = {'fit','fit','fit','1x','fit'}; gSt1.Padding = [0 0 0 0];
+ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)'},'Tag','stKind');
+ddStP = uidropdown(gSt1,'Items',{'Ply angle (group)','Ply thickness','Material property','Load component','Temperature','Moisture'},'Tag','stPar');
+uilabel(gSt1,'Text','plies / material and property / component');
+edStT = uieditfield(gSt1,'Value','1','Tag','stTarget','Tooltip',['Ply angle or thickness: ply numbers, e.g. 2 3 6 7 (angles keep their signs). ' ...
+    'Material property: material row and property, e.g. 1 Xt (units as in the material table). Load component: 1 to 6 = Nx Ny Nxy Mx My Mxy. Not used for temperature and moisture.']);
+uibutton(gSt1,'Text','Run study','ButtonPushedFcn',@(~,~)runStudy());
+gSt2 = uigridlayout(gStc,[1 9]); gSt2.ColumnWidth = {'fit',60,60,50,'fit','fit','fit',50,'fit'}; gSt2.Padding = [0 0 0 0];
+uilabel(gSt2,'Text','from / to / points');
+edStF = uieditfield(gSt2,'numeric','Value',0,'Tag','stFrom'); edStTo = uieditfield(gSt2,'numeric','Value',90,'Tag','stTo');
+edStN = uieditfield(gSt2,'numeric','Value',13,'Limits',[2 200],'RoundFractionalValues','on','Tag','stN');
+uilabel(gSt2,'Text','result');
+ddStO = uidropdown(gSt2,'Items',{'Ex [MPa]','Ey [MPa]','Gxy [MPa]','nuxy','first-ply failure (load factor)','ultimate (load factor)'}, ...
+    'ItemsData',{'Ex','Ey','Gxy','nuxy','fpf','ult'},'Tag','stOut');
+uilabel(gSt2,'Text','sensitivity step [%]');
+edStD = uieditfield(gSt2,'numeric','Value',5,'Limits',[0.1 50],'Tag','stDelta');
+uibutton(gSt2,'Text','Export study CSV...','ButtonPushedFcn',@(~,~)exportStudy());
+axSt = uiaxes(gSt); axSt.Tag = 'stAx';
+tbSt = uitable(gSt,'Tag','stTab');
 
 % Directional stiffness
 gt = uigridlayout(tSti,[2 2]); gt.RowHeight = {'1.1x','1x'}; gt.ColumnWidth = {'1x','0.8x'};
@@ -1178,6 +1202,50 @@ applyScale();
         xlabel(ax,'Nx [N/mm]'); ylabel(ax,'Ny [N/mm]');
         title(ax,sprintf('Reference vs environment (%s)',critNames{Fc.crit}));
         hold(ax,'off');
+    end
+
+    function runStudy()
+        % parametric sweep or one-at-a-time sensitivity of the analysed laminate (roadmap F2 stage A); loads, environment, failure settings as analysed
+        if isempty(S.R) || S.bad, status.Text = 'Study: run the laminate analysis first (Analyze).'; status.FontColor = [0.75 0 0]; return; end
+        opt = struct(); if cbNlShear.Value, opt.ro = shearLawData(S.M.name); end
+        o = ddStO.Value; oName = ddStO.Items{strcmp(ddStO.ItemsData,o)}; ax = axSt; cla(ax,'reset');   % clears the tornado labels
+        status.Text = 'Study running...'; status.FontColor = [0 0 0]; drawnow;
+        try
+            if startsWith(ddStK.Value,'Sensitivity')
+                T = sensitivity(S.M,S.L,S.R.loads,S.H,S.F,edStD.Value/100,opt); [~,i] = sort(abs(T.(o)),'descend');
+                barh(ax,T.(o)(i)); ax.YTick = 1:numel(i); ax.YTickLabel = T.input(i); ax.YDir = 'reverse';
+                xlabel(ax,'d ln(result) / d ln(input)'); title(ax,sprintf('Sensitivity of %s (each input +-%g %%)',oName,edStD.Value));
+                tbSt.Data = [T.input num2cell(T{:,2:end})]; msg = sprintf('Study: sensitivity of %s to %d inputs.',oName,height(T));
+            else
+                tk = strsplit(strtrim(edStT.Value)); num = str2double(tk);
+                switch ddStP.Value
+                    case 'Ply angle (group)', par = struct('kind','angle','plies',num); xl = sprintf('angle of plies %s [deg] (signs kept)',edStT.Value);
+                    case 'Ply thickness',     par = struct('kind','thick','plies',num); xl = sprintf('thickness of plies %s [mm]',edStT.Value);
+                    case 'Material property', par = struct('kind','mat','mat',num(1),'prop',tk{end}); xl = sprintf('material %s: %s',tk{1},tk{end});
+                    case 'Load component',    par = struct('kind','load','comp',num(1)); xl = sprintf('load component %s (1..6 = Nx Ny Nxy Mx My Mxy)',tk{1});
+                    case 'Temperature',       par = struct('kind','T'); xl = 'service temperature [C]';
+                    otherwise,                par = struct('kind','M'); xl = 'moisture [%]';
+                end
+                T = paramStudy(S.M,S.L,S.R.loads,S.H,S.F,par,linspace(edStF.Value,edStTo.Value,edStN.Value),opt);
+                plot(ax,T.value,T.(o),'o-','LineWidth',1.4); xlabel(ax,xl); ylabel(ax,oName); title(ax,[oName ' vs ' xl]);
+                tbSt.Data = num2cell(T{:,:}); msg = sprintf('Study: %s at %d values of %s.',oName,height(T),xl);
+            end
+        catch ME
+            status.Text = ['Study failed: ' ME.message]; status.FontColor = [0.75 0 0]; return
+        end
+        grid(ax,'on'); box(ax,'on'); ax.Tag = 'stAx'; tbSt.ColumnName = T.Properties.VariableNames; S.study = T;   % plot / barh reset the axes, tag included
+        status.Text = msg; status.FontColor = [0 0.5 0];
+    end
+
+    function exportStudy()
+        if ~isfield(S,'study') || isempty(S.study), status.Text = 'Study: run a study first.'; status.FontColor = [0.75 0 0]; return; end
+        [f,p] = uiputfile('*.csv','Export study','study.csv'); if isequal(f,0), return; end
+        try
+            writetable(S.study,fullfile(p,f));
+        catch ME
+            status.Text = ['Warning: study not saved, cannot write ' fullfile(p,f) ' (' ME.message ')']; status.FontColor = [0.75 0 0]; return
+        end
+        status.Text = ['Study table saved to ' fullfile(p,f)]; status.FontColor = [0 0.5 0];
     end
 
     function computeFreeEdge()
@@ -2286,6 +2354,8 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
         in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value,'dTz',edDTz.Value,'k3',edK3.Value, ...
             'moist',edMoist.Value,'RH',edRH.Value,'days',edDays.Value,'faces',edFaces.Value,'D3',edD3.Value,'Mm',edMm.Value);
 in.fe = struct('b',edFB.Value);                                % free-edge strip width (roadmap E6)
+in.study = struct('kind',ddStK.Value,'par',ddStP.Value,'target',edStT.Value,'from',edStF.Value,'to',edStTo.Value,'n',edStN.Value, ...
+    'out',ddStO.Value,'delta',edStD.Value);                     % study settings (roadmap F2 stage A)
 in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value);   % transient settings (roadmap E7)
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
@@ -2351,6 +2421,7 @@ in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTr
             if isfield(in.env,'dTz'), edDTz.Value = in.env.dTz; edK3.Value = in.env.k3; else, edDTz.Value = 0; edK3.Value = ''; end   % old models: uniform temperature
             if isfield(in.env,'moist'), edMoist.Value = in.env.moist; edRH.Value = in.env.RH; edDays.Value = in.env.days; edFaces.Value = in.env.faces; edD3.Value = in.env.D3; edMm.Value = in.env.Mm; else, edMoist.Value = 'uniform'; end   % old models: uniform moisture
 if isfield(in,'fe'), edFB.Value = in.fe.b; end
+if isfield(in,'study'), st = in.study; ddStK.Value = st.kind; ddStP.Value = st.par; edStT.Value = st.target; edStF.Value = st.from; edStTo.Value = st.to; edStN.Value = st.n; ddStO.Value = st.out; edStD.Value = st.delta; end
 if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td; edTrT.Value = in.trans.T; edTrDt.Value = in.trans.dt; edTrZ.Value = in.trans.zeta; end   % transient settings (roadmap E7)
             edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
             ddCrit.Value = in.fail.crit; edF12.Value = in.fail.f12;
