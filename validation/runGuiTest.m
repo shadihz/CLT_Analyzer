@@ -227,6 +227,12 @@ lay_ = tO_.Data{1,2}; push(fig,'Use this layup'); tb2_ = findall(fig,'Type','uit
 rows(end+1,:) = check('G72 Use this layup: the layer table holds the optimised 16 plies and the laminate is analysed again',size(tL2_.Data,1) == 16 && isequal(cell2mat(tL2_.Data(:,2))',str2num(lay_)) && startsWithLabel(fig,'Analysis OK'),'roadmap F3'); %#ok<ST2NM>
 sw_('loPlies','24'); setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...'); sw_('loPlies','8'); push(fig,'Load model...');
 rows(end+1,:) = check('G73 the optimisation settings are saved with the model',strcmp(findall(fig,'Tag','loPlies').Value,'24'),'roadmap F3');
+sw_('loAng','0 45 90'); sw_('loObj','stiffness'); sw_('loPlies','16'); push(fig,'Run optimisation'); tO_ = findall(fig,'Tag','loTab'); aO_ = findall(fig,'Tag','loAx');
+cn_ = string(tO_.ColumnName); rC_ = findall(aO_,'Type','patch'); ec_ = arrayfun(@(p) isequal(p.EdgeColor,[1 0 0]),rC_);
+rows(end+1,:) = check('G74 stiffness objective with allowed angles: stiffness index, all five criteria, critical ply and required thickness listed, critical plies outlined',size(tO_.Data,1) >= 1 && ...
+    any(contains(cn_,'stiffness index')) && any(contains(cn_,'Hashin')) && any(contains(cn_,'max strain')) && any(contains(cn_,'critical ply')) && any(contains(cn_,'ply t for factor 1')) && any(ec_),'LaminateOptimizer features');
+fO_ = fullfile(d,'opt.csv'); setappdata(0,'cltGuiTestFile',fO_); push(fig,'Export optimisation CSV...'); tC2_ = table(); if isfile(fO_), tC2_ = readtable(fO_); end
+rows(end+1,:) = check('G75 the optimisation table is exported as CSV',height(tC2_) == size(tO_.Data,1) && width(tC2_) == numel(tO_.ColumnName),'LaminateOptimizer features');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
