@@ -1,0 +1,8 @@
+Newmark, A method of computation for structural dynamics, J. Eng. Mech. Div. ASCE 85 (EM3) (1959) 67-94; scanned copy supplied by the user
+(validation/benchmarks/sources/file.pdf, not in git), read from the page images:
+Eqs. 2-3 (p. 71): v_n+1 = v_n + (1 - gamma) a_n h + gamma a_n+1 h; x_n+1 = x_n + v_n h + (1/2 - beta) a_n h^2 + beta a_n+1 h^2; gamma = 1/2 gives no spurious damping.
+Eqs. 13, 16, 21 (pp. 73-74): alpha^2 = theta^2 / (1 + beta theta^2), alpha = 2 sin(phi/2), Ts/T = theta/phi, theta = omega h. For beta = 1/4 this gives
+tan(phi/2) = theta/2, Ts/T = theta / (2 atan(theta/2)): the closed form used by row AX3.
+Table 1 (p. 75): beta = 1/4 has no stability limit. Table 2(b) (p. 76): beta = 1/4 gives zero error in the maximum response to an initial velocity.
+Table 2(a) (p. 76), relative errors in period, beta = 1/4 column: h/T = 0.05, 0.10, 0.20, 0.25, 0.318, 0.389, 0.450 -> 0.008, 0.033, 0.121, 0.179, 0.273, 0.382, 0.480.
+Row AX10 checks the first four (free vibration of the plate's first mode, period from the zero crossings): measured 0.0082, 0.0321, 0.1199, 0.1800.

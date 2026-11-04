@@ -1022,6 +1022,13 @@ rows(end+1,:) = rec('AX8 ... and against the paper''s Fig. 1(a), read at 220 dpi
 okX = abs(plateAtStep(R1,R1.trans.ts(end)).w(9,9) - R1.trans.wp(end)) < 1e-12*abs(wsX); gotX = '';
 try, P9 = P1; P9.nlin = struct('on',true,'steps',2,'tol',1e-6,'maxit',30); plateSolve(P9); catch ME, gotX = ME.identifier; end
 rows(end+1,:) = rec('AX9 the saved states play back the stored history, and large deflection with the transient analysis is refused (1 = yes)',1,double(okX && strcmp(gotX,'plateSolve:transient')),0,gotX);
+hTX = [0.05 0.10 0.20 0.25]; eNm = [0.008 0.033 0.121 0.179]; gX = zeros(1,4);   % Newmark 1959 Table 2(a), beta = 1/4 column (page 76)
+for kX = 1:4
+    P10 = P2; P10.trans.T = 20*T1X; P10.trans.dt = hTX(kX)*T1X; R10 = plateSolve(P10); wq = R10.trans.wp; tq = R10.trans.t; iu = find(wq(1:end-1) < 0 & wq(2:end) >= 0);
+    tz = tq(iu) - wq(iu).*(tq(iu+1) - tq(iu))./(wq(iu+1) - wq(iu)); gX(kX) = mean(diff(tz))/T1X - 1;
+end
+rows(end+1,:) = rec('AX10 Newmark 1959 Table 2(a), beta = 1/4: relative period error at h/T = 0.05, 0.10, 0.20, 0.25 = 0.008, 0.033, 0.121, 0.179 (max difference)',0,max(abs(gX - eNm)),0.003, ...
+    sprintf('measured %s; the table is printed to 3 decimals; Eqs. 13, 16, 21 give the closed form of AX3',mat2str(round(gX,4))));
 
 %% D. material library sanity
 lib = materialLibrary(); bad = 0;

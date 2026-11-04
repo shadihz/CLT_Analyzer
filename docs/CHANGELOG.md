@@ -1,5 +1,8 @@
 # Change log (validation-relevant)
 
+## sprint 6: E7 Newmark 1959 check (paper supplied by the user)
+- Row AX10: relative period error of the average-acceleration method at h/T = 0.05, 0.10, 0.20, 0.25 against Newmark 1959 Table 2(a), beta = 1/4 (printed 0.008, 0.033, 0.121, 0.179; measured 0.0082, 0.0321, 0.1199, 0.1800). Eqs. 13, 16, 21 confirm the closed form used by AX3. Source note: validation/benchmarks/newmark1959.source.txt.
+
 ## sprint 6: E7 transient dynamics, Newmark average acceleration (test-first; paper supplied by the user)
 - plateSolve analysis 'transient' (grid mesh): the plate loads scaled by a history f(t) (step, rectangular pulse, ramp, half-sine pulse, sine, triangular pulse, or a table), consistent mass with rotary inertia, Rayleigh damping matched at the first two non-rigid frequencies; plate/private/plateNewmark (factorised once). Result: w(t) at the plate centre, energy, the peak, the static reference, 200 saved states; the stresses are those at the peak. plateAtStep plays a transient result (time instead of load factor), so Play and Export GIF / MP4 show the history.
 - Checks (rows AX1-AX9): one-mode step response; energy conserved over 100 periods (1e-11); period elongation = Omega/(2 atan(Omega/2)) (3e-5); logarithmic decrement (0.4 percent); slow ramp ends static (0.2 percent); half-sine shock spectrum (0.3 percent); Khdeir and Reddy 1989 [0/90/0] a/h = 5 against the exact FSDT modal solution during the pulse (1.4 percent) and against their Fig. 1(a): peak 25.2 against 24.9 mm, period 1.34 against about 1.23 ms (9 percent longer; open question, X18).

@@ -4,6 +4,4 @@ Compos. Sci. Technol. 34 (1989) 205-224 (doi 10.1016/0266-3538(89)90029-0); read
 rho = 1603.03 kg/m^3; load q0 sin(pi x/a) sin(pi y/b), q0 = 68.9476 MPa, rectangular (step) pulse of duration t1 = 0.006 s; FSDT with
 shear correction 5/6 (solution: modal superposition, Eqs. 33-37). Fig. 1(a), FSDT: centre deflection swings between 0 and the peak
 (first read at 90 dpi as 1.1 in and 0.96 ms, corrected): read at 220 dpi, peak about 0.98 in (24.9 mm), period about 1.23 ms. Our exact FSDT solution with the printed constants gives 25.2 mm and 1.34 ms: the static level agrees within 1.4 percent, the period is 9 percent longer (open question; perhaps a mass-density unit convention in the paper).
-Newmark 1959 was supplied only as the one-page closure (no formulas); not used: the period elongation of the average-acceleration
-method is the standard closed form T_num / T = Omega / (2 atan(Omega/2)), Omega = 2 pi dt / T.
 The paper itself is kept locally in validation/benchmarks/sources (not in git).
