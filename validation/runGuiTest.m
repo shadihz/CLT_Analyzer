@@ -39,8 +39,8 @@ rows(end+1,:) = check('G65 Monte Carlo: probability-of-failure curve drawn, summ
     any(contains(string(tS_.Data(:,1)),'probability of failure')) && any(contains(string(tS_.Data(:,1)),'B-basis')) && labelHas(fig,'Monte Carlo'),'roadmap F2 stage B');
 sw_('stKind','Basis values from test data'); sw_('stData',{'106.358 105.899 88.464 103.902 80.206 109.200 61.014 99.321 115.862 82.613 85.369'; ...
     '115.802 44.322 117.328 88.678 107.677 108.960 116.123 80.233 106.146 104.668 104.235'}); push(fig,'Run study'); tS_ = findall(fig,'Tag','stTab'); aS_ = findall(fig,'Tag','stAx');
-rows(end+1,:) = check('G68 basis values from pasted test data: CMH-17 example gives the nonparametric method, B = 37.9, the outlier, and the fitted curves',~isempty(aS_) && numel(findall(aS_,'Type','line')) >= 4 && ...
-    any(contains(string(tS_.Data),'nonparametric')) && any(contains(string(tS_.Data),'37.9')) && any(contains(string(tS_.Data),'44.322')) && labelHas(fig,'Basis values'),'roadmap F2 stage C');
+rows(end+1,:) = check('G68 basis values from pasted test data: CMH-17 example gives the nonparametric method, B = 37.89 (STAT17 37.9), the outlier, and the fitted curves',~isempty(aS_) && numel(findall(aS_,'Type','line')) >= 4 && ...
+    any(contains(string(tS_.Data),'nonparametric'),'all') && any(contains(string(tS_.Data),'37.89'),'all') && any(contains(string(tS_.Data),'44.322'),'all') && labelHas(fig,'Basis values'),'roadmap F2 stage C');
 sw_('stKind','Parameter sweep');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
@@ -218,9 +218,9 @@ tR_.Data = rv0_; sw_('stKind','Parameter sweep');
 sw_('stMcN',222); setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...'); hB_ = loadModel(fm).meta.hash; sw_('stMcN',111); push(fig,'Batch run model files...'); tS_ = findall(fig,'Tag','stTab');
 rows(end+1,:) = check('G69 batch run of a saved model file: one row with its input hash and results, and the window keeps its own inputs afterwards',size(tS_.Data,1) == 1 && ...
     any(contains(string(tS_.Data(1,:)),hB_(1:12))) && findall(fig,'Tag','stMcN').Value == 111 && labelHas(fig,'Batch run'),'roadmap F2 stage C');
-eDt_ = findall(fig,'Tag','stData'); eDt_.Value = {'1 2 3'}; findall(fig,'Tag','stModCV').Value = true; push(fig,'Save model...'); eDt_.Value = {''}; findall(fig,'Tag','stModCV').Value = false; push(fig,'Load model...');
-rows(end+1,:) = check('G70 the test data and the modified-CV option are saved with the model',strcmp(strjoin(cellstr(eDt_.Value),' '),'1 2 3') && findall(fig,'Tag','stModCV').Value,'roadmap F2 stage C');
-eDt_.Value = {''}; findall(fig,'Tag','stModCV').Value = false;
+eDt_ = findall(fig,'Tag','stData'); cMv_ = findall(fig,'Tag','stModCV'); eDt_.Value = {'1 2 3'}; cMv_.Value = true; push(fig,'Save model...'); eDt_.Value = {''}; cMv_.Value = false; push(fig,'Load model...');
+rows(end+1,:) = check('G70 the test data and the modified-CV option are saved with the model',strcmp(strjoin(cellstr(eDt_.Value),' '),'1 2 3') && cMv_.Value,'roadmap F2 stage C');
+eDt_.Value = {''}; cMv_.Value = false;
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');

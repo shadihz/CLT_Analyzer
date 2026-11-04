@@ -300,10 +300,10 @@ axFE2 = uiaxes(gFE); axFE2.Tag = 'feAx';
 txFE = uitextarea(gFE,'Value',{'Uses the applied Nx (Loads & environment) and the environment; Ny, Nxy and moments are not included.'},'Editable','off','Tag','feTxt','FontName','Consolas');
 
 % Parametric study and one-at-a-time sensitivity of the analysed laminate (roadmap F2 stage A)
-gSt = uigridlayout(tStd,[4 1]); gSt.RowHeight = {'fit',100,'1x',170};
+gSt = uigridlayout(tStd,[4 1]); gSt.RowHeight = {'fit',132,'1x',170};
 gStc = uigridlayout(gSt,[2 1]); gStc.RowHeight = {'fit','fit'}; gStc.Padding = [0 0 0 0];
 gSt1 = uigridlayout(gStc,[1 5]); gSt1.ColumnWidth = {'fit','fit','fit','1x','fit'}; gSt1.Padding = [0 0 0 0];
-ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo'},'Tag','stKind');
+ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo','Basis values from test data'},'Tag','stKind');
 ddStP = uidropdown(gSt1,'Items',{'Ply angle (group)','Ply thickness','Material property','Load component','Temperature','Moisture'},'Tag','stPar');
 uilabel(gSt1,'Text','plies / material and property / component');
 edStT = uieditfield(gSt1,'Value','1','Tag','stTarget','Tooltip',['Ply angle or thickness: ply numbers, e.g. 2 3 6 7 (angles keep their signs). ' ...
@@ -319,17 +319,24 @@ ddStO = uidropdown(gSt2,'Items',{'Ex [MPa]','Ey [MPa]','Gxy [MPa]','nuxy','first
 uilabel(gSt2,'Text','sensitivity step [%]');
 edStD = uieditfield(gSt2,'numeric','Value',5,'Limits',[0.1 50],'Tag','stDelta');
 uibutton(gSt2,'Text','Export study CSV...','ButtonPushedFcn',@(~,~)exportStudy());
-gSt3 = uigridlayout(gSt,[1 2]); gSt3.ColumnWidth = {'1x','fit'}; gSt3.Padding = [0 0 0 0];      % Monte Carlo inputs (roadmap F2 stage B)
+gSt3 = uigridlayout(gSt,[1 3]); gSt3.ColumnWidth = {'1x','fit',230}; gSt3.Padding = [0 0 0 0];  % Monte Carlo inputs (stage B), test data (stage C)
 tbRv = uitable(gSt3,'Tag','stRv','ColumnName',{'Monte Carlo: random input','target','distribution','CoV [%]'},'ColumnEditable',true, ...
     'ColumnFormat',{{'Material property','Load component','Ply thickness','Ply angle'},'char',{'normal','lognormal','weibull'},'numeric'}, ...
     'Data',{'Material property','1 Xt','weibull',8; 'Material property','1 Yt','weibull',10; 'Load component','1','lognormal',10}, ...
     'Tooltip','Mean = the current value. Target as for the sweep: material row and property (1 Xt), load component (1 = Nx), ply numbers. Inputs are independent.');
-gSt4 = uigridlayout(gSt3,[3 4]); gSt4.ColumnWidth = {'fit',70,'fit',50}; gSt4.Padding = [0 0 0 0];
+gSt4 = uigridlayout(gSt3,[4 4]); gSt4.ColumnWidth = {'fit',70,'fit',50}; gSt4.RowHeight = {'fit','fit','fit','fit'}; gSt4.Padding = [0 0 0 0];
 uilabel(gSt4,'Text','samples'); edMcN = uieditfield(gSt4,'numeric','Value',2000,'Limits',[10 1e6],'RoundFractionalValues','on','Tag','stMcN');
 uilabel(gSt4,'Text','seed'); edSeed = uieditfield(gSt4,'numeric','Value',1,'Limits',[0 2^31],'RoundFractionalValues','on','Tag','stSeed');
 cbUlt = uicheckbox(gSt4,'Text','ultimate too (slower)','Tag','stUlt'); cbUlt.Layout.Column = [1 4];
 uibutton(gSt4,'Text','Add random input','ButtonPushedFcn',@(~,~)addRv());
 bRvD = uibutton(gSt4,'Text','Delete random input','ButtonPushedFcn',@(~,~)deleteRv()); bRvD.Layout.Column = [3 4];
+bBat = uibutton(gSt4,'Text','Batch run model files...','ButtonPushedFcn',@(~,~)batchRun(), ...
+    'Tooltip','Analyse saved model files one after the other: one table row each (input hash, stiffness, largest failure index); this window keeps its inputs.');
+bBat.Layout.Column = [1 4];
+gSt5 = uigridlayout(gSt3,[3 1]); gSt5.RowHeight = {'fit','1x','fit'}; gSt5.Padding = [0 0 0 0]; gSt5.RowSpacing = 2;
+uilabel(gSt5,'Text','Test data for basis values (one sample):');
+edDat = uitextarea(gSt5,'Value',{''},'Tag','stData','Tooltip','Paste the test values (spaces, commas or new lines). CMH-17 single-sample procedure: batches are not considered.');
+cbMod = uicheckbox(gSt5,'Text','also modified CV (CMH-17 8.4.4)','Tag','stModCV');
 axSt = uiaxes(gSt); axSt.Tag = 'stAx';
 tbSt = uitable(gSt,'Tag','stTab');
 
@@ -1217,13 +1224,36 @@ applyScale();
 
     function runStudy()
         % parametric sweep or one-at-a-time sensitivity of the analysed laminate (roadmap F2 stage A); loads, environment, failure settings as analysed
-        if isempty(S.R) || S.bad, status.Text = 'Study: run the laminate analysis first (Analyze).'; status.FontColor = [0.75 0 0]; return; end
-        opt = struct(); if cbNlShear.Value, opt.ro = shearLawData(S.M.name); end
+        isBasis = strcmp(ddStK.Value,'Basis values from test data');     % test data only, no laminate needed
+        if ~isBasis && (isempty(S.R) || S.bad), status.Text = 'Study: run the laminate analysis first (Analyze).'; status.FontColor = [0.75 0 0]; return; end
+        opt = struct(); if ~isBasis && cbNlShear.Value, opt.ro = shearLawData(S.M.name); end
         o = ddStO.Value; oName = ddStO.Items{strcmp(ddStO.ItemsData,o)}; ax = axSt; cla(ax,'reset');   % clears the tornado labels
         status.Text = 'Study running...'; status.FontColor = [0 0 0]; drawnow;
         colN = {};
         try
-            if strcmp(ddStK.Value,'Monte Carlo')                    % roadmap F2 stage B
+            if isBasis                                              % roadmap F2 stage C
+                tok = regexp(strjoin(cellstr(edDat.Value),' '),'[^\s,;]+','match'); xd = str2double(tok);
+                if isempty(xd) || any(isnan(xd)), error('Test data: only numbers separated by spaces, commas or new lines.'); end
+                Bv = basisValues(xd,struct('modcv',cbMod.Value)); xsd = sort(xd(:)); nd = numel(xsd);
+                plot(ax,xsd,((1:nd)' - 0.5)/nd,'ko','DisplayName','test data'); hold(ax,'on');
+                rg = xsd(end) - xsd(1); xx = linspace(xsd(1) - 0.2*rg - eps,xsd(end) + 0.2*rg + eps,300);
+                plot(ax,xx,0.5*erfc(-(xx - Bv.mean)/Bv.sd/sqrt(2)),'-','LineWidth',1.4,'DisplayName',sprintf('normal (OSL %.3g)',Bv.normal.osl));
+                if isfinite(Bv.lognormal.mu), xp = xx(xx > 0); plot(ax,xp,0.5*erfc(-(log(xp) - Bv.lognormal.mu)/Bv.lognormal.sigma/sqrt(2)),'--','LineWidth',1.4,'DisplayName',sprintf('lognormal (OSL %.3g)',Bv.lognormal.osl)); end
+                if isfinite(Bv.weibull.scale), xp = xx(xx > 0); plot(ax,xp,1 - exp(-(xp/Bv.weibull.scale).^Bv.weibull.shape),'-.','LineWidth',1.4,'DisplayName',sprintf('Weibull (OSL %.3g)',Bv.weibull.osl)); end
+                if isfinite(Bv.B), xline(ax,Bv.B,'r:',sprintf('B-basis (%s)',Bv.chosen),'HandleVisibility','off'); end
+                hold(ax,'off'); legend(ax,'Location','southeast'); xlabel(ax,'test value'); ylabel(ax,'cumulative probability');
+                title(ax,sprintf('Basis values, CMH-17 single sample (n = %d): %s, B = %.4g, A = %.4g',nd,Bv.chosen,Bv.B,Bv.A));
+                f4 = @(v) sprintf('%.4g',v);
+                cB = {'normal',f4(Bv.normal.osl),sprintf('mean %.4g, sd %.4g',Bv.mean,Bv.sd),f4(Bv.normal.B),f4(Bv.normal.A); ...
+                    'lognormal',f4(Bv.lognormal.osl),sprintf('mu %.4g, sigma %.4g',Bv.lognormal.mu,Bv.lognormal.sigma),f4(Bv.lognormal.B),f4(Bv.lognormal.A); ...
+                    'Weibull',f4(Bv.weibull.osl),sprintf('scale %.4g, shape %.4g',Bv.weibull.scale,Bv.weibull.shape),f4(Bv.weibull.B),f4(Bv.weibull.A); ...
+                    'nonparametric','',sprintf('%s, B rank %d',Bv.nonpar.method,Bv.nonpar.rB),f4(Bv.nonpar.B),f4(Bv.nonpar.A)};
+                if cbMod.Value, cB(end+1,:) = {'normal, modified CV','',sprintf('CV* %.3g %%',Bv.modcv.cv),f4(Bv.modcv.B),f4(Bv.modcv.A)}; end
+                oTxt = 'none'; if ~isempty(Bv.outliers), oTxt = strjoin(arrayfun(@(v) sprintf('%g',v),xd(Bv.outliers),'UniformOutput',false),', '); end
+                cB = [cB; {'chosen (CMH-17 8.3.6.5.4)','',Bv.chosen,f4(Bv.B),f4(Bv.A); 'outliers (max normed residual, 5 %; investigate, not removed)','',oTxt,'',''}];
+                tbSt.Data = cB; colN = {'model','OSL','parameters','B-basis','A-basis'}; T = cell2table(cB,'VariableNames',colN);
+                msg = sprintf('Study: Basis values (CMH-17 single sample, n = %d): %s, B-basis %.4g, A-basis %.4g.',nd,Bv.chosen,Bv.B,Bv.A);
+            elseif strcmp(ddStK.Value,'Monte Carlo')                % roadmap F2 stage B
                 rvT = rvFromTable(); nMc = edMcN.Value;
                 dlg = uiprogressdlg(fig,'Title','Monte Carlo','Message',sprintf('%d samples ...',nMc),'Cancelable','on'); cDlg = onCleanup(@() delete(dlg));
                 oMc = opt; oMc.seed = edSeed.Value; oMc.ult = cbUlt.Value; oMc.progress = @(f) mcProgress(dlg,f);
@@ -1287,6 +1317,25 @@ applyScale();
 
     function stop = mcProgress(dlg,f)
         dlg.Value = min(max(f,0),1); drawnow limitrate; stop = dlg.CancelRequested;
+    end
+
+    function batchRun()
+        % analyse saved model files one after the other (roadmap F2 stage C); the window's own inputs are put back afterwards
+        [f,p] = uigetfile('*.mat','Batch run model files','MultiSelect','on'); if isequal(f,0), return; end
+        f = cellstr(f); keep = collectModel(); rb = cell(numel(f),9);
+        for kb = 1:numel(f)
+            try
+                mb = loadModel(fullfile(p,f{kb})); applyModel(mb);
+                if S.bad, error('the inputs cannot be analysed (%s)',status.Text); end
+                rl = collectResults().lam; rb(kb,:) = {f{kb},mb.meta.hash,rl.Ex,rl.Ey,rl.Gxy,rl.nuxy,rl.h,rl.maxFI(S.F.crit),'ok'};
+            catch ME
+                rb(kb,:) = {f{kb},'',NaN,NaN,NaN,NaN,NaN,NaN,['failed: ' ME.message]};
+            end
+        end
+        applyModel(keep);
+        colB = {'file','inputHash','Ex','Ey','Gxy','nuxy','h','maxFI','status'}; S.study = cell2table(rb,'VariableNames',colB);
+        tbSt.Data = rb; tbSt.ColumnName = colB;
+        status.Text = sprintf('Batch run: %d model files, %d analysed (Export study CSV to save the table).',numel(f),nnz(strcmp(rb(:,9),'ok'))); status.FontColor = [0 0.5 0];
     end
 
     function addRv()
@@ -2416,7 +2465,7 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
             'moist',edMoist.Value,'RH',edRH.Value,'days',edDays.Value,'faces',edFaces.Value,'D3',edD3.Value,'Mm',edMm.Value);
 in.fe = struct('b',edFB.Value);                                % free-edge strip width (roadmap E6)
 in.study = struct('kind',ddStK.Value,'par',ddStP.Value,'target',edStT.Value,'from',edStF.Value,'to',edStTo.Value,'n',edStN.Value, ...
-    'out',ddStO.Value,'delta',edStD.Value,'rv',{tbRv.Data},'mcN',edMcN.Value,'seed',edSeed.Value,'ult',cbUlt.Value);   % study settings (roadmap F2 stages A, B)
+    'out',ddStO.Value,'delta',edStD.Value,'rv',{tbRv.Data},'mcN',edMcN.Value,'seed',edSeed.Value,'ult',cbUlt.Value,'data',{edDat.Value},'modcv',cbMod.Value);   % study settings (roadmap F2 stages A-C)
 in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value);   % transient settings (roadmap E7)
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
@@ -2484,6 +2533,7 @@ in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTr
 if isfield(in,'fe'), edFB.Value = in.fe.b; end
 if isfield(in,'study'), st = in.study; ddStK.Value = st.kind; ddStP.Value = st.par; edStT.Value = st.target; edStF.Value = st.from; edStTo.Value = st.to; edStN.Value = st.n; ddStO.Value = st.out; edStD.Value = st.delta;
     if isfield(st,'rv'), tbRv.Data = st.rv; edMcN.Value = st.mcN; edSeed.Value = st.seed; cbUlt.Value = st.ult; end   % stage B settings (older models: defaults)
+    if isfield(st,'data'), edDat.Value = st.data; cbMod.Value = st.modcv; end                                         % stage C settings
 end
 if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td; edTrT.Value = in.trans.T; edTrDt.Value = in.trans.dt; edTrZ.Value = in.trans.zeta; end   % transient settings (roadmap E7)
             edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
