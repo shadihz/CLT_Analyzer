@@ -233,6 +233,19 @@ rows(end+1,:) = check('G74 stiffness objective with allowed angles: stiffness in
     any(contains(cn_,'stiffness index')) && any(contains(cn_,'Hashin')) && any(contains(cn_,'max strain')) && any(contains(cn_,'critical ply')) && any(contains(cn_,'ply t for factor 1')) && any(ec_),'LaminateOptimizer features');
 fO_ = fullfile(d,'opt.csv'); setappdata(0,'cltGuiTestFile',fO_); push(fig,'Export optimisation CSV...'); tC2_ = table(); if isfile(fO_), tC2_ = readtable(fO_,'Delimiter',','); end
 rows(end+1,:) = check('G75 the optimisation table is exported as CSV',height(tC2_) == size(tO_.Data,1) && width(tC2_) == numel(tO_.ColumnName),'LaminateOptimizer features');
+fI_ = fullfile(d,'mat.csv'); fidI_ = fopen(fI_,'w'); fprintf(fidI_,'material,property,value,sd,n,unit,source\nImpGr,E1,127.5,2.1,12,GPa,lab report 7\nImpGr,E2,9.3,,,GPa,\nImpGr,G12,5.0,,,GPa,\nImpGr,nu12,0.3,,,,\nImpGr,Xt,2200,110,18,MPa,\nImpGr,Xc,1400,,,MPa,\nImpGr,Yt,60,4,20,MPa,\nImpGr,Yc,220,,,MPa,\nImpGr,S,90,,,MPa,\n'); fclose(fidI_);
+tbI_ = findall(fig,'Type','uitable'); tMI_ = tbI_(arrayfun(@(x) size(x.Data,2) == 24 && strcmp(x.ColumnName{1},'Name'),tbI_)); nI_ = size(tMI_.Data,1);
+setappdata(0,'cltGuiTestFile',fI_); push(fig,'Import materials (CSV)...');
+rows(end+1,:) = check('G76 import materials from CSV: the material appears in the material table with its values, the status gives the source and the estimates',size(tMI_.Data,1) == nI_ + 1 && ...
+    strcmp(tMI_.Data{end,1},'ImpGr') && tMI_.Data{end,2} == 127.5 && labelHas(fig,'Imported 1 material') && labelHas(fig,'estimated'),'roadmap F4');
+setappdata(0,'cltGuiTestFile',fm); push(fig,'Save model...'); push(fig,'Load model...'); tR2_ = findall(fig,'Tag','stRv'); push(fig,'Random inputs from material SD');
+rows(end+1,:) = check('G77 the imported statistics are saved with the model and fill the Monte Carlo inputs (E1, Xt, Yt with their CoV)',size(tR2_.Data,1) == 3 && ...
+    any(strcmp(tR2_.Data(:,2),sprintf('%d Xt',nI_ + 1))) && abs(tR2_.Data{strcmp(tR2_.Data(:,2),sprintf('%d Xt',nI_ + 1)),4} - 5) < 1e-9,'roadmap F4');
+uL_ = fullfile(d,'userlib.csv'); setappdata(0,'cltUserLibrary',uL_); push(fig,'Save imported materials to my library');
+lbG_ = materialLibrary(uL_);
+rows(end+1,:) = check('G78 imported materials saved to the user library appear in the library (category User library, source as notes)',isfile(uL_) && any(strcmp(lbG_(:,2),'ImpGr')) && ...
+    strcmp(lbG_{strcmp(lbG_(:,2),'ImpGr'),24},'lab report 7'),'roadmap F4');
+rmappdata(0,'cltUserLibrary');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
