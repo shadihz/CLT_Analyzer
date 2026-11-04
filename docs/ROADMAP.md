@@ -77,7 +77,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | ID | Item | Cost | Notes |
 |---|---|---|---|
 | F1 | DONE (Export report: Word, PDF or text; page 1 = model fingerprint: input SHA-256, program version, MATLAB, date, key results, note; report sections as headings, tables in a fixed-width font, every plot with its title). Report export (Word / PDF) with model fingerprint | M | MATLAB Report Generator; without it the report is saved as text |
-| F2 | Batch and parametric studies, sensitivity, Monte Carlo, B-basis allowables | M-L | |
+| F2 | Batch and parametric studies, sensitivity, Monte Carlo, B-basis allowables. Stages: A parametric study and sensitivity; B Monte Carlo; C B-basis from test data (CMH-17) and batch runs | M-L | papers supplied: CMH-17 Vol. 1 (2022), Natrella 1963, Stephens 1974, NCAMP NCP-RP-2009-028 Rev B (Hexcel 8552 IM7) |
 | F3 | Layup optimisation with manufacturing rules | M-L | |
 | F4 | Material import from CSV with mean, SD and source | S-M | |
 | F5 | DONE. git repository, semantic versions, one command `runAll` (validation, dependency check, smoke test) | S | devtools/pkgtool.py already provides the static checks |
@@ -110,6 +110,11 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | X22 | Report template: company logo, title page, page header and footer, editable styles (a .dotx / PDF template) | F1 | today: the Report Generator default styles |
 | X23 | Choose which plots go into the report (today every plot that has content; plots that cannot be drawn are left out) | F1 | |
 | X24 | Locked or signed PDF for formal records | F1 | |
+| X25 | HIGH PRIORITY. Monte Carlo of the plate (random properties through plateSolve: deflection, failure index, buckling load), with a cheaper surrogate if needed | F2 | user asked to rank the F2 leftovers high (2026-11-04) |
+| X26 | HIGH PRIORITY. CMH-17 pooling across batches and environments (ANOVA, modified CV, equality of variances), not only single-sample basis values | F2 | CMH-17 Vol. 1 Ch. 8 supplied |
+| X27 | HIGH PRIORITY. Correlated random inputs (e.g. E1 with Xt, fibre volume fraction driving several properties) in the Monte Carlo | F2 | |
+| X28 | HIGH PRIORITY. Reliability methods FORM / SORM (reliability index, design point) as a fast alternative to Monte Carlo at small failure probabilities | F2 | |
+| X29 | HIGH PRIORITY. Design of experiments and response surfaces (two or more inputs varied together, interaction effects) | F2 | stage A varies one input at a time |
 
 ## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/, then the listed check is added)
 | Paper | For | What it would add |

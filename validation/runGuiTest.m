@@ -29,6 +29,12 @@ rows(end+1,:) = check('G54 diffusion: moisture profile and uptake plots are draw
 pick(dH_,1);
 push(fig,'Compute free-edge stresses'); aFE_ = findall(fig,'Tag','feAx'); tFE_ = findall(fig,'Tag','feTxt');rows(end+1,:) = check('G55 free-edge stresses: the three interlaminar stresses are plotted and the averaged values reported',~isempty(aFE_) && numel(findall(aFE_,'Type','line')) >= 3 && ~isempty(tFE_) && any(contains(string(tFE_.Value),'averaged over')),'roadmap E6');
 eDm_.Value = 'uniform'; eDD_.Value = ''; eMm_.Value = ''; setBox(cbHT_,h0_); push(fig,'Analyze');
+sw_ = @(t,v) set(findall(fig,'Tag',t),'Value',v); sw_('stKind','Parameter sweep'); sw_('stPar','Ply angle (group)'); sw_('stTarget','1'); sw_('stFrom',0); sw_('stTo',90); sw_('stN',7); sw_('stOut','Ex');
+push(fig,'Run study'); aS_ = findall(fig,'Tag','stAx'); tS_ = findall(fig,'Tag','stTab'); lS_ = findall(aS_,'Type','line');
+rows(end+1,:) = check('G61 parameter sweep: Ex over 7 angles of ply 1 is plotted and tabulated',~isempty(lS_) && numel(lS_(1).XData) == 7 && size(tS_.Data,1) == 7 && labelHas(fig,'Study'),'roadmap F2 stage A');
+sw_('stKind','Sensitivity (one at a time)'); push(fig,'Run study'); bS_ = findall(aS_,'Type','bar');
+rows(end+1,:) = check('G62 sensitivity: tornado bars and a table with the material properties and the thickness',~isempty(bS_) && size(tS_.Data,1) >= 10 && any(contains(string(tS_.Data(:,1)),'thickness')),'roadmap F2 stage A');
+sw_('stKind','Parameter sweep');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 rows(end+1,:) = check('G2b plate report and status give the reliability advisory',hasText(fig,'HOW FAR TO TRUST THESE RESULTS') && startsWithLabel(fig,'Solved') && labelHas(fig,'NOT VALIDATED'),'advisory');
 tH_ = findall(fig,'Tag','trHist'); tH_.Value = 'step'; push(fig,'Transient response'); aT_ = findall(fig,'Tag','trAx');
@@ -189,6 +195,12 @@ tD_ = ''; zD_ = {}; if isfile(fD_), tD_ = char(extractFileText(fD_)); zD_ = unzi
 rows(end+1,:) = check('G59 Export report writes a Word file with the input hash of the saved model, the report text and the plots',contains(tD_,hY_) && contains(tD_,'LAMINATE RECOGNITION') && any(contains(zD_,[filesep 'media' filesep])) && startsWithLabel(fig,'Report saved'),'roadmap F1');
 fP_ = fullfile(d,'r.pdf'); setappdata(0,'cltGuiTestFile',fP_); push(fig,'Export report'); tP_ = ''; if isfile(fP_), tP_ = char(extractFileText(fP_)); end
 rows(end+1,:) = check('G60 Export report writes a PDF with the input hash',contains(tP_,hY_) && startsWithLabel(fig,'Report saved'),'roadmap F1');
+sw_ = @(t,v) set(findall(fig,'Tag',t),'Value',v); sw_('stKind','Parameter sweep'); sw_('stPar','Ply angle (group)'); sw_('stTarget','1'); sw_('stFrom',0); sw_('stTo',90); sw_('stN',7);
+fC_ = fullfile(d,'study.csv'); setappdata(0,'cltGuiTestFile',fC_); push(fig,'Run study'); push(fig,'Export study CSV...'); tC_ = table();
+if isfile(fC_), tC_ = readtable(fC_); end
+rows(end+1,:) = check('G63 the study table is exported as CSV (7 rows, column Ex)',height(tC_) == 7 && any(strcmp(tC_.Properties.VariableNames,'Ex')),'roadmap F2 stage A');
+setappdata(0,'cltGuiTestFile',fm); sw_('stTarget','1 2'); push(fig,'Save model...'); sw_('stTarget',''); push(fig,'Load model...');
+rows(end+1,:) = check('G64 the study settings are saved with the model',strcmp(findall(fig,'Tag','stTarget').Value,'1 2'),'roadmap F2 stage A'); sw_('stTarget','1');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
