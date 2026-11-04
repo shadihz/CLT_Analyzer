@@ -123,6 +123,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | T.K. O'Brien, Characterization of delamination onset and growth in a composite laminate, ASTM STP 775 (1982) 140-167 | E6, X15 | edge-delamination onset by strain energy release rate, for the thicker Kim and Soni laminates |
 | S.S. Wang, F.W. Crossman, Some new results on edge effect in symmetric composite laminates, J. Compos. Mater. 11 (1977) 92-106, doi 10.1177/002199837701100107 | E6 | published sigma_z curves for [0/90]s (supplied instead: Spilker et al. 1977, which has no free-edge case) |
 | A. Puck, H. Schuermann, Failure analysis of FRP laminates by means of physically based phenomenological models, Compos. Sci. Technol. 58 (1998) 1045-1067 | E2, E3, X1 | crack model with closed shear cracks under transverse compression for the +-55 tubes |
+| T.P. Philippidis, D.J. Lekou, Probabilistic failure prediction for FRP composites, Compos. Sci. Technol. 58(12) (1998) 1973-1982 (second choice: D.M. Frangopol, S. Recek, Reliability of fiber-reinforced composite laminate plates, Probab. Eng. Mech. 18 (2003) 119-137) | F2 stage B (optional) | published laminate failure probabilities with scattered ply strengths, for the Monte Carlo check |
 
 ## Open questions
 1. Confirm the ANSYS-like interpretation above (including time-history playback).

@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 7: F2 stage A parametric study and sensitivity (test-first)
+- New module study (may call core and failure): study/paramStudy varies one input over a list of values (angle of a ply group with signs kept, ply thickness, a material property, a load component, temperature, moisture) and returns Ex, Ey, Gxy, nuxy, first-ply and ultimate load factors (progressive damage) and the first ply to fail; study/sensitivity gives d ln(result) / d ln(input) by central difference for every material property used, the thickness of all plies and each angle group.
+- Checks (rows AZ1-AZ7): Ex(theta) of one ply = compliance transformation (1e-16); 0 deg ply under Nx: first-ply load = Xt h, sensitivity 1 to Xt and thickness, 0 to E2; quasi-isotropic laminate: Euler's theorem for homogeneous functions (Ex degree 1 in E1, E2, G12; first-ply load degree 0 in the moduli, 1 in the strengths and the thickness) within 7e-5; sweep points equal the direct analysis (angle and temperature); property and load sweeps; wrong inputs refused.
+- GUI: results tab 'Studies' (sweep or tornado chart of the sensitivities, table, Export study CSV), settings saved in model files. Found by screenshot: the from / to / points fields were cut off (controls now on two rows); a group of 90 deg plies was labelled +-90.
+- Papers for stages B and C supplied by the user: CMH-17 Vol. 1 (2022), Natrella 1963, Stephens 1974, NCAMP NCP-RP-2009-028 Rev B. The F2 leftovers are on the roadmap as high-priority X25-X29.
+- Rows AZ1-AZ7, GUI checks G61-G64. Evidence: docs/tdd/F2-stageA-studies.tdd.md.
+
 ## version 2.1.0, sprint 7: F1 report export to Word / PDF with the model fingerprint (test-first)
 - Export report saves Word (.docx), PDF or text. Word and PDF (MATLAB Report Generator): page 1 is the model fingerprint (input SHA-256, program version, MATLAB release, date, materials and layup, loads, environment, plate, key results, the user's note), then the report with its sections as headings and the tables in a fixed-width font, then every plot that has content, with its title as caption (at most 16 x 11 cm, so a picture and its caption share a page). Text export unchanged. Without Report Generator the report is saved as text and the status line says so.
 - New: report/exportReportDoc, modelio/modelMeta (now used by saveModel; model files also store the program version), utils/appVersion (2.1.0). modelSummary shows the program version and the key results.
