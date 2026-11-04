@@ -152,11 +152,11 @@ end
 function rows = staleChecks()
 % results that must not outlive their inputs, in a window of its own. Temporary stand-ins replace the file dialogs (no one is there to answer them).
 d = tempname; mkdir(d); w = warning('off','MATLAB:dispatcher:nameConflict'); addpath(d); warning(w);
-stubs = {'uiputfile','function [f,p] = uiputfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; 'uigetfile','function [f,p] = uigetfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; 'inputdlg','function a = inputdlg(varargin)\na = {''''};\nend\n'};
+stubs = {'uiputfile','function [f,p] = uiputfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; 'uigetfile','function [f,p] = uigetfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; 'inputdlg','function a = inputdlg(varargin)\na = getappdata(0,''cltGuiTestInput''); if isempty(a), a = {''''}; end\nend\n'};
 for k = 1:3, fid = fopen(fullfile(d,[stubs{k,1} '.m']),'w'); fprintf(fid,stubs{k,2}); fclose(fid); end
 cleanStubs = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s')})); rehash path;
 old = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow; fig = setdiff(findall(0,'Type','figure'),old); closer = onCleanup(@() delete(fig));
-tb = findall(fig,'Type','uitable'); tM = tb(arrayfun(@(x) size(x.Data,2) == 24 && strcmp(x.ColumnName{1},'Name'),tb)); tL = tb(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb));
+tb = findall(fig,'Type','uitable'); tM = tb(arrayfun(@(x) size(x.Data,2) == 26 && strcmp(x.ColumnName{1},'Name'),tb)); tL = tb(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb));
 eds = findall(fig,'Type','uinumericeditfield'); eP = eds(arrayfun(@(x) isequal(x.Value,0.001),eds)); eP = eP(1); eP.Value = 0.1; eP.ValueChangedFcn(eP,[]); solve(fig);
 a = failLine(fig); rows = cell(0,3);
 y0 = tM.Data{1,8}; s0 = tM.Data{1,10}; yc0 = tM.Data{1,9}; dm = tM.Data; dm{1,9} = 4*yc0; dm{1,10} = 4*s0; tM.Data = dm; editCell(tM,1,8,4*y0);
@@ -234,7 +234,7 @@ rows(end+1,:) = check('G74 stiffness objective with allowed angles: stiffness in
 fO_ = fullfile(d,'opt.csv'); setappdata(0,'cltGuiTestFile',fO_); push(fig,'Export optimisation CSV...'); tC2_ = table(); if isfile(fO_), tC2_ = readtable(fO_,'Delimiter',','); end
 rows(end+1,:) = check('G75 the optimisation table is exported as CSV',height(tC2_) == size(tO_.Data,1) && width(tC2_) == numel(tO_.ColumnName),'LaminateOptimizer features');
 fI_ = fullfile(d,'mat.csv'); fidI_ = fopen(fI_,'w'); fprintf(fidI_,'material,property,value,sd,n,unit,source\nImpGr,E1,127.5,2.1,12,GPa,lab report 7\nImpGr,E2,9.3,,,GPa,\nImpGr,G12,5.0,,,GPa,\nImpGr,nu12,0.3,,,,\nImpGr,Xt,2200,110,18,MPa,\nImpGr,Xc,1400,,,MPa,\nImpGr,Yt,60,4,20,MPa,\nImpGr,Yc,220,,,MPa,\nImpGr,S,90,,,MPa,\n'); fclose(fidI_);
-tbI_ = findall(fig,'Type','uitable'); tMI_ = tbI_(arrayfun(@(x) size(x.Data,2) == 24 && strcmp(x.ColumnName{1},'Name'),tbI_)); nI_ = size(tMI_.Data,1);
+tbI_ = findall(fig,'Type','uitable'); tMI_ = tbI_(arrayfun(@(x) size(x.Data,2) == 26 && strcmp(x.ColumnName{1},'Name'),tbI_)); nI_ = size(tMI_.Data,1);
 setappdata(0,'cltGuiTestFile',fI_); push(fig,'Import materials...');
 rows(end+1,:) = check('G76 import materials from CSV: the material appears in the material table with its values, the status gives the source and the estimates',size(tMI_.Data,1) == nI_ + 1 && ...
     strcmp(tMI_.Data{end,1},'ImpGr') && tMI_.Data{end,2} == 127.5 && labelHas(fig,'Imported 1 material') && labelHas(fig,'estimated'),'roadmap F4');
@@ -268,6 +268,23 @@ tbL_ = findall(fig,'Type','uitable'); tbL_ = tbL_(arrayfun(@(x) numel(x.ColumnNa
 tbL_.Data{1,1} = 'ImpGr'; push(fig,'Analyze'); okZ_ = labelHas(fig,'ImpGr') && labelHas(fig,'Zt') && labelHas(fig,'not given');
 tbL_.Data = lay0_; push(fig,'Analyze');
 rows(end+1,:) = check('G81 imported materials without Zt, GIc, GIIc: unused they do not block the analysis (G80), used in a layer the message names them',okZ_ && startsWithLabel(fig,'Analysis OK'),'roadmap F4');
+cNs2_ = findall(fig,'Tag','nlShear'); mt1_ = lay0_{1,1}; rS_ = find(strcmp(tMI_.Data(:,1),mt1_),1); okK_ = false; okF_ = false;   % roadmap E8
+if size(tMI_.Data,2) == 26
+    tMI_.Data(rS_,25:26) = {100,5}; setBox(cNs2_,true);
+    okK_ = ~isempty(reportLine(fig,'+-45 SHEAR TEST')) && ~isempty(reportLine(fig,[mt1_ ': tau12']));
+    GS_ = tMI_.Data{rS_,4}*1e3; tF_ = (10:10:100)'; gF_ = tF_/GS_ + (tF_/120).^6;
+    setappdata(0,'cltGuiTestInput',{num2str(rS_),'-',sprintf('%.12g %.12g\n',[gF_ tF_]')}); push(fig,'Fit shear law...'); rmappdata(0,'cltGuiTestInput');
+    okF_ = abs(tMI_.Data{rS_,25}/120 - 1) < 1e-4 && abs(tMI_.Data{rS_,26}/6 - 1) < 1e-4 && labelHas(fig,'Shear law of');
+    tMI_.Data(rS_,25:26) = {0,0}; setBox(cNs2_,false);
+end
+rows(end+1,:) = check('G82 shear K, n typed in the material table drive the nonlinear shear of any material (the +-45 block of the report lists it)',okK_,'roadmap E8');
+rows(end+1,:) = check('G83 Fit shear law: a pasted curve (gamma, tau) gives K, n in the material table',okF_,'roadmap E8');
+mO_ = loadModel(fm); mO_.inputs.materials = mO_.inputs.materials(:,1:min(24,end)); oN_ = mO_.inputs.materials{rS_,1}; mO_.inputs.materials{rS_,1} = 'Old 3501';
+mO_.inputs.layers(strcmp(mO_.inputs.layers(:,1),oN_),1) = {'Old 3501'}; mO_.inputs.fail.nlShear = true; fO2_ = fullfile(d,'old.mat'); saveModel(fO2_,mO_);
+setappdata(0,'cltGuiTestFile',fO2_); push(fig,'Load model...'); iO_ = find(strcmp(tMI_.Data(:,1),'Old 3501'),1);
+rows(end+1,:) = check('G84 a model saved before E8 with nonlinear shear on loads with the old name lookup as K, n (results as before)',~isempty(iO_) && size(tMI_.Data,2) == 26 && ...
+    isequal(cell2mat(tMI_.Data(iO_,25:26)),shearLawData({'Old 3501'})) && cNs2_.Value,'roadmap E8');
+setBox(cNs2_,false);
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
