@@ -228,6 +228,7 @@ tSti  = uitab(tabs,'Title','Stiffness vs. direction');
 tPlt  = uitab(tabs,'Title','Plate & constraints');
 tFE   = uitab(tabs,'Title','Free edge');                       % roadmap E6 (after the plate tab, so that tab stays in view)
 tStd  = uitab(tabs,'Title','Studies');                         % roadmap F2 stage A
+tLo   = uitab(tabs,'Title','Layup optimisation');              % roadmap F3
 
 % Results
 gr = uigridlayout(tRes,[1 1]); gr.Padding = [4 4 4 4];
@@ -339,6 +340,27 @@ edDat = uitextarea(gSt5,'Value',{''},'Tag','stData','Tooltip','Paste the test va
 cbMod = uicheckbox(gSt5,'Text','also modified CV (CMH-17 8.4.4)','Tag','stModCV');
 axSt = uiaxes(gSt); axSt.Tag = 'stAx';
 tbSt = uitable(gSt,'Tag','stTab');
+
+% Layup optimisation (roadmap F3): exact branch and bound over symmetric stacks of 0_2, +-45, 90_2; plate a x b and the in-plane loads of this window
+gLo = uigridlayout(tLo,[4 1]); gLo.RowHeight = {'fit','fit','1x',170};
+gLo1 = uigridlayout(gLo,[1 10]); gLo1.ColumnWidth = {'fit','fit',60,'fit',40,'fit',55,'fit',45,'fit'}; gLo1.Padding = [0 0 0 0];
+ddLoO = uidropdown(gLo1,'Items',{'Maximum buckling load','Maximum first-ply failure load','Maximum of the smaller (buckling, failure)','Fewest plies (both >= 1)'}, ...
+    'ItemsData',{'buckling','failure','both','minplies'},'Value','both','Tag','loObj');
+uilabel(gLo1,'Text','plies (min max)'); edLoN = uieditfield(gLo1,'Value','16','Tag','loPlies','Tooltip','Total plies, a multiple of 4; for the fewest plies: the range, e.g. 16 64.');
+uilabel(gLo1,'Text','material row'); edLoM = uieditfield(gLo1,'numeric','Value',1,'Limits',[1 Inf],'RoundFractionalValues','on','Tag','loMat');
+uilabel(gLo1,'Text','ply t [mm]'); edLoT = uieditfield(gLo1,'numeric','Value',0.125,'Limits',[1e-3 10],'Tag','loT');
+uilabel(gLo1,'Text','safety factor'); edLoSF = uieditfield(gLo1,'numeric','Value',1,'Limits',[0.1 10],'Tag','loSF');
+uibutton(gLo1,'Text','Run optimisation','ButtonPushedFcn',@(~,~)runLayupOpt());
+gLo2 = uigridlayout(gLo,[1 10]); gLo2.ColumnWidth = {'fit',40,'fit','fit','fit','fit',40,'fit',40,'fit'}; gLo2.Padding = [0 0 0 0];
+uilabel(gLo2,'Text','max contiguous plies (0 = off)'); edLoC = uieditfield(gLo2,'numeric','Value',4,'Limits',[0 100],'RoundFractionalValues','on','Tag','loContig');
+cbLo10 = uicheckbox(gLo2,'Text','10 % rule','Tag','loMin10','Tooltip','At least 10 % of the plies in each of 0, +45, -45, 90 (CMH-17-3H B-5, NASA guideline 4).');
+cbLoOut = uicheckbox(gLo2,'Text','+-45 outside','Tag','loOuter','Tooltip','A +-45 pair at each surface (CMH-17-3H B-12, NASA guideline 7).');
+cbLo09 = uicheckbox(gLo2,'Text','no 0/90 contact','Tag','lo090');
+uilabel(gLo2,'Text','max share [%] (0 = off)'); edLoS = uieditfield(gLo2,'numeric','Value',0,'Limits',[0 100],'Tag','loShare','Tooltip','Most plies in one direction: 60 % (NASA guideline 17), 40 % where fastened (CMH-17-3H B-8).');
+uilabel(gLo2,'Text','half-waves'); edLoMN = uieditfield(gLo2,'numeric','Value',10,'Limits',[1 30],'RoundFractionalValues','on','Tag','loMN');
+uibutton(gLo2,'Text','Use this layup','ButtonPushedFcn',@(~,~)useLayup(),'Tooltip','Writes the selected (or first) design into the layer table and analyses it.');
+axLo = uiaxes(gLo); axLo.Tag = 'loAx';
+tbLo = uitable(gLo,'Tag','loTab','ColumnName',{'#','layup (bottom to top)','objective','buckling factor','failure factor','governs'});
 
 % Directional stiffness
 gt = uigridlayout(tSti,[2 2]); gt.RowHeight = {'1.1x','1x'}; gt.ColumnWidth = {'1x','0.8x'};
@@ -1317,6 +1339,45 @@ applyScale();
 
     function stop = mcProgress(dlg,f)
         dlg.Value = min(max(f,0),1); drawnow limitrate; stop = dlg.CancelRequested;
+    end
+
+    function runLayupOpt()
+        % exact stacking-sequence optimisation (roadmap F3) for this window's plate size, in-plane loads, environment and failure settings
+        try
+            [Mt,~] = readInputs(); Hc = readEnv(); Fc = readFail(); ldo = arrayfun(@(h) h.Value,ef); ldo = ldo(:);
+            if Fc.crit == 6, Fc.crit = 4; end                                   % mechanism scenarios: Tsai-Wu for the search
+            ol = struct('objective',ddLoO.Value,'plies',str2double(strsplit(strtrim(edLoN.Value))),'t',edLoT.Value,'sf',edLoSF.Value, ...
+                'contig',edLoC.Value,'min10',cbLo10.Value,'outer45',cbLoOut.Value,'no090',cbLo09.Value,'maxShare',edLoS.Value/100,'mn',edLoMN.Value,'top',10);
+            if any(isnan(ol.plies)), error('Plies: one number (or min and max), multiples of 4.'); end
+            status.Text = 'Layup optimisation running...'; status.FontColor = [0 0 0]; drawnow;
+            Ol = layupOptimise(Mt,edLoM.Value,struct('a',edA.Value,'b',edB.Value),ldo,Hc,Fc,ol);
+        catch ME
+            status.Text = ['Layup optimisation failed: ' ME.message]; status.FontColor = [0.75 0 0]; return
+        end
+        S.lo = Ol; S.loMat = edLoM.Value; S.loT = edLoT.Value; nd = size(Ol.designs,1);
+        if nd == 0, tbLo.Data = {}; cla(axLo); status.Text = 'Layup optimisation: no design satisfies the rules (and, for the fewest plies, the loads) in the given range.'; status.FontColor = [0.75 0 0]; return; end
+        govL = repmat({'failure'},nd,1); govL(Ol.lamB < Ol.lamF) = {'buckling'};
+        tbLo.Data = [arrayfun(@(k) sprintf('%d',k),(1:nd)','UniformOutput',false) arrayfun(@(k) strtrim(sprintf('%g ',[Ol.designs(k,:) fliplr(Ol.designs(k,:))])),(1:nd)','UniformOutput',false) ...
+            num2cell(Ol.lam) num2cell(Ol.lamB) num2cell(Ol.lamF) govL];
+        full = [Ol.designs(1,:) fliplr(Ol.designs(1,:))]; cla(axLo); hold(axLo,'on'); cAng = containers.Map({0,45,-45,90},{[0.85 0.2 0.2],[0.2 0.65 0.2],[0.25 0.6 0.9],[0.3 0.3 0.85]});
+        for kp = 1:numel(full)
+            if isKey(cAng,full(kp)), cc = cAng(full(kp)); else, cc = [0.6 0.6 0.6]; end
+            patch(axLo,[0 1 1 0],[kp-1 kp-1 kp kp],cc,'EdgeColor','w'); text(axLo,0.5,kp - 0.5,sprintf('%g',full(kp)),'HorizontalAlignment','center','Color','w','FontSize',8);
+        end
+        hold(axLo,'off'); axLo.XTick = []; ylabel(axLo,'ply (bottom = 1)'); axis(axLo,[0 1 0 numel(full)]); axLo.Tag = 'loAx';
+        if Ol.proven, pf = sprintf('proven optimum (%d search nodes)',Ol.nodes); else, pf = sprintf('NOT proven: search limit reached, the optimum is at most %.4g',Ol.bound); end
+        title(axLo,sprintf('Best design, %d plies: objective %.4g',Ol.plies,Ol.lam(1)));
+        extra = ''; if strcmp(ol.objective,'minplies') && Ol.provenBelow, extra = sprintf('; no thinner laminate can carry the loads'); end
+        status.Text = sprintf('Layup optimisation: %d plies, %s%s. Buckling: closed form, simply supported, D16/D26 neglected; check the design with the plate solver.',Ol.plies,pf,extra);
+        status.FontColor = [0 0.5 0];
+    end
+
+    function useLayup()
+        if ~isfield(S,'lo') || isempty(S.lo) || isempty(S.lo.designs), status.Text = 'Run the layup optimisation first.'; status.FontColor = [0.75 0 0]; return; end
+        k = 1; sl = tbLo.Selection; if ~isempty(sl), k = sl(1,1); end
+        full = [S.lo.designs(k,:) fliplr(S.lo.designs(k,:))]; mn_ = tblM.Data{S.loMat,1};
+        tblL.Data = [repmat({mn_},numel(full),1) num2cell(full(:)) repmat({S.loT},numel(full),1)];
+        analyze();
     end
 
     function batchRun()
@@ -2466,6 +2527,8 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
 in.fe = struct('b',edFB.Value);                                % free-edge strip width (roadmap E6)
 in.study = struct('kind',ddStK.Value,'par',ddStP.Value,'target',edStT.Value,'from',edStF.Value,'to',edStTo.Value,'n',edStN.Value, ...
     'out',ddStO.Value,'delta',edStD.Value,'rv',{tbRv.Data},'mcN',edMcN.Value,'seed',edSeed.Value,'ult',cbUlt.Value,'data',{edDat.Value},'modcv',cbMod.Value);   % study settings (roadmap F2 stages A-C)
+in.lo = struct('obj',ddLoO.Value,'plies',edLoN.Value,'mat',edLoM.Value,'t',edLoT.Value,'sf',edLoSF.Value,'contig',edLoC.Value, ...
+    'min10',cbLo10.Value,'outer',cbLoOut.Value,'n090',cbLo09.Value,'share',edLoS.Value,'mn',edLoMN.Value);   % layup optimisation settings (roadmap F3)
 in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value);   % transient settings (roadmap E7)
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
@@ -2534,6 +2597,9 @@ if isfield(in,'fe'), edFB.Value = in.fe.b; end
 if isfield(in,'study'), st = in.study; ddStK.Value = st.kind; ddStP.Value = st.par; edStT.Value = st.target; edStF.Value = st.from; edStTo.Value = st.to; edStN.Value = st.n; ddStO.Value = st.out; edStD.Value = st.delta;
     if isfield(st,'rv'), tbRv.Data = st.rv; edMcN.Value = st.mcN; edSeed.Value = st.seed; cbUlt.Value = st.ult; end   % stage B settings (older models: defaults)
     if isfield(st,'data'), edDat.Value = st.data; cbMod.Value = st.modcv; end                                         % stage C settings
+end
+if isfield(in,'lo'), lo = in.lo; ddLoO.Value = lo.obj; edLoN.Value = lo.plies; edLoM.Value = lo.mat; edLoT.Value = lo.t; edLoSF.Value = lo.sf; edLoC.Value = lo.contig;
+    cbLo10.Value = lo.min10; cbLoOut.Value = lo.outer; cbLo09.Value = lo.n090; edLoS.Value = lo.share; edLoMN.Value = lo.mn;
 end
 if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td; edTrT.Value = in.trans.T; edTrDt.Value = in.trans.dt; edTrZ.Value = in.trans.zeta; end   % transient settings (roadmap E7)
             edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);

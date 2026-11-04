@@ -221,7 +221,7 @@ rows(end+1,:) = check('G69 batch run of a saved model file: one row with its inp
 eDt_ = findall(fig,'Tag','stData'); cMv_ = findall(fig,'Tag','stModCV'); eDt_.Value = {'1 2 3'}; cMv_.Value = true; push(fig,'Save model...'); eDt_.Value = {''}; cMv_.Value = false; push(fig,'Load model...');
 rows(end+1,:) = check('G70 the test data and the modified-CV option are saved with the model',strcmp(strjoin(cellstr(eDt_.Value),' '),'1 2 3') && cMv_.Value,'roadmap F2 stage C');
 eDt_.Value = {''}; cMv_.Value = false;
-sw_('loObj','Maximum first-ply failure load'); sw_('loPlies','16'); push(fig,'Run optimisation'); tO_ = findall(fig,'Tag','loTab'); aO_ = findall(fig,'Tag','loAx');
+sw_('loObj','failure'); sw_('loPlies','16'); push(fig,'Run optimisation'); tO_ = findall(fig,'Tag','loTab'); aO_ = findall(fig,'Tag','loAx');
 rows(end+1,:) = check('G71 layup optimisation: best designs tabulated with their load factors, proof stated, stacking drawn',size(tO_.Data,1) >= 1 && ~isempty(findall(aO_,'Type','patch')) && labelHas(fig,'Layup optimisation') && labelHas(fig,'proven'),'roadmap F3');
 lay_ = tO_.Data{1,2}; push(fig,'Use this layup'); tb2_ = findall(fig,'Type','uitable'); tL2_ = tb2_(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb2_));
 rows(end+1,:) = check('G72 Use this layup: the layer table holds the optimised 16 plies and the laminate is analysed again',size(tL2_.Data,1) == 16 && isequal(cell2mat(tL2_.Data(:,2))',str2num(lay_)) && startsWithLabel(fig,'Analysis OK'),'roadmap F3'); %#ok<ST2NM>
