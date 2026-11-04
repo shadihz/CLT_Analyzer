@@ -14,6 +14,7 @@ cC = 'Core (sandwich)';         cA = 'Adhesive film';
 lib = {
 % category name   E1     E2     G12    nu12  Xt    Xc    Yt    Yc    S     a1      a2    b1   b2    Tg0  rho  Zt  ILSS  GIc  GIIc  G13  G23  notes  Ez  cell
 % Ez [GPa] through-thickness modulus of a sandwich core, 0 = ordinary ply. cell [mm] honeycomb cell size, 0 = solid core.
+% Columns 27, 28 (added below): Ramberg-Osgood shear K [MPa], n (Soden 1998 fit where measured, else 0 = linear).
 % G13, G23 [GPa] transverse shear moduli. Metals: G13 = G23 = G12. Others: ESTIMATE G13 = G12, G23 = E2/2.8 (nu23 = 0.4) - replace with measured data.
 cF, m.T300,   181,   10.3,  7.17,  0.28, 1500, 1500, 40,   246,  68,   -0.018, 24.3, 0,   0.6,  180, 1600, 50, 95, 200, 700, 7.17, 3.679, 'Daniel & Ishai textbook data (177 C-cure epoxy)', 0, 0;
 cF, m.AS4,    126,   11,    6.6,   0.28, 1950, 1480, 48,   200,  79,   -0.9,   27,   0,   0.6,  200, 1580, 55, 100, 190, 650, 6.6, 3.929, 'Daniel & Ishai textbook data (177 C cure)', 0, 0;
@@ -54,11 +55,13 @@ cC, m.Balsa,  0.100, 0.100, 0.010, 0.30, 13.2,12.9,13.2,12.9,3.0,  3,  3,  0, 0,
 cC, m.T92,    0.110, 0.110, 0.023, 0.30, 2.3, 1.75,2.3, 1.75,0.9,  40, 40, 0, 0, 0, 100, 2.3, 0.9,  500, 1000, 0.023, 0.023, 'AIREX T92.100 PET foam data sheet (01.2020), average values, parallel shear; nu, CTE and GIc/GIIc ESTIMATED', 0.090, 0;
 cA, m.AF163,  1.110, 1.110, 0.414, 0.34, 48,  48,  48,  48,  47.9, 40, 40, 0, 0, 0, 1215,48,  47.9, 500, 1000, 0.414, 0.414, '3M AF 163-2 data sheet, 75 F: free film tension, thick adherend shear. Xc = Xt, CTE, GIc/GIIc ESTIMATED; rho from 0.060 lb/ft2 at 9.5 mil. An ordinary layer, about 0.24 mm', 0, 0;
 };
+ro = shearLawData(lib(:,2)); ro(isnan(ro)) = 0;                        % columns 27, 28: shear K [MPa], n (Ramberg-Osgood, roadmap E8); 0 = linear
+lib(:,27:28) = num2cell(ro);
 if ~isempty(userFile) && isfile(userFile)
     [ru,su] = importMaterialCSV(userFile);
     for k = 1:size(ru,1)
         sk = su.source(strcmp(su.material,ru{k,1}) & ~cellfun(@isempty,su.source)); if isempty(sk), sk = {'user library'}; end
-        lib(end+1,:) = [{'User library'} ru(k,1) ru(k,2:22) sk(1) ru(k,23:24)]; %#ok<AGROW>
+        lib(end+1,:) = [{'User library'} ru(k,1) ru(k,2:22) sk(1) ru(k,23:26)]; %#ok<AGROW>
     end
 end
 end

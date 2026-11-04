@@ -82,10 +82,10 @@ g1.Padding = [4 4 4 4]; g1.RowSpacing = 4;
 uilabel(g1,'Text','1) Project materials  (scroll right: strengths, expansion data, Tg0)','FontWeight','bold');
 tblM = uitable(g1,'ColumnName',{'Name','E1 [GPa]','E2 [GPa]','G12 [GPa]','nu12','Xt [MPa]', ...
     'Xc [MPa]','Yt [MPa]','Yc [MPa]','S [MPa]','alpha1 [1e-6/K]','alpha2 [1e-6/K]', ...
-    'beta1 [-]','beta2 [-]','Tg0 [C] (0=none)','rho [kg/m3]','Zt [MPa]','ILSS [MPa]','GIc [J/m2]','GIIc [J/m2]','G13 [GPa]','G23 [GPa]','Ez core [GPa] (0 = ply)','Cell [mm] (0 = solid)'}, ...
-    'ColumnEditable',true(1,24), ...
-    'ColumnFormat',[{'char'},repmat({'numeric'},1,23)], ...
-    'ColumnWidth',[{190},repmat({70},1,13),{90,85,70,75,75,80},{70,70,110,100}], ...
+    'beta1 [-]','beta2 [-]','Tg0 [C] (0=none)','rho [kg/m3]','Zt [MPa]','ILSS [MPa]','GIc [J/m2]','GIIc [J/m2]','G13 [GPa]','G23 [GPa]','Ez core [GPa] (0 = ply)','Cell [mm] (0 = solid)','shear K [MPa] (0 = linear)','shear n'}, ...
+    'ColumnEditable',true(1,26), ...
+    'ColumnFormat',[{'char'},repmat({'numeric'},1,25)], ...
+    'ColumnWidth',[{190},repmat({70},1,13),{90,85,70,75,75,80},{70,70,110,100,110,60}], ...
     'CellEditCallback',@onEditM,'CellSelectionCallback',@onSelM);
 
 gM = uigridlayout(g1,[2 3]); gM.Padding = [0 0 0 0]; gM.RowHeight = {'fit','fit'};
@@ -210,8 +210,11 @@ lbZl = uilabel(gMP,'Text','process zone [mm]'); lbZl.Layout.Row = 5; lbZl.Layout
 lbEta = uilabel(gMP,'Text','BK exponent [-]'); lbEta.Layout.Row = 5; lbEta.Layout.Column = 2;
 edZl = uieditfield(gMP,'numeric','Value',0,'ValueChangedFcn',@(~,~)analyze()); edZl.Layout.Row = 6; edZl.Layout.Column = 1;
 edEta = uieditfield(gMP,'numeric','Value',1.45,'ValueChangedFcn',@(~,~)analyze()); edEta.Layout.Row = 6; edEta.Layout.Column = 2;
-cbNlShear = uicheckbox(g3,'Text','7) Nonlinear in-plane shear (Ramberg-Osgood; measured curves of AS4/3501-6, T300/BSL914C, E-glass/MY750, E-glass/LY556): progressive damage and +-45 test in the report', ...
-    'Value',false,'Tag','nlShear','WordWrap','on','ValueChangedFcn',@(~,~)analyze());   % roadmap E3
+gNl = uigridlayout(g3,[1 2]); gNl.ColumnWidth = {'1x','fit'}; gNl.Padding = [0 0 0 0];
+cbNlShear = uicheckbox(gNl,'Text','7) Nonlinear in-plane shear (Ramberg-Osgood, K and n of each material in the material table, 0 = linear): progressive damage and +-45 test in the report', ...
+    'Value',false,'Tag','nlShear','WordWrap','on','ValueChangedFcn',@(~,~)analyze());   % roadmap E3, E8
+uibutton(gNl,'Text','Fit shear law...','ButtonPushedFcn',@(~,~)fitShearGui(), ...
+    'Tooltip','K, n of a material from a pasted shear curve (gamma tau) or a +-45 tension test (sx ex ey, ASTM D3518); two points give the law through both.');
 
 % ---- bottom buttons + status
 gB = uigridlayout(left,[1 3]); gB.Padding = [0 0 0 0]; gB.ColumnWidth = {90,'1x',100};
@@ -645,7 +648,7 @@ try, disableDefaultInteractivity(axPl); catch, end %#ok<NOCOMMA>
 
 %% ------------------------------------------------------------ start-up data
 lib0 = materialLibrary(); nm0 = matNames();
-tblM.Data = [lib0(strcmp(lib0(:,2),nm0.T300),[2:23 25 26]); lib0(strcmp(lib0(:,2),nm0.Egl),[2:23 25 26])];
+tblM.Data = [lib0(strcmp(lib0(:,2),nm0.T300),[2:23 25:28]); lib0(strcmp(lib0(:,2),nm0.Egl),[2:23 25:28])];
 updateFormats();
 refreshLibList();
 updateMeshInfo();
@@ -754,7 +757,7 @@ applyScale();
         dm = tblM.Data; sel = ismember(dm(:,1),S.matStats.material);
         if ~any(sel), status.Text = 'No imported material in the table to save.'; status.FontColor = [0.75 0 0]; return; end
         try
-            r0 = cell(0,24); s0 = S.matStats([],:); if isfile(uf), [r0,s0] = importMaterialCSV(uf); end
+            r0 = cell(0,26); s0 = S.matStats([],:); if isfile(uf), [r0,s0] = importMaterialCSV(uf); end
             keep = ~ismember(r0(:,1),dm(sel,1));
             exportMaterialCSV(uf,[r0(keep,:); dm(sel,:)],[s0(ismember(s0.material,r0(keep,1)),:); S.matStats(ismember(S.matStats.material,dm(sel,1)),:)]);
         catch ME
@@ -780,10 +783,38 @@ applyScale();
         end
     end
 
+    function fitShearGui()
+        % Ramberg-Osgood K, n of one material from a pasted shear curve (roadmap E8): gamma tau, or sx ex ey of a +-45 test
+        r0f = 1; if ~isempty(S.selM), r0f = S.selM(1); end
+        aw = inputdlg({sprintf('Material row (1 to %d)',size(tblM.Data,1)),'Strain unit: - or %', ...
+            'Data, one point per line: gamma tau [MPa], or sx [MPa] ex ey of a [+-45]s tension test (ASTM D3518)'},'Fit shear law',[1 40; 1 40; 12 70],{num2str(r0f),'-',''});
+        if isempty(aw), return; end
+        try
+            rw_ = str2double(aw{1}); if ~(rw_ >= 1 && rw_ <= size(tblM.Data,1) && rw_ == round(rw_)), error('Material row must be 1 to %d.',size(tblM.Data,1)); end
+            ln_ = strtrim(splitlines(strjoin(cellstr(aw{3}),newline))); ln_ = ln_(~cellfun(@isempty,ln_));
+            dt_ = cellfun(@(x) str2double(regexp(x,'[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?','match')),ln_,'UniformOutput',false);
+            nc_ = cellfun(@numel,dt_); if isempty(nc_) || any(nc_ ~= nc_(1)) || ~ismember(nc_(1),[2 3]), error('Each line needs the same 2 (gamma tau) or 3 (sx ex ey) numbers.'); end
+            dt_ = vertcat(dt_{:}); if strcmp(strtrim(aw{2}),'%'), if nc_(1) == 2, dt_(:,1) = dt_(:,1)/100; else, dt_(:,2:3) = dt_(:,2:3)/100; end, end
+            G_ = tblM.Data{rw_,4}*1e3; [roF,inF] = fitShearLaw(dt_,G_);
+        catch ME
+            status.Text = ['Fit shear law: ' ME.message]; status.FontColor = [0.75 0 0]; return
+        end
+        tblM.Data(rw_,25:26) = {roF(1),roF(2)};
+        if size(dt_,2) == 3, dt_ = [dt_(:,2) - dt_(:,3), dt_(:,1)/2]; end
+        fF = findall(0,'Type','figure','Tag','shearFitFig'); if isempty(fF), fF = uifigure('Name','Shear law fit','Tag','shearFitFig','Position',[200 200 520 380]); end
+        axF = findall(fF,'Type','axes'); if isempty(axF), axF = uiaxes(fF,'Position',[10 10 500 360]); end
+        gp_ = linspace(0,max(dt_(:,1))*1.05,200)'; plot(axF,100*dt_(:,1),dt_(:,2),'o',100*gp_,shearLaw(gp_,G_,roF),'-',100*gp_,G_*gp_,':','LineWidth',1.4);
+        ylim(axF,[0 1.15*max(dt_(:,2))]); xlabel(axF,'shear strain gamma_{12} [%]'); ylabel(axF,'tau_{12} [MPa]'); grid(axF,'on');
+        legend(axF,{'data',sprintf('Ramberg-Osgood K = %.1f MPa, n = %.2f',roF),'linear (G12)'},'Location','southeast'); title(axF,tblM.Data{rw_,1},'Interpreter','none');
+        status.Text = sprintf('Shear law of %s: K = %.1f MPa, n = %.2f (%s, %d points, RMS %.2f MPa, largest error %.2f MPa); used when 7) Nonlinear in-plane shear is on.', ...
+            tblM.Data{rw_,1},roF,inF.method,inF.N,inF.rms,inF.maxErr);
+        status.FontColor = [0 0.5 0];
+    end
+
     function addMat()
         dm = tblM.Data; n = size(dm,1)+1;
         while any(strcmp(dm(:,1),sprintf('Material %d',n))), n = n+1; end
-        dm(end+1,:) = {sprintf('Material %d',n),100,10,5,0.3,1000,600,40,150,60,0,30,0,0.3,150,1600,40,60,200,700,5,3.6,0,0};
+        dm(end+1,:) = {sprintf('Material %d',n),100,10,5,0.3,1000,600,40,150,60,0,30,0,0.3,150,1600,40,60,200,700,5,3.6,0,0,0,0};
         tblM.Data = dm; updateFormats();
     end
 
@@ -860,7 +891,7 @@ applyScale();
         if any(strcmp(dm(:,1),name)), return; end
         id = find(strcmp(libAll(:,2),name),1);
         if isempty(id), error('Library material not found: %s',name); end
-        dm(end+1,:) = libAll(id,[2:23 25 26]); tblM.Data = dm; updateFormats();
+        dm(end+1,:) = libAll(id,[2:23 25:28]); tblM.Data = dm; updateFormats();
     end
 
     function refreshLibList()
@@ -879,7 +910,7 @@ applyScale();
         dm = tblM.Data; added = 0; skipped = 0;
         for id = ids(:)'
             if any(strcmp(dm(:,1),libAll{id,2})), skipped = skipped + 1; continue; end
-            dm(end+1,:) = libAll(id,[2:23 25 26]); added = added + 1; %#ok<AGROW>
+            dm(end+1,:) = libAll(id,[2:23 25:28]); added = added + 1; %#ok<AGROW>
         end
         tblM.Data = dm; updateFormats();
         analyze();
@@ -947,7 +978,7 @@ applyScale();
             Rs.cls = classifyLaminate(Rs,Lt);
             Rs.fail = failAll(Rs,Fc);
             S.R = Rs; S.L = Lt; S.M = Mt; S.H = Hc; S.F = Fc;
-            roS = []; if cbNlShear.Value, roS = shearLawData(Mt.name); end              % nonlinear in-plane shear (roadmap E3)
+            roS = []; if cbNlShear.Value, roS = [Mt.K12 Mt.n12]; roS(roS(:,1) <= 0,:) = NaN; end   % nonlinear in-plane shear (roadmap E3), K, n from the material table (E8); K = 0: linear
             txt.Value = splitlines(buildReport(Rs,Lt,withSource(Mt),roS)); S.bad = false;      % results and report match the inputs; a plotting error below must not block the plate
             updateEnvInfo();
             refreshDropdown();
@@ -996,6 +1027,10 @@ applyScale();
         Mt.Tg0 = col(15); Mt.rho = col(16); Mt.Zt = col(17); Mt.ILSS = col(18); Mt.GIc = col(19)*1e-3; Mt.GIIc = col(20)*1e-3;   % J/m2 -> N/mm
         Mt.G13 = col(21); Mt.G23 = col(22);              % transverse shear moduli [GPa]
         Mt.Ez = col(23); Mt.cell = col(24);              % sandwich core: through-thickness modulus [GPa], cell size [mm]; 0 = ordinary ply, solid core
+        Mt.K12 = col(25); Mt.n12 = col(26);              % Ramberg-Osgood shear law (roadmap E8): K [MPa], n; K = 0 linear
+        if any(~isfinite([Mt.K12;Mt.n12])) || any(Mt.K12 < 0) || any(Mt.K12 > 0 & ~(Mt.n12 > 1))
+            error('Shear law: K must be 0 (linear) or positive with n > 1.');
+        end
         pos = [Mt.E1;Mt.E2;Mt.G12;Mt.G13;Mt.G23;Mt.Xt;Mt.Xc;Mt.Yt;Mt.Yc;Mt.S];
         allv = [pos;Mt.nu12;Mt.a1;Mt.a2;Mt.b1;Mt.b2;Mt.Tg0;Mt.rho;Mt.Zt;Mt.ILSS;Mt.GIc;Mt.GIIc];
         if any(~isfinite(allv)) || any(~isfinite([Mt.Ez;Mt.cell])) || any([Mt.Ez;Mt.cell] < 0) || any(pos <= 0) || any(Mt.Tg0 < 0) || any(Mt.rho < 0) || any([Mt.Zt;Mt.ILSS;Mt.GIc;Mt.GIIc] < 0)
@@ -1354,7 +1389,7 @@ applyScale();
         % parametric sweep or one-at-a-time sensitivity of the analysed laminate (roadmap F2 stage A); loads, environment, failure settings as analysed
         isBasis = strcmp(ddStK.Value,'Basis values from test data');     % test data only, no laminate needed
         if ~isBasis && (isempty(S.R) || S.bad), status.Text = 'Study: run the laminate analysis first (Analyze).'; status.FontColor = [0.75 0 0]; return; end
-        opt = struct(); if ~isBasis && cbNlShear.Value, opt.ro = shearLawData(S.M.name); end
+        opt = struct(); if ~isBasis && cbNlShear.Value, opt.ro = [S.M.K12 S.M.n12]; opt.ro(opt.ro(:,1) <= 0,:) = NaN; end
         o = ddStO.Value; oName = ddStO.Items{strcmp(ddStO.ItemsData,o)}; ax = axSt; cla(ax,'reset');   % clears the tornado labels
         status.Text = 'Study running...'; status.FontColor = [0 0 0]; drawnow;
         colN = {};
@@ -2726,6 +2761,7 @@ in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTr
                 for r0 = 1:size(dm0,1), dm0(r0,21:22) = {dm0{r0,4}, dm0{r0,3}/2.8}; end
             end
             if size(dm0,2) == 22, dm0(:,23:24) = {0};  end                   % model saved before the sandwich core inputs existed
+            if size(dm0,2) == 24, roO = shearLawData(dm0(:,1)); roO(isnan(roO)) = 0; dm0(:,25:26) = num2cell(roO); end   % saved before E8: the old name lookup as K, n
             tblM.Data = dm0; updateFormats(); tblL.Data = in.layers;
             for q = 1:6, ef(q).Value = in.loads(q); end
             cbHT.Value = logical(in.env.on); edT.Value = in.env.T; edTsf.Value = in.env.Tsf;

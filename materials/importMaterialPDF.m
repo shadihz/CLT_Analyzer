@@ -9,6 +9,8 @@ function [rows,stats,info] = importMaterialPDF(file,opt)
 %   (a moisture content); fluid soaks and other columns get their own names.
 %   One material per environment, named 'name (env)' as importMaterialCSV; environments without all of E1 E2 G12 nu12 Xt Xc Yt Yc S
 %   are left out (info.skipped). For each (material, environment, property) the first table wins (F1tu: LT before UNT0).
+%   Where the 0.2 % offset and the 5 % strain shear strengths and G12 are given, the Ramberg-Osgood shear law K12, n12 through both
+%   points (roadmap E8): (tau_0.2/K)^n = 0.002, (tau_5/K)^n = 0.05 - tau_5/G12.
 %   opt.data 'measured' (default) or 'normalized' (where a table gives both); opt.material: text the material name must contain.
 %   Outputs as importMaterialCSV (values in table units, SD = Stdev or CV x mean, n = specimens, source = document and table), plus
 %   info.format ('NCAMP' | 'CMH-17') and info.B: table material, property, B (table units) as printed in the document.
@@ -32,6 +34,17 @@ if isempty(R), error('importMaterialPDF:format','%s: no lamina property tables f
 
 % first table per (material, environment, property), lowest priority number first
 key = strcat({R.mat},'|',{R.env},'|',{R.prop}); [~,o] = sort([R.pri]); R = R(o); key = key(o); [~,u] = unique(key,'stable'); R = R(sort(u));
+[gq,~,iq] = unique(strcat({R.mat},'|',{R.env}),'stable');               % Ramberg-Osgood shear law through the 0.2 % offset and 5 % strain
+for q = 1:numel(gq)                                                       % strengths (roadmap E8): (to/K)^n = 0.002, (t5/K)^n = 0.05 - t5/G
+    rq = find(iq == q); pq = {R(rq).prop}; a = rq(strcmp(pq,'S02')); b = rq(strcmp(pq,'S5')); c = rq(strcmp(pq,'G12'));
+    if isempty(a) || isempty(b) || isempty(c) || ~strcmp(R(c).unit,'Msi') || ~strcmp(R(a).unit,'ksi'), continue; end
+    to = R(a).mean; t5 = R(b).mean; d5 = 0.05 - t5/(R(c).mean*1e3);
+    if ~(d5 > 0.002 && t5 > to), continue; end
+    nq = log(0.002/d5)/log(to/t5); if ~(nq > 1), continue; end
+    sq = 'shear law through the 0.2 % offset and 5 % strain strengths'; s_ = rq(strcmp(pq,'S')); if ~isempty(s_), sq = [R(s_).src '; ' sq]; end
+    add(R(a).mat,R(a).env,'K12','ksi',to/0.002^(1/nq),NaN,NaN,NaN,sq,1); add(R(a).mat,R(a).env,'n12','',nq,NaN,NaN,NaN,sq,1);
+end
+R = R(~ismember({R.prop},{'S5','S02'}));
 need = {'E1','E2','G12','nu12','Xt','Xc','Yt','Yc','S'}; me = strcat({R.mat},'|',{R.env}); [grp,~,ig] = unique(me,'stable');
 okG = arrayfun(@(g) all(ismember(need,{R(ig == g).prop})),1:numel(grp));
 skipped = arrayfun(@(g) sprintf('%s (missing %s)',strrep(grp{g},'|',' '),strjoin(setdiff(need,{R(ig == g).prop},'stable'),' ')),find(~okG),'UniformOutput',false);
@@ -108,6 +121,11 @@ info.B = table(strcat({R(kB).mat},' (',{R(kB).env},')')',{R(kB).prop}',([R(kB).B
             unit = 'ksi'; if any(strcmp(p,{'E1','E2','G12'})), unit = 'Msi'; end
             for j = find(g == gi & ~isnan(V.mean))
                 add(mat,tk{j},p,unit,V.mean(j),V.sd(j),V.n(j),V.B(j),sprintf('%s Table %s (%s)',rid,cap{1},lower(gn{gi})),pri);
+                if strcmp(p,'S'), add(mat,tk{j},'S5',unit,V.mean(j),NaN,NaN,NaN,'',pri); end   % both shear strengths: shear law (roadmap E8)
+            end
+            go = find(contains(gn,'0.2%'),1);
+            if strcmp(p,'S') && ~isempty(go)
+                for j = find(g == go & ~isnan(V.mean)), add(mat,tk{j},'S02',unit,V.mean(j),NaN,NaN,NaN,'',pri); end
             end
         end
         i0 = find(contains(L,'LAMINA MECHANICAL PROPERTY B-BASIS SUMMARY'),1); if isempty(i0), return; end   % nu12: summary means
@@ -189,11 +207,15 @@ info.B = table(strcat({R(kB).mat},' (',{R(kB).env},')')',{R(kB).prop}',([R(kB).B
             mainS = sym(~cellfun(@isempty,regexp(sym,['^[FEG' nu ']\d'],'once'))); if isempty(mainS), return; end
             sy = regexprep(sym,'^s\(5%\)$','s5');                             % shear strength at 5 % strain
             sup = sy(~cellfun(@isempty,regexp(sy,'^[a-z]{1,4}5?$','once'))); nm = lower([mainS{1} sup{:}]);
-            if any(strcmp(sym,'0.2%')), return; end                            % 0.2 % offset shear strength: not used
+            if any(strcmp(sym,'0.2%'))                                         % 0.2 % offset shear strength: only for the shear law (roadmap E8)
+                if strcmp(nm,'f12s'), for jj = find(~isnan(V.mean)), add(mat,env{jj},'S02',unit,V.mean(jj),NaN,NaN,NaN,'',1); end, end
+                return
+            end
             if contains(nm,'sbs'), nm = 'sbs'; end
             j = find(strcmp(mapS(:,1),nm),1); if isempty(j), return; end
             for jj = find(~isnan(V.mean))
                 add(mat,env{jj},mapS{j,2},unit,V.mean(jj),V.cv(jj)/100*V.mean(jj),V.n(jj),V.B(jj),sprintf('CMH-17-2H Table %s (%s)',tno,sel),mapS{j,3});
+                if strcmp(nm,'f12s5'), add(mat,env{jj},'S5',unit,V.mean(jj),NaN,NaN,NaN,'',1); end
             end
         end
     end

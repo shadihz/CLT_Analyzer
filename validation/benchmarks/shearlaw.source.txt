@@ -1,0 +1,33 @@
+Sources for rows BH1-BH8 and GUI checks G82-G84 (roadmap E8, user-entered Ramberg-Osgood shear law and fit tool).
+Papers supplied by the user, kept locally in validation/benchmarks/sources (not in git); numbers read from the text and page images.
+
+1) W. Ramberg, W.R. Osgood, Description of stress-strain curves by three parameters, NACA TN 902 (1943) (file 19930081614.pdf).
+   eps = s/E + K (s/E)^n; secant yield strengths s1, s2 at secant moduli m1 E, m2 E (m1 = 0.7, Eq. 22); Eq. 27 (p. 9):
+   n = 1 + log[(m2/m1)(1 - m1)/(1 - m2)] / log(s1/s2). Our law gamma = tau/G + (tau/K)^n has the same exponent; BH4: the secant
+   yield strengths of a law (K 100 MPa, n 5, G 5000 MPa) with m1 = 0.7, m2 = 0.85 give n back through Eq. 27, and the two-point fit
+   through them gives K, n exactly.
+
+2) H.T. Hahn, S.W. Tsai, Nonlinear elastic behavior of unidirectional composite laminae, J. Compos. Mater. 7 (1973) 102-118.
+   e6 = S66 s6 + S6666 s6^3 (one fourth-order constant): Ramberg-Osgood with n = 3, K = S6666^(-1/3), G = 1/S66.
+   Boron/epoxy Narmco 5505, Eq. 33 (p. 112): S66 = 0.125e-5 /psi, S6666 = 1.53e-14 /psi^3; Eq. 34 (p. 113): E11 = 30.1e6 psi,
+   E22 = 2.87e6 psi, nu12 = 0.225. Eq. 31 (p. 112): off-axis lamina under s1': nonlinear e1' = (1 - cos 4theta)^2/64 S6666 s1'^3,
+   e2' the same with minus sign. BH5: our secant laminate analysis (cltSecant) of single off-axis plies at 16 ksi = Eq. 31.
+   Graphite/epoxy 4617/Morganite II, Eq. 36: S66 = 0.1026e-5 /psi, S6666 = 2.362e-15 /psi^3 (not used in a row).
+
+3) W. Van Paepegem, I. De Baere, J. Degrieck, Modelling the nonlinear shear stress-strain response of glass fibre-reinforced
+   composites, Part I: experimental results; Part II: model development and finite element simulations, Compos. Sci. Technol. 66
+   (2006) 1455-1464 and 1465-1478. Part I: [+45/-45]2s tensile tests (ASTM D3518), measured G12 = 5.82 GPa. Part II Fig. 3
+   (p. 1467), read at 300 dpi (x: 0 at pixel 147, 0.07 at 1093; y: 0 MPa at 698, 60 MPa at 45), mean of tests IH3, IG2, IH4:
+     gamma 0.005 0.01 0.015 0.02 0.03 0.04 0.05 0.06 | tau 20 34 40.7 45.3 49.8 51.3 51.9 52.5 MPa (reading about 1 MPa).
+   Part II Table 1 (their damage / permanent strain model): c1 = 39.0, c2 = -1.55, c3 = 32.0, c4 = -32.0 (the text layer drops the
+   minus signs; read from the page image). Not used in a row.
+   BH6 (tolerance 2 MPa, set before the fit): with G fixed at 5.82 GPa the best Ramberg-Osgood law misses by 5.1 MPa (the measured
+   curves start with a toe, secant about 4 GPa at 0.5 %, and flatten out above 4 %: a power law cannot follow both); with G fitted
+   too (G = 3.8 GPa) it is within 1.5 MPa. The row checks the second and states the first.
+
+4) Soden, Hinton, Kaddour 1998 (see soden1998_shear.source.txt): BH2 refits the four curves with G fixed at their Table 1 values and
+   reproduces the stored fits (AS4/3501-6 231.0 / 4.50, T300/BSL914C 135.2 / 7.00, E-glass/MY750 126.3 / 6.73, E-glass/LY556
+   129.1 / 6.53).
+
+5) NCAMP NCP-RP-2009-028 Rev B (see materialtables.source.txt), Table 4-10, RTD as measured: 0.2 % offset 7.76 ksi, 5 % strain
+   13.22 ksi; Table 4-11: G12 0.68 Msi. Law through both: K = 180.2 MPa, n = 5.12 (BH8).

@@ -14,6 +14,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `defaultEnv` | public | `H = defaultEnv()` | DEFAULTENV  environment struct: dry, room temperature, no thermal/moisture effects. |
 | `elB` | private | `B = elB(a,b,hy,hz)` | strain-displacement matrix (6 x 12) of a rectangular 4-node element at (a,b) in [-1,1]^2; DOF [U V W] per node, strains |
 | `fickSolve` | public | `S = fickSolve(t,D,Mm,rho,Mi,faces,times,nz)` | FICKSOLVE  transient moisture diffusion through the thickness of a laminate (Fick, one dimensional; roadmap E5 stage B). |
+| `fitShearLaw` | public | `[ro,info] = fitShearLaw(data,G,opt)` | FITSHEARLAW  Ramberg-Osgood in-plane shear law gamma = tau/G + (tau/K)^n from test data (roadmap E8). |
 | `freeEdge` | public | `F = freeEdge(M,L,Nx,H,opt)` | FREEEDGE  interlaminar stresses near the free edges of a laminate strip under an axial load (roadmap E6). |
 | `makeLaminate` | public | `L = makeLaminate(M,matSel,angles,t)` | MAKELAMINATE  laminate struct (bottom ply first) for the calculation modules. |
 | `retention` | public | `[f,Tgw] = retention(T,Mc,Tg0,Tref)` | Chamis hot/wet model: P/P0 = sqrt((Tgw - T)/(Tg0 - Tref)),  Tgw = (0.005 M^2 - 0.1 M + 1) Tg0 |

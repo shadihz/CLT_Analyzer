@@ -5,18 +5,19 @@ function [rows,stats,info] = importMaterialCSV(file)
 %   cov [%], n, unit, source. Wide layout (one row per material): name, property columns (headers like 'E1' or 'E1 [GPa]'),
 %   optional <property>_sd, <property>_cov, <property>_n, environment, source. Delimiter ',' ';' or tab; with ';' decimal commas
 %   are accepted. Property names: the material table's (E1 E2 G12 nu12 Xt Xc Yt Yc S a1 a2 b1 b2 Tg0 rho Zt ILSS GIc GIIc G13 G23 Ez
-%   cell) and common aliases (alpha1, F1tu, F2cu, F12su, E1t, v12, density, SBS ...). Units: GPa, MPa, psi, ksi, Msi; 1e-6/K, 1e-6/F;
+%   cell K12 n12, the Ramberg-Osgood shear law, roadmap E8) and common aliases (alpha1, F1tu, F2cu, F12su, E1t, v12, density, SBS ...).
+%   Units: GPa, MPa, psi, ksi, Msi; 1e-6/K, 1e-6/F;
 %   C, F; kg/m3, g/cm3, lb/in3; J/m2, kJ/m2, in-lb/in2; mm, in; no unit = the table unit. An environment gives 'name (env)'.
-%   rows: one material table row each (name + 23 values in table units); stats: table material, property, mean, sd, n, source
+%   rows: one material table row each (name + 25 values in table units); stats: table material, property, mean, sd, n, source
 %   (table units); info.warnings, info.estimated (G13 = G12, G23 = E2/2.8, as the library), info.notGiven (set to 0).
 %   Refused: missing E1 E2 G12 nu12 Xt Xc Yt Yc S, non-positive moduli or strengths, negative SD, nu12 >= sqrt(E1/E2).
 % Module: materials (public)  |  used by: <GUI>, materialLibrary, validation
-P = {'E1','E2','G12','nu12','Xt','Xc','Yt','Yc','S','a1','a2','b1','b2','Tg0','rho','Zt','ILSS','GIc','GIIc','G13','G23','Ez','cell'};
-cls = {'mod','mod','mod','none','str','str','str','str','str','cte','cte','none','none','temp','dens','str','str','ener','ener','mod','mod','mod','len'};
+P = {'E1','E2','G12','nu12','Xt','Xc','Yt','Yc','S','a1','a2','b1','b2','Tg0','rho','Zt','ILSS','GIc','GIIc','G13','G23','Ez','cell','K12','n12'};
+cls = {'mod','mod','mod','none','str','str','str','str','str','cte','cte','none','none','temp','dens','str','str','ener','ener','mod','mod','mod','len','str','none'};
 alias = struct('e1t','E1','e1','E1','e2t','E2','e2','E2','g12s','G12','g12','G12','nu12t','nu12','v12','nu12','nu12','nu12','f1tu','Xt','xt','Xt', ...
     'f1cu','Xc','xc','Xc','f2tu','Yt','yt','Yt','f2cu','Yc','yc','Yc','f12su','S','s12','S','s','S','alpha1','a1','a1','a1','cte1','a1', ...
     'alpha2','a2','a2','a2','cte2','a2','beta1','b1','b1','b1','beta2','b2','b2','b2','tg0','Tg0','tg','Tg0','rho','rho','density','rho', ...
-    'f3tu','Zt','zt','Zt','ilss','ILSS','sbs','ILSS','gic','GIc','g1c','GIc','giic','GIIc','g2c','GIIc','g13','G13','g23','G23','ez','Ez','cell','cell');
+    'f3tu','Zt','zt','Zt','ilss','ILSS','sbs','ILSS','gic','GIc','g1c','GIc','giic','GIIc','g2c','GIIc','g13','G13','g23','G23','ez','Ez','cell','cell','k12','K12','n12','n12','rok','K12','ron','n12');
 txt = fileread(file); L = regexp(txt,'\r?\n','split'); L = L(~cellfun(@(s) isempty(strtrim(s)),L));
 if numel(L) < 2, error('importMaterialCSV:format','The file %s has no data rows.',file); end
 cnt = [nnz(L{1} == ',') nnz(L{1} == ';') nnz(L{1} == sprintf('\t'))]; dls = {',',';',sprintf('\t')}; [~,id] = max(cnt); dl = dls{id};
@@ -51,9 +52,9 @@ else                                                                % wide layou
         end
     end
 end
-names = unique({D.name},'stable'); rows = cell(numel(names),24); sm = {}; sp = {}; sv = []; ss = []; sn = []; sr = {};
+names = unique({D.name},'stable'); rows = cell(numel(names),26); sm = {}; sp = {}; sv = []; ss = []; sn = []; sr = {};
 for m = 1:numel(names)
-    Dm = D(strcmp({D.name},names{m})); v = NaN(1,23); srcM = ''; k1 = find(~cellfun(@isempty,{Dm.src}),1); if ~isempty(k1), srcM = Dm(k1).src; end
+    Dm = D(strcmp({D.name},names{m})); v = NaN(1,25); srcM = ''; k1 = find(~cellfun(@isempty,{Dm.src}),1); if ~isempty(k1), srcM = Dm(k1).src; end
     for q = 1:numel(Dm)
         j = find(strcmp(P,Dm(q).prop)); [fa,off] = unitFactor(cls{j},Dm(q).unit);
         if ~isfinite(Dm(q).val), error('importMaterialCSV:value','%s: %s is not a number.',names{m},Dm(q).prop); end
@@ -70,7 +71,8 @@ for m = 1:numel(names)
     if ~(v(4) >= 0 && v(4) < sqrt(v(1)/v(2))), error('importMaterialCSV:value','%s: nu12 = %g is outside 0 ... sqrt(E1/E2) = %.3g.',names{m},v(4),sqrt(v(1)/v(2))); end
     if isnan(v(20)), v(20) = v(3); info.estimated{end+1} = 'G13'; end                      % library convention: G13 = G12
     if isnan(v(21)), v(21) = v(2)/2.8; info.estimated{end+1} = 'G23'; end                 % G23 = E2 / 2.8 (nu23 = 0.4)
-    z = isnan(v); info.notGiven = [info.notGiven P(z)]; v(z) = 0;
+    z = isnan(v); z(24:25) = false; info.notGiven = [info.notGiven P(z)]; v(isnan(v)) = 0;   % no shear law given = linear, not reported
+    if xor(v(24) > 0,v(25) > 1), error('importMaterialCSV:value','%s: the shear law needs K12 > 0 and n12 > 1 together (or neither).',names{m}); end
     rows(m,:) = [names(m) num2cell(v)];
 end
 info.estimated = unique(info.estimated,'stable'); info.notGiven = unique(info.notGiven,'stable');
