@@ -300,10 +300,10 @@ axFE2 = uiaxes(gFE); axFE2.Tag = 'feAx';
 txFE = uitextarea(gFE,'Value',{'Uses the applied Nx (Loads & environment) and the environment; Ny, Nxy and moments are not included.'},'Editable','off','Tag','feTxt','FontName','Consolas');
 
 % Parametric study and one-at-a-time sensitivity of the analysed laminate (roadmap F2 stage A)
-gSt = uigridlayout(tStd,[3 1]); gSt.RowHeight = {'fit','1x',170};
+gSt = uigridlayout(tStd,[4 1]); gSt.RowHeight = {'fit',100,'1x',170};
 gStc = uigridlayout(gSt,[2 1]); gStc.RowHeight = {'fit','fit'}; gStc.Padding = [0 0 0 0];
 gSt1 = uigridlayout(gStc,[1 5]); gSt1.ColumnWidth = {'fit','fit','fit','1x','fit'}; gSt1.Padding = [0 0 0 0];
-ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)'},'Tag','stKind');
+ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo'},'Tag','stKind');
 ddStP = uidropdown(gSt1,'Items',{'Ply angle (group)','Ply thickness','Material property','Load component','Temperature','Moisture'},'Tag','stPar');
 uilabel(gSt1,'Text','plies / material and property / component');
 edStT = uieditfield(gSt1,'Value','1','Tag','stTarget','Tooltip',['Ply angle or thickness: ply numbers, e.g. 2 3 6 7 (angles keep their signs). ' ...
@@ -319,6 +319,17 @@ ddStO = uidropdown(gSt2,'Items',{'Ex [MPa]','Ey [MPa]','Gxy [MPa]','nuxy','first
 uilabel(gSt2,'Text','sensitivity step [%]');
 edStD = uieditfield(gSt2,'numeric','Value',5,'Limits',[0.1 50],'Tag','stDelta');
 uibutton(gSt2,'Text','Export study CSV...','ButtonPushedFcn',@(~,~)exportStudy());
+gSt3 = uigridlayout(gSt,[1 2]); gSt3.ColumnWidth = {'1x','fit'}; gSt3.Padding = [0 0 0 0];      % Monte Carlo inputs (roadmap F2 stage B)
+tbRv = uitable(gSt3,'Tag','stRv','ColumnName',{'Monte Carlo: random input','target','distribution','CoV [%]'},'ColumnEditable',true, ...
+    'ColumnFormat',{{'Material property','Load component','Ply thickness','Ply angle'},'char',{'normal','lognormal','weibull'},'numeric'}, ...
+    'Data',{'Material property','1 Xt','weibull',8; 'Material property','1 Yt','weibull',10; 'Load component','1','lognormal',10}, ...
+    'Tooltip','Mean = the current value. Target as for the sweep: material row and property (1 Xt), load component (1 = Nx), ply numbers. Inputs are independent.');
+gSt4 = uigridlayout(gSt3,[3 4]); gSt4.ColumnWidth = {'fit',70,'fit',50}; gSt4.Padding = [0 0 0 0];
+uilabel(gSt4,'Text','samples'); edMcN = uieditfield(gSt4,'numeric','Value',2000,'Limits',[10 1e6],'RoundFractionalValues','on','Tag','stMcN');
+uilabel(gSt4,'Text','seed'); edSeed = uieditfield(gSt4,'numeric','Value',1,'Limits',[0 2^31],'RoundFractionalValues','on','Tag','stSeed');
+cbUlt = uicheckbox(gSt4,'Text','ultimate too (slower)','Tag','stUlt'); cbUlt.Layout.Column = [1 4];
+uibutton(gSt4,'Text','Add random input','ButtonPushedFcn',@(~,~)addRv());
+bRvD = uibutton(gSt4,'Text','Delete random input','ButtonPushedFcn',@(~,~)deleteRv()); bRvD.Layout.Column = [3 4];
 axSt = uiaxes(gSt); axSt.Tag = 'stAx';
 tbSt = uitable(gSt,'Tag','stTab');
 
@@ -1210,8 +1221,29 @@ applyScale();
         opt = struct(); if cbNlShear.Value, opt.ro = shearLawData(S.M.name); end
         o = ddStO.Value; oName = ddStO.Items{strcmp(ddStO.ItemsData,o)}; ax = axSt; cla(ax,'reset');   % clears the tornado labels
         status.Text = 'Study running...'; status.FontColor = [0 0 0]; drawnow;
+        colN = {};
         try
-            if startsWith(ddStK.Value,'Sensitivity')
+            if strcmp(ddStK.Value,'Monte Carlo')                    % roadmap F2 stage B
+                rvT = rvFromTable(); nMc = edMcN.Value;
+                dlg = uiprogressdlg(fig,'Title','Monte Carlo','Message',sprintf('%d samples ...',nMc),'Cancelable','on'); cDlg = onCleanup(@() delete(dlg));
+                oMc = opt; oMc.seed = edSeed.Value; oMc.ult = cbUlt.Value; oMc.progress = @(f) mcProgress(dlg,f);
+                Rm = monteCarlo(S.M,S.L,S.R.loads,S.H,S.F,rvT,nMc,oMc); delete(dlg);
+                lamP = Rm.lam; lbl = 'first-ply'; if strcmp(o,'ult') && ~isempty(Rm.ult), lamP = Rm.ult; lbl = 'ultimate'; end
+                sP = sort(lamP(isfinite(lamP))); nP = numel(sP); rBp = basisRank(nP,0.1,0.95); Bp = NaN; if rBp > 0, Bp = sP(rBp); end
+                rAp = basisRank(nP,0.01,0.95); Ap = NaN; if rAp > 0, Ap = sP(rAp); end; pofP = mean(lamP <= 1);
+                plot(ax,sP,(1:nP)'/nP,'-','LineWidth',1.6); xline(ax,1,'k--','applied load');
+                if ~isnan(Bp), xline(ax,Bp,'r:','B-basis'); end
+                xlabel(ax,sprintf('%s load factor on the applied loads',lbl)); ylabel(ax,'probability of failure');
+                title(ax,sprintf('Monte Carlo, %d samples: probability of failure at the applied load = %.3g',nP,pofP));
+                bTxt = @(v,nn) ternary(isnan(v),sprintf('needs at least %d samples',nn),sprintf('%.4g',v));
+                tbSt.Data = [{'samples',sprintf('%d',nP); 'probability of failure at the applied load',sprintf('%.4g',pofP); ...
+                    'mean load factor',sprintf('%.4g',mean(sP)); 'CoV of the load factor',sprintf('%.3g %%',100*std(sP)/mean(sP)); ...
+                    'B-basis load factor (nonparametric, 90 % / 95 %)',bTxt(Bp,29); 'A-basis load factor (99 % / 95 %)',bTxt(Ap,299)}; ...
+                    [strcat({'driver (correlation): '},Rm.names) arrayfun(@(c) sprintf('%.3f',c),Rm.drivers(:),'UniformOutput',false)]];
+                colN = {'quantity','value'}; vn = matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(Rm.names(:)'));
+                T = array2table([Rm.X Rm.lam],'VariableNames',[vn {'lambda'}]); if ~isempty(Rm.ult), T.lambdaUlt = Rm.ult; end
+                msg = sprintf('Study: Monte Carlo, %d samples, probability of failure at the applied load %.3g (%s).',nP,pofP,lbl);
+            elseif startsWith(ddStK.Value,'Sensitivity')
                 T = sensitivity(S.M,S.L,S.R.loads,S.H,S.F,edStD.Value/100,opt); [~,i] = sort(abs(T.(o)),'descend');
                 barh(ax,T.(o)(i)); ax.YTick = 1:numel(i); ax.YTickLabel = T.input(i); ax.YDir = 'reverse';
                 xlabel(ax,'d ln(result) / d ln(input)'); title(ax,sprintf('Sensitivity of %s (each input +-%g %%)',oName,edStD.Value));
@@ -1233,8 +1265,37 @@ applyScale();
         catch ME
             status.Text = ['Study failed: ' ME.message]; status.FontColor = [0.75 0 0]; return
         end
-        grid(ax,'on'); box(ax,'on'); ax.Tag = 'stAx'; tbSt.ColumnName = T.Properties.VariableNames; S.study = T;   % plot / barh reset the axes, tag included
+        if isempty(colN), colN = T.Properties.VariableNames; end
+        grid(ax,'on'); box(ax,'on'); ax.Tag = 'stAx'; tbSt.ColumnName = colN; S.study = T;   % plot / barh reset the axes, tag included
         status.Text = msg; status.FontColor = [0 0.5 0];
+    end
+
+    function rvT = rvFromTable()
+        % random inputs of the Monte Carlo table: kind, target (as for the sweep), distribution, CoV [%]; mean = current value
+        Dv = tbRv.Data; rvT = struct('kind',{},'mat',{},'prop',{},'comp',{},'plies',{},'dist',{},'cov',{});
+        for kr = 1:size(Dv,1)
+            tkr = strsplit(strtrim(Dv{kr,2})); nr_ = str2double(tkr); r = struct('kind','','mat',[],'prop','','comp',[],'plies',[],'dist',Dv{kr,3},'cov',Dv{kr,4}/100);
+            switch Dv{kr,1}
+                case 'Material property', r.kind = 'mat'; r.mat = nr_(1); r.prop = tkr{end};
+                case 'Load component',    r.kind = 'load'; r.comp = nr_(1);
+                case 'Ply thickness',     r.kind = 'thick'; r.plies = nr_;
+                otherwise,                r.kind = 'angle'; r.plies = nr_;
+            end
+            rvT(end+1) = r; %#ok<AGROW>
+        end
+    end
+
+    function stop = mcProgress(dlg,f)
+        dlg.Value = min(max(f,0),1); drawnow limitrate; stop = dlg.CancelRequested;
+    end
+
+    function addRv()
+        tbRv.Data = [tbRv.Data; {'Material property','1 E1','normal',5}];
+    end
+
+    function deleteRv()
+        sl = tbRv.Selection; if isempty(sl), status.Text = 'Select a random input (a cell of its row) first.'; return; end
+        tbRv.Data(unique(sl(:,1)),:) = [];
     end
 
     function exportStudy()
@@ -2355,7 +2416,7 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
             'moist',edMoist.Value,'RH',edRH.Value,'days',edDays.Value,'faces',edFaces.Value,'D3',edD3.Value,'Mm',edMm.Value);
 in.fe = struct('b',edFB.Value);                                % free-edge strip width (roadmap E6)
 in.study = struct('kind',ddStK.Value,'par',ddStP.Value,'target',edStT.Value,'from',edStF.Value,'to',edStTo.Value,'n',edStN.Value, ...
-    'out',ddStO.Value,'delta',edStD.Value);                     % study settings (roadmap F2 stage A)
+    'out',ddStO.Value,'delta',edStD.Value,'rv',{tbRv.Data},'mcN',edMcN.Value,'seed',edSeed.Value,'ult',cbUlt.Value);   % study settings (roadmap F2 stages A, B)
 in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value);   % transient settings (roadmap E7)
         in.fail = struct('crit',ddCrit.Value,'f12',edF12.Value,'mechOn',arrayfun(@(h) h.Value,cbMech), ...
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
@@ -2421,7 +2482,9 @@ in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTr
             if isfield(in.env,'dTz'), edDTz.Value = in.env.dTz; edK3.Value = in.env.k3; else, edDTz.Value = 0; edK3.Value = ''; end   % old models: uniform temperature
             if isfield(in.env,'moist'), edMoist.Value = in.env.moist; edRH.Value = in.env.RH; edDays.Value = in.env.days; edFaces.Value = in.env.faces; edD3.Value = in.env.D3; edMm.Value = in.env.Mm; else, edMoist.Value = 'uniform'; end   % old models: uniform moisture
 if isfield(in,'fe'), edFB.Value = in.fe.b; end
-if isfield(in,'study'), st = in.study; ddStK.Value = st.kind; ddStP.Value = st.par; edStT.Value = st.target; edStF.Value = st.from; edStTo.Value = st.to; edStN.Value = st.n; ddStO.Value = st.out; edStD.Value = st.delta; end
+if isfield(in,'study'), st = in.study; ddStK.Value = st.kind; ddStP.Value = st.par; edStT.Value = st.target; edStF.Value = st.from; edStTo.Value = st.to; edStN.Value = st.n; ddStO.Value = st.out; edStD.Value = st.delta;
+    if isfield(st,'rv'), tbRv.Data = st.rv; edMcN.Value = st.mcN; edSeed.Value = st.seed; cbUlt.Value = st.ult; end   % stage B settings (older models: defaults)
+end
 if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td; edTrT.Value = in.trans.T; edTrDt.Value = in.trans.dt; edTrZ.Value = in.trans.zeta; end   % transient settings (roadmap E7)
             edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
             ddCrit.Value = in.fail.crit; edF12.Value = in.fail.f12;
