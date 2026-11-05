@@ -1,5 +1,9 @@
 # Change log (validation-relevant)
 
+## sprint 7: ub-mode adopted for every roadmap step; whole code base review
+- Levers for the ub-mode gates (its own tools are Clojure/Java): validation/crapReport.m (CRAP per function from checkcode complexity and profiler coverage of runAll), devtools/dryer.py (structural duplication), validation/mutateRun.m (mutation of one file against a fast test script). Protocol: docs/PROJECT_CONTEXT.md section 8 item 11.
+- Review: docs/reviews/2026-11-05-ub-mode-review.md (94 of 329 product functions above CRAP 10, 44 never executed by the tests, 29 near-duplicate function pairs, material schema encoded in about seven places, shared loop variables in importMaterialPDF, test suite in one function; fitShearLaw mutation 25 of 43 killed). No product code changed.
+
 ## sprint 7: E8 user nonlinear shear law (Ramberg-Osgood K, n per material) and fit tool (test-first; papers supplied by the user)
 - Material table: columns 'shear K [MPa] (0 = linear)' and 'shear n'; library columns 27-28 (AS4/3501-6 carries the Soden 1998 fit, the others 0); option 7) Nonlinear in-plane shear now takes K, n from the table for any material instead of the name lookup (3501, 914, MY750, LY556). Models saved before E8 get the old name lookup as K, n, so their results stay the same. CSV import / export: properties K12, n12.
 - core/fitShearLaw: K, n from test data, gamma tau or sx ex ey of a [+-45]s tension test (ASTM D3518); two points: the law through both (as Ramberg and Osgood's secant yield strengths); more: least squares on the stress, G fixed or fitted. GUI 'Fit shear law...' (Failure settings, next to option 7): material row, strain unit, pasted data; writes K, n into the table and plots data, law and linear line.
