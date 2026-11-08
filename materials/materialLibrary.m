@@ -59,9 +59,11 @@ ro = shearLawData(lib(:,2)); ro(isnan(ro)) = 0;                        % columns
 lib(:,27:28) = num2cell(ro);
 if ~isempty(userFile) && isfile(userFile)
     [ru,su] = importMaterialCSV(userFile);
+    col = [materialSchema().lib];                                       % library column of each table value
     for k = 1:size(ru,1)
         sk = su.source(strcmp(su.material,ru{k,1}) & ~cellfun(@isempty,su.source)); if isempty(sk), sk = {'user library'}; end
-        lib(end+1,:) = [{'User library'} ru(k,1) ru(k,2:22) sk(1) ru(k,23:26)]; %#ok<AGROW>
+        r = cell(1,size(lib,2)); r(1:2) = [{'User library'} ru(k,1)]; r(col) = ru(k,2:end); r(24) = sk(1);
+        lib(end+1,:) = r; %#ok<AGROW>
     end
 end
 end

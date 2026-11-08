@@ -73,19 +73,17 @@ tIn2 = uitab(inTabs,'Title','Loads & environment');
 tIn3 = uitab(inTabs,'Title','Failure settings');
 
 % ---- tab 1: materials + library + layers
-libAll = materialLibrary();
+libAll = materialLibrary(); matSch = materialSchema();               % material table columns after the name (one definition)
 libCats = [{'All categories'}, unique(libAll(:,1),'stable')'];
 g1 = uigridlayout(tIn1,[8 1]);
 g1.RowHeight = {'fit',135,'fit','fit','fit','fit','1x','fit'};
 g1.Padding = [4 4 4 4]; g1.RowSpacing = 4;
 
 uilabel(g1,'Text','1) Project materials  (scroll right: strengths, expansion data, Tg0)','FontWeight','bold');
-tblM = uitable(g1,'ColumnName',{'Name','E1 [GPa]','E2 [GPa]','G12 [GPa]','nu12','Xt [MPa]', ...
-    'Xc [MPa]','Yt [MPa]','Yc [MPa]','S [MPa]','alpha1 [1e-6/K]','alpha2 [1e-6/K]', ...
-    'beta1 [-]','beta2 [-]','Tg0 [C] (0=none)','rho [kg/m3]','Zt [MPa]','ILSS [MPa]','GIc [J/m2]','GIIc [J/m2]','G13 [GPa]','G23 [GPa]','Ez core [GPa] (0 = ply)','Cell [mm] (0 = solid)','shear K [MPa] (0 = linear)','shear n'}, ...
-    'ColumnEditable',true(1,26), ...
-    'ColumnFormat',[{'char'},repmat({'numeric'},1,25)], ...
-    'ColumnWidth',[{190},repmat({70},1,13),{90,85,70,75,75,80},{70,70,110,100,110,60}], ...
+tblM = uitable(g1,'ColumnName',[{'Name'} {matSch.header}], ...
+    'ColumnEditable',true(1,numel(matSch) + 1), ...
+    'ColumnFormat',[{'char'},repmat({'numeric'},1,numel(matSch))], ...
+    'ColumnWidth',[{190} {matSch.width}], ...
     'CellEditCallback',@onEditM,'CellSelectionCallback',@onSelM);
 
 gM = uigridlayout(g1,[2 3]); gM.Padding = [0 0 0 0]; gM.RowHeight = {'fit','fit'};
@@ -648,7 +646,7 @@ try, disableDefaultInteractivity(axPl); catch, end %#ok<NOCOMMA>
 
 %% ------------------------------------------------------------ start-up data
 lib0 = materialLibrary(); nm0 = matNames();
-tblM.Data = [lib0(strcmp(lib0(:,2),nm0.T300),[2:23 25:28]); lib0(strcmp(lib0(:,2),nm0.Egl),[2:23 25:28])];
+tblM.Data = [lib0(strcmp(lib0(:,2),nm0.T300),[2 matSch.lib]); lib0(strcmp(lib0(:,2),nm0.Egl),[2 matSch.lib])];
 updateFormats();
 refreshLibList();
 updateMeshInfo();
@@ -757,7 +755,7 @@ applyScale();
         dm = tblM.Data; sel = ismember(dm(:,1),S.matStats.material);
         if ~any(sel), status.Text = 'No imported material in the table to save.'; status.FontColor = [0.75 0 0]; return; end
         try
-            r0 = cell(0,26); s0 = S.matStats([],:); if isfile(uf), [r0,s0] = importMaterialCSV(uf); end
+            r0 = cell(0,numel(matSch) + 1); s0 = S.matStats([],:); if isfile(uf), [r0,s0] = importMaterialCSV(uf); end
             keep = ~ismember(r0(:,1),dm(sel,1));
             exportMaterialCSV(uf,[r0(keep,:); dm(sel,:)],[s0(ismember(s0.material,r0(keep,1)),:); S.matStats(ismember(S.matStats.material,dm(sel,1)),:)]);
         catch ME
@@ -814,7 +812,7 @@ applyScale();
     function addMat()
         dm = tblM.Data; n = size(dm,1)+1;
         while any(strcmp(dm(:,1),sprintf('Material %d',n))), n = n+1; end
-        dm(end+1,:) = {sprintf('Material %d',n),100,10,5,0.3,1000,600,40,150,60,0,30,0,0.3,150,1600,40,60,200,700,5,3.6,0,0,0,0};
+        dm(end+1,:) = [{sprintf('Material %d',n)} {matSch.def}];
         tblM.Data = dm; updateFormats();
     end
 
@@ -891,7 +889,7 @@ applyScale();
         if any(strcmp(dm(:,1),name)), return; end
         id = find(strcmp(libAll(:,2),name),1);
         if isempty(id), error('Library material not found: %s',name); end
-        dm(end+1,:) = libAll(id,[2:23 25:28]); tblM.Data = dm; updateFormats();
+        dm(end+1,:) = libAll(id,[2 matSch.lib]); tblM.Data = dm; updateFormats();
     end
 
     function refreshLibList()
@@ -910,7 +908,7 @@ applyScale();
         dm = tblM.Data; added = 0; skipped = 0;
         for id = ids(:)'
             if any(strcmp(dm(:,1),libAll{id,2})), skipped = skipped + 1; continue; end
-            dm(end+1,:) = libAll(id,[2:23 25:28]); added = added + 1; %#ok<AGROW>
+            dm(end+1,:) = libAll(id,[2 matSch.lib]); added = added + 1; %#ok<AGROW>
         end
         tblM.Data = dm; updateFormats();
         analyze();
@@ -978,7 +976,7 @@ applyScale();
             Rs.cls = classifyLaminate(Rs,Lt);
             Rs.fail = failAll(Rs,Fc);
             S.R = Rs; S.L = Lt; S.M = Mt; S.H = Hc; S.F = Fc;
-            roS = []; if cbNlShear.Value, roS = [Mt.K12 Mt.n12]; roS(roS(:,1) <= 0,:) = NaN; end   % nonlinear in-plane shear (roadmap E3), K, n from the material table (E8); K = 0: linear
+            roS = shearLaws(Mt);                                                % nonlinear in-plane shear (roadmap E3, E8)
             txt.Value = splitlines(buildReport(Rs,Lt,withSource(Mt),roS)); S.bad = false;      % results and report match the inputs; a plotting error below must not block the plate
             updateEnvInfo();
             refreshDropdown();
@@ -1021,13 +1019,7 @@ applyScale();
         col = @(j) cell2mat(dm(:,j));
         Mt.name = dm(:,1);
         if numel(unique(Mt.name)) ~= numel(Mt.name), error('Material names must be unique.'); end
-        Mt.E1 = col(2); Mt.E2 = col(3); Mt.G12 = col(4); Mt.nu12 = col(5);
-        Mt.Xt = col(6); Mt.Xc = col(7); Mt.Yt = col(8); Mt.Yc = col(9); Mt.S = col(10);
-        Mt.a1 = col(11)*1e-6; Mt.a2 = col(12)*1e-6; Mt.b1 = col(13); Mt.b2 = col(14);
-        Mt.Tg0 = col(15); Mt.rho = col(16); Mt.Zt = col(17); Mt.ILSS = col(18); Mt.GIc = col(19)*1e-3; Mt.GIIc = col(20)*1e-3;   % J/m2 -> N/mm
-        Mt.G13 = col(21); Mt.G23 = col(22);              % transverse shear moduli [GPa]
-        Mt.Ez = col(23); Mt.cell = col(24);              % sandwich core: through-thickness modulus [GPa], cell size [mm]; 0 = ordinary ply, solid core
-        Mt.K12 = col(25); Mt.n12 = col(26);              % Ramberg-Osgood shear law (roadmap E8): K [MPa], n; K = 0 linear
+        for jS = 1:numel(matSch), Mt.(matSch(jS).prop) = col(jS + 1)*matSch(jS).toStruct; end   % table units -> struct units (materialSchema)
         if any(~isfinite([Mt.K12;Mt.n12])) || any(Mt.K12 < 0) || any(Mt.K12 > 0 & ~(Mt.n12 > 1))
             error('Shear law: K must be 0 (linear) or positive with n > 1.');
         end
@@ -1055,6 +1047,12 @@ applyScale();
         if numel(Lt.th) ~= n || numel(Lt.t) ~= n || any(~isfinite([Lt.th;Lt.t])) || any(Lt.t <= 0)
             error('Angles must be numeric and thicknesses positive.');
         end
+    end
+
+    function ro = shearLaws(Mx)
+        % Ramberg-Osgood [K n] per material when option 7 is on ([] when off); K = 0 in the table: linear (NaN row)
+        ro = []; if ~cbNlShear.Value, return; end
+        ro = [Mx.K12 Mx.n12]; ro(ro(:,1) <= 0,:) = NaN;
     end
 
     function Hc = readEnv()
@@ -1389,7 +1387,7 @@ applyScale();
         % parametric sweep or one-at-a-time sensitivity of the analysed laminate (roadmap F2 stage A); loads, environment, failure settings as analysed
         isBasis = strcmp(ddStK.Value,'Basis values from test data');     % test data only, no laminate needed
         if ~isBasis && (isempty(S.R) || S.bad), status.Text = 'Study: run the laminate analysis first (Analyze).'; status.FontColor = [0.75 0 0]; return; end
-        opt = struct(); if ~isBasis && cbNlShear.Value, opt.ro = [S.M.K12 S.M.n12]; opt.ro(opt.ro(:,1) <= 0,:) = NaN; end
+        opt = struct(); if ~isBasis, opt.ro = shearLaws(S.M); end
         o = ddStO.Value; oName = ddStO.Items{strcmp(ddStO.ItemsData,o)}; ax = axSt; cla(ax,'reset');   % clears the tornado labels
         status.Text = 'Study running...'; status.FontColor = [0 0 0]; drawnow;
         colN = {};

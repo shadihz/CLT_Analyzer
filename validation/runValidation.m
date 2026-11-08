@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BJ','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -1826,6 +1826,16 @@ else
     nH8 = 'NCAMP PDF not in benchmarks/sources: that part SKIPPED';
 end
 rows(end+1,:) = rec('BH8 K, n as material columns: library AS4/3501-6 carries the Soden fit (others 0 = linear), CSV export / import keeps them, NCAMP import: the law passes through the 0.2 % offset and 5 % strain shear strengths (error)',0,eH8,1e-9,nH8);
+ws = struct();
+end
+
+function [rows,ws] = v_BJ(rows)
+% BJ. one material schema (ub-mode review finding 1): every consumer follows materials/materialSchema
+sch = materialSchema(); P = {sch.prop}; nP = numel(sch); lib = materialLibrary(''); M = libraryMaterial(lib{1,2}); cJ = [sch.lib];
+dJ = tempname; mkdir(dJ); fJ = fullfile(dJ,'s.csv'); exportMaterialCSV(fJ,[lib(1,2) lib(1,cJ)]); TJ = readtable(fJ,'Delimiter',',','TextType','char'); rJ = importMaterialCSV(fJ); rmdir(dJ,'s');
+okJ = isequal(fieldnames(M)',[{'name'} P]) && all(arrayfun(@(k) M.(P{k}) == lib{1,cJ(k)}*sch(k).toStruct,1:nP)) && isequal(TJ.property',P) && ...
+    size(rJ,2) == nP + 1 && isequal(rJ(2:end),lib(1,cJ)) && numel(unique(cJ)) == nP && ~any(ismember(cJ,[1 2 24])) && all(cellfun(@isnumeric,lib(:,cJ)),'all');
+rows(end+1,:) = rec('BJ1 material schema: libraryMaterial fields and units, CSV export properties, import row width and library columns all follow materialSchema (1 = yes)',1,double(okJ),0,sprintf('%d properties',nP));
 ws = struct();
 end
 

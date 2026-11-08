@@ -3,15 +3,14 @@ function exportMaterialCSV(file,rows,stats)
 %   exportMaterialCSV(file,rows,stats)  rows: material table rows (name + 25 values in table units); stats (optional): table from
 %   importMaterialCSV (material, property, mean, sd, n, source); its SD, n and source are written next to the matching values.
 % Module: materials (public)  |  used by: <GUI>, validation
-P = {'E1','E2','G12','nu12','Xt','Xc','Yt','Yc','S','a1','a2','b1','b2','Tg0','rho','Zt','ILSS','GIc','GIIc','G13','G23','Ez','cell','K12','n12'};
-U = {'GPa','GPa','GPa','','MPa','MPa','MPa','MPa','MPa','1e-6/K','1e-6/K','','','C','kg/m3','MPa','MPa','J/m2','J/m2','GPa','GPa','GPa','mm','MPa',''};
+sch = materialSchema(); P = {sch.prop}; U = {sch.unit};
 if nargin < 3 || isempty(stats), stats = table(cell(0,1),cell(0,1),zeros(0,1),zeros(0,1),zeros(0,1),cell(0,1),'VariableNames',{'material','property','mean','sd','n','source'}); end
 fid = fopen(file,'w'); if fid < 0, error('exportMaterialCSV:write','Cannot write %s',file); end
 cl = onCleanup(@() fclose(fid));
 fprintf(fid,'material,property,value,sd,n,unit,source\n');
 q = @(s) ['"' strrep(s,'"','""') '"'];
 for m = 1:size(rows,1)
-    for j = 1:25
+    for j = 1:numel(P)
         k = find(strcmp(stats.material,rows{m,1}) & strcmp(stats.property,P{j}),1); sd = ''; n = ''; src = '';
         if ~isempty(k)
             if ~isnan(stats.sd(k)), sd = num(stats.sd(k)); end
