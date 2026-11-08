@@ -1,16 +1,47 @@
-function results = runValidation(verbose)
+function results = runValidation(verbose,groups)
 % RUNVALIDATION  benchmarks of the calculation modules against closed-form / textbook solutions (no GUI).
 %   results = runValidation;        prints a PASS/FAIL table and returns it as a table (keep the output
 %   variable, otherwise MATLAB prints the table a second time).
+%   results = runValidation(verbose,groups)  only the named groups, e.g. {'BH'} or {'AT','BH'}: each group is a function v_<name>
+%   below; the values it takes from other groups come from fixture(<name>), computed once (also when that group is not listed).
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
-%   section "E. your own data" - see validation/README_validation.md.
+%   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
-rows = cell(0,7); H = defaultEnv(); F = defaultFail();
+fixture('reset'); rows = cell(0,7);
+for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
+results = cell2table(rows,'VariableNames',{'Test','Expected','Got','Error','Tolerance','Pass','Note'});
+if verbose
+    fprintf('\n%-70s %12s %12s %9s %7s\n','Test','Expected','Got','Error','Result');
+    for k = 1:size(rows,1)
+        fprintf('%-70s %12.5g %12.5g %9.2e %7s\n',rows{k,1},rows{k,2},rows{k,3},rows{k,4},ternary(rows{k,6},'PASS','FAIL'));
+    end
+    fprintf('\n%d of %d checks passed.\n',nnz([rows{:,6}]),size(rows,1));
+end
+end
+
+
+function [rows,ws] = v_PRE(rows)
+% shared start values (environment, failure settings, T300/5208)
+addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
+H = defaultEnv(); F = defaultFail();
 M = libraryMaterial('T300/5208 carbon/epoxy'); nm = M.name{1};
 E1 = M.E1*1e3; E2 = M.E2*1e3; G12 = M.G12*1e3; n12 = M.nu12;
+ws = struct();
+ws.E1 = E1;
+ws.E2 = E2;
+ws.F = F;
+ws.G12 = G12;
+ws.H = H;
+ws.M = M;
+ws.n12 = n12;
+ws.nm = nm;
+end
 
-%% A. laminate theory
+function [rows,ws] = v_A(rows)
+% A. laminate theory
+fx_ = fixture('PRE'); E1 = fx_.E1; E2 = fx_.E2; G12 = fx_.G12; H = fx_.H; M = fx_.M; n12 = fx_.n12; nm = fx_.nm;
 L = makeLaminate(M,nm,[0 45 -45 90 90 -45 45 0],0.125);
 R = cltAnalyze(M,L,zeros(6,1),0,H);
 rows(end+1,:) = rec('A1 quasi-isotropic laminate: Gxy = Ex/(2(1+nu_xy))',R.Ex/(2*(1+R.nuxy)),R.Gxy,1e-6,'closed-form property');
@@ -33,8 +64,21 @@ Dx = Eiso*h^3/(12*(1-nu^2));
 rows(end+1,:) = rec('A8 isotropic plate: A11 [N/mm]',Eiso*h/(1-nu^2),Ri.A(1,1),1e-9,'closed form');
 rows(end+1,:) = rec('A9 isotropic plate: D11 [N.mm]',Dx,Ri.D(1,1),1e-9,'closed form');
 rows(end+1,:) = rec('A10 isotropic plate: D12/D11 = nu',nu,Ri.D(1,2)/Ri.D(1,1),1e-9,'closed form');
+ws = struct();
+ws.Dx = Dx;
+ws.Eiso = Eiso;
+ws.Miso = Miso;
+ws.Ri = Ri;
+ws.c = c;
+ws.h = h;
+ws.nu = nu;
+ws.s = s;
+ws.th = th;
+end
 
-%% B. failure criteria reproduce the strengths (FI = 1 for the strength load; worst of the 6 criteria)
+function [rows,ws] = v_B(rows)
+% B. failure criteria reproduce the strengths (FI = 1 for the strength load; worst of the 6 criteria)
+fx_ = fixture('PRE'); F = fx_.F; H = fx_.H; M = fx_.M; nm = fx_.nm;
 cases = {'UD [0] tension  Nx = Xt*h',0,[M.Xt 0 0 0 0 0]; 'UD [0] compression  Nx = -Xc*h',0,[-M.Xc 0 0 0 0 0]; ...
          'UD [90] tension  Nx = Yt*h',90,[M.Yt 0 0 0 0 0]; 'UD [90] compression  Nx = -Yc*h',90,[-M.Yc 0 0 0 0 0]; ...
          'UD [0] shear  Nxy = S*h',0,[0 0 M.S 0 0 0]};
@@ -43,8 +87,13 @@ for k = 1:size(cases,1)
     fi = max(failAll(Rc,F).FI,[],1);
     rows(end+1,:) = rec(sprintf('B%d FI = 1 at the strength: %s',k,cases{k,1}),0,max(abs(fi-1)),1e-9,'max deviation over 6 criteria (absolute)'); %#ok<AGROW>
 end
+ws = struct();
+ws.k = k;
+end
 
-%% C. plate finite elements (isotropic square plate, simply supported on all edges)
+function [rows,ws] = v_C(rows)
+% C. plate finite elements (isotropic square plate, simply supported on all edges)
+fx_ = fixture('A'); Dx = fx_.Dx; Miso = fx_.Miso; Ri = fx_.Ri; h = fx_.h;
 a = 100; b = 100; rho = 2700e-12;                       % rho in tonne/mm^3
 Li = makeLaminate(Miso,'iso',0,h);
 P = ssPlateInput(Ri,Li,a,b,16,16); P.press = [1 0 0 a b];
@@ -61,8 +110,18 @@ P = ssPlateInput(Ri,Li,a,b,16,16); P.analysis = 'buckle'; P.nmodes = 2;
 P.lines = [1 0 0 1 0 0; 2 0 0 -1 0 0];                 % unit compression Nx on the left/right edges
 Res = plateSolve(P);
 rows(end+1,:) = rec('C5 buckling load factor (Ncr per 1 N/mm)',4*pi^2*Dx/b^2,Res.buck.lambda(1),0.015,'Ncr = 4 pi^2 D / b^2');
+ws = struct();
+ws.Li = Li;
+ws.a = a;
+ws.b = b;
+ws.rho = rho;
+end
 
-%% C (continued). other supports, loads, stress recovery, interlaminar shear, off-node constraints
+function [rows,ws] = v_C2(rows)
+% C (continued). other supports, loads, stress recovery, interlaminar shear, off-node constraints
+fx_ = fixture('A'); Dx = fx_.Dx; Ri = fx_.Ri; h = fx_.h;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a; b = fx_.b;
+fx_ = fixture('PRE'); H = fx_.H;
 Fs = defaultFail(1); NM0 = zeros(6,1);
 P = ssPlateInput(Ri,Li,a,b,16,16,'Clamped'); P.press = [1 0 0 a b]; Res = plateSolve(P);
 rows(end+1,:) = rec('C6 clamped plate, uniform pressure: w_center [mm]',0.00126*a^4/Dx,Res.w(9,9),0.03,'thin-plate (Timoshenko) coefficient 0.00126');
@@ -81,8 +140,15 @@ P = ssPlateInput(Ri0,Li0,a,b,15,16); P.cons = P.cons(1:2);
 P.cons(3) = struct('x1',a/2,'y1',0,'x2',a/2,'y2',b,'dof',typeFlags('Pinned / soft SS (w only)','v'),'row',3);
 P.press = [1 0 0 a b]; Res = plateSolve(P);
 rows(end+1,:) = rec('C10 line support BETWEEN mesh nodes (x = 50, mesh 15): reaction [N]',0.625*a*b,abs(Res.react(3,3)),0.02,'two-span continuous strip: R = 5/8 q a b (nu = 0)');
+ws = struct();
+ws.Fs = Fs;
+ws.Li0 = Li0;
+ws.NM0 = NM0;
+ws.Ri0 = Ri0;
+end
 
-%% E. hygrothermal residual stress (closed form, symmetric [A/B/A], equibiaxial, dT = -100 K)
+function [rows,ws] = v_E(rows)
+% E. hygrothermal residual stress (closed form, symmetric [A/B/A], equibiaxial, dT = -100 K)
 MA = isotropicMaterial('A',70,0.33,0); MB = isotropicMaterial('B',200,0.30,0);
 Mh = twoMaterials(MA,MB); Mh.a1 = [23e-6; 12e-6]; Mh.a2 = Mh.a1;
 Lh = makeLaminate(Mh,{'A','B','A'},[0 0 0],[1 2 1]);
@@ -92,8 +158,11 @@ EpA = 70e3/(1-0.33); EpB = 200e3/(1-0.30);
 epsf = (EpA*23e-6*dT*2 + EpB*12e-6*dT*2)/(EpA*2 + EpB*2);
 rows(end+1,:) = rec('E1 residual stress in the A plies [MPa]',EpA*(epsf - 23e-6*dT),Rh.sigMh(1,1),1e-6,'free laminate strain, force balance');
 rows(end+1,:) = rec('E2 residual stress in the B ply [MPa]',EpB*(epsf - 12e-6*dT),Rh.sigMh(3,1),1e-6,'free laminate strain, force balance');
+ws = struct();
+end
 
-%% G. model files (save / load / input fingerprint)
+function [rows,ws] = v_G(rows)
+% G. model files (save / load / input fingerprint)
 in.materials = {'mat',1.5,[1 2 3]}; in.layers = {'mat',45,0.125; 'mat',-45,0.125}; in.loads = [100 0 0 0 0 0];
 mdl = struct('inputs',in,'results',struct('lam',struct('Ex',1234.5,'maxFI',[0.1 0.2])),'notes','round-trip test');
 tmp = [tempname '.mat']; mdl = saveModel(tmp,mdl); back = loadModel(tmp); delete(tmp);
@@ -103,8 +172,14 @@ in2 = in; in2.loads(1) = 100.001;
 rows(end+1,:) = rec('G3 hash changes when one input changes',1,double(~strcmp(modelHash(in2),mdl.meta.hash)),0,'');
 r2 = mdl.results; r2.lam.Ex = r2.lam.Ex*1.01;
 rows(end+1,:) = rec('G4 compareResults detects a 1 % change',0.01,compareResults(mdl.results,r2),1e-9,'relative deviation');
+ws = struct();
+ws.in = in;
+end
 
-%% H. cutouts (non-rectangular plates)
+function [rows,ws] = v_H(rows)
+% H. cutouts (non-rectangular plates)
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a; b = fx_.b;
 P = ssPlateInput(Ri,Li,a,b,16,16);                           % full plate with four edge constraints
 P.cons(2) = struct('x1',a/2,'y1',0,'x2',a/2,'y2',b,'dof',typeFlags('Simply supported (hard)','v'),'row',2);
 P.cons(3).x2 = a/2; P.cons(4).x2 = a/2;                      % supports follow the new outline
@@ -123,8 +198,13 @@ accepted = true; try, plateSolve(P); catch ME, accepted = ~contains(ME.message,'
 rows(end+1,:) = rec('H6 in-plane load without any in-plane constraint is rejected',1,double(~accepted),0,'must stop with a message');
 P = ssPlateInput(Ri,Li,a,b,16,16,'Fixed (all DOF)'); P.lines = [2 0 0 0 100 0]; ResF = plateSolve(P);
 rows(end+1,:) = rec('H7 in-plane load on fixed edges: force equilibrium',0,norm(ResF.sumLoad + ResF.sumReact + [ResF.springF 0])/norm(ResF.sumLoad),1e-6,'all force components (absolute)');
+ws = struct();
+ws.ResH = ResH;
+end
 
-%% I. transverse shear inputs G13, G23 (roadmap A1): shear stiffness As = kappa * sum(Qshear * t)
+function [rows,ws] = v_I(rows)
+% I. transverse shear inputs G13, G23 (roadmap A1): shear stiffness As = kappa * sum(Qshear * t)
+fx_ = fixture('PRE'); H = fx_.H; M = fx_.M; nm = fx_.nm;
 hI = 2; kp = 5/6; MI = M; MI.G13 = 5; MI.G23 = 3;             % GPa, deliberately different from G12 and E2/2.8
 AsI = @(Mx,ang,Hx) shearStiffness(cltAnalyze(Mx,makeLaminate(Mx,nm,ang,hI),zeros(6,1),0,Hx),makeLaminate(Mx,nm,ang,hI),kp);
 A0 = AsI(MI,0,H); A90 = AsI(MI,90,H); A45 = AsI(MI,45,H);
@@ -140,8 +220,14 @@ rows(end+1,:) = rec('I6 hot/wet: shear stiffness retention = matrix retention fa
 libI = materialLibrary(); metI = strcmp(libI(:,1),'Metals (isotropic)');
 rows(end+1,:) = rec('I7 library: materials with G13 or G23 not positive',0,nnz(cell2mat(libI(:,22)) <= 0 | cell2mat(libI(:,23)) <= 0),0,'count');
 rows(end+1,:) = rec('I8 library metals: G13 = G23 = G12 (max deviation [GPa])',0,max(max(abs([cell2mat(libI(metI,22)) cell2mat(libI(metI,23))] - cell2mat(libI(metI,5))))),1e-12,'isotropy');
+ws = struct();
+end
 
-%% J. probe and path values (roadmap C4)
+function [rows,ws] = v_J(rows)
+% J. probe and path values (roadmap C4)
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a; b = fx_.b;
+fx_ = fixture('H'); ResH = fx_.ResH;
 PJ = ssPlateInput(Ri,Li,a,b,16,16); PJ.press = [1 0 0 a b]; ResJ = plateSolve(PJ);
 vlin = ResJ.X + 2*ResJ.Y;                                      % linear nodal field
 o1 = plateProbe(ResJ,vlin,'node',[33.3 71.1]);
@@ -156,16 +242,28 @@ o4 = plateProbe(ResH,double(ResH.active),'elem',[a/2 b/2]);    % centre of the c
 rows(end+1,:) = rec('J5 probe inside a cutout gives no value (NaN)',1,double(isnan(o4.v)),0,'removed element');
 o5 = plateProbe(ResJ,vlin,'node',[a + 5 b/2]);
 rows(end+1,:) = rec('J6 probe outside the plate gives no value (NaN)',1,double(isnan(o5.v)),0,'outside the plate');
+ws = struct();
+ws.ResJ = ResJ;
+end
 
-%% K. deformed-shape helpers (roadmap C1)
+function [rows,ws] = v_K(rows)
+% K. deformed-shape helpers (roadmap C1)
+fx_ = fixture('C'); a = fx_.a; b = fx_.b;
+fx_ = fixture('H'); ResH = fx_.ResH;
+fx_ = fixture('J'); ResJ = fx_.ResJ;
 rows(end+1,:) = rec('K1 boundary edges of a 16 x 16 plate without cutout',64,size(plateBoundary(ResJ),1),0,'2(nx+ny)');
 actH = reshape(logical(ResH.active(:)),ResH.nx,ResH.ny);
 nEdgeH = sum(actH(:,1)) + sum(actH(:,end)) + sum(actH(1,:)) + sum(actH(end,:)) + nnz(xor(actH(1:end-1,:),actH(2:end,:))) + nnz(xor(actH(:,1:end-1),actH(:,2:end)));
 rows(end+1,:) = rec('K2 boundary edges of the plate with a circular hole',nEdgeH,size(plateBoundary(ResH),1),0,'outer edges + active/removed transitions (independent count)');
 rows(end+1,:) = rec('K3 automatic deformation scale: largest displacement = 10 % of the longer side',0.1*max(a,b)/max(abs(ResJ.w(:))),plateDeformScale(ResJ,0),1e-9,'closed form');
 rows(end+1,:) = rec('K4 explicit deformation scale is used as given',5,plateDeformScale(ResJ,5),0,'exact');
+ws = struct();
+end
 
-%% L. in-plane stiffness and in-plane load (membrane part of the plate solver)
+function [rows,ws] = v_L(rows)
+% L. in-plane stiffness and in-plane load (membrane part of the plate solver)
+fx_ = fixture('A'); Eiso = fx_.Eiso; Ri = fx_.Ri; h = fx_.h; nu = fx_.nu;
+fx_ = fixture('C'); Li = fx_.Li;
 aL = 150; bL = 100; qL = 10; GL = Eiso/(2*(1+nu)); kapL = 10*(1+nu)/(12+11*nu); IL = h*bL^3/12;
 PL = ssPlateInput(Ri,Li,aL,bL,60,40);
 PL.cons = struct('x1',0,'y1',0,'x2',0,'y2',bL,'dof',[true false true true true],'row',1); PL.lines = [2 0 0 qL 0 0];
@@ -176,8 +274,14 @@ PL.cons = struct('x1',0,'y1',0,'x2',0,'y2',bL,'dof',typeFlags('Fixed (all DOF)',
 ResL = plateSolve(PL);
 dTim = qL*bL*aL^3/(3*Eiso*IL) + qL*bL*aL/(kapL*GL*h*bL);
 rows(end+1,:) = rec('L3 in-plane cantilever, end shear: tip v vs Timoshenko beam [mm]',dTim,mean(ResL.v(end,:)),0.02,'beam theory with shear deformation (deep beam, a/b = 1.5)');
+ws = struct();
+end
 
-%% M. mesh layer (B0) and graded meshes (B1)
+function [rows,ws] = v_M(rows)
+% M. mesh layer (B0) and graded meshes (B1)
+fx_ = fixture('A'); Dx = fx_.Dx; Eiso = fx_.Eiso; Ri = fx_.Ri; h = fx_.h;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a; b = fx_.b; rho = fx_.rho;
+fx_ = fixture('C2'); Fs = fx_.Fs; Li0 = fx_.Li0; NM0 = fx_.NM0; Ri0 = fx_.Ri0;
 tg = gradedLines(100,16,4,'ends');
 rows(end+1,:) = rec('M1 graded node lines: largest / smallest element = ratio',4,max(diff(tg))/min(diff(tg)),1e-12,'closed form');
 rows(end+1,:) = rec('M2 graded node lines end exactly at the plate length [mm]',100,tg(end),1e-12,'closed form');
@@ -210,12 +314,20 @@ PG = ssPlateInput(Ri0,Li0,a,b,15,16); PG.cons = PG.cons(1:2); PG.xs = gradedLine
 PG.cons(3) = struct('x1',a/2,'y1',0,'x2',a/2,'y2',b,'dof',typeFlags('Pinned / soft SS (w only)','v'),'row',3);
 PG.press = [1 0 0 a b]; ResG = plateSolve(PG);
 rows(end+1,:) = rec('M12 graded mesh: line support BETWEEN nodes, reaction [N]',0.625*a*b,abs(ResG.react(3,3)),0.02,'two-span continuous strip: R = 5/8 q a b (nu = 0)');
+ws = struct();
+end
 
-%% N. GUI helpers
+function [rows,ws] = v_N(rows)
+% N. GUI helpers
 mg = mergeStruct(struct('a',1,'b',2),struct('b',3,'c',4));
 rows(end+1,:) = rec('N1 mergeStruct: later fields overwrite, others are kept (a + b + c)',1 + 3 + 4,mg.a + mg.b + mg.c,0,'GUI plate-input assembly');
+ws = struct();
+end
 
-%% O. linearity check (accuracy policy: model-form error)
+function [rows,ws] = v_O(rows)
+% O. linearity check (accuracy policy: model-form error)
+fx_ = fixture('A'); h = fx_.h;
+fx_ = fixture('J'); ResJ = fx_.ResJ;
 cLin = plateLinearityCheck(ResJ,h);
 rows(end+1,:) = rec('O1 linearity check: ratio = max |w| / thickness',max(abs(ResJ.w(:)))/h,cLin.ratio,1e-12,'definition');
 rows(end+1,:) = rec('O2 linearity check: w = 4 h is flagged NOT VALID (level 2)',2,cLin.level,0,'level');
@@ -223,8 +335,13 @@ rows(end+1,:) = rec('O3 linearity check, held edges: w = 0.3 h is a caution (lev
 rows(end+1,:) = rec('O4 linearity check, held edges: w = 0.1 h is fine (level 0)',0,plateLinearityCheck(struct('w',[0 0.1*h]),h).level,0,'level');
 rows(end+1,:) = rec('O5 linearity check, free in-plane edges: w = 1 h is a caution (level 1)',1,plateLinearityCheck(struct('w',[0 1*h]),h,false).level,0,'calibrated limits');
 rows(end+1,:) = rec('O6 linearity check, free in-plane edges: w = 2 h is NOT VALID (level 2)',2,plateLinearityCheck(struct('w',[0 2*h]),h,false).level,0,'calibrated limits');
+ws = struct();
+end
 
-%% P. mesh-convergence tool (roadmap A4)
+function [rows,ws] = v_P(rows)
+% P. mesh-convergence tool (roadmap A4)
+fx_ = fixture('A'); Dx = fx_.Dx; Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a; b = fx_.b;
 eR = richardsonEstimate(10 + 3*[4 2 1].^2,2);                     % f = f_inf + C h^p with p = 2, f_inf = 10
 rows(end+1,:) = rec('P1 Richardson: observed order of an exact h^2 sequence',2,eR.p,1e-10,'closed form');
 rows(end+1,:) = rec('P2 Richardson: extrapolated value of an exact h^2 sequence',10,eR.fext,1e-10,'closed form');
@@ -238,8 +355,16 @@ rows(end+1,:) = rec('P7 convergence study, SS plate: global quantities pass the 
 bigP = ssP; bigP.nx = 60; bigP.ny = 60; tryBig = 0;
 try, plateConvergence(bigP,[1 2 4]); catch, tryBig = 1; end
 rows(end+1,:) = rec('P8 convergence study refuses a finest mesh above 40000 elements',1,tryBig,0,'safety limit');
+ws = struct();
+ws.cvS = cvS;
+ws.ssP = ssP;
+end
 
-%% Q. accuracy report (roadmap A6)
+function [rows,ws] = v_Q(rows)
+% Q. accuracy report (roadmap A6)
+fx_ = fixture('A'); Ri = fx_.Ri; h = fx_.h;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a; b = fx_.b;
+fx_ = fixture('P'); cvS = fx_.cvS; ssP = fx_.ssP;
 PQ = ssPlateInput(Ri,Li,a,b,16,16); sg0 = plateSingularities(PQ,plateSolve(PQ));
 rows(end+1,:) = rec('Q1 singularities: a plain simply supported plate has none',0,numel(sg0),0,'count');
 PQ.cut = [1 50 50 100 100]; ResQ = plateSolve(PQ); sgL = plateSingularities(PQ,ResQ);
@@ -258,8 +383,15 @@ rows(end+1,:) = rec('Q8 accuracy report: a maximum 1.4 mm from the re-entrant co
 rows(end+1,:) = rec('Q9 accuracy report without a convergence study asks for one',1,double(any(contains(string(accQ.lines),'Convergence study'))),0,'text');
 ResS = plateSolve(ssP); accC = plateAccuracy(ssP,ResS,h,plateLinearityCheck(ResS,h,false),cvS,cell(0,3));
 rows(end+1,:) = rec('Q10 accuracy report with a convergence study quotes the extrapolated comparison',1,double(any(contains(string(accC.lines),'extrapolated'))),0,'text');
+ws = struct();
+ws.PQ = PQ;
+end
 
-%% R. geometrically nonlinear plate analysis (roadmap E4): large deflection, von Karman
+function [rows,ws] = v_R(rows)
+% R. geometrically nonlinear plate analysis (roadmap E4): large deflection, von Karman
+fx_ = fixture('A'); Ri = fx_.Ri; h = fx_.h;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a;
+fx_ = fixture('C2'); Fs = fx_.Fs; NM0 = fx_.NM0;
 Dnl = Ri.ABD(4,4); A11nl = Ri.ABD(1,1); Lnl = 100; bnl = 10;
 fS = typeFlags('Simply supported (hard)','v'); fS(1) = true;                 % immovable simply supported ends
 consS = struct('x1',{0,Lnl,0,0},'y1',{0,0,0,bnl},'x2',{0,Lnl,Lnl,Lnl},'y2',{bnl,bnl,0,bnl}, ...
@@ -285,8 +417,22 @@ Pc = ssPlateInput(Ri,Li,a,a,20,20); Pc.cons = consC; Pc.press = [1e-3 0 0 a a]; 
 Pc.press(1) = 1e-3*h/w1; wlinC = max(abs(plateSolve(Pc).w(:))); Pc.nlin = struct('on',true,'steps',12,'tol',1e-8,'maxit',40); wnlC = max(abs(plateSolve(Pc).w(:)));
 cLin = plateLinearityCheck(struct('w',wlinC),h,true);
 rows(end+1,:) = rec('R6 calibration: linear overestimate at w_lin = 1 h, held edges [percent] (table vs live solver)',100*(wlinC/wnlC - 1),cLin.over,0.1,'re-calibrate plateLinearityCheck if this fails');
+ws = struct();
+ws.A11nl = A11nl;
+ws.Dnl = Dnl;
+ws.Lnl = Lnl;
+ws.Nex = Nex;
+ws.qS = qS;
+ws.stripP = stripP;
+end
 
-%% S. strain report, first-ply failure load and clamped-edge flag (from the investigation of the large-deflection results)
+function [rows,ws] = v_S(rows)
+% S. strain report, first-ply failure load and clamped-edge flag (from the investigation of the large-deflection results)
+fx_ = fixture('A'); Ri = fx_.Ri; h = fx_.h;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a;
+fx_ = fixture('C2'); Fs = fx_.Fs; NM0 = fx_.NM0;
+fx_ = fixture('PRE'); H = fx_.H;
+fx_ = fixture('R'); A11nl = fx_.A11nl; Dnl = fx_.Dnl; Lnl = fx_.Lnl; Nex = fx_.Nex; qS = fx_.qS; stripP = fx_.stripP;
 Pq = stripP(qS(4)); Pq.nlin = struct('on',true,'steps',8,'tol',1e-8,'maxit',30); Rq = plateSolve(Pq); Rcq = plateRecover(Rq,Ri,Li,Fs,NM0);
 icq = find(abs(Rcq.xc - 50) < 1.3 & abs(Rcq.yc - 5) < 3,1); kq = sqrt(Nex/Dnl); wppq = -qS(4)/Nex + qS(4)/Nex/cosh(kq*Lnl/2);
 rows(end+1,:) = rec('S1 ply strains of the large-deflection strip: membrane strain at the centre = N/A11 (exact N)',Nex/A11nl,(Rcq.ep1(icq,1) + Rcq.ep1(icq,2))/2,2e-3,'exact closed form');
@@ -305,8 +451,14 @@ PF = ssPlateInput(Ri,Li,a,a,16,16); PF.cons = consF; PF.press = [0.001 0 0 a a];
 accF = plateAccuracy(PF,ResF,h,plateLinearityCheck(ResF,h,true),[],{'near',50,1;'centre',50,50});
 rows(end+1,:) = rec('S5 accuracy report: a maximum 1 mm from a clamped edge is NEAR, one in the centre is not',1,double(accF.near(1) && ~accF.near(2)),0,'clamped-edge boundary layer');
 rows(end+1,:) = rec('S6 accuracy report mentions the clamped-edge boundary layer',1,double(any(contains(string(accF.lines),'clamped / fixed edges'))),0,'text');
+ws = struct();
+end
 
-%% T. general quadrilateral plates and meshes that follow a circular hole (roadmap B2 / B3)
+function [rows,ws] = v_T(rows)
+% T. general quadrilateral plates and meshes that follow a circular hole (roadmap B2 / B3)
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a; b = fx_.b;
+fx_ = fixture('PRE'); H = fx_.H;
 mS = plateMesh(ssPlateInput(Ri,Li,a,b,16,16)); [XS,YS] = ndgrid(mS.xs,mS.ys); mQ = plateQuadMesh([XS(:) YS(:)],mS.nodes);
 PS = ssPlateInput(Ri,Li,a,b,16,16); PS.press = [1 0 0 a b]; RsS = plateSolve(PS);
 RqS = plateSolveQ(struct('mesh',mQ,'ABD',PS.ABD,'As',PS.As,'cons',PS.cons,'press',PS.press));
@@ -331,8 +483,21 @@ RhQ = plateSolveQ(struct('mesh',mH,'ABD',RQl.ABD,'As',shearStiffness(RQl,LQ,5/6)
 rows(end+1,:) = rec('T8 clamped plate with a circular hole, 1 atm: max deflection against the independent Python model [mm]',86.1173,max(abs(RhQ.w)),1e-4,'devtools/fe_quad.py, same mesh');
 rows(end+1,:) = rec('T9 the same against the converged limit of the exact-geometry mesh sequence (85.91 mm)',85.91,max(abs(RhQ.w)),0.003,'0.24 % discretisation error expected');
 rows(end+1,:) = rec('T10 hole plate: vertical equilibrium |loads + reactions|/|loads|',0,abs(RhQ.sumLoad(3) + RhQ.sumReact(3))/abs(RhQ.sumLoad(3)),1e-10,'absolute');
+ws = struct();
+ws.AQ = AQ;
+ws.BQ = BQ;
+ws.LQ = LQ;
+ws.RQl = RQl;
+ws.RhQ = RhQ;
+ws.consQ = consQ;
+ws.qQ = qQ;
+end
 
-%% U. stresses, strains and failure indices on quadrilateral meshes (roadmap B3 stage S2)
+function [rows,ws] = v_U(rows)
+% U. stresses, strains and failure indices on quadrilateral meshes (roadmap B3 stage S2)
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li; a = fx_.a; b = fx_.b;
+fx_ = fixture('T'); LQ = fx_.LQ; RQl = fx_.RQl; RhQ = fx_.RhQ;
 FU = defaultFail(); PU = ssPlateInput(Ri,Li,a,b,16,16); PU.press = [1 0 0 a b]; mU = plateMesh(PU); [XU,YU] = ndgrid(mU.xs,mU.ys); mUq = plateQuadMesh([XU(:) YU(:)],mU.nodes);
 RsU = plateSolve(PU); RqU = plateSolveQ(struct('mesh',mUq,'ABD',PU.ABD,'As',PU.As,'cons',PU.cons,'press',PU.press));
 PU = ssPlateInput(RQl,LQ,a,b,16,16); PU.press = [0.2 0 0 a b]; mU = plateMesh(PU); [XU,YU] = ndgrid(mU.xs,mU.ys); mUq = plateQuadMesh([XU(:) YU(:)],mU.nodes);   % start-up laminate (8 plies)
@@ -348,9 +513,14 @@ rows(end+1,:) = rec('U6 quad solver with hygrothermal resultants equals plateSol
 RecN = plateRecover(RqN,RQl,LQ,FU,PU.NM); RecNs = plateRecover(RsN,RQl,LQ,FU,PU.NM);
 rows(end+1,:) = rec('U7 hygrothermal recovery on the quad mesh equals the structured recovery (max FI)',max(RecNs.FImax),max(RecN.FImax),1e-8,'stress = Qbar*(strain - free strain)');
 rows(end+1,:) = rec('U5 quad recovery on the hole mesh: all values finite (1 = yes)',1,double(all(isfinite(RecH.FImax)) && all(isfinite(RecH.txz(:))) && all(isfinite(RecH.sg1(:)))),0,'no NaN from the gradient operator');
+ws = struct();
+ws.FU = FU;
+end
 
-
-%% V. large deflection on quadrilateral meshes (roadmap B3 stage S5)
+function [rows,ws] = v_V(rows)
+% V. large deflection on quadrilateral meshes (roadmap B3 stage S5)
+fx_ = fixture('T'); AQ = fx_.AQ; BQ = fx_.BQ; LQ = fx_.LQ; RQl = fx_.RQl; consQ = fx_.consQ; qQ = fx_.qQ;
+fx_ = fixture('U'); FU = fx_.FU;
 PV = ssPlateInput(RQl,LQ,AQ,BQ,30,20,'Fixed (all DOF)'); PV.press = [qQ 0 0 AQ BQ]; PV.nlin = struct('on',true,'steps',6,'tol',1e-6,'maxit',30);
 mV = plateMesh(PV); [XV,YV] = ndgrid(mV.xs,mV.ys); mVq = plateQuadMesh([XV(:) YV(:)],mV.nodes);
 RsV = plateSolve(PV); RqV = plateSolveQ(struct('mesh',mVq,'ABD',PV.ABD,'As',PV.As,'cons',PV.cons,'press',PV.press,'nlin',PV.nlin));
@@ -362,8 +532,13 @@ PH = struct('a',AQ,'b',BQ,'ABD',PV.ABD,'As',PV.As,'cons',consQ,'press',PV.press,
 RhN = plateSolveHole(PH); PH.nlin.on = false; RhL = plateSolveHole(PH);
 rows(end+1,:) = rec('V4 hole plate, large deflection: max |w| well below the linear value (stiffening, ratio < 0.1) (1 = yes)',1,double(max(abs(RhN.w))/max(abs(RhL.w)) < 0.1),0,'membrane action');
 rows(end+1,:) = rec('V5 hole plate, large deflection: max |w| [mm] on the 24-16-12 mesh (regression value from the converged study, 4.4349 +- 0.5 %)',4.4349,max(abs(RhN.w)),0.005,'Richardson limit 4.4349 (order 1.7)');
+ws = struct();
+end
 
-%% W. plates with four straight edges: skew / rotated outlines and inclined supports (roadmap B2)
+function [rows,ws] = v_W(rows)
+% W. plates with four straight edges: skew / rotated outlines and inclined supports (roadmap B2)
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li;
 PW = ssPlateInput(Ri,Li,100,100,16,16); PW.press = [0.01 -1e4 -1e4 1e4 1e4]; PW.pts = zeros(0,7); PW.lines = zeros(0,6); PW.ipatch = zeros(0,6); PW.map = [16 16];
 edW = [1 2;2 3;4 3;1 4]; wmx = zeros(1,4); eqW = 0;
 for kW = 1:4
@@ -378,8 +553,13 @@ rows(end+1,:) = rec('W1 square outline through the skew solver equals plateSolve
 rows(end+1,:) = rec('W2 rotated square (25 deg) with inclined supports equals the unrotated one: relative difference of max |w|',0,abs(wmx(2)/wmx(1) - 1),1e-9,'rotation invariance');
 rows(end+1,:) = rec('W3 skew plate (30 deg): vertical equilibrium |loads + reactions|/|loads| (all four cases)',0,eqW,1e-10,'absolute');
 rows(end+1,:) = rec('W4 skew plate (30 deg): max |w| changes by under 2 % when the mesh is doubled (16 to 32)',0,abs(wmx(4)/wmx(3) - 1),0.02,'mesh convergence');
+ws = struct();
+end
 
-%% X. V-notches (roadmap B7). Sources: Williams, J. Appl. Mech. 19 (1952) 526-528, symmetric eigenvalue equation sin(lam*w) + lam*sin(w) = 0, w = material angle
+function [rows,ws] = v_X(rows)
+% X. V-notches (roadmap B7). Sources: Williams, J. Appl. Mech. 19 (1952) 526-528, symmetric eigenvalue equation sin(lam*w) + lam*sin(w) = 0, w = material angle
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li;
 gX = plateNotchOutline(400,400,40,200,60,0); fracX = polyarea(gX.poly(:,1),gX.poly(:,2));
 rows(end+1,:) = rec('X1 V-notch outline: removed area equals depth^2*tan(alpha/2) for a sharp notch',40^2*tand(30),fracX,1e-12,'closed form');
 PX = ssPlateInput(Ri,Li,400,400,100,100); PX.cut = [3 40 200 60 0]; PX.press = [0.001 0 0 400 400]; RsX = plateSolve(PX);
@@ -400,8 +580,14 @@ for alX = [90 120]
     eX = floor((mX.nth - 1)/2)*mX.nr + (1:mX.nr)'; rX = mX.yc(eX) - 8; okX = rX > 0.16 & rX < 1.2; pX = polyfit(log(rX(okX)),log(RcX.Nx(eX(okX))),1);
     rows(end+1,:) = rec(sprintf('X7 %d deg notch, near-sharp root: stress exponent ahead of the tip equals the Williams exponent lambda - 1',alX),lamX - 1,pX(1),0.02,'Williams 1952 eigenvalue equation'); %#ok<AGROW>
 end
+ws = struct();
+end
 
-%% Y. stress concentration at holes, edge value by plateRimStress (roadmap A3). Sources: Heywood / Lekhnitskii / Tan formulas as given by
+function [rows,ws] = v_Y(rows)
+% Y. stress concentration at holes, edge value by plateRimStress (roadmap A3). Sources: Heywood / Lekhnitskii / Tan formulas as given by
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li;
+fx_ = fixture('PRE'); H = fx_.H;
 %    Deghboudj, Satha, Boukhedena, U.P.B. Sci. Bull. D 78(4) 2016, eqs 2-5; Kirsch infinite plate Kt = 3
 ktI = [holeKt(Ri,Li,800,800,10,[32 32 64 6]) holeKt(Ri,Li,800,800,10,[64 64 128 6])];
 rows(end+1,:) = rec('Y1 isotropic plate, d/W = 1/40: Kt close to Kirsch 3 (+ small finite-width term from Heywood)',(2 + (1 - 1/40)^3)/(1 - 1/40),ktI(2),0.02,'Heywood gross-section');
@@ -414,9 +600,15 @@ KlY = 1 + sqrt(2*(sqrt(RcY.Ex/RcY.Ey) - RcY.nuxy) + RcY.Ex/RcY.Gxy);
 rows(end+1,:) = rec('Y4 cross-ply [0/90]s, large plate: Kt equals Lekhnitskii',KlY,holeKt(RcY,LcY,800,800,10,[32 32 64 6]),0.03,'Lekhnitskii, Deghboudj eq 4');
 LoY = makeLaminate(MoY,'orthoY',0,2); RoY = cltAnalyze(MoY,LoY,zeros(6,1),0,H); KlU = 1 + sqrt(2*(sqrt(140/10) - 0.3) + 140/5);
 rows(end+1,:) = rec('Y5 unidirectional 0 deg, large plate: Kt equals Lekhnitskii',KlU,holeKt(RoY,LoY,800,800,10,[64 64 64 6]),0.04,'steepest gradient, slowest convergence');
+ws = struct();
+ws.MoY = MoY;
+end
 
-
-%% Z. fixes from the audit: sign flips under residual stress, plate hygrothermal switch, input checks on quadrilateral meshes; literature benchmarks
+function [rows,ws] = v_Z(rows)
+% Z. fixes from the audit: sign flips under residual stress, plate hygrothermal switch, input checks on quadrilateral meshes; literature benchmarks
+fx_ = fixture('A'); Miso = fx_.Miso; Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li;
+fx_ = fixture('PRE'); H = fx_.H;
 MZ = isotropicMaterial('z',100,0.3,0); MZ.Xt = 1500; MZ.Xc = 1000; MZ.Yt = 40; MZ.Yc = 246; MZ.S = 68; FZ = defaultFail(); zz3 = zeros(1,3); srZ = zeros(2,2);
 for cZ = 1:2
     [~,srZ(cZ,1)] = failCalc([0 10 0],[0 -30 0],zz3,zz3,1,MZ,FZ,2*cZ + 1); [~,srZ(cZ,2)] = failCalc([0 -10 0],[0 30 0],zz3,zz3,1,MZ,FZ,2*cZ + 1);
@@ -466,8 +658,15 @@ PZl = PZc{3}; PZl.cons = struct('x1',{0,100,0,0,0},'y1',{0,0,0,100,0},'x2',{0,10
 rows(end+1,:) = rec('Z17 diagonal support line that passes the hole: warning about the gap (1 = yes)',1,double(numel(RzL.warn) == 1),0,'acts only at some nodes');
 bZ = runBenchmarks(false);
 rows(end+1,:) = rec('Z10 literature benchmarks (runBenchmarks): rows that fail',0,nnz(~bZ.Pass),0,'validation/benchmarks/benchmarks.csv');
+ws = struct();
+ws.bZ = bZ;
+end
 
-%% AA. sandwich plates (roadmap D1-D3). Exact solution = paganoExact, which reproduces Pagano 1970 Tables 1-3; formulas of failSandwich: Hexcel, HexWeb Honeycomb Sandwich Design Technology
+function [rows,ws] = v_AA(rows)
+% AA. sandwich plates (roadmap D1-D3). Exact solution = paganoExact, which reproduces Pagano 1970 Tables 1-3; formulas of failSandwich: Hexcel, HexWeb Honeycomb Sandwich Design Technology
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li;
+fx_ = fixture('PRE'); H = fx_.H;
 MA = isotropicMaterial('fA',250,0.25,1000); MA.E2 = 10; MA.G12 = 5; MA.G13 = 5; MA.G23 = 2; McA = isotropicMaterial('cA',0.4,0.25,100); McA.G12 = 0.16; McA.G13 = 0.6; McA.G23 = 0.6; McA.Ez = 5;
 MSw = twoMaterials(MA,McA); LA = makeLaminate(MSw,{'fA','cA','fA'},[0 0 0],[0.1 0.8 0.1]); RA = cltAnalyze(MSw,LA,zeros(6,1),0,H);
 Cf = inv([1/25 -0.01 -0.01; -0.01 1 -0.25; -0.01 -0.25 1]); Cc = inv([25 -6.25 -0.5; -6.25 25 -0.5; -0.5 -0.5 2]);
@@ -497,8 +696,20 @@ rows(end+1,:) = rec('AA10 honeycomb: intracell buckling FI = 100/(2*Ef*(tf/s)^2)
 rows(end+1,:) = rec('AA11 laminate without a core: sandwich check is off (1 = yes)',1,double(~failSandwich(Ri,Li,[0 0],[0 0],0,0).on),0,'ordinary laminates unchanged');
 LSp = makeLaminate(MS,{'Al','H100','Al'},[0 0 0],[0.5 20 0.5]); PSp = ssPlateInput(RS,LSp,300,200,20,20); PSp.press = [1e-3 0 0 300 200]; RpS = plateSolve(PSp); sfP = plateSandwich(plateRecover(RpS,RS,LSp,defaultFail(),zeros(6,1)),RS,LSp,1e-3);
 rows(end+1,:) = rec('AA12 plate sandwich check: core shear FI within 50 % of the strip estimate q*b/(2*d*S)',1e-3*200/(2*20.5*1.6),sfP.FI(strcmp(sfP.name,'Core shear')),0.5,'a plate carries the load both ways, so below the strip value');
+ws = struct();
+ws.LN = LN;
+ws.LS = LS;
+ws.MSw = MSw;
+ws.RA = RA;
+ws.RN = RN;
+ws.RS = RS;
+ws.layA = layA;
+ws.q0A = q0A;
+end
 
-%% AB. sandwich validation (roadmap D4). Beam: Allen formula as given by Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) eq. 1-3. Test: Norris et al., FPL 1961, cork core, as tabulated by Yu and Nakhla, CANCOM 2017
+function [rows,ws] = v_AB(rows)
+% AB. sandwich validation (roadmap D4). Beam: Allen formula as given by Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) eq. 1-3. Test: Norris et al., FPL 1961, cork core, as tabulated by Yu and Nakhla, CANCOM 2017
+fx_ = fixture('PRE'); H = fx_.H;
 MfB = isotropicMaterial('fB',70,0,1); McB = isotropicMaterial('cB',0.1,0,1); McB.G12 = 0.03; McB.G13 = 0.03; McB.G23 = 0.03; McB.Ez = 0.1; MB = twoMaterials(MfB,McB);
 tfB = 1; cB = 20; dB = cB + tfB; LsB = 200; bB = 20; LB = makeLaminate(MB,{'fB','cB','fB'},[0 0 0],[tfB cB tfB]); RB = cltAnalyze(MB,LB,zeros(6,1),0,H);
 PB = ssPlateInput(RB,LB,LsB,bB,80,4); PB.cons = PB.cons(1:2); PB.cons(1).dof = [0 1 1 0 1]; PB.cons(2).dof = [1 1 1 0 1];
@@ -516,8 +727,12 @@ rows(end+1,:) = rec('AB5 two cores: core shear is the worse of the two',max(0.3,
 rows(end+1,:) = rec('AB6 two cores: total core thickness [mm]',15,s3.tc,1e-12,'block detection');
 MA6 = libraryMaterial(matNames().AF163); MA6.name = {'AF'}; MA6 = orderfields(MA6,fieldnames(M3)); M6 = twoMaterials(M3,MA6); L6 = makeLaminate(M6,{'fB','AF','cB','AF','fB'},[0 0 0 0 0],[1 0.24 20 0.24 1]); R6 = cltAnalyze(M6,L6,zeros(6,1),0,H); s6 = failSandwich(R6,L6,-100*ones(1,10),zeros(1,10),0,0);
 rows(end+1,:) = rec('AB7 film adhesive counts as part of the face, not as a core: core thickness [mm]',20,s6.tc,1e-12,'library material 3M AF 163-2');
+ws = struct();
+end
 
-%% AC. sandwich beam tests: Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) 585-608, Table 1 (foams), Table 2 (29 beams, width 35 mm); faces Ef = 30 GPa, strength 350 MPa, nu 0.18
+function [rows,ws] = v_AC(rows)
+% AC. sandwich beam tests: Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) 585-608, Table 1 (foams), Table 2 (29 beams, width 35 mm); faces Ef = 30 GPa, strength 350 MPa, nu 0.18
+fx_ = fixture('PRE'); H = fx_.H;
 TS = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','steeves2004.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true); nS = height(TS); ratS = zeros(nS,1); modeOK = true(nS,1); wrS = zeros(nS,1);
 codeS = {'M','C','W','I'};
 for kS = 1:nS
@@ -544,8 +759,14 @@ for jS = 1:6
     dS = ccS + tS; beamS = PoS*LsS^3/(48*30e3*35*(tS*dS^2/2 + tS^3/6)) + PoS*LsS/(4*35*dS^2/ccS*cS(2)*1e3);
     rows(end+1,:) = rec(sprintf('AC7 beam %s: plate deflection at that load equals the Allen beam formula',listS{jS}),beamS,max(abs(RrS.w(:))),0.02,'stiffness route of the paper'); %#ok<AGROW>
 end
+ws = struct();
+ws.TS = TS;
+end
 
-%% AD. equilibrium shear stiffness as an option for ordinary laminates; point-load indentation on a sandwich plate
+function [rows,ws] = v_AD(rows)
+% AD. equilibrium shear stiffness as an option for ordinary laminates; point-load indentation on a sandwich plate
+fx_ = fixture('AC'); TS = fx_.TS;
+fx_ = fixture('PRE'); H = fx_.H;
 Mq = isotropicMaterial('q',250,0.25,1); Mq.E2 = 10; Mq.G12 = 5; Mq.G13 = 5; Mq.G23 = 2; Lq = makeLaminate(Mq,{'q','q','q'},[0 90 0],1/3); Rq = cltAnalyze(Mq,Lq,zeros(6,1),0,H);
 Cfq = inv([1/25 -0.01 -0.01; -0.01 1 -0.25; -0.01 -0.25 1]); layq = [struct('t',1/3,'C',Cfq,'G44',0.2,'G55',0.5,'G66',0.5), struct('t',1/3,'C',Cfq([2 1 3],[2 1 3]),'G44',0.5,'G55',0.2,'G66',0.5), struct('t',1/3,'C',Cfq,'G44',0.2,'G55',0.5,'G66',0.5)];
 for Sq = [4 10 20]
@@ -559,8 +780,16 @@ MF4 = twoMaterials(MfF,McF); LF4 = makeLaminate(MF4,{'fF','cF','fF'},[0 0 0],[TS
 PF4 = ssPlateInput(RF4,LF4,400,35,40,4); PF4.cons = PF4.cons(1:2); PF4.cons(1).dof = [1 1 1 0 1]; PF4.cons(2).dof = [0 1 1 0 1]; PF4.pts = [200*ones(5,1) transpose(0:35/4:35) zeros(5,2) TS.observed_N(kF4)*[1;2;2;2;1]/8 zeros(5,2)];
 sF4 = plateSandwich(plateRecover(plateSolve(PF4),RF4,LF4,defaultFail(1),zeros(6,1)),RF4,LF4,0,TS.observed_N(kF4),35,400);
 rows(end+1,:) = rec('AD3 plate report, beam F4 at its measured failure load on a 35 mm contact: indentation index equals 1',1,sF4.FI(strcmp(sF4.name,'Indentation (point load)')),0.06,'Steeves and Fleck 2004: published ratio 0.96');
+ws = struct();
+ws.Lq = Lq;
+ws.Rq = Rq;
+end
 
-%% AE. notched strength (roadmap E1). Whitney and Nuismer criteria as defined by Wallner et al., ICAS 2018; tests: Tragangoon et al., Rev. Compos. Mater. Avancés 2017, Tables 1 and 3: fabric laminate, width 50 mm
+function [rows,ws] = v_AE(rows)
+% AE. notched strength (roadmap E1). Whitney and Nuismer criteria as defined by Wallner et al., ICAS 2018; tests: Tragangoon et al., Rev. Compos. Mater. Avancés 2017, Tables 1 and 3: fabric laminate, width 50 mm
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('C'); Li = fx_.Li;
+fx_ = fixture('PRE'); H = fx_.H;
 MT = isotropicMaterial('T',20.65,0.07,1); MT.E2 = 22.14; MT.G12 = 2.96; LT = makeLaminate(MT,'T',0,2); RT = cltAnalyze(MT,LT,zeros(6,1),0,H); s0T = 447.65; dT = [3 6.8 10]; meaT = [270.91 192.28 177.44];
 d0T = fzero(@(x) notchedStrength(RT,s0T,6.8,50,x,1).PSC - 192.28,[0.05 20]); a0T = fzero(@(x) notchedStrength(RT,s0T,6.8,50,1,x).ASC - 192.28,[0.05 40]);
 for kT = [1 3]
@@ -575,8 +804,13 @@ rows(end+1,:) = rec('AE5 average-stress formula equals the numerical mean of the
 mHT = plateHoleMesh(800,800,400,400,10,64,64,64,6); [PHT,qHT] = edgeTensionInput(Ri,Li,800,800,mHT); PHT.cut = [2 400 400 10 0]; PHT.map = [64 64 64 6]; RsHT = plateSolveHole(PHT); RcHT = plateRecover(RsHT,Ri,Li,defaultFail(),zeros(6,1));
 xT = 400 + 15; eT = hypot(RcHT.xc - 400,RcHT.yc - 400); [~,iT] = min(hypot(RcHT.xc - 400,RcHT.yc - xT)); xiT = 10/eT(iT);
 rows(end+1,:) = rec('AE6 isotropic plate: FE stress at 1.5 R on the line across the hole equals the polynomial used by the criteria',0.5*(2 + xiT^2 + 3*xiT^4),RcHT.Nx(iT)/qHT,0.03,'field ahead of the hole');
+ws = struct();
+end
 
-%% AF. open-hole tests: Nuismer and Whitney, ASTM STP 593 (1975) Tables 1, 3, 4; d0 = 0.04 in, a0 = 0.15 in as published (fitted to other data, so these are predictions)
+function [rows,ws] = v_AF(rows)
+% AF. open-hole tests: Nuismer and Whitney, ASTM STP 593 (1975) Tables 1, 3, 4; d0 = 0.04 in, a0 = 0.15 in as published (fitted to other data, so these are predictions)
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('PRE'); H = fx_.H;
 TN = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','nuismer1975.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true); nN = height(TN); erN = zeros(nN,2); ksi = 6.894757e-3;
 mN = struct('graphite',[21.4 1.6 0.77 0.29],'glass',[5.6 1.2 0.6 0.26]); ktX = [0 0];
 for kN = 1:nN
@@ -593,8 +827,13 @@ rows(end+1,:) = rec('AF4 16 open-hole tests, average stress, published a0: mean 
 dW = [3.175 6.35 12.7 25.4]; sW = [478 433 374 331];                                  % Wisnom and Hallett, Composites A 40 (2009) Table 1, IM7/8552 quasi-isotropic, thin ply blocks, W = 5 D
 frW = @(x,d) notchedStrength(Ri,1,d,5*d,x,1).PSC; d0G = logspace(-1,1.5,120); resW = arrayfun(@(x) norm(arrayfun(@(d) frW(x,d),dW)/norm(arrayfun(@(d) frW(x,d),dW)) - sW/norm(sW)),d0G); [~,iW] = min(resW); d0W = d0G(iW); fW = arrayfun(@(d) frW(d0W,d),dW); s0W = (sW*transpose(fW))/(fW*transpose(fW));
 rows(end+1,:) = rec('AF5 IM7/8552, D = 3.175 to 25.4 mm: least-squares fit of s0 and one d0, largest misfit (fraction): one fixed d0 cannot follow this size effect exactly',0,max(abs(s0W*fW./sW - 1)),0.08,sprintf('s0 = %.0f MPa, d0 = %.2f mm: a fit, not a prediction',s0W,d0W));
+ws = struct();
+ws.sW = sW;
+end
 
-%% AG. wrinkling tests: Fagerberg, J. Sandwich Struct. Mater. 6 (2004) Tables 1, C1, C2, loads per face [N/mm]; strip formula: Fagerberg and Zenkert, J. Sandwich Struct. Mater. 7 (2005) eq. 10
+function [rows,ws] = v_AG(rows)
+% AG. wrinkling tests: Fagerberg, J. Sandwich Struct. Mater. 6 (2004) Tables 1, C1, C2, loads per face [N/mm]; strip formula: Fagerberg and Zenkert, J. Sandwich Struct. Mater. 7 (2005) eq. 10
+fx_ = fixture('PRE'); H = fx_.H;
 TF = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','fagerberg2004.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
 MfG = isotropicMaterial('fG',107,0.3,1); MfG.E2 = 15; MfG.G12 = 4.3; angG = {[0 90 90 0],[90 0 0 90]}; colG = {[4 5],[6 7]}; flagG = {TF.wrinkled_090,TF.wrinkled_900}; rP = []; rH = [];
 for kG = 1:height(TF)
@@ -612,8 +851,17 @@ sU = failSandwich(RsG,LsG,-ones(1,18),zeros(1,18),0,0); sB = failSandwich(RsG,Ls
 rows(end+1,:) = rec('AG3 strip formula: equal biaxial compression is no easier than the worst uniaxial direction of a square-symmetric face',max(sU.FI(strcmp(sU.name,nmG)),failSandwich(RsG,LsG,zeros(1,18),-ones(1,18),0,0).FI(strcmp(sU.name,nmG))),sB.FI(strcmp(sB.name,nmG)),0.35,'load is the same along every strip, stiffness is not');
 sS = failSandwich(RsG,LsG,zeros(1,18),zeros(1,18),0,0,ones(1,18));
 rows(end+1,:) = rec('AG4 strip formula: pure in-plane shear also wrinkles the face, on a diagonal strip (1 = yes)',1,double(sS.FI(strcmp(sS.name,nmG)) > 0),0,'shear was ignored before');
+ws = struct();
+end
 
-%% AH. the reliability advisory says NOT VALIDATED outside the range of the data
+function [rows,ws] = v_AH(rows)
+% AH. the reliability advisory says NOT VALIDATED outside the range of the data
+fx_ = fixture('A'); Ri = fx_.Ri;
+fx_ = fixture('AA'); LN = fx_.LN; LS = fx_.LS; RN = fx_.RN; RS = fx_.RS;
+fx_ = fixture('AD'); Lq = fx_.Lq; Rq = fx_.Rq;
+fx_ = fixture('C'); Li = fx_.Li;
+fx_ = fixture('PRE'); H = fx_.H;
+fx_ = fixture('Y'); MoY = fx_.MoY;
 hasE = @(e,t) double(any(strcmp(e.level,'NOT VALIDATED') & contains(e.text,t)));
 rows(end+1,:) = rec('AH1 laminate first-ply failure stays flagged as not a laminate strength (1 = yes)',1,hasE(resultEvidence(Ri,Li),'LAMINATE'),0,'WWFE tubes');
 rows(end+1,:) = rec('AH2 honeycomb core is flagged (1 = yes)',1,hasE(resultEvidence(RN,LN),'not a solid foam'),0,'tests on foam and cork only');
@@ -625,16 +873,27 @@ rows(end+1,:) = rec('AH5 thick ply blocks flagged for notched strength (1 = yes)
 rows(end+1,:) = rec('AH6 hole outside the tested range flagged (1 = yes)',1,hasE(resultEvidence(RtK,LtK,struct('notch',[60 500 1 3])),'outside the tested'),0,'2.5 to 26 mm');
 rows(end+1,:) = rec('AH7 default d0, a0 flagged (1 = yes)',1,hasE(resultEvidence(RtK,LtK,struct('notch',[6 500 1 4])),'default values'),0,'not fitted');
 rows(end+1,:) = rec('AH8 fitted d0, a0 inside the range is reported as tested (1 = yes)',1,1 - hasE(resultEvidence(RtK,LtK,struct('notch',[6 500 1.2 3.5])),'Notched strength'),0,'Nuismer and Whitney');
+ws = struct();
+ws.LtK = LtK;
+ws.RtK = RtK;
+ws.hasE = hasE;
+end
 
-%% AI. biaxial wrinkling: Fagerberg and Zenkert 2005 Table 1, 3 and Figure 10a, VALUES READ FROM THE FIGURE (about +-0.05e5 N/m): UD face 0.5 mm on H60, fibres along x, load ratio r = Ny/Nx
+function [rows,ws] = v_AI(rows)
+% AI. biaxial wrinkling: Fagerberg and Zenkert 2005 Table 1, 3 and Figure 10a, VALUES READ FROM THE FIGURE (about +-0.05e5 N/m): UD face 0.5 mm on H60, fibres along x, load ratio r = Ny/Nx
+fx_ = fixture('PRE'); H = fx_.H;
 MfI = isotropicMaterial('fI',107,0.3,1); MfI.E2 = 15; MfI.G12 = 4.3; McI = isotropicMaterial('cI',0.056,0.25,1); McI.G12 = 0.022; McI.G13 = 0.022; McI.G23 = 0.022; McI.Ez = 0.056; MI = twoMaterials(MfI,McI);
 LI = makeLaminate(MI,[1 2 1],[0 0 0],[0.5 50 0.5]); RI = cltAnalyze(MI,LI,zeros(6,1),0,H); nmI = 'Wrinkling, layered face (no knock-down)'; PI = @(r) 1/getfield(failSandwich(RI,LI,-[1 1 0 0 1 1]*2,-[1 1 0 0 1 1]*2*r,0,0),'FI',{5});
 rows(end+1,:) = rec('AI1 strip theory, r = 0: load per face [N/mm] against their theory line (read from the figure)',212,PI(0),0.03,'Figure 10a, read off');
 rows(end+1,:) = rec('AI2 strip theory, r = 1: load per face [N/mm] against their theory line (read from the figure)',110,PI(1),0.05,'Figure 10a, read off');
 rows(end+1,:) = rec('AI3 strip theory, r = 0.25 against their tests (mean of six near r = 0 to 0.3, read from the figure): over-prediction about 30 % (ratio)',1.3,PI(0.25)/161,0.08,'tests stop at r = 0.3: unsafe without a knock-down');
 hI = failSandwich(RI,LI,-[1 1 0 0 1 1]*2,0*[1 1 0 0 1 1],0,0); rows(end+1,:) = rec('AI4 Hoff design formula on the same panel stays below those tests (1 = yes)',1,double(1/hI.FI(strcmp(hI.name,'Face wrinkling')) < 161),0,'safe side');
+ws = struct();
+end
 
-%% AJ. ply failure criteria against the World-Wide Failure Exercise: Soden, Hinton, Kaddour, Compos. Sci. Technol. 58 (1998) Table 1 (properties), 62 (2002) Tables 1-3, 6a, 4 (tests)
+function [rows,ws] = v_AJ(rows)
+% AJ. ply failure criteria against the World-Wide Failure Exercise: Soden, Hinton, Kaddour, Compos. Sci. Technol. 58 (1998) Table 1 (properties), 62 (2002) Tables 1-3, 6a, 4 (tests)
+fx_ = fixture('PRE'); H = fx_.H;
 TW = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','wwfe2002_lamina.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
 pW = struct('E1',[53.48 17.7 5.83 0.278 1140 570 35 114 72],'T',[138 11 5.5 0.28 1500 900 27 200 80],'E2',[45.6 16.2 5.83 0.278 1280 800 40 145 73]); setsW = {'E1','T','E2'}; twW = {'E-glass/LY556, transverse + shear','T300/914C, longitudinal + shear','E-glass/MY750, longitudinal + transverse'}; tolW = [0.12 0.20 0.05]; nWall = 0; unsW = 0;
 for kW = 1:3
@@ -651,8 +910,19 @@ rows(end+1,:) = rec('AJ3 +-55 tubes: first-ply failure comes well before the mea
 MLY = MG5; MLY.E1 = 53.48; MLY.E2 = 17.7; MLY.Xt = 1140; MLY.Xc = 570; MLY.Yt = 35; MLY.Yc = 114; MLY.S = 72; L30 = makeLaminate(MLY,'g',[90 30 -30 -30 30 90],[0.172 0.414 0.414 0.414 0.414 0.172]); f30 = [292.3 312;592.3 157.5;730.8 385.5;557.7 269.3;720.5 384;548.7 405;-266.7 67.5;628.2 277.5;39.9 -107.2;-179.2 -82.4;-348.5 -40;577.2 0;-346.5 0;0 291;0 -113.6]; s30 = zeros(15,1);
 for kW = 1:15, s30(kW) = min(failAll(cltAnalyze(MLY,L30,[2*f30(kW,1);2*f30(kW,2);0;0;0;0],0,HW),defaultFail()).SR(:,4)); end
 rows(end+1,:) = rec('AJ4 (90/+-30/90): first-ply prediction / measured FINAL failure, median below 1 (1 = yes): first-ply is mostly a lower bound',1,double(median(s30) < 1),0,sprintf('but above final on %d of 15 points, up to %.1f times: not a safe limit under compression',nnz(s30 > 1),max(s30)));
+ws = struct();
+ws.HW = HW;
+ws.L30 = L30;
+ws.L55 = L55;
+ws.MG5 = MG5;
+ws.MLY = MLY;
+end
 
-%% AK. progressive damage (ply discount) against closed forms and the World-Wide Failure Exercise laminate tests: Soden, Hinton, Kaddour 2002 Tables 4, 5, 6b, 6c, 9, 14
+function [rows,ws] = v_AK(rows)
+% AK. progressive damage (ply discount) against closed forms and the World-Wide Failure Exercise laminate tests: Soden, Hinton, Kaddour 2002 Tables 4, 5, 6b, 6c, 9, 14
+fx_ = fixture('AH'); LtK = fx_.LtK; RtK = fx_.RtK; hasE = fx_.hasE;
+fx_ = fixture('AJ'); HW = fx_.HW; L30 = fx_.L30; L55 = fx_.L55; MG5 = fx_.MG5; MLY = fx_.MLY;
+fx_ = fixture('PRE'); H = fx_.H;
 FK = defaultFail(); PK = progressiveFailure(MG5,makeLaminate(MG5,'g',0,1),[1;0;0;0;0;0],H,FK,4);
 rows(end+1,:) = rec('AK1 one 0 degree ply in tension: ultimate = Xt [MPa]',1280,PK.ult,1e-9,'closed form'); rows(end+1,:) = rec('AK1b same, first ply',1280,PK.fpf,1e-9,'closed form');
 LK = makeLaminate(MG5,'g',[0 90 0],[0.26 0.52 0.26]); PK = progressiveFailure(MG5,LK,[1.04;0;0;0;0;0],H,FK,5,struct('dm',1e-6,'df',1e-6));
@@ -702,8 +972,14 @@ rows(end+1,:) = rec('AK17 the damage block uses the Tsai-Wu F12 of the failure t
 MA = libraryMaterial('Aluminium 7075-T6'); LA = makeLaminate(MA,MA.name{1},[0 0],1); EA = resultEvidence(cltAnalyze(MA,LA,[100;0;0;0;0;0],0,H),LA);
 rows(end+1,:) = rec('AK18 metal plies are flagged for the ply criteria and the ultimate load (1 = yes)',1,hasE(EA,'Ply criteria')*hasE(EA,'ultimate load'),0,'tests on unidirectional plies only');
 rows(end+1,:) = rec('AK19 a hole off the centre line is flagged, a central one not for that (1 = yes)',1,hasE(resultEvidence(RtK,LtK,struct('notch',[6 500 1.2 3.5 20])),'centre line')*(1 - hasE(resultEvidence(RtK,LtK,struct('notch',[6 500 1.2 3.5 0])),'centre line')),0,'formula assumes a central hole');
+ws = struct();
+ws.FK = FK;
+ws.TK = TK;
+end
 
-%% AL. real thickness view (roadmap C2): solid built from the plate result, ply fields through the thickness
+function [rows,ws] = v_AL(rows)
+% AL. real thickness view (roadmap C2): solid built from the plate result, ply fields through the thickness
+fx_ = fixture('PRE'); H = fx_.H;
 ML = libraryMaterial('T300/5208 carbon/epoxy'); LL = makeLaminate(ML,ML.name{1},[0 90 90 0],0.25); RL = cltAnalyze(ML,LL,zeros(6,1),0,H);
 PL = ssPlateInput(RL,LL,100,80,8,6); PL.press = [0.01 0 0 100 80]; ResL = plateSolve(PL); RecL = plateRecover(ResL,RL,LL,defaultFail(4),zeros(6,1));
 SL = plateSolid(ResL,RL,struct('exag',10,'scale',0));
@@ -722,8 +998,19 @@ SZ = plateSolid(ResL,RL,struct('zDraw',[0 1 3 6 10]));
 rows(end+1,:) = rec('AL9 drawn depths can be set per interface (sandwich: core drawn thinner) (max error) [mm]',0,max(abs(uniquetol(SZ.V(:,3)) - [0 1 3 6 10]')),1e-12,'zDraw replaces exag x z');
 gotL = ''; try, plateFieldAtZ(RecL,RL,15,zL(end) + 0.1); catch eL, gotL = eL.identifier; end
 rows(end+1,:) = rec('AL6 a depth outside the laminate is refused (1 = yes)',1,double(strcmp(gotL,'plateFieldAtZ:z')),0,'');
+ws = struct();
+ws.LL = LL;
+ws.ML = ML;
+ws.PL = PL;
+ws.RL = RL;
+ws.RecL = RecL;
+ws.ResL = ResL;
+end
 
-%% AM. animation (roadmap C3): frame factors, large-deflection step history, GIF / MP4 export
+function [rows,ws] = v_AM(rows)
+% AM. animation (roadmap C3): frame factors, large-deflection step history, GIF / MP4 export
+fx_ = fixture('AL'); PL = fx_.PL;
+fx_ = fixture('B'); k = fx_.k;
 FA = plateAnimFrames('mode',24);
 rows(end+1,:) = rec('AM1 mode cycle: factors cos(2 pi k/n), +1 to -1, the last frame does not repeat the first (max error)',0,max(abs([FA.f(:) - cos(2*pi*(0:23)'/24); max(FA.f) - 1; min(FA.f) + 1])),1e-12,'oscillating mode shape');
 FA = plateAnimFrames('grow',10);
@@ -740,8 +1027,12 @@ rows(end+1,:) = rec('AM5 export writes every frame to GIF and to MP4 (1 = yes)',
 cA = uint8([255 0 0; 0 160 0; 0 0 255]); frA = arrayfun(@(k) repmat(reshape(cA(k,:),1,1,3),[40 60 1]),1:3,'UniformOutput',false); animWrite([fA '.gif'],frA,10);
 [gA,mA] = imread([fA '.gif'],3); gA = ind2rgb(gA,mA);
 rows(end+1,:) = rec('AM6 a GIF keeps the colours of every frame, not only of the first (max error of frame 3, 0..1)',0,max(abs(squeeze(gA(20,30,:))' - double(cA(3,:))/255)),0.02,'one palette for all frames'); delete([fA '.gif']);
+ws = struct();
+end
 
-%% AN. result viewer (roadmap C5): node / element query, worst elements, clipping mask
+function [rows,ws] = v_AN(rows)
+% AN. result viewer (roadmap C5): node / element query, worst elements, clipping mask
+fx_ = fixture('AL'); LL = fx_.LL; PL = fx_.PL; RL = fx_.RL; RecL = fx_.RecL; ResL = fx_.ResL;
 xN = ResL.X(3,4); yN = ResL.Y(3,4); QN = plateQuery(ResL,RecL,xN + 1e-3,yN - 1e-3); jN = sub2ind(size(ResL.X),3,4);
 eN = 10; QE = plateQuery(ResL,RecL,RecL.xc(eN),RecL.yc(eN));
 rows(end+1,:) = rec('AN1 query near a node: that node and its w (max error) [mm]',0,double(QN.node ~= jN) + abs(QN.w - ResL.w(jN)),1e-15,'nearest active node');
@@ -754,8 +1045,12 @@ rows(end+1,:) = rec('AN4 worst elements: largest first (smallest for SR), NaN le
 mK = plateClipMask(ResL,[1 50]); SK = plateSolid(ResL,RL,struct('cut',[1 50]));
 rows(end+1,:) = rec('AN5 the clipping mask is the one plateSolid uses (1 = yes)',1,double(isequal(unique(SK.node(SK.F(~SK.wall,:))),unique(ResL.nodes(mK,:)))),0,'one cut rule');
 rows(end+1,:) = rec('AN6 no cut keeps every active element (1 = yes)',1,double(all(plateClipMask(ResL,[]))) * double(isequal(plateClipMask(ResH,[]),logical(ResH.active(:)))),0,'');
+ws = struct();
+end
 
-%% AO. mesh advisor (roadmap B6): scenario rules (level 1), error indicator and adaptive mesh (level 2)
+function [rows,ws] = v_AO(rows)
+% AO. mesh advisor (roadmap B6): scenario rules (level 1), error indicator and adaptive mesh (level 2)
+fx_ = fixture('AL'); LL = fx_.LL; RL = fx_.RL;
 PA = ssPlateInput(RL,LL,300,200,24,16); PA.press = [0.01 0 0 300 200];
 PO = PA; PO.cut = [2 150 100 30 0 0]; [xO,yO] = plateMeshAdvice(PO,4); dxO = diff(xO); dyO = diff(yO);
 inX = (xO(1:end-1) + xO(2:end))/2 >= 120 & (xO(1:end-1) + xO(2:end))/2 <= 180; inY = (yO(1:end-1) + yO(2:end))/2 >= 70 & (yO(1:end-1) + yO(2:end))/2 <= 130;
@@ -792,8 +1087,16 @@ try, plateMeshAdapt(PO10,0.05); catch ME, gotO = ME.identifier; end
 rows(end+1,:) = rec('AO10 the mapped or four-sided mesh is refused with plateMeshAdapt:mesh (1 = yes)',1,double(strcmp(gotO,'plateMeshAdapt:mesh')),0,'grid meshes only');
 [~,adO11] = plateMeshAdapt(PS,1e-4,struct('maxEl',2000));
 rows(end+1,:) = rec('AO11 an unreachable target stops at the element limit and says so (1 = yes)',1,double(~adO11.met && adO11.nel(end) <= 2000 && contains(adO11.msg,'element limit')),0,adO11.msg);
+ws = struct();
+ws.PO6 = PO6;
+end
 
-%% AP. refined zigzag theory (roadmap D5 stage 1): zigzag functions and the closed-form gate against 3-D elasticity (runBenchmarks column ErrRZT)
+function [rows,ws] = v_AP(rows)
+% AP. refined zigzag theory (roadmap D5 stage 1): zigzag functions and the closed-form gate against 3-D elasticity (runBenchmarks column ErrRZT)
+fx_ = fixture('AA'); MSw = fx_.MSw; RA = fx_.RA;
+fx_ = fixture('AL'); ML = fx_.ML;
+fx_ = fixture('PRE'); H = fx_.H;
+fx_ = fixture('Z'); bZ = fx_.bZ;
 ZA = rztZigzag(RA,makeLaminate(MSw,{'fA','cA','fA'},[0 0 0],[0.1 0.8 0.1])); tA = diff(RA.z(:));   % LA is reused above for another laminate
 rows(end+1,:) = rec('AP1 zigzag function: zero at both faces, slope beta in every ply, core slope > 0 > face slope (max error) [mm]',0, ...
     max(abs([ZA.phi([1 end],:); diff(ZA.phi) - ZA.beta.*tA]),[],'all') + double(~(ZA.beta(2,1) > 0 && ZA.beta(1,1) < 0)),1e-12,'Tessler, Di Sciuva, Gherlone 2009');
@@ -807,8 +1110,17 @@ rows(end+1,:) = rec('AP4 GATE sandwich a/h = 4: closed-form RZT deflection withi
 rows(end+1,:) = rec('AP5 GATE sandwich a/h = 10: closed-form RZT top-face stress within 5 percent of 3-D elasticity (error)',0,eR('S1'),0.05,sprintf('FSDT %.1f %%',100*eF('S1')));
 rows(end+1,:) = rec('AP6 thin sandwich a/h = 100: RZT and elasticity agree (error)',0,eR('Z8'),0.005,'no zigzag effect left');
 rows(end+1,:) = rec('AP7 cross-ply [0/90/0] a/h = 10: RZT deflection error below the FSDT error (1 = yes)',1,double(eR('P2') < eF('P2')),0,sprintf('RZT %.1f %%, FSDT %.1f %%',100*eR('P2'),100*eF('P2')));
+ws = struct();
+ws.LH = LH;
+ws.PZ = PZ;
+ws.RH = RH;
+ws.RZ = RZ;
+end
 
-%% AQ. edge line loads and in-plane patch loads on the quadrilateral meshes (roadmap B8, found by the user: V-notch, exact mesh, edge load)
+function [rows,ws] = v_AQ(rows)
+% AQ. edge line loads and in-plane patch loads on the quadrilateral meshes (roadmap B8, found by the user: V-notch, exact mesh, edge load)
+fx_ = fixture('AL'); LL = fx_.LL; RL = fx_.RL;
+fx_ = fixture('Q'); PQ = fx_.PQ;
 mQ = plateHoleMesh(100,80,50,40,15,8,8,4,1.5); [PQ1,qQ] = edgeTensionInput(RL,LL,100,80,mQ); PQ1.cut = [2 50 40 15 0]; PQ1.map = [8 8 4 1.5];
 PQ2 = PQ1; PQ2.pts = zeros(0,7); PQ2.lines = [2 0 0 qQ 0 0]; RQ1 = plateSolveHole(PQ1); RQ2 = plateSolveHole(PQ2);
 rows(end+1,:) = rec('AQ1 hole on the exact mesh: an edge line load gives the displacements of the hand-made nodal forces (max difference / max |u|)',0,max(abs([RQ2.u; RQ2.v] - [RQ1.u; RQ1.v]))/max(abs(RQ1.u)),1e-10,'consistent nodal forces');
@@ -825,8 +1137,16 @@ rows(end+1,:) = rec('AQ5 four-sided plate, load on the inclined right side: tota
 sP = sQ; sP.lines = zeros(0,6); sP.ipatch = [2 3 0 0 100 80]; [~,FP] = plateQuadAssemble(sP); FPs = fQ(FP);
 rows(end+1,:) = rec('AQ6 in-plane patch load over the whole plate on the hole mesh: total = q x mesh area (max error) [N]',0,max(abs(FPs(1:2) - [2 3]*sum(mQ.area))),1e-9,'Gauss points inside the patch');
 rows(end+1,:) = rec('AQ7 the supports balance the edge line load: sum Rx = -q b [N]',-qQ*80,RQ2.sumReact(1),1e-9,'equilibrium');
+ws = struct();
+end
 
-%% AR. refined zigzag plate element (roadmap D5 stage 2): against the closed form (rztNavier) and 3-D elasticity (Pagano's sandwich, layA of rows AA)
+function [rows,ws] = v_AR(rows)
+% AR. refined zigzag plate element (roadmap D5 stage 2): against the closed form (rztNavier) and 3-D elasticity (Pagano's sandwich, layA of rows AA)
+fx_ = fixture('AA'); MSw = fx_.MSw; RA = fx_.RA; layA = fx_.layA; q0A = fx_.q0A;
+fx_ = fixture('AL'); LL = fx_.LL; ML = fx_.ML; RL = fx_.RL;
+fx_ = fixture('AO'); PO6 = fx_.PO6;
+fx_ = fixture('AP'); LH = fx_.LH; PZ = fx_.PZ; RH = fx_.RH; RZ = fx_.RZ;
+fx_ = fixture('PRE'); H = fx_.H;
 LSw = makeLaminate(MSw,{'fA','cA','fA'},[0 0 0],[0.1 0.8 0.1]); RZs = rztStiffness(RA,LSw); aR = [4 10 100]; wR = zeros(1,3); sR = wR; tR = wR;
 for kR = 1:3
     aa = aR(kR); PR = ssPlateInput(RA,LSw,aa,aa,40,40); dR = aa/40; [XR,YR] = ndgrid(dR*(1:39),dR*(1:39)); PR.theory = 'rzt'; PR.rzt = RZs;
@@ -859,8 +1179,21 @@ rows(end+1,:) = rec('AR10 RZT with natural frequencies, large deflection or the 
 L30 = makeLaminate(ML,ML.name{1},[30 30 30 30],2.5); R30 = cltAnalyze(ML,L30,zeros(6,1),0,H); P30 = PZ; P30.ABD = R30.ABD; P30.As = shearStiffness(R30,L30,1);
 P30r = P30; P30r.theory = 'rzt'; P30r.rzt = rztStiffness(R30,L30);
 rows(end+1,:) = rec('AR11 plies all at 30 degrees: no zigzag, RZT = FSDT with shear factor 1 incl. the q45 shear coupling, centre w [mm]',plateSolve(P30).w(21,21),plateSolve(P30r).w(21,21),1e-8,'Tessler, Di Sciuva, Gherlone 2010: full ply shear matrix');
+ws = struct();
+ws.LSw = LSw;
+ws.PR10 = PR10;
+ws.PR8 = PR8;
+ws.R8 = R8;
+ws.RZs = RZs;
+ws.RsR10 = RsR10;
+end
 
-%% AS. RZT in the error indicator, the accuracy report and the trust notes (roadmap D5 stage 3)
+function [rows,ws] = v_AS(rows)
+% AS. RZT in the error indicator, the accuracy report and the trust notes (roadmap D5 stage 3)
+fx_ = fixture('AA'); RA = fx_.RA; q0A = fx_.q0A;
+fx_ = fixture('AH'); hasE = fx_.hasE;
+fx_ = fixture('AL'); LL = fx_.LL; RL = fx_.RL;
+fx_ = fixture('AR'); LSw = fx_.LSw; PR10 = fx_.PR10; PR8 = fx_.PR8; R8 = fx_.R8; RZs = fx_.RZs; RsR10 = fx_.RsR10;
 [~,eAS1] = plateErrorIndicator(PR8,R8);
 rows(end+1,:) = rec('AS1 error indicator on an RZT result: constant stress state gives zero',0,eAS1,1e-8,'estimate from the membrane and bending resultants; the zigzag gradients are not in it');
 PU = ssPlateInput(RA,LSw,10,10,8,8); PU.press = [q0A 0 0 10 10]; PU.theory = 'rzt'; PU.rzt = RZs; [~,adU,RsU] = plateMeshAdapt(PU,0.05);
@@ -870,8 +1203,14 @@ rows(end+1,:) = rec('AS3 thick cross-ply plate: the FSDT warning is replaced by 
     double(hasE(EF,'first-order shear theory was') && ~any(contains(ER.text,'first-order shear theory was')) && any(contains(ER.text,'refined zigzag'))),0,'trust notes');
 accR = plateAccuracy(PR10,RsR10,1,plateLinearityCheck(RsR10,1,false),[]);
 rows(end+1,:) = rec('AS4 accuracy report of an RZT result names the theory (1 = yes)',1,double(any(contains(accR.lines,'refined zigzag (RZT)')) && ~any(contains(accR.lines,'first-order shear (Mindlin)'))),0,'model form');
+ws = struct();
+end
 
-%% AT. nonlinear in-plane shear, Ramberg-Osgood gamma = tau/G + (tau/K)^n (roadmap E3); data: Soden, Hinton, Kaddour 1998, Tables 4-7 (benchmarks/soden1998_shear.csv)
+function [rows,ws] = v_AT(rows)
+% AT. nonlinear in-plane shear, Ramberg-Osgood gamma = tau/G + (tau/K)^n (roadmap E3); data: Soden, Hinton, Kaddour 1998, Tables 4-7 (benchmarks/soden1998_shear.csv)
+fx_ = fixture('AJ'); HW = fx_.HW; L55 = fx_.L55; MG5 = fx_.MG5;
+fx_ = fixture('AK'); FK = fx_.FK; TK = fx_.TK;
+fx_ = fixture('PRE'); H = fx_.H;
 roT = [80 5; Inf 5]; gT = [0.002 0.01 0.03]'; [tT,GsT] = shearLaw(gT,5830,roT(1,:)); tL = shearLaw(gT,5830,roT(2,:));
 rows(end+1,:) = rec('AT1 ply law: the stress returned satisfies gamma = tau/G + (tau/K)^n, secant = tau/gamma, K = Inf is linear (max error)',0, ...
     max([abs(tT/5830 + (tT/80).^5 - gT)./gT; abs(GsT - tT./gT)./GsT; abs(tL - 5830*gT)./tL]),1e-12,'Newton from the linear side');
@@ -897,8 +1236,13 @@ PT0 = progressiveFailure(MG5,L55,[100;50;0;0;0;0],H,FK4,4); PT1 = progressiveFai
 rows(end+1,:) = rec('AT6 ply discount with no shear law is unchanged (max difference of the events)',0,max(abs(PT1.events(:) - PT0.events(:))),0,'');
 RAT0.cls = classifyLaminate(RAT0,L55); RAT0.fail = failAll(RAT0,FK); sAT = buildReport(RAT0,L55,MGn,roW);
 rows(end+1,:) = rec('AT7 laminate report with a shear law shows the +-45 block and names the source (1 = yes)',1,double(contains(sAT,'+-45 SHEAR TEST') && contains(sAT,'Soden')),0,'');
+ws = struct();
+end
 
-%% AU. through-thickness temperature gradient (roadmap E5 stage A): H.dTz = top minus bottom face temperature, H.k3 = conductivity per material
+function [rows,ws] = v_AU(rows)
+% AU. through-thickness temperature gradient (roadmap E5 stage A): H.dTz = top minus bottom face temperature, H.k3 = conductivity per material
+fx_ = fixture('AJ'); L55 = fx_.L55; MG5 = fx_.MG5;
+fx_ = fixture('PRE'); H = fx_.H;
 HU = H; HU.on = true; HU.T = 80; HU.Tsf = 120; HU.Mc = 0.5; HU.degrade = true; HU0 = HU; HU0.dTz = 0;
 RU0 = cltAnalyze(MG5,L55,[100;20;0;10;0;0],0,HU); RU1 = cltAnalyze(MG5,L55,[100;20;0;10;0;0],0,HU0);
 rows(end+1,:) = rec('AU1 no gradient (dTz = 0): every result identical to the uniform temperature (max difference)',0,max(abs([RU1.sigG(:) - RU0.sigG(:); RU1.eps0 - RU0.eps0; RU1.kap - RU0.kap])),0,'same code path');
@@ -913,8 +1257,18 @@ PU2 = ssPlateInput(RU,LU,200,100,20,10); PU2.cons = struct('x1',{0,200,0},'y1',{
 NMU = RU.ABD*[RU.eps0h; RU.kaph]; PU2.NM = NMU; PU2.stab = false; RsU = plateSolve(PU2); RcU = plateRecover(RsU,RU,LU,defaultFail(),NMU);   % three points hold every rigid motion: no stabilisation springs (they resist the free expansion, 2e-6)
 rows(end+1,:) = rec('AU4 plate on three points with the gradient: it bends freely, no ply stress (uses the surface free strains) (max stress / (E alpha dT))',0, ...
     max(abs([RcU.sgx(:); RcU.sgy(:)]))/(70e3*23e-6*50) + double(max(abs(RsU.w(:))) < 1e-3),1e-8,sprintf('max |w| = %.3g mm',max(abs(RsU.w(:)))));
+ws = struct();
+ws.HG = HG;
+ws.LU = LU;
+ws.MU = MU;
+end
 
-%% AV. transient moisture diffusion through the thickness (roadmap E5 stage B); exact solutions and data: Shen, Springer 1976 (benchmarks/shen1976.source.txt)
+function [rows,ws] = v_AV(rows)
+% AV. transient moisture diffusion through the thickness (roadmap E5 stage B); exact solutions and data: Shen, Springer 1976 (benchmarks/shen1976.source.txt)
+fx_ = fixture('A'); s = fx_.s;
+fx_ = fixture('AJ'); L55 = fx_.L55; MG5 = fx_.MG5;
+fx_ = fixture('AU'); HG = fx_.HG; LU = fx_.LU; MU = fx_.MU;
+fx_ = fixture('PRE'); H = fx_.H;
 jV = (0:200)'; cEx = @(x,ts) 1 - 4/pi*sum(sin((2*jV + 1)*pi*x(:)')./(2*jV + 1).*exp(-(2*jV + 1).^2*pi^2*ts),1)';   % Eq. 17, x = 0..1, ts = D t / h^2
 gEx = @(ts) 1 - 8/pi^2*sum(exp(-(2*jV + 1).^2*pi^2*ts)./(2*jV + 1).^2);                                             % Eq. 19
 tsV = [0.02 0.1 0.5]; SV = fickSolve(1,1,1,1,0,'both',tsV); eP = 0; eG = 0;
@@ -942,8 +1296,12 @@ MV = MU; MV.b1 = 0.003; MV.b2 = 0.003; HV2 = HG; HV2.dTz = 0; HV2.Mc = 0; zV = l
 RV2 = cltAnalyze(MV,LU,zeros(6,1),0,HV2);
 rows(end+1,:) = rec('AV9 free isotropic plate, linear moisture profile 1 to 2 percent: curvature = beta dM / h, no stress (max error)',0, ...
     max([abs(RV2.kap(1:2) - 0.003*0.01/2)/(0.003*0.01/2); max(abs(RV2.sigG(:)))/(70e3*0.003*0.01)]),1e-10,'exact');
+ws = struct();
+end
 
-%% AW. free-edge interlaminar stresses, quasi-3-D cross-section model (roadmap E6); references in benchmarks/freeedge.source.txt
+function [rows,ws] = v_AW(rows)
+% AW. free-edge interlaminar stresses, quasi-3-D cross-section model (roadmap E6); references in benchmarks/freeedge.source.txt
+fx_ = fixture('A'); th = fx_.th;
 % moduli in 'GPa' = psi/1e3, so that the stresses come out in psi (cltAnalyze convention x 1e3)
 MPP = mat3D('pp',20e3,2.1e3,0.85e3,0.85e3,0.21,0.21); LPP = makeLaminate(MPP,'pp',[45 -45 -45 45],1); HW0 = defaultEnv();
 RPP = cltAnalyze(MPP,LPP,zeros(6,1),0,HW0); exW = 1e-3; NxW = exW/RPP.abd(1,1); FW = freeEdge(MPP,LPP,NxW,HW0,struct('b',8));
@@ -980,8 +1338,17 @@ rows(end+1,:) = rec('AW9 0/90 interface: the averaged sz converges with the mesh
     sprintf('average %.4g -> %.4g, edge %.4g -> %.4g',F40.szAvg(1),F80.szAvg(1),F40.sz(i40,1),F80.sz(i80,1)));
 RTW = cltAnalyze(MKS,makeLaminate(MKS,'ks',[0 90 90 0],1),zeros(6,1),0,HKS); FTW = freeEdge(MKS,makeLaminate(MKS,'ks',[0 90 90 0],1),0,HKS,struct('b',10));
 rows(end+1,:) = rec('AW10 curing only: far-field ply stresses = lamination theory residual stresses (max error / max)',0,max(abs([FTW.far.sx(:) - RTW.sigG(1:2:end,1); FTW.far.sy(:) - RTW.sigG(1:2:end,2)]))/max(abs(RTW.sigG(:))),0.01,'');
+ws = struct();
+ws.HW0 = HW0;
+end
 
-%% AX. transient dynamics, Newmark average acceleration (roadmap E7); exact single-mode results and Khdeir, Reddy 1989 (benchmarks/khdeir1989.source.txt)
+function [rows,ws] = v_AX(rows)
+% AX. transient dynamics, Newmark average acceleration (roadmap E7); exact single-mode results and Khdeir, Reddy 1989 (benchmarks/khdeir1989.source.txt)
+fx_ = fixture('A'); h = fx_.h; s = fx_.s;
+fx_ = fixture('AL'); LL = fx_.LL; ML = fx_.ML; RL = fx_.RL;
+fx_ = fixture('AW'); HW0 = fx_.HW0;
+fx_ = fixture('C'); a = fx_.a;
+fx_ = fixture('G'); in = fx_.in;
 PX = ssPlateInput(RL,LL,200,200,16,16); PX.I = plateInertia(RL,LL,ML); [XX,YX] = ndgrid(12.5*(1:15),12.5*(1:15)); PX.stab = false;
 PX.pts = [XX(:) YX(:) zeros(numel(XX),2) 1e-3*sin(pi*XX(:)/200).*sin(pi*YX(:)/200)*12.5^2 zeros(numel(XX),2)];      % load in the shape of mode 1
 PXm = PX; PXm.analysis = 'modal'; PXm.nmodes = 1; w1X = 2*pi*plateSolve(PXm).modal.f(1); T1X = 2*pi/w1X; RsX = plateSolve(PX); wsX = RsX.w(9,9);
@@ -1029,8 +1396,15 @@ for kX = 1:4
 end
 rows(end+1,:) = rec('AX10 Newmark 1959 Table 2(a), beta = 1/4: relative period error at h/T = 0.05, 0.10, 0.20, 0.25 = 0.008, 0.033, 0.121, 0.179 (max difference)',0,max(abs(gX - eNm)),0.003, ...
     sprintf('measured %s; the table is printed to 3 decimals; Eqs. 13, 16, 21 give the closed form of AX3',mat2str(round(gX,4))));
+ws = struct();
+end
 
-%% AY. report export to Word / PDF with the model fingerprint (roadmap F1)
+function [rows,ws] = v_AY(rows)
+% AY. report export to Word / PDF with the model fingerprint (roadmap F1)
+fx_ = fixture('A'); s = fx_.s;
+fx_ = fixture('AK'); FK = fx_.FK;
+fx_ = fixture('AL'); LL = fx_.LL; ML = fx_.ML; RL = fx_.RL;
+fx_ = fixture('G'); in = fx_.in;
 RY = RL; RY.cls = classifyLaminate(RY,LL); RY.fail = failAll(RY,FK); sY = cellstr(splitlines(string(buildReport(RY,LL,ML))));
 mY = struct('inputs',in); mY.meta = modelMeta(in); fpY = {['Input hash (SHA-256): ' mY.meta.hash]; 'Note: AY fixture'};
 nrm = @(s) strtrim(regexprep(char(strjoin(string(s),' ')),'\s+',' ')); hdY = startsWith(strtrim(sY),{'---','==='});
@@ -1049,8 +1423,15 @@ gotY = ''; try, exportReportDoc(fullfile(dY,'r.odt'),sY,fpY,[]); catch ME, gotY 
 rows(end+1,:) = rec('AY6 an unknown file type is refused (1 = yes)',1,double(strcmp(gotY,'exportReportDoc:format')),0,gotY);
 rows(end+1,:) = rec('AY7 the model metadata holds the program version and the input hash (1 = yes)',1,double(strcmp(mY.meta.version,appVersion()) && strcmp(mY.meta.hash,modelHash(in))),0,mY.meta.version);
 rmdir(dY,'s');
+ws = struct();
+end
 
-%% AZ. parametric study and sensitivity (roadmap F2 stage A); closed forms and Euler's theorem for homogeneous functions
+function [rows,ws] = v_AZ(rows)
+% AZ. parametric study and sensitivity (roadmap F2 stage A); closed forms and Euler's theorem for homogeneous functions
+fx_ = fixture('A'); c = fx_.c; s = fx_.s;
+fx_ = fixture('AL'); ML = fx_.ML;
+fx_ = fixture('G'); in = fx_.in;
+fx_ = fixture('PRE'); E1 = fx_.E1; E2 = fx_.E2; G12 = fx_.G12; nm = fx_.nm;
 HZ = defaultEnv(); FZ = defaultFail(); LZ1 = makeLaminate(ML,1,0,1); thZ = 0:15:90;
 TZ = paramStudy(ML,LZ1,[100;0;0;0;0;0],HZ,FZ,struct('kind','angle','plies',1),thZ); cZ = cosd(thZ(:)); sZ = sind(thZ(:));
 ExZ = 1./(cZ.^4/ML.E1 + (1/ML.G12 - 2*ML.nu12/ML.E1)*cZ.^2.*sZ.^2 + sZ.^4/ML.E2);
@@ -1074,8 +1455,16 @@ rows(end+1,:) = rec('AZ6 property and load sweeps: doubling Yt raises the first-
 bZ = {struct('kind','foo'),struct('kind','angle','plies',9),struct('kind','mat','mat',1,'prop','nope'),struct('kind','load','comp',7)}; okZ = 0;
 for kZ = 1:4, try, paramStudy(ML,LZq,[100;0;0;0;0;0],HZ,FZ,bZ{kZ},1); catch ME, okZ = okZ + strcmp(ME.identifier,'paramStudy:par'); end, end
 rows(end+1,:) = rec('AZ7 wrong study inputs are refused: unknown kind, ply out of range, unknown property, load component > 6 (refused)',4,okZ,0,'');
+ws = struct();
+ws.FZ = FZ;
+ws.HZ = HZ;
+end
 
-%% BA. Monte Carlo of the laminate (roadmap F2 stage B); Philippidis, Lekou 1998 and Frangopol, Recek 2003 (benchmarks/montecarlo.source.txt)
+function [rows,ws] = v_BA(rows)
+% BA. Monte Carlo of the laminate (roadmap F2 stage B); Philippidis, Lekou 1998 and Frangopol, Recek 2003 (benchmarks/montecarlo.source.txt)
+fx_ = fixture('AL'); ML = fx_.ML;
+fx_ = fixture('AZ'); FZ = fx_.FZ; HZ = fx_.HZ;
+fx_ = fixture('B'); k = fx_.k;
 wbA = [875.862 529.441 7.379 30.008 21.241]; wbB = [20.500 15.619 5.660 4.246 8.960]; prA = {'Xt','Xc','Yt','Yc','S'};   % Philippidis Table 1 (Weibull scale, shape)
 wbM = [853.175 511.905 6.823 27.294 20.111]; wbV = [2665.296 1621.580 1.947 52.633 7.199];                                 % ... mean, variance
 MPh = libraryMaterial('E-glass/epoxy'); MPh.name = {'ph'}; for kB = 1:5, MPh.(prA{kB}) = wbM(kB); end
@@ -1125,8 +1514,12 @@ bB = {struct('kind','mat','mat',1,'prop','Xt','dist','normal','cov',-0.1),struct
     struct('kind','mat','mat',1,'prop','Xt','dist','weibull','scale',100,'shape',0),struct('kind','bar','dist','normal','cov',0.1)}; okB = 0;
 for kB = 1:4, try, monteCarlo(ML,LB4,[100;0;0;0;0;0],HZ,FZ,bB{kB},10); catch ME, okB = okB + strcmp(ME.identifier,'monteCarlo:rv'); end, end
 rows(end+1,:) = rec('BA11 wrong random inputs are refused: negative CoV, unknown distribution, Weibull shape 0, unknown kind (refused)',4,okB,0,'');
+ws = struct();
+end
 
-%% BC. basis values from test data, CMH-17 single-sample procedure (roadmap F2 stage C); sources in benchmarks/basisvalues.source.txt
+function [rows,ws] = v_BC(rows)
+% BC. basis values from test data, CMH-17 single-sample procedure (roadmap F2 stage C); sources in benchmarks/basisvalues.source.txt
+fx_ = fixture('B'); k = fx_.k;
 xS = [106.358 105.899 88.464 103.902 80.206 109.200 61.014 99.321 115.862 82.613 85.369 115.802 44.322 117.328 88.678 ...
       107.677 108.960 116.123 80.233 106.146 104.668 104.235];                                     % CMH-17-1H STAT17 Example 1 (ETW compression)
 BS = basisValues(xS); gS = [BS.normal.osl 0.006051 1e-6; BS.lognormal.osl 0.000307 1e-6; BS.weibull.osl 0.0219 1e-4; BS.weibull.scale 104 0.5; BS.weibull.shape 7.29 0.005; ...
@@ -1174,8 +1567,14 @@ x30 = 50 + (1:30); B30 = basisValues(x30); xNeg = [xS(1:21) -1]; BNg = basisValu
 for cC = {[1], [1 NaN 3]}, try, basisValues(cC{1}); catch ME, okC = okC + strcmp(ME.identifier,'basisValues:data'); end, end
 rows(end+1,:) = rec('BC8 n = 30: nonparametric B = the lowest value (rank 1); a non-positive value leaves only normal and nonparametric; one value or a NaN is refused (1 = yes)',1, ...
     double(B30.nonpar.B == 51 && strcmp(B30.nonpar.method,'rank') && isnan(BNg.weibull.B) && isnan(BNg.lognormal.B) && isfinite(BNg.normal.B) && okC == 2),0,'');
+ws = struct();
+end
 
-%% BD. layup optimisation, exact branch and bound (roadmap F3); sources in benchmarks/layupopt.source.txt
+function [rows,ws] = v_BD(rows)
+% BD. layup optimisation, exact branch and bound (roadmap F3); sources in benchmarks/layupopt.source.txt
+fx_ = fixture('A'); s = fx_.s;
+fx_ = fixture('AZ'); HZ = fx_.HZ;
+fx_ = fixture('B'); k = fx_.k;
 gD = 6.894757e-6; lbD = 0.175127;                                           % psi -> GPa, lb/in -> N/mm
 MD = isotropicMaterial('gr',1,0.3,1600); MD.E1 = 18.5e6*gD; MD.E2 = 1.89e6*gD; MD.G12 = 0.93e6*gD; MD.nu12 = 0.3;      % graphite-epoxy of all three papers
 MD.Xt = 0.008*MD.E1*1e3; MD.Xc = MD.Xt; MD.Yt = 0.029*MD.E2*1e3; MD.Yc = MD.Yt; MD.S = 0.015*MD.G12*1e3;               % max-strain allowables of Le Riche, Haftka 1995 as strengths
@@ -1222,8 +1621,18 @@ for kD = 1:3, try, layupOptimise(MD,1,struct('a',508,'b',254),[-lbD;-lbD;0;0;0;0
 try, layupOptimise(MD,1,struct('a',508,'b',254),[-lbD;0;0;1;0;0],HZ,FD,oS); catch ME, okI = okI + strcmp(ME.identifier,'layupOptimise:input'); end
 rows(end+1,:) = rec('BD7 node limit: not proven, the reported bound is above the best found; wrong inputs refused (plies not a multiple of 4, unknown objective, an unbalanced stack (30, 30), moments) (1 = yes)',1, ...
     double(~OK7.proven && OK7.bound >= OK7.lam(1) && okI == 4),0,sprintf('bound %.4g, best %.4g, refused %d of 4',OK7.bound,OK7.lam(1),okI));
+ws = struct();
+ws.FD = FD;
+ws.MD = MD;
+ws.allB = allB;
+ws.oB = oB;
+end
 
-%% BE. layup optimisation features from the user's LaminateOptimizer.m (stiffness index, all criteria, required thickness, angle sets)
+function [rows,ws] = v_BE(rows)
+% BE. layup optimisation features from the user's LaminateOptimizer.m (stiffness index, all criteria, required thickness, angle sets)
+fx_ = fixture('AL'); ML = fx_.ML;
+fx_ = fixture('AZ'); FZ = fx_.FZ; HZ = fx_.HZ;
+fx_ = fixture('BD'); FD = fx_.FD; MD = fx_.MD; allB = fx_.allB; oB = fx_.oB;
 ESq = layupOptimise(ML,1,struct('a',300,'b',200),[100;30;20;0;0;0],HZ,FZ,struct('designs',{{[45 -45 0 90]}},'objective','failure'));
 LU = makeLaminate(ML,ML.name{1},[0 0],0.125); LQ = makeLaminate(ML,ML.name{1},[45 -45 0 90 90 0 -45 45],0.0625);
 EU = layupOptimise(ML,1,struct('a',300,'b',200),[100;0;0;0;0;0],HZ,FZ,struct('designs',{{0}},'objective','failure'));
@@ -1244,8 +1653,12 @@ OA1 = layupOptimise(MD,1,struct('a',300,'b',200),[-50;-20;0;0;0;0],HZ,FD,setfiel
 OA3 = layupOptimise(MD,1,struct('a',300,'b',200),[-50;-20;0;0;0;0],HZ,FD,struct('plies',16,'objective','both','angles',[0 30 60 90],'contig',4,'t',0.127));
 rows(end+1,:) = rec('BE4 allowed angles build the stacks: [90 0 45] = the default stacks (same optimum), [0 30 60 90] gives 0_2, +-30, +-60, 90_2 (1 = yes)',1, ...
     double(OA1.lam(1) == OA2.lam(1) && isequal(OA3.stacks,[0 0; 30 -30; 60 -60; 90 90]) && all(ismember(OA3.designs(1,:),[0 30 -30 60 -60 90]))),0,mat2str(OA3.designs(1,:)));
+ws = struct();
+end
 
-%% BF. material import from CSV with mean, SD, n and source (roadmap F4, stage A); NCAMP NCP-RP-2009-028 Rev B for the basis values
+function [rows,ws] = v_BF(rows)
+% BF. material import from CSV with mean, SD, n and source (roadmap F4, stage A); NCAMP NCP-RP-2009-028 Rev B for the basis values
+fx_ = fixture('AF'); sW = fx_.sW;
 dF = tempname; mkdir(dF); lbF = materialLibrary(''); rF = lbF(1:3,:); rowF = [rF(:,2) rF(:,3:23) rF(:,25:28)];          % three library materials as table rows
 exportMaterialCSV(fullfile(dF,'rt.csv'),rowF); [rowB,~,~] = importMaterialCSV(fullfile(dF,'rt.csv'));
 rows(end+1,:) = rec('BF1 export and import back: the material table rows are identical (three library materials, 24 columns) (1 = yes)',1,double(isequal(rowB,rowF)),0,'');
@@ -1278,8 +1691,12 @@ wF('e.csv',sprintf('material,environment,property,value\nGr,RTD,E1,127\nGr,RTD,E
 rows(end+1,:) = rec('BF7 one material per environment (Gr (RTD), Gr (ETW)); saved to a user library file they appear in the library with their values (1 = yes)',1, ...
     double(isequal(rE(:,1)',{'Gr (RTD)','Gr (ETW)'}) && ~isempty(iL) && lbU{iL,5} == 3.5 && strcmp(lbU{iL,1},'User library') && size(lbU,1) == size(lbF,1) + 2),0,'');
 rmdir(dF,'s');
+ws = struct();
+end
 
-%% BF8-BF11. material tables from NCAMP reports and CMH-17 Vol. 2 (roadmap F4 stage C); PDFs in benchmarks/sources (not in git)
+function [rows,ws] = v_BF8(rows)
+% BF8-BF11. material tables from NCAMP reports and CMH-17 Vol. 2 (roadmap F4 stage C); PDFs in benchmarks/sources (not in git)
+fx_ = fixture('A'); s = fx_.s;
 sF = fullfile(fileparts(mfilename('fullpath')),'benchmarks','sources'); fN = fullfile(sF,'NCP-RP-2009-028-Rev-B-HEXCEL-8552-IM7-Uni-SAR-4-16-2019.pdf');
 fC = fullfile(sF,'Polymer_Matrix_Composites_Materials_Properties.pdf'); ks = 6.894757; nS = 'source PDF not in benchmarks/sources: SKIPPED';
 if isfile(fN)
@@ -1317,8 +1734,15 @@ try, importMaterialPDF(fQ); catch ME, okP = okP + strcmp(ME.identifier,'importMa
 try, importMaterialPDF(fullfile(dP,'none.pdf')); catch ME, okP = okP + strcmp(ME.identifier,'importMaterialPDF:file'); end
 rows(end+1,:) = rec('BF11 layout text with only Xt is refused as incomplete (the missing properties named), a CSV file as not a table document, a missing PDF as not found (refused)',3,okP,0,'');
 rmdir(dP,'s');
+ws = struct();
+ws.fN = fN;
+ws.ks = ks;
+end
 
-%% BG. correlated random inputs in the Monte Carlo, Gaussian copula (roadmap F4 stage B, X27)
+function [rows,ws] = v_BG(rows)
+% BG. correlated random inputs in the Monte Carlo, Gaussian copula (roadmap F4 stage B, X27)
+fx_ = fixture('AL'); ML = fx_.ML;
+fx_ = fixture('AZ'); FZ = fx_.FZ; HZ = fx_.HZ;
 LG = makeLaminate(ML,ML.name{1},0,1); NG = 1e5; PhiG = @(z) 0.5*erfc(-z/sqrt(2));
 rvG = struct('kind',{'mat','load'},'mat',1,'prop','Xt','comp',1,'dist','normal','cov',{0.08,0.15}); eG1 = zeros(1,2); rhG = [0 0.7]; pG1 = eG1;
 for kG = 1:2
@@ -1345,8 +1769,14 @@ rvG5 = struct('kind',{'mat','mat','load'},'mat',1,'prop',{'Xt','Yt',''},'comp',1
 bG = {eye(2), [1 0.5 0; 0.4 1 0; 0 0 1], [1 0 0; 0 0.9 0; 0 0 1], [1 1.2 0; 1.2 1 0; 0 0 1], [1 0.9 -0.9; 0.9 1 0.9; -0.9 0.9 1]}; okG = 0;
 for kG = 1:numel(bG), try, monteCarlo(ML,LG,[1200;0;0;0;0;0],HZ,FZ,rvG5,10,struct('corr',bG{kG})); catch ME, okG = okG + strcmp(ME.identifier,'monteCarlo:corr'); end, end
 rows(end+1,:) = rec('BG5 wrong correlation matrices are refused: wrong size, not symmetric, diagonal not 1, |rho| > 1, not positive definite (refused)',5,okG,0,'');
+ws = struct();
+end
 
-%% BH. user nonlinear shear law: Ramberg-Osgood K, n per material, fit tool (roadmap E8); sources in benchmarks/shearlaw.source.txt
+function [rows,ws] = v_BH(rows)
+% BH. user nonlinear shear law: Ramberg-Osgood K, n per material, fit tool (roadmap E8); sources in benchmarks/shearlaw.source.txt
+fx_ = fixture('AL'); ML = fx_.ML;
+fx_ = fixture('AZ'); HZ = fx_.HZ;
+fx_ = fixture('BF8'); fN = fx_.fN; ks = fx_.ks;
 GH = 5000; roH = [100 5]; tH = linspace(5,140,12)'; gH = tH/GH + (tH/roH(1)).^roH(2);
 r1H = fitShearLaw([gH tH],GH); [r2H,i2H] = fitShearLaw([gH tH],GH,struct('G','free'));
 rows(end+1,:) = rec('BH1 exact Ramberg-Osgood data: the fit returns K, n (G fixed) and K, n, G (G free) (max relative error)',0, ...
@@ -1396,26 +1826,34 @@ else
     nH8 = 'NCAMP PDF not in benchmarks/sources: that part SKIPPED';
 end
 rows(end+1,:) = rec('BH8 K, n as material columns: library AS4/3501-6 carries the Soden fit (others 0 = linear), CSV export / import keeps them, NCAMP import: the law passes through the 0.2 % offset and 5 % strain shear strengths (error)',0,eH8,1e-9,nH8);
+ws = struct();
+end
 
-%% D. material library sanity
+function [rows,ws] = v_D(rows)
+% D. material library sanity
 lib = materialLibrary(); bad = 0;
 for k = 1:size(lib,1)
     v = cell2mat(lib(k,[3:5 7:11 17:21]));
     if any(v <= 0) || lib{k,6}^2*lib{k,4}/lib{k,3} >= 1, bad = bad + 1; end
 end
 rows(end+1,:) = rec('D1 library: materials with non-physical data',0,bad,0,'count');
-
-%% F. your own data - add rows here, e.g.
-%   rows(end+1,:) = rec('F1 my tensile test, Ex [MPa]',measuredEx,computedEx,0.05,'source: lab report 12');
-
-results = cell2table(rows,'VariableNames',{'Test','Expected','Got','Error','Tolerance','Pass','Note'});
-if verbose
-    fprintf('\n%-70s %12s %12s %9s %7s\n','Test','Expected','Got','Error','Result');
-    for k = 1:size(rows,1)
-        fprintf('%-70s %12.5g %12.5g %9.2e %7s\n',rows{k,1},rows{k,2},rows{k,3},rows{k,4},ternary(rows{k,6},'PASS','FAIL'));
-    end
-    fprintf('\n%d of %d checks passed.\n',nnz([rows{:,6}]),size(rows,1));
+ws = struct();
 end
+
+function [rows,ws] = v_F(rows)
+% F. your own data - add rows here, e.g.
+%   rows(end+1,:) = rec('F1 my tensile test, Ex [MPa]',measuredEx,computedEx,0.05,'source: lab report 12');
+ws = struct();
+end
+
+function ws = fixture(name,ws)
+% shared values of a validation group, computed once: the group runs when another group needs it first; fixture(name,ws) stores it
+persistent cache
+if strcmp(name,'reset'), cache = struct(); return; end
+if isempty(cache), cache = struct(); end
+if nargin > 1, cache.(name) = ws; return; end
+if ~isfield(cache,name), [~,cache.(name)] = feval(str2func(['v_' name]),cell(0,7)); end
+ws = cache.(name);
 end
 
 function [w,N] = stripImmovable(q,L,D,A11)
