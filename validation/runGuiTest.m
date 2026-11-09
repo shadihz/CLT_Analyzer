@@ -330,6 +330,16 @@ fp_ = findall(0,'Type','figure','Name','Field along path'); okPa_ = numel(fp_) =
 push(fig,'Buckling load factor'); okB_ = labelHas(fig,'uckling'); dE_ = findall(fig,'Type','uidropdown'); dE_ = dE_(arrayfun(@(x) ~isempty(x.ValueChangedFcn) && contains(func2str(x.ValueChangedFcn),'onEigMode'),dE_));
 if ~isempty(dE_), dE_(1).ValueChangedFcn(dE_(1),[]); end
 rows(end+1,:) = check('G89 window and plate result buttons: hide / show inputs, maximise, guide, plate tab hides the inputs, path plot, buckling, mode selector, animation stop',okH_ && okW_ && okG_ && okT_ && okPa_ && okB_ && ~isempty(dE_),'review finding 5');
+a2_ = findall(fig,'Tag','plate2d'); dF_ = findall(fig,'Type','uidropdown'); dF_ = dF_(arrayfun(@(x) any(contains(string(x.Items),'sigma_x')),dF_)); cm_ = findall(fig,'Tag','clickMode'); c0_ = size(tC5_.Data,1); p0_ = size(tP5_.Data,1); clk_ = @() a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[150 100 0]));
+cm_.Value = 2; clk_(); drawnow; okA_ = size(tC5_.Data,1) == c0_ + 1; rg0_ = tC5_.Data{end,3};
+dX_ = tC5_.Data; bP_ = max(cell2mat(dX_(:,[5 7])),[],'all'); dX_(end,4:7) = {0,0,0,bP_}; tC5_.Data = dX_; tC5_.CellEditCallback(tC5_,struct('Indices',[size(dX_,1) 4])); drawnow;
+okE_ = ~strcmp(tC5_.Data{end,3},rg0_);
+dX_ = tC5_.Data; dX_(end,4:7) = {150,100,150,100}; tC5_.Data = dX_; tC5_.CellEditCallback(tC5_,struct('Indices',[size(dX_,1) 4])); drawnow;
+okE_ = okE_ && strcmp(tC5_.Data{end,3},rg0_);
+cm_.Value = 3; clk_(); drawnow; okD_ = size(tC5_.Data,1) == c0_;
+cm_.Value = 4; clk_(); drawnow; okP_ = size(tP5_.Data,1) == p0_ + 1; dP_ = tP5_.Data; dP_(end,:) = []; tP5_.Data = dP_; cm_.Value = 1;
+push(fig,'SOLVE PLATE'); okF_ = true; try, pick(dF_(1),24); pick(dF_(1),28); pick(dF_(1),19); catch, okF_ = false; end
+rows(end+1,:) = check('G90 plate clicks and edits: place and delete a point constraint, add a point load by clicking; a coordinate edit onto an edge sets the edge region and back; interface stress and energy release fields shown',okA_ && okE_ && okD_ && okP_ && okF_,'review: helpers never run after the GUI split');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
