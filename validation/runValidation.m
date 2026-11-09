@@ -1845,6 +1845,10 @@ Lg = makeLaminate(M,M.name{1},[0 90 90 0],0.25); Rg = cltAnalyze(M,Lg,zeros(6,1)
 Fg = defaultFail(6); Fg.mech.geo = true; Rec1 = plateRecover(plateSolve(Pg),Rg,Lg,Fg,zeros(6,1));
 rows(end+1,:) = rec('BJ2 geometric embedded fibre length (mechanism criterion, plate option): distance to the edge along the fibre = closed form at 0, 90, 45 deg, 1e-6 floor on an edge; the plate recovery runs with it (max error)',0, ...
     eG + ~all(isfinite(Rec1.FImax(:))),1e-12,'review finding 5: geomLe was never run');
+mn = matNames(); cat3 = @(nm) lib{strcmp(lib(:,2),nm),1};
+rows(end+1,:) = rec('BJ3 library categories: all 11 appear; the Kevlar rows are aramid, the film adhesive an adhesive film, BMI high-temperature carbon (one label variable per category)',1, ...
+    double(numel(unique(lib(:,1))) == 11 && strcmp(cat3(mn.K49),'Aramid') && strcmp(cat3(mn.KFab),'Aramid') && strcmp(cat3(mn.AF163),'Adhesive film') && ...
+    strcmp(cat3(mn.BMI),'Carbon high-temp / thermoplastic')),0,'review finding 9: NASGU showed cA reassigned before use');
 ws = struct();
 end
 

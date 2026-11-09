@@ -10,7 +10,7 @@ cH = 'Carbon high-temp / thermoplastic';
 cG = 'Glass';                  cA = 'Aramid';
 cB = 'Boron';                  cN = 'Natural fibre';
 cM = 'Metals (isotropic)';     cX = 'Hybrid / GLARE ply';
-cC = 'Core (sandwich)';         cA = 'Adhesive film';
+cC = 'Core (sandwich)';         cAd = 'Adhesive film';
 lib = {
 % category name   E1     E2     G12    nu12  Xt    Xc    Yt    Yc    S     a1      a2    b1   b2    Tg0  rho  Zt  ILSS  GIc  GIIc  G13  G23  notes  Ez  cell
 % Ez [GPa] through-thickness modulus of a sandwich core, 0 = ordinary ply. cell [mm] honeycomb cell size, 0 = solid core.
@@ -53,7 +53,7 @@ cC, m.R110,   0.180, 0.180, 0.070, 0.30, 3.7, 3.6, 3.7, 3.6, 2.4,  40, 40, 0, 0,
 cC, m.Nomex,  0.001, 0.001, 0.0004,0.30, 0.5, 2.24,0.5, 2.24,0.69, 35, 35, 0, 0, 0, 48,  2.24,0.69, 500, 1000, 0.0414,0.0241,'Hexcel HexWeb HRH-10 1/8-3.0 data sheet, typical: stabilised compression, G13 L, G23 W, S = W (weaker). In-plane values, Xt, Zt, CTE, GIc/GIIc ESTIMATED', 0.138, 3.175;
 cC, m.Balsa,  0.100, 0.100, 0.010, 0.30, 13.2,12.9,13.2,12.9,3.0,  3,  3,  0, 0, 0, 153, 13.2,3.0,  500, 1000, 0.160, 0.160, 'BALTEK SB.100 data sheet (07.2011), typical, end grain. In-plane values, nu, CTE, GIc/GIIc ESTIMATED', 4.005, 0;
 cC, m.T92,    0.110, 0.110, 0.023, 0.30, 2.3, 1.75,2.3, 1.75,0.9,  40, 40, 0, 0, 0, 100, 2.3, 0.9,  500, 1000, 0.023, 0.023, 'AIREX T92.100 PET foam data sheet (01.2020), average values, parallel shear; nu, CTE and GIc/GIIc ESTIMATED', 0.090, 0;
-cA, m.AF163,  1.110, 1.110, 0.414, 0.34, 48,  48,  48,  48,  47.9, 40, 40, 0, 0, 0, 1215,48,  47.9, 500, 1000, 0.414, 0.414, '3M AF 163-2 data sheet, 75 F: free film tension, thick adherend shear. Xc = Xt, CTE, GIc/GIIc ESTIMATED; rho from 0.060 lb/ft2 at 9.5 mil. An ordinary layer, about 0.24 mm', 0, 0;
+cAd, m.AF163,  1.110, 1.110, 0.414, 0.34, 48,  48,  48,  48,  47.9, 40, 40, 0, 0, 0, 1215,48,  47.9, 500, 1000, 0.414, 0.414, '3M AF 163-2 data sheet, 75 F: free film tension, thick adherend shear. Xc = Xt, CTE, GIc/GIIc ESTIMATED; rho from 0.060 lb/ft2 at 9.5 mil. An ordinary layer, about 0.24 mm', 0, 0;
 };
 ro = shearLawData(lib(:,2)); ro(isnan(ro)) = 0;                        % columns 27, 28: shear K [MPa], n (Ramberg-Osgood, roadmap E8); 0 = linear
 lib(:,27:28) = num2cell(ro);
