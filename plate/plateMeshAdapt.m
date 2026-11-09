@@ -40,7 +40,7 @@ end
 ad.lines = {sprintf('ADAPTIVE MESH (error target %g %% in the energy norm, recovery estimate; linear static rounds): %s',100*target,ad.msg)};
 for k = 1:numel(ad.eta)
     ad.lines{end+1} = sprintf('  round %d: %d x %d = %d elements, %d DOF, max |w| = %.5g mm, strain energy %.5g N.mm, estimated error %.2f %%', ...
-        k,ad.nx(k),ad.ny(k),ad.nel(k),ad.dof(k),ad.wmax(k),ad.W(k),100*ad.eta(k)); %#ok<AGROW>
+        k,ad.nx(k),ad.ny(k),ad.nel(k),ad.dof(k),ad.wmax(k),ad.W(k),100*ad.eta(k));
 end
 ad.lines{end+1} = '  Elements next to point loads, point supports, cutout corners and notch roots are left out of the estimate (singular, accuracy policy item 2).';
 end

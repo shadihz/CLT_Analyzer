@@ -20,7 +20,7 @@ for b = 1:nb
     faces = {lo:c1-1, c2+1:hi}; wr = zeros(Nst,2); ib = wr; Nc = wr; pl = wr; zc = [0 0];
     for fk = 1:2
         ly = faces{fk};
-        if isempty(ly), sf.note{end+1} = sprintf('Core %d has one face missing: only the other face is checked.',b); continue; end %#ok<AGROW>
+        if isempty(ly), sf.note{end+1} = sprintf('Core %d has one face missing: only the other face is checked.',b); continue; end
         Af = zeros(3); for k = ly, Af = Af + R.Qb(:,:,k)*(R.z(k+1) - R.z(k)); end
         tf = R.z(ly(end)+1) - R.z(ly(1)); af = inv(Af); Ef = [1/(tf*af(1,1)) 1/(tf*af(2,2))]; zc(fk) = (R.z(ly(end)+1) + R.z(ly(1)))/2;
         sx = zeros(Nst,1); sy = sx;

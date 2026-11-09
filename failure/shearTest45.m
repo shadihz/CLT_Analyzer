@@ -11,6 +11,6 @@ for i = 1:numel(M.name)
     lines{end+1} = sprintf('  %s: tau12 = %.1f / %.1f / %.1f MPa at gamma12 = 0.5 / 1 / 2 %%; secant G12 at 1 %% = %.2f GPa (initial %.2f); strength S = %.0f MPa', ...
         M.name{i},t,Gs(2)/1e3,G/1e3,R.Me.S(i)); %#ok<AGROW>
 end
-if numel(lines) == 1, lines{end+1} = '  no project material has a shear law (K, n in the material table; Fit shear law... makes one from a test curve): shear stays linear.'; end
+if isscalar(lines), lines{end+1} = '  no project material has a shear law (K, n in the material table; Fit shear law... makes one from a test curve): shear stays linear.'; end
 lines{end+1} = '';
 end

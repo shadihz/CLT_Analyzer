@@ -29,7 +29,7 @@ end
 if ~isempty(ax), append(d,Heading2('Figures')); end
 for k = 1:numel(ax)
     f = fullfile(tmp,sprintf('f%d.png',k));
-    try, exportgraphics(ax(k),f,'Resolution',150); catch, continue; end   % a plot that cannot be drawn is left out, the report still goes out
+    try exportgraphics(ax(k),f,'Resolution',150); catch, continue; end   % a plot that cannot be drawn is left out, the report still goes out
     in = imfinfo(f); sc = min(16/in.Width,11/in.Height); im = Image(f);      % at most 16 cm wide, 11 cm high: picture and caption share a page
     im.Width = sprintf('%.2fcm',sc*in.Width); im.Height = sprintf('%.2fcm',sc*in.Height); append(d,im);
     t = strjoin(string(ax(k).Title.String),' '); if strlength(t) > 0, append(d,Paragraph(char("Figure " + k + ": " + t))); end

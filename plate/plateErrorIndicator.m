@@ -19,7 +19,7 @@ for c = 1:6, sn(:,c) = accumarray(nod(:),repmat(s(act,c),4,1),[nn 1])./max(cnt,1
 C = inv(P.ABD); e2 = zeros(E,1); u2 = zeros(E,1);
 for i = 1:4
     si = sn(m.nodes(:,i),:); d = si - s;
-    e2 = e2 + sum((d*C).*d,2)/4; u2 = u2 + sum((si*C).*si,2)/4;
+    e2 = e2 + sum((d*C).*d,2)/4; u2 = u2 + sum((si*C).*si,2)/4;   %#ok<MINV> one inverse serves both quadratic forms of every node
 end
 area = m.dxE.*m.dyE; e2 = e2.*area; u2 = u2.*area;
 skip = false(E,1); sg = plateSingularities(P,Res);

@@ -14,5 +14,5 @@ for i = 1:4
 end
 gxi = 0.5*(1-et)*plateQuadCov(xy,0,-1,1) + 0.5*(1+et)*plateQuadCov(xy,0,1,1);
 get = 0.5*(1-xi)*plateQuadCov(xy,-1,0,2) + 0.5*(1+xi)*plateQuadCov(xy,1,0,2);
-Bs = Ji*[gxi; get];
+Bs = Ji*[gxi; get];   %#ok<MINV> Ji = inv(J) also maps the bending gradients above
 end
