@@ -1882,6 +1882,12 @@ bad = {P1,P1,P1}; bad{1}.nlin = struct('on',true); bad{2}.theory = 'rzt'; bad{3}
 N10 = 15*N8; P10 = P1; P10.lines = [1 0 0 -N10 0 0; 2 0 0 N10 0 0]; S10 = plateSolve(P10); ff10 = plateFailureLoad(S10,plateRecover(S10,RA,LA,FI4,zeros(6,1)),RA,LA,FI4,zeros(6,1));
 rows(end+1,:) = rec('BI10 a plate that fails already at the first load step: the failure load is extrapolated below it (marked not exact) and lies within 5 % of the cltSecant bisection (tolerance fixed before the run; relative error)',0, ...
     abs(ff10.lambda*N10/(hi*N8) - 1) + double(ff10.exact),0.05,'roadmap E9: the extrapolation branch of historyCrossing');
+P11 = P1; P11.pts = P3.pts; S11 = plateSolve(P11); C11 = cltSecant(ML,LA,[Nx;0;0;Mx;0;0],HI,roI);   % membrane + bending: top and bottom plies differ
+rows(end+1,:) = rec('BI11 [+-45]s plate under Nx and Mx together: the cltSecant ply moduli in every element, top and bottom plies different (max error)',0, ...
+    max(abs(S11.secant.ratio - C11.G12ratio(:)'),[],'all') + double(abs(C11.G12ratio(1) - C11.G12ratio(4)) < 1e-3),1e-8,'roadmap E9: mutation of the mid-ply z sign survived the symmetric cases');
+P12 = P10; P12.sec.steps = 1; S12 = plateSolve(P12); ff12 = plateFailureLoad(S12,plateRecover(S12,RA,LA,FI4,zeros(6,1)),RA,LA,FI4,zeros(6,1));
+rows(end+1,:) = rec('BI12 a one-step load history that has failed: the failure load is the full-load estimate 1 / FI (marked not exact; error)',0, ...
+    abs(ff12.lambda*ff12.FIfull - 1) + double(ff12.exact),1e-12,'roadmap E9: the fallback branch of historyCrossing');
 for q = 1:3, try, plateSolve(bad{q}); catch ME, okR = okR + strcmp(ME.identifier,'plateSolve:secant'); end, end
 try, plateSolveQ(struct('mesh',plateSkewMesh([0 0; 100 0; 100 50; 0 50],linspace(0,1,5),linspace(0,1,3)),'ABD',RA.ABD,'As',P1.As,'cons',P1.cons,'sec',P1.sec)); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:secant'); end
 try, plateSolveHole(P1); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:secant'); end   % the GUI's hole / notch path
