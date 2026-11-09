@@ -7,28 +7,13 @@ function [tr,Up,fp] = plateNewmark(K,M,F,U0,ip,o)
 % matched at the first two frequencies; nsave states kept for playback (default 200).
 % tr: t, wp (probe w), E (kinetic + strain energy), f (load factor), ts and Us (saved states), T1, dt, wst (static w of the full
 % load), tpeak, wpeak; Up = state at the largest |w| of the probe, fp = load factor then.
+% Steps (plate/private): loadHistory, newmarkSteps, rayleighC, then the time steps.
 sh = 1; [~,d] = eigPairs(K + sh*M,M,10,'smallest'); w = sqrt(max(d - sh,0)); w = w(w > max(2*pi*0.01,1e-4*max(w)));   % skip rigid modes (as the modal path: above 0.01 Hz), e.g. in-plane motion without supports
 w = w(1:min(2,end)); w1 = w(1); T1 = 2*pi/w1;
 td = 0; if isfield(o,'td'), td = o.td; end
-switch o.hist
-    case 'none',     f = @(t) 0*t;
-    case 'step',     f = @(t) ones(size(t));
-    case 'pulse',    f = @(t) double(t <= td);
-    case 'ramp',     f = @(t) min(t/td,1);
-    case 'halfsine', f = @(t) sin(pi*t/td).*(t <= td);
-    case 'sine',     f = @(t) sin(2*pi*t/td);
-    case 'triangle', f = @(t) max(1 - t/td,0);
-    case 'table',    f = @(t) interp1(o.table(:,1),o.table(:,2),t,'linear',0);
-    otherwise, error('plateSolve:transient','Unknown load history ''%s''.',o.hist);
-end
-T = 0; if isfield(o,'T'), T = o.T; end; if ~(T > 0), T = td + 3*T1; end
-dt = 0; if isfield(o,'dt'), dt = o.dt; end; if ~(dt > 0), dt = T1/40; end
-N = max(1,ceil(T/dt - 1e-9)); dt = T/N;
-z = 0; if isfield(o,'zeta'), z = o.zeta; end; C = sparse(size(K,1),size(K,2)); ray = [0 0];
-if z > 0
-    w2 = w(end); if w2 > w1*(1 + 1e-6), ray = [2*z*w1*w2/(w1 + w2), 2*z/(w1 + w2)]; else, ray = [0, 2*z/w1]; end
-    C = ray(1)*M + ray(2)*K;
-end
+f = loadHistory(o,td);
+[~,dt,N] = newmarkSteps(o,td,T1);
+[C,ray,z] = rayleighC(o,w,M,K);
 u = U0; v = zeros(size(u)); a = M\(F*f(0) - K*u);
 dK = decomposition(K + 4/dt^2*M + 2/dt*C);                % factorised once
 ns = 200; if isfield(o,'nsave'), ns = o.nsave; end; js = unique(round(linspace(0,N,min(ns,N + 1))));

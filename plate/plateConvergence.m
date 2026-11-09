@@ -11,34 +11,15 @@ function cv = plateConvergence(P,mult,R,L,Fs)
 % cv fields: mult, nx, ny, nel, dof, h (mean element size), time, name, kind ('global' | 'local'), val (nq x levels),
 %            est (nq x 1 struct, see richardsonEstimate), target (relative), pass (logical), note, tt (total time).
 % Module: plate (public)  |  used by: <GUI>
-if numel(mult) ~= 3 || any(mult ~= round(mult)) || any(mult < 1) || abs(mult(2)/mult(1) - mult(3)/mult(2)) > 1e-12
-    error('plateConvergence:mult','mult must be three integers with a constant ratio, for example [1 2 4].');
-end
-r = mult(2)/mult(1); nx0 = P.nx; ny0 = P.ny; withFI = nargin >= 5;
-if nx0*ny0*mult(3)^2 > 40000
-    error('plateConvergence:size','The finest mesh would have %d elements (limit 40000). Use a coarser base mesh (about %d x %d at most).', ...
-        nx0*ny0*mult(3)^2,floor(200/mult(3)),floor(200/mult(3)));
-end
-if isfield(P,'xs') && ~isempty(P.xs), xs0 = P.xs(:)'; else, xs0 = linspace(0,P.a,nx0+1); end
-if isfield(P,'ys') && ~isempty(P.ys), ys0 = P.ys(:)'; else, ys0 = linspace(0,P.b,ny0+1); end
-nl = 3; nq = 2 + withFI;
-cv.mult = mult(:)'; cv.nx = zeros(1,nl); cv.ny = cv.nx; cv.nel = cv.nx; cv.dof = cv.nx; cv.h = cv.nx; cv.time = cv.nx;
-cv.name = {'max |w| [mm]','strain energy W [N.mm]'}; cv.kind = {'global','global'};
-if isfield(P,'nlin') && ~isempty(P.nlin) && isfield(P.nlin,'on') && P.nlin.on, cv.name{2} = 'load work F.u/2 [N.mm]'; end
-cv.val = zeros(nq,nl); P.analysis = 'static';
-if withFI, cv.name{end+1} = 'max failure index [-]'; cv.kind{end+1} = 'local'; end
+% Steps (plate/private): convCheck, convBaseLines, convSetup, convLevel per level, convergenceTargets.
+convCheck(mult,P.nx,P.ny);
+r = mult(2)/mult(1); nx0 = P.nx; ny0 = P.ny; fi = {}; if nargin >= 5, fi = {R,L,Fs}; end
+[xs0,ys0] = convBaseLines(P);
+cv = convSetup(P,mult,~isempty(fi)); P.analysis = 'static';
 tt0 = tic;
-for k = 1:nl
+for k = 1:3
     m = mult(k); Pk = P; Pk.nx = nx0*m; Pk.ny = ny0*m; Pk.xs = refineLines(xs0,m); Pk.ys = refineLines(ys0,m);
-    t0 = tic; Res = plateSolve(Pk);
-    cv.nx(k) = Pk.nx; cv.ny(k) = Pk.ny; cv.nel(k) = Pk.nx*Pk.ny; cv.dof(k) = Res.nd; cv.h(k) = sqrt(P.a*P.b/cv.nel(k));
-    cv.val(1,k) = max(abs(Res.w(:)));
-    cv.val(2,k) = 0.5*(Res.F(:)'*Res.U(:));
-    if withFI
-        NM = zeros(6,1); if isfield(Pk,'NM'), NM = Pk.NM; end
-        Rec = plateRecover(Res,R,L,Fs,NM); cv.val(3,k) = max(Rec.FImax);
-    end
-    cv.time(k) = toc(t0);
+    cv = convLevel(cv,k,Pk,P,fi);
 end
 cv.tt = toc(tt0);
 cv = convergenceTargets(cv,r);                                    % Richardson estimates against the targets
