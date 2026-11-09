@@ -1774,9 +1774,8 @@ end
 
 function [rows,ws] = v_BH(rows)
 % BH. user nonlinear shear law: Ramberg-Osgood K, n per material, fit tool (roadmap E8); sources in benchmarks/shearlaw.source.txt
-fx_ = fixture('AL'); ML = fx_.ML;
-fx_ = fixture('AZ'); HZ = fx_.HZ;
-fx_ = fixture('BF8'); fN = fx_.fN; ks = fx_.ks;
+ML = libraryMaterial('T300/5208 carbon/epoxy'); HZ = defaultEnv(); ks = 6.894757;   % own start values: the group runs alone in seconds
+fN = fullfile(fileparts(mfilename('fullpath')),'benchmarks','sources','NCP-RP-2009-028-Rev-B-HEXCEL-8552-IM7-Uni-SAR-4-16-2019.pdf');
 GH = 5000; roH = [100 5]; tH = linspace(5,140,12)'; gH = tH/GH + (tH/roH(1)).^roH(2);
 r1H = fitShearLaw([gH tH],GH); [r2H,i2H] = fitShearLaw([gH tH],GH,struct('G','free'));
 rows(end+1,:) = rec('BH1 exact Ramberg-Osgood data: the fit returns K, n (G fixed) and K, n, G (G free) (max relative error)',0, ...
@@ -1826,6 +1825,10 @@ else
     nH8 = 'NCAMP PDF not in benchmarks/sources: that part SKIPPED';
 end
 rows(end+1,:) = rec('BH8 K, n as material columns: library AS4/3501-6 carries the Soden fit (others 0 = linear), CSV export / import keeps them, NCAMP import: the law passes through the 0.2 % offset and 5 % strain shear strengths (error)',0,eH8,1e-9,nH8);
+b9 = {{[gH(1:4) [tH(1:3); Inf]]},{[gH tH tH tH]},{[gH(1:3) tH(1:3)],struct('G','free')},{[10/GH + 0.001 10; 20/GH + 0.0015 20]}, ...
+    {[gH(1:3) [10; 10; 20]]},{[10/GH + 0.001 10; 20/GH + 0.002 20]}}; ok9 = 0;   % review finding 7
+for k9 = 1:numel(b9), try, fitShearLaw(b9{k9}{1},GH,b9{k9}{2:end}); catch ME, ok9 = ok9 + strcmp(ME.identifier,'fitShearLaw:data'); end, end
+rows(end+1,:) = rec('BH9 fitShearLaw input guards: non-finite data, four columns, three points with G fitted, two points with n < 1 or exactly n = 1, equal consecutive stresses are refused (refused)',6,ok9,0,'mutation survivors of the 2026-11-05 review');
 ws = struct();
 end
 
@@ -1836,6 +1839,12 @@ dJ = tempname; mkdir(dJ); fJ = fullfile(dJ,'s.csv'); exportMaterialCSV(fJ,[lib(1
 okJ = isequal(fieldnames(M)',[{'name'} P]) && all(arrayfun(@(k) M.(P{k}) == lib{1,cJ(k)}*sch(k).toStruct,1:nP)) && isequal(TJ.property',P) && ...
     size(rJ,2) == nP + 1 && isequal(rJ(2:end),lib(1,cJ)) && numel(unique(cJ)) == nP && ~any(ismember(cJ,[1 2 24])) && all(cellfun(@isnumeric,lib(:,cJ)),'all');
 rows(end+1,:) = rec('BJ1 material schema: libraryMaterial fields and units, CSV export properties, import row width and library columns all follow materialSchema (1 = yes)',1,double(okJ),0,sprintf('%d properties',nP));
+tG = [0 30 40; 90 30 10; 45 20 30]; vG = [30 10 20*sqrt(2)];                     % fibre angle, x, y in a 100 x 80 plate; distance to the nearest edge along the fibre
+eG = max([abs(arrayfun(@(k) geomLe(tG(k,2),tG(k,3),100,80,tG(k,1)),1:3)./vG - 1), abs(geomLe(0,40,100,80,0) - 1e-6)]);
+Lg = makeLaminate(M,M.name{1},[0 90 90 0],0.25); Rg = cltAnalyze(M,Lg,zeros(6,1),0,defaultEnv()); Pg = ssPlateInput(Rg,Lg,100,80,8,8); Pg.press = [1e-3 0 0 100 80];
+Fg = defaultFail(6); Fg.mech.geo = true; Rec1 = plateRecover(plateSolve(Pg),Rg,Lg,Fg,zeros(6,1));
+rows(end+1,:) = rec('BJ2 geometric embedded fibre length (mechanism criterion, plate option): distance to the edge along the fibre = closed form at 0, 90, 45 deg, 1e-6 floor on an edge; the plate recovery runs with it (max error)',0, ...
+    eG + ~all(isfinite(Rec1.FImax(:))),1e-12,'review finding 5: geomLe was never run');
 ws = struct();
 end
 
@@ -1896,20 +1905,6 @@ function row = rec(name,expected,got,tol,note)
 assert(isscalar(got) && isscalar(expected),'rec: check "%s" must give one number',name);
 if expected == 0, err = abs(got); else, err = abs(got - expected)/abs(expected); end
 row = {name,expected,got,err,tol,err <= tol,note};
-end
-
-function P = ssPlateInput(R,L,a,b,nx,ny,type)
-% plate input of plateSolve: constraint type (default simply supported hard) on all four edges, no loads
-if nargin < 7, type = 'Simply supported (hard)'; end
-P.a = a; P.b = b; P.nx = nx; P.ny = ny; P.ABD = R.ABD; P.As = shearStiffness(R,L,5/6);
-xy = [0 0 0 b; a 0 a b; 0 0 a 0; 0 b a b]; orient = 'vvhh';
-P.cons = struct('x1',{},'y1',{},'x2',{},'y2',{},'dof',{},'row',{});
-for k = 1:4
-    P.cons(end+1) = struct('x1',xy(k,1),'y1',xy(k,2),'x2',xy(k,3),'y2',xy(k,4), ...
-        'dof',typeFlags(type,orient(k)),'row',k);
-end
-P.press = zeros(0,5); P.pts = zeros(0,7); P.ipatch = zeros(0,6); P.lines = zeros(0,6);
-P.NM = zeros(6,1); P.stab = true; P.analysis = 'static'; P.nmodes = 3; P.I = [0 0 0];
 end
 
 function M = twoMaterials(M1,M2)

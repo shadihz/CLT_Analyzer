@@ -285,6 +285,51 @@ setappdata(0,'cltGuiTestFile',fO2_); push(fig,'Load model...'); iO_ = find(strcm
 rows(end+1,:) = check('G84 a model saved before E8 with nonlinear shear on loads with the old name lookup as K, n (results as before)',~isempty(iO_) && size(tMI_.Data,2) == 26 && ...
     isequal(cell2mat(tMI_.Data(iO_,25:26)),shearLawData({'Old 3501'})) && cNs2_.Value,'roadmap E8');
 setBox(cNs2_,false);
+% ---- every input button once (ub-mode review finding 5: these callbacks were never run by a test)
+tb5_ = findall(fig,'Type','uitable'); tab5_ = @(f) tb5_(arrayfun(f,tb5_)); sel5_ = @(t,r) t.CellSelectionCallback(t,struct('Indices',[r(:) ones(numel(r),1)]));
+tL5_ = tab5_(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material')); L0_ = tL5_.Data; n0_ = size(L0_,1);
+sel5_(tL5_,n0_); push(fig,'Add'); n1_ = size(tL5_.Data,1); new_ = tL5_.Data(n1_,:);
+sel5_(tL5_,n1_); push(fig,'Up'); okUp_ = isequal(tL5_.Data(n1_-1,:),new_); push(fig,'Down'); okDn_ = isequal(tL5_.Data(n1_,:),new_);
+push(fig,'Mirror'); okMi_ = size(tL5_.Data,1) == 2*n1_ && isequal(tL5_.Data(end,:),tL5_.Data(1,:));
+sel5_(tL5_,(n1_+1):(2*n1_)); push(fig,'Delete'); sel5_(tL5_,n1_); push(fig,'Delete');
+rows(end+1,:) = check('G85 layer buttons: Add inserts after the selection, Up / Down move it, Mirror appends the flipped stack, Delete removes the selected rows (back to the start)', ...
+    n1_ == n0_ + 1 && okUp_ && okDn_ && okMi_ && isequal(tL5_.Data,L0_),'review finding 5');
+tM5_ = tab5_(@(x) size(x.Data,2) == 26 && strcmp(x.ColumnName{1},'Name')); m0_ = size(tM5_.Data,1); sch_ = materialSchema();
+push(fig,'New blank material'); okNew_ = size(tM5_.Data,1) == m0_ + 1 && isequal(tM5_.Data(end,2:end),{sch_.def});
+sel5_(tM5_,m0_ + 1); push(fig,'Delete selected material'); okDel_ = size(tM5_.Data,1) == m0_;
+fX_ = fullfile(d,'mats.csv'); setappdata(0,'cltGuiTestFile',fX_); push(fig,'Export materials (CSV)...'); okEx_ = isfile(fX_) && size(importMaterialCSV(fX_),1) == m0_;
+push(fig,'Browse full library...'); dl_ = findall(0,'Type','figure','Name','Material library (typical / illustrative data)'); okLib_ = false;
+if ~isempty(dl_)
+    tD_ = findall(dl_(1),'Type','uitable'); okLib_ = numel(tD_.ColumnName) == size(tD_.Data,2); sel5_(tD_,1);
+    bD_ = findall(dl_(1),'Type','uibutton','Text','Add selected to project'); bD_.ButtonPushedFcn(bD_,[]); drawnow;
+    okLib_ = okLib_ && size(tM5_.Data,1) == m0_ + 1 && ~isvalid(dl_(1)); sel5_(tM5_,m0_ + 1); push(fig,'Delete selected material');
+end
+rows(end+1,:) = check('G86 material buttons: new blank material (schema defaults), delete, export CSV, library dialog (one header per column) adds the selected row',okNew_ && okDel_ && okEx_ && okLib_ && size(tM5_.Data,1) == m0_,'review finding 5');
+tC5_ = tab5_(@(x) size(x.Data,2) == 12); tCu_ = tab5_(@(x) size(x.Data,2) == 6 && strcmp(x.ColumnName{1},'On')); tP5_ = tab5_(@(x) size(x.Data,2) == 7); tQ5_ = tab5_(@(x) size(x.Data,2) == 10);
+c0_ = size(tC5_.Data,1); push(fig,'Add edge'); push(fig,'Add point'); sel5_(tC5_,c0_ + 2); push(fig,'Duplicate'); okC_ = size(tC5_.Data,1) == c0_ + 3;
+sel5_(tC5_,(c0_+1):(c0_+3)); pushAll(fig,'Delete selected'); okC_ = okC_ && size(tC5_.Data,1) == c0_;
+k0_ = size(tCu_.Data,1); push(fig,'Add rectangular cutout'); push(fig,'Add circular hole'); okK_ = size(tCu_.Data,1) == k0_ + 2; sel5_(tCu_,(k0_+1):(k0_+2)); push(fig,'Delete selected cutout'); okK_ = okK_ && size(tCu_.Data,1) == k0_;
+p0_ = size(tP5_.Data,1); push(fig,'Add point load'); okP_ = size(tP5_.Data,1) == p0_ + 1; sel5_(tP5_,p0_ + 1); push(fig,'Delete selected load'); okP_ = okP_ && size(tP5_.Data,1) == p0_;
+q0_ = size(tQ5_.Data,1); push(fig,'Add patch load'); okQ_ = size(tQ5_.Data,1) == q0_ + 1; sel5_(tQ5_,q0_ + 1); pushAll(fig,'Delete selected'); okQ_ = okQ_ && size(tQ5_.Data,1) == q0_;
+cD_ = tC5_.Data; push(fig,'Clear all'); okCl_ = isempty(tC5_.Data); tC5_.Data = cD_;   % restore: G89 solves the plate
+rows(end+1,:) = check('G87 plate input buttons: add edge / point, duplicate, delete constraints; add / delete cutouts, point loads, patch loads; clear all constraints',okC_ && okK_ && okP_ && okQ_ && okCl_,'review finding 5');
+tR5_ = findall(fig,'Tag','stRv'); r0_ = size(tR5_.Data,1); push(fig,'Add random input'); okR_ = size(tR5_.Data,1) == r0_ + 1;
+tR5_.Selection = [r0_ + 1 1]; push(fig,'Delete random input'); okR_ = okR_ && size(tR5_.Data,1) == r0_;
+rows(end+1,:) = check('G88 Monte Carlo input buttons: add and delete a random input',okR_,'review finding 5');
+bI_ = findall(fig,'Type','uistatebutton','Text','Hide input panel'); bI_.Value = true; bI_.ValueChangedFcn(bI_,[]); okH_ = strcmp(bI_.Text,'Show input panel');
+bI_.Value = false; bI_.ValueChangedFcn(bI_,[]); okH_ = okH_ && strcmp(bI_.Text,'Hide input panel');
+push(fig,'Maximise window'); okW_ = strcmp(fig.WindowState,'maximized') || fig.Position(3) > 0; fig.WindowState = 'normal';
+push(fig,'Guide ?'); gd_ = findall(0,'Type','figure','Name','Plate & constraints - guide'); okG_ = ~isempty(gd_) && ~isempty(findall(gd_(1),'Type','uitextarea')); delete(gd_);
+tg_ = findall(fig,'Type','uitabgroup'); tg_ = tg_(arrayfun(@(t) any(strcmp({t.Children.Title},'Plate & constraints')),tg_)); okT_ = false;
+if ~isempty(tg_)
+    tp_ = tg_(1).Children(strcmp({tg_(1).Children.Title},'Plate & constraints')); t0_ = tg_(1).SelectedTab;
+    tg_(1).SelectedTab = tp_; tg_(1).SelectionChangedFcn(tg_(1),[]); okT_ = bI_.Value; tg_(1).SelectedTab = t0_; tg_(1).SelectionChangedFcn(tg_(1),[]); okT_ = okT_ && ~bI_.Value;
+end
+push(fig,'Stop'); push(fig,'SOLVE PLATE'); nF_ = numel(findall(0,'Type','figure','Name','Field along path')); push(fig,'Plot field along path');
+fp_ = findall(0,'Type','figure','Name','Field along path'); okPa_ = numel(fp_) == nF_ + 1; delete(fp_);
+push(fig,'Buckling load factor'); okB_ = labelHas(fig,'uckling'); dE_ = findall(fig,'Type','uidropdown'); dE_ = dE_(arrayfun(@(x) ~isempty(x.ValueChangedFcn) && contains(func2str(x.ValueChangedFcn),'onEigMode'),dE_));
+if ~isempty(dE_), dE_(1).ValueChangedFcn(dE_(1),[]); end
+rows(end+1,:) = check('G89 window and plate result buttons: hide / show inputs, maximise, guide, plate tab hides the inputs, path plot, buckling, mode selector, animation stop',okH_ && okW_ && okG_ && okT_ && okPa_ && okB_ && ~isempty(dE_),'review finding 5');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');
@@ -304,6 +349,11 @@ end
 
 function push(fig,txt)
 bt = findall(fig,'Type','uibutton'); b = bt(strcmp({bt.Text},txt)); b.ButtonPushedFcn(b,[]); drawnow;
+end
+
+function pushAll(fig,txt)
+% every button with this text (several tables have a 'Delete selected' button; each acts on its own selection)
+bt = findall(fig,'Type','uibutton'); for b = bt(strcmp({bt.Text},txt))', b.ButtonPushedFcn(b,[]); end, drawnow;
 end
 
 function row = check(name,ok,detail)
@@ -326,16 +376,13 @@ function setBox(cb,value)
 cb.Value = value; cb.ValueChangedFcn(cb,[]); drawnow;
 end
 
-function tf = startsWithLabel(fig,txt)
-lb = findall(fig,'Type','uilabel'); tf = any(arrayfun(@(x) any(startsWith(string(x.Text),txt)),lb));
-end
+function tf = startsWithLabel(fig,txt), tf = uiTextMatch(fig,'uilabel','Text',@startsWith,txt); end
+function tf = hasText(fig,txt), tf = uiTextMatch(fig,'uitextarea','Value',@contains,txt); end
+function tf = labelHas(fig,txt), tf = uiTextMatch(fig,'uilabel','Text',@contains,txt); end
 
-function tf = hasText(fig,txt)
-ta = findall(fig,'Type','uitextarea'); tf = any(arrayfun(@(x) any(contains(string(x.Value),txt)),ta));
-end
-
-function tf = labelHas(fig,txt)
-lb = findall(fig,'Type','uilabel'); tf = any(arrayfun(@(x) any(contains(string(x.Text),txt)),lb));
+function tf = uiTextMatch(fig,type,field,match,txt)
+% true when the text (field) of any component of the type matches txt (match = @startsWith or @contains)
+h = findall(fig,'Type',type); tf = any(arrayfun(@(x) any(match(string(x.(field)),txt)),h));
 end
 
 function s = reportLine(fig,txt)

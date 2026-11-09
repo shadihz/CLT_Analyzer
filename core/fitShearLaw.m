@@ -7,7 +7,7 @@ function [ro,info] = fitShearLaw(data,G,opt)
 %   ro = [K n] (K [MPa], n > 1); info: G, rms, maxErr [MPa], N, method.
 %   Refused: fewer than two points, stress not rising with the strain, points above the linear line (fitShearLaw:data); no point off
 %   the linear line (fitShearLaw:linear).
-% Module: core (public)  |  used by: <GUI>, importMaterialPDF, validation
+% Module: core (public)  |  used by: <GUI>, validation
 if nargin < 3, opt = struct(); end
 free = isfield(opt,'G') && strcmpi(opt.G,'free');
 if size(data,2) == 3, data = [data(:,2) - data(:,3), data(:,1)/2]; end
