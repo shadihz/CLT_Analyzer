@@ -18,24 +18,7 @@ mshTxt = 'mapped mesh (hole follows the exact circle)'; if isinf(hole(1)), mshTx
 L{end+1} = sprintf(['  - ' mshTxt ': %d elements, %d nodes, element size %.3g..%.3g mm (square root of area), max aspect ratio %.1f, minimum angle %.1f deg, maximum angle %.1f deg.'], ...
     m.E,m.nn,sqrt(min(m.area)),sqrt(max(m.area)),max(ar),m.minAngle,m.maxAngle);
 if m.minAngle < 20, L{end+1} = '  - WARNING: elements with a minimum angle below 20 degrees (hole close to an edge or strongly skewed corner): refine or reshape; accuracy is reduced there.'; end
-if isempty(cv)
-    L{end+1} = '  - error estimate not available: press "Convergence study" on the Analysis tab (targets: global quantities 2 %, local stresses 5 %).';
-else
-    for q = 1:size(cv.val,1)
-        e = cv.est(q);
-        if e.ok
-            ec = abs(cv.val(q,1) - e.fext)/abs(e.fext);
-            if ec <= cv.target(q), v = 'within the target'; else, v = 'ABOVE the target, refine the mesh'; end
-            L{end+1} = sprintf('  - %s: the current mesh deviates about %.2g %% from the extrapolated value (finest study mesh %.2g %%, observed order %.2f), target %.0f %% -> %s.', ...
-                cv.name{q},100*ec,100*e.err,e.p,100*cv.target(q),v); %#ok<AGROW>
-        elseif strcmp(e.status,'oscillating')
-            if e.bound <= cv.target(q), v = 'within the target'; else, v = 'ABOVE the target'; end
-            L{end+1} = sprintf('  - %s: values oscillate between the study meshes, spread %.2g %%, target %.0f %% -> %s.',cv.name{q},100*e.bound,100*cv.target(q),v); %#ok<AGROW>
-        else
-            L{end+1} = sprintf('  - %s: NOT converged (%s): do not quote it.',cv.name{q},e.status); %#ok<AGROW>
-        end
-    end
-end
+L = accuracyConvergence(L,cv);                                  % convergence-study estimates (shared with the other accuracy report)
 L{end+1} = 'Singular or mesh-dependent locations (local values there must not be quoted):';
 if isNotch, L{end+1} = sprintf('  - V-notch root at (%.1f, %.1f), opening %g deg, root radius %g mm: the peak depends on the radius and tends to infinity for a sharp tip. Quote the edge value only with a converged study; never quote a centroid peak.',Res.notch); elseif ~isinf(hole(1)), L{end+1} = sprintf('  - circular hole at (%.1f, %.1f), radius %.1f: exact geometry, no staircase; the stress concentration at the edge is resolved only if enough elements surround the hole (see the convergence study).',hole(1),hole(2),hole(3)); else, L{end+1} = '  - acute corners of the outline (below about 60 degrees) are stress singularities for simple supports and clamps: values next to them are mesh dependent.'; end
 if isfield(P,'pts') && ~isempty(P.pts)

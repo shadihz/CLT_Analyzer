@@ -41,14 +41,7 @@ for k = 1:nl
     cv.time(k) = toc(t0);
 end
 cv.tt = toc(tt0);
-cv.est = repmat(richardsonEstimate([1 2 3],2),nq,1);
-cv.target = zeros(nq,1); cv.pass = false(nq,1);
-for q = 1:nq
-    cv.est(q) = richardsonEstimate(cv.val(q,:),r);
-    cv.target(q) = 0.02; if strcmp(cv.kind{q},'local'), cv.target(q) = 0.05; end
-    cv.pass(q) = (cv.est(q).ok && cv.est(q).err <= cv.target(q) && isempty(cv.est(q).msg)) || ...
-        (strcmp(cv.est(q).status,'oscillating') && cv.est(q).bound <= cv.target(q));      % small wobble = within the target
-end
+cv = convergenceTargets(cv,r);                                    % Richardson estimates against the targets
 cv.note = '';
 if isfield(P,'cut') && ~isempty(P.cut) && any(P.cut(:,1) >= 2)
     cv.note = 'A circular or V-notch cutout has a staircase edge that changes between the meshes: the estimates are approximate.';

@@ -7,7 +7,7 @@ function [tr,Up,fp] = plateNewmark(K,M,F,U0,ip,o)
 % matched at the first two frequencies; nsave states kept for playback (default 200).
 % tr: t, wp (probe w), E (kinetic + strain energy), f (load factor), ts and Us (saved states), T1, dt, wst (static w of the full
 % load), tpeak, wpeak; Up = state at the largest |w| of the probe, fp = load factor then.
-sh = 1; [~,d] = smallEig(K + sh*M,M,10); w = sqrt(max(d - sh,0)); w = w(w > max(2*pi*0.01,1e-4*max(w)));   % skip rigid modes (as the modal path: above 0.01 Hz), e.g. in-plane motion without supports
+sh = 1; [~,d] = eigPairs(K + sh*M,M,10,'smallest'); w = sqrt(max(d - sh,0)); w = w(w > max(2*pi*0.01,1e-4*max(w)));   % skip rigid modes (as the modal path: above 0.01 Hz), e.g. in-plane motion without supports
 w = w(1:min(2,end)); w1 = w(1); T1 = 2*pi/w1;
 td = 0; if isfield(o,'td'), td = o.td; end
 switch o.hist

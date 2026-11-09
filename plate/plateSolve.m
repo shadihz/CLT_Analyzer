@@ -209,7 +209,7 @@ if strcmp(amode,'modal')
     for q_ = 1:nu_, Mu_ = plateElemMass(mesh.sizes(q_,1),mesh.sizes(q_,2),P.I); Mall(:,q_) = Mu_(:); end
     Mm = sparse(iK,jK,reshape(Mall(:,mesh.sizeId).*aE,400*E,1),nd,nd); Mf = Mm(free,free);
     nmk = max(1,min(P.nmodes,numel(free)-12)); sh = 1;
-    [V,d] = smallEig(Kf + sh*Mf,Mf,nmk+8);
+    [V,d] = eigPairs(Kf + sh*Mf,Mf,nmk+8,'smallest');
     lam = d - sh; fq = sqrt(max(lam,0))/(2*pi);
     keep = find(fq > 0.01); nrig = numel(fq) - numel(keep);
     keep = keep(1:min(nmk,numel(keep)));
@@ -312,7 +312,7 @@ if strcmp(amode,'buckle')
     vv = N0(:,1).*GxxA(:,mesh.sizeId)' + N0(:,2).*GyyA(:,mesh.sizeId)' + N0(:,3).*GxyA(:,mesh.sizeId)';
     Kg = sparse(iK,jK,reshape(vv',400*E,1),nd,nd); Kgf = Kg(free,free);
     nmk = max(1,min(P.nmodes,numel(free)-12));
-    [V,mu] = largeEig(-Kgf,Kf,nmk+4);
+    [V,mu] = eigPairs(-Kgf,Kf,nmk+4,'largest');
     pos = find(mu > 1e-12); lamb = 1./mu(pos); [lamb,ix] = sort(lamb); pos = pos(ix);
     nb = min(nmk,numel(pos)); Wb = zeros(nx+1,ny+1,nb);
     for q = 1:nb

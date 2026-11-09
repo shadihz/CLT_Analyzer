@@ -84,7 +84,7 @@ tblM = uitable(g1,'ColumnName',[{'Name'} {matSch.header}], ...
     'ColumnEditable',true(1,numel(matSch) + 1), ...
     'ColumnFormat',[{'char'},repmat({'numeric'},1,numel(matSch))], ...
     'ColumnWidth',[{190} {matSch.width}], ...
-    'CellEditCallback',@onEditM,'CellSelectionCallback',@onSelM);
+    'CellEditCallback',@onEditM,'CellSelectionCallback',@(~,ev)setSel('selM',ev));
 
 gM = uigridlayout(g1,[2 3]); gM.Padding = [0 0 0 0]; gM.RowHeight = {'fit','fit'};
 uibutton(gM,'Text','New blank material','ButtonPushedFcn',@(~,~)addMat());
@@ -114,7 +114,7 @@ tblL = uitable(g1,'ColumnName',{'Material','Angle [deg]','Thickness [mm]'}, ...
 
 gL = uigridlayout(g1,[1 5]); gL.Padding = [0 0 0 0];
 uibutton(gL,'Text','Add','ButtonPushedFcn',@(~,~)addLayer());
-uibutton(gL,'Text','Delete','ButtonPushedFcn',@(~,~)delLayer());
+uibutton(gL,'Text','Delete','ButtonPushedFcn',@(~,~)delRows(tblL,'selL','a layer row',@analyze));
 uibutton(gL,'Text','Up','ButtonPushedFcn',@(~,~)moveLayer(-1));
 uibutton(gL,'Text','Down','ButtonPushedFcn',@(~,~)moveLayer(+1));
 uibutton(gL,'Text','Mirror','Tooltip','Append a mirrored copy of the stack on top (makes it symmetric)', ...
@@ -445,11 +445,11 @@ uilabel(gG,'Text','Cutouts (elements whose centre lies inside are removed)','Fon
 cutShapes = {'Rectangle','Circle','V-notch','V-notch left','V-notch right','V-notch bottom','V-notch top'};   % 'V-notch' = opens to the nearest edge
 tblCut = uitable(gG,'Data',cell(0,6),'ColumnName',{'On','Shape','x1 | xc | root x','y1 | yc | root y','x2 | radius | angle [deg]','y2 | root rad.'}, ...
     'ColumnEditable',true(1,6),'ColumnFormat',{'logical',cutShapes,'numeric','numeric','numeric','numeric'}, ...
-    'ColumnWidth',{28,108,62,62,72,62},'CellEditCallback',@onEditCut,'CellSelectionCallback',@onSelCut);
+    'ColumnWidth',{28,108,62,62,72,62},'CellEditCallback',@onEditCut,'CellSelectionCallback',@(~,ev)setSel('selCut',ev));
 gCut = uigridlayout(gG,[2 2]); gCut.Padding = [0 0 0 0]; gCut.RowHeight = {'fit','fit'};
 uibutton(gCut,'Text','Add rectangular cutout','ButtonPushedFcn',@(~,~)addCutout(1));
 uibutton(gCut,'Text','Add circular hole','ButtonPushedFcn',@(~,~)addCutout(2));
-uibutton(gCut,'Text','Delete selected cutout','ButtonPushedFcn',@(~,~)delCutout());
+uibutton(gCut,'Text','Delete selected cutout','ButtonPushedFcn',@(~,~)delRows(tblCut,'selCut','a cutout row',@invalidatePlate));
 ddCutPre = uidropdown(gCut,'Items',{'Cutout presets...','L-shaped plate','Plate with central opening', ...
     'Plate with central circular hole','Notch at the left edge','V-notch at the left edge'},'ItemsData',0:5,'ValueChangedFcn',@(~,~)cutPreset());
 uilabel(gG,'Text','Mapped mesh around a circular hole or V-notch','FontWeight','bold');
@@ -504,7 +504,7 @@ gCb = uigridlayout(gS,[2 3]); gCb.Padding = [0 0 0 0]; gCb.RowHeight = {'fit','f
 uibutton(gCb,'Text','Add edge','ButtonPushedFcn',@(~,~)addEdgeC());
 uibutton(gCb,'Text','Add point','ButtonPushedFcn',@(~,~)addPointC());
 uibutton(gCb,'Text','Duplicate','ButtonPushedFcn',@(~,~)dupC());
-uibutton(gCb,'Text','Delete selected','ButtonPushedFcn',@(~,~)delC());
+uibutton(gCb,'Text','Delete selected','ButtonPushedFcn',@(~,~)delRows(tblC,'selC','constraint row(s)',@invalidatePlate));
 uibutton(gCb,'Text','Guide ?','ButtonPushedFcn',@(~,~)showGuide());
 
 % ---- sub-tab 3: loads
@@ -520,10 +520,10 @@ edCW = uieditfield(gPr,'numeric','Value',0,'Limits',[0 Inf],'Tooltip','CONTACT w
 uilabel(gLd,'Text','Point loads','FontWeight','bold');
 tblP = uitable(gLd,'Data',cell(0,7),'ColumnName',{'x [mm]','y [mm]','Fx [N]','Fy [N]','Fz [N]','Mbx [N.mm]','Mby [N.mm]'}, ...
     'ColumnEditable',true(1,7),'ColumnFormat',repmat({'numeric'},1,7), ...
-    'CellEditCallback',@(~,~)invalidatePlate(),'CellSelectionCallback',@onSelP);
+    'CellEditCallback',@(~,~)invalidatePlate(),'CellSelectionCallback',@(~,ev)setSel('selP',ev));
 gPb = uigridlayout(gLd,[1 2]); gPb.Padding = [0 0 0 0];
 uibutton(gPb,'Text','Add point load','ButtonPushedFcn',@(~,~)addPointLoad());
-uibutton(gPb,'Text','Delete selected load','ButtonPushedFcn',@(~,~)delPointLoad());
+uibutton(gPb,'Text','Delete selected load','ButtonPushedFcn',@(~,~)delRows(tblP,'selP','a load row',@invalidatePlate));
 uilabel(gLd,'Text','Patch and edge line loads','FontWeight','bold');
 qtypes = {'Pressure patch (qz [MPa])','In-plane patch (qx,qy [MPa])','Edge line load (q [N/mm])'};
 tblQ = uitable(gLd,'Data',cell(0,10),'ColumnName',{'On','Type','Edge','x1 | s1','y1','x2 | s2','y2','qx','qy','qz'}, ...
@@ -531,11 +531,11 @@ tblQ = uitable(gLd,'Data',cell(0,10),'ColumnName',{'On','Type','Edge','x1 | s1',
     'ColumnFormat',{'logical',qtypes,{'Left','Right','Bottom','Top'},'numeric','numeric','numeric','numeric', ...
         'numeric','numeric','numeric'}, ...
     'ColumnWidth',{32,190,65,55,55,55,55,55,55,55}, ...
-    'CellEditCallback',@(~,~)invalidatePlate(),'CellSelectionCallback',@onSelQ);
+    'CellEditCallback',@(~,~)invalidatePlate(),'CellSelectionCallback',@(~,ev)setSel('selQ',ev));
 gQb = uigridlayout(gLd,[1 3]); gQb.Padding = [0 0 0 0];
 uibutton(gQb,'Text','Add patch load','ButtonPushedFcn',@(~,~)addPatchLoad());
 uibutton(gQb,'Text','Add edge line load','ButtonPushedFcn',@(~,~)addEdgeLoad());
-uibutton(gQb,'Text','Delete selected','ButtonPushedFcn',@(~,~)delQLoad());
+uibutton(gQb,'Text','Delete selected','ButtonPushedFcn',@(~,~)delRows(tblQ,'selQ','a distributed-load row',@invalidatePlate));
 
 % ---- sub-tab 4: analysis (static, eigen, solver options)
 gA = uigridlayout(tAnaP,[16 1]); gA.RowHeight = [repmat({'fit'},1,14) {160 '1x'}];
@@ -662,10 +662,6 @@ applyScale();
         tblL.ColumnFormat = {nm,'numeric','numeric'};
     end
 
-    function onSelM(~,event)
-        if isempty(event.Indices), S.selM = []; else, S.selM = unique(event.Indices(:,1)); end
-    end
-
     function onSelL(~,event)
         if isempty(event.Indices), S.selL = []; else, S.selL = unique(event.Indices(:,1)); end
         if ~isempty(S.R) && isscalar(S.selL) && S.selL <= numel(S.L.t) ...
@@ -715,18 +711,11 @@ applyScale();
             if ~ok_ || isempty(sl_), return; end
             rw = rw(sl_,:); st = st(ismember(st.material,rw(:,1)),:);
         end
-        pl = {'E1','E2','G12','nu12','Xt','Xc','Yt','Yc','S'}; dm = tblM.Data; nbB = 0;
+        dm = tblM.Data; nbB = 0;
         for k = 1:size(rw,1)
-            nm0 = rw{k,1}; nm = nm0; q = 2; while any(strcmp(dm(:,1),nm)), nm = sprintf('%s (%d)',nm0,q); q = q + 1; end
+            nm0 = rw{k,1}; nm = uniqueName(nm0,dm(:,1));
             st.material(strcmp(st.material,nm0)) = {nm}; rw{k,1} = nm;
-            if cbMatB.Value                                                      % strengths as B-basis: the document's, else normal from mean, SD, n
-                for j = 5:9
-                    bv = NaN; if ~isempty(inf_.B), bv = inf_.B.B(strcmp(inf_.B.material,nm0) & strcmp(inf_.B.property,pl{j})); end
-                    i = find(strcmp(st.material,nm) & strcmp(st.property,pl{j}),1);
-                    if (isempty(bv) || isnan(bv)) && ~isempty(i), bv = basisFromStats(st.mean(i),st.sd(i),st.n(i)); end
-                    if ~isempty(bv) && isfinite(bv), rw{k,j+1} = bv; nbB = nbB + 1; end
-                end
-            end
+            if cbMatB.Value, [rw(k,:),nb_] = basisStrengths(rw(k,:),nm0,nm,st,inf_.B); nbB = nbB + nb_; end
             dm(end+1,:) = rw(k,:); %#ok<AGROW>
         end
         tblM.Data = dm; updateFormats(); S.matStats = [S.matStats; st];
@@ -816,6 +805,34 @@ applyScale();
         tblM.Data = dm; updateFormats();
     end
 
+    function [r,nb] = basisStrengths(r,nm0,nm,st,TB)
+        % strengths of one imported table row as B-basis: the document's value (TB), else normal from mean, SD, n (roadmap F4)
+        nb = 0;
+        for p_ = {'Xt','Xc','Yt','Yc','S'}
+            c_ = find(strcmp({matSch.prop},p_{1})) + 1; bv = NaN;
+            if ~isempty(TB), bv = TB.B(strcmp(TB.material,nm0) & strcmp(TB.property,p_{1})); end
+            i_ = find(strcmp(st.material,nm) & strcmp(st.property,p_{1}),1);
+            if (isempty(bv) || isnan(bv)) && ~isempty(i_), bv = basisFromStats(st.mean(i_),st.sd(i_),st.n(i_)); end
+            if ~isempty(bv) && isfinite(bv), r{c_} = bv; nb = nb + 1; end
+        end
+    end
+
+    function nm = uniqueName(nm0,names)
+        % nm0, or 'nm0 (2)', 'nm0 (3)' ... when the name is taken
+        nm = nm0; q_ = 2; while any(strcmp(names,nm)), nm = sprintf('%s (%d)',nm0,q_); q_ = q_ + 1; end
+    end
+
+    function delRows(tbl,sel,what,after)
+        % delete the rows of table tbl selected in S.(sel), then after() (analysis or plate invalidation)
+        if isempty(S.(sel)), uialert(fig,sprintf('Select %s first.',what),'Delete'); return; end
+        d = tbl.Data; d(S.(sel),:) = []; tbl.Data = d; S.(sel) = []; after();
+    end
+
+    function setSel(fld,ev)
+        % rows selected in a table (row vector) into S.(fld)
+        if isempty(ev.Indices), S.(fld) = []; else, S.(fld) = unique(ev.Indices(:,1))'; end
+    end
+
     function delMat()
         dm = tblM.Data; rows = S.selM;
         if isempty(rows), uialert(fig,'Select a material row first.','Delete'); return; end
@@ -836,12 +853,6 @@ applyScale();
             dl = [dl(1:pos,:); new; dl(pos+1:end,:)];
         end
         tblL.Data = dl; analyze();
-    end
-
-    function delLayer()
-        dl = tblL.Data;
-        if isempty(S.selL), uialert(fig,'Select a layer row first.','Delete'); return; end
-        dl(S.selL,:) = []; tblL.Data = dl; S.selL = []; analyze();
     end
 
     function moveLayer(dirn)
@@ -922,16 +933,12 @@ applyScale();
         gd = uigridlayout(dlg,[3 1]); gd.RowHeight = {'fit','1x','fit'};
         uilabel(gd,'Text',['Select rows (Ctrl/Shift for several) and press "Add selected". Values are typical ' ...
             'literature/datasheet-level numbers - verify with supplier or test data before real design.'],'WordWrap','on');
-        uitable(gd,'Data',libAll,'ColumnEditable',false, ...
-            'ColumnName',{'Category','Name','E1','E2','G12','nu12','Xt','Xc','Yt','Yc','S','a1','a2','b1','b2','Tg0','rho','Zt','ILSS','GIc','GIIc','G13','G23','Notes','Ez','Cell'}, ...
-            'ColumnWidth',[{150,250},repmat({60},1,21),{420,60,60}], ...
-            'CellSelectionCallback',@(~,ev)setLibSel(ev));
+        lc = cell(1,size(libAll,2)); lc(1:2) = {'Category','Name'}; lc{24} = 'Notes'; lc([matSch.lib]) = {matSch.prop};   % library row layout (materialSchema)
+        lw = repmat({60},1,numel(lc)); lw(1:2) = {150,250}; lw{24} = 420;
+        uitable(gd,'Data',libAll,'ColumnEditable',false,'ColumnName',lc,'ColumnWidth',lw, ...
+            'CellSelectionCallback',@(~,ev)setSel('libSel',ev));
         uibutton(gd,'Text','Add selected to project','FontWeight','bold', ...
             'ButtonPushedFcn',@(~,~)addSelectedClose(dlg));
-    end
-
-    function setLibSel(ev)
-        if isempty(ev.Indices), S.libSel = []; else, S.libSel = unique(ev.Indices(:,1))'; end
     end
 
     function addSelectedClose(dlg)
@@ -979,7 +986,7 @@ applyScale();
             roS = shearLaws(Mt);                                                % nonlinear in-plane shear (roadmap E3, E8)
             txt.Value = splitlines(buildReport(Rs,Lt,withSource(Mt),roS)); S.bad = false;      % results and report match the inputs; a plotting error below must not block the plate
             updateEnvInfo();
-            refreshDropdown();
+            fillLayerDropdown(ddSel,'All layers');
             drawAll();
             fillStressTab();
             fillFailTab();
@@ -1089,11 +1096,12 @@ applyScale();
         end
     end
 
-    function refreshDropdown()
-        n = numel(S.L.t); old = ddSel.Value;
-        items = [{'All layers'}, arrayfun(@(q) sprintf('Layer %d (%g%s)',q,S.L.th(q),deg),1:n,'UniformOutput',false)];
-        ddSel.ItemsData = []; ddSel.Items = items; ddSel.ItemsData = 0:n;
-        if isnumeric(old) && old <= n, ddSel.Value = old; else, ddSel.Value = 0; end
+    function fillLayerDropdown(dd,first)
+        % layer dropdown: item 0 = first ('All layers', 'Critical ply ...'), then one item per layer; keeps the choice when it still exists
+        n = numel(S.L.t); old = dd.Value;
+        items = [{first}, arrayfun(@(q) sprintf('Layer %d (%g%s)',q,S.L.th(q),deg),1:n,'UniformOutput',false)];
+        dd.ItemsData = []; dd.Items = items; dd.ItemsData = 0:n;
+        if isnumeric(old) && old <= n, dd.Value = old; else, dd.Value = 0; end
     end
 
 %% ------------------------------------------------------------ drawing
@@ -1796,12 +1804,6 @@ applyScale();
         tblC.Data = [dc; dc(S.selC,:)]; invalidatePlate();
     end
 
-    function delC()
-        dc = tblC.Data;
-        if isempty(S.selC), uialert(fig,'Select constraint row(s) first.','Delete'); return; end
-        dc(S.selC,:) = []; tblC.Data = dc; S.selC = []; invalidatePlate();
-    end
-
     function clearC()
         tblC.Data = cell(0,12); S.selC = []; invalidatePlate();
     end
@@ -1862,8 +1864,7 @@ applyScale();
     end
 
     function onSelC(~,ev)
-        if isempty(ev.Indices), S.selC = []; else, S.selC = unique(ev.Indices(:,1))'; end
-        refreshPlatePlots();
+        setSel('selC',ev); refreshPlatePlots();
     end
 
     function addCutout(shape)
@@ -1898,16 +1899,6 @@ applyScale();
         ed = sum((1:4).*strcmp(shape,{'V-notch bottom','V-notch right','V-notch top','V-notch left'}));
     end
 
-    function delCutout()
-        dcu = tblCut.Data;
-        if isempty(S.selCut), uialert(fig,'Select a cutout row first.','Delete'); return; end
-        dcu(S.selCut,:) = []; tblCut.Data = dcu; S.selCut = []; invalidatePlate();
-    end
-
-    function onSelCut(~,ev)
-        if isempty(ev.Indices), S.selCut = []; else, S.selCut = unique(ev.Indices(:,1))'; end
-    end
-
     function cutPreset()
         k = ddCutPre.Value; A = edA.Value; B = edB.Value; dcu = cell(0,6);
         switch k
@@ -1921,19 +1912,9 @@ applyScale();
         if k > 0, tblCut.Data = dcu; invalidatePlate(); end
     end
 
-    function onSelP(~,ev)
-        if isempty(ev.Indices), S.selP = []; else, S.selP = unique(ev.Indices(:,1))'; end
-    end
-
     function addPointLoad()
         dp = tblP.Data; dp(end+1,:) = {edA.Value/2,edB.Value/2,0,0,100,0,0};
         tblP.Data = dp; invalidatePlate();
-    end
-
-    function delPointLoad()
-        dp = tblP.Data;
-        if isempty(S.selP), uialert(fig,'Select a load row first.','Delete'); return; end
-        dp(S.selP,:) = []; tblP.Data = dp; S.selP = []; invalidatePlate();
     end
 
     function [v,kind] = probeField()
@@ -2024,7 +2005,7 @@ applyScale();
 
     function plateAfterAnalysis()
         % called after every laminate analysis: keep the plate solution if the stiffness is unchanged
-        refreshPlyDropdown();
+        fillLayerDropdown(ddPly,'Critical ply (per element)');
         if ~isempty(S.plt) && isequal(plateSignature(),S.plt.sig)
             if ~isempty(S.eig) && strcmp(S.eig.kind,'modal') && ~isequal(plateInertia(S.R,S.L,S.M),S.eig.I), clearEigen(); end   % same stiffness, other density: the frequencies changed
             recoverPlate();
@@ -2045,13 +2026,6 @@ applyScale();
         if cbPHT.Value && S.R.H.on, NM = S.R.ABD*[S.R.eps0h; S.R.kaph]; end
     end
 
-    function refreshPlyDropdown()
-        n = numel(S.L.t); old = ddPly.Value;
-        items = [{'Critical ply (per element)'}, arrayfun(@(q) sprintf('Layer %d (%g%s)',q,S.L.th(q),deg),1:n,'UniformOutput',false)];
-        ddPly.ItemsData = []; ddPly.Items = items; ddPly.ItemsData = 0:n;
-        if isnumeric(old) && old <= n, ddPly.Value = old; else, ddPly.Value = 0; end
-    end
-
     function recoverPlate()
         S.rec = plateRecover(S.plt,S.R,S.L,S.F,hygroNM());
     end
@@ -2066,16 +2040,6 @@ applyScale();
         dq = tblQ.Data;
         dq(end+1,:) = {true,qtypes{3},'Right',0,0,0,0,10,0,0};
         tblQ.Data = dq; invalidatePlate();
-    end
-
-    function delQLoad()
-        dq = tblQ.Data;
-        if isempty(S.selQ), uialert(fig,'Select a distributed-load row first.','Delete'); return; end
-        dq(S.selQ,:) = []; tblQ.Data = dq; S.selQ = []; invalidatePlate();
-    end
-
-    function onSelQ(~,ev)
-        if isempty(ev.Indices), S.selQ = []; else, S.selQ = unique(ev.Indices(:,1))'; end
     end
 
     function [xs,ys] = gridLines()

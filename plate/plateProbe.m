@@ -9,10 +9,7 @@ function out = plateProbe(Res,v,kind,p1,p2,n)
 % Module: plate (public)  |  used by: <GUI>
 if nargin < 5 || isempty(p2), p2 = p1; n = 1; end
 if nargin < 6, n = 1; end
-if n > 1, t = linspace(0,1,n); else, t = 0; end
-x = p1(1) + t*(p2(1) - p1(1)); y = p1(2) + t*(p2(2) - p1(2));
-out.s = t(:)*hypot(p2(1) - p1(1),p2(2) - p1(2)); out.x = x(:); out.y = y(:);
-out.v = NaN(numel(x),1); out.elem = zeros(numel(x),1);
+[out,x,y] = probePoints(p1,p2,n);                                 % n points on the line p1 -> p2, values NaN
 tol = 1e-9*max(Res.a,Res.b);
 inside = x(:) >= -tol & x(:) <= Res.a + tol & y(:) >= -tol & y(:) <= Res.b + tol;
 x = min(max(x(:),0),Res.a); y = min(max(y(:),0),Res.b);
