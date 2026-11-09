@@ -4,7 +4,9 @@ function Res = plateSolve(P)
 %    NM (6x1 hygrothermal resultants), stab (logical), cut (optional rows [1 x1 y1 x2 y2] rectangle, [2 xc yc r 0] circle or [3 xroot yroot alpha rho edge] V-notch, edge optional)
 %    Steps (plate/private): solveMode, plateGeom, plateStiffness, plateLoads, plateConstraints, plateStab, plateMpc, then plateModal
 %    or plateStaticSolve, plateSprings, plateReactions, plateStaticResult and plateBuckling.
-[amode,isR,md.nlin,md.nlOn,md.trOn] = solveMode(P);
+%    P.sec (optional, roadmap E9): nonlinear in-plane shear, struct R, L, ro ([K n] per material row), steps: plateSecant; the
+%    result then has Res.secant (secant ratio per element and ply, strains, iterations, load history).
+[amode,isR,md.nlin,md.nlOn,md.trOn,md.secOn] = solveMode(P);
 g = plateGeom(P); nd = g.nd;
 K = plateStiffness(P,g,isR);
 F = plateLoads(P,g);
@@ -16,16 +18,22 @@ if isR                                            % zigzag amplitudes follow the
 end
 free = find(~fixed); map = zeros(numel(fixed),1); map(free) = 1:numel(free);
 if isempty(free), error('All DOFs are constrained.'); end
-dK = full(diag(K));
-[Kf,uv,ks] = plateStab(P,amode,fixed,dK,g,map,K(free,free));
-[Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf);
-if strcmp(amode,'modal'), Res = plateModal(P,g,Kf,free); return; end   % free vibration: no static solve
-[Uf,F,tr,nlinfo,fintNL] = plateStaticSolve(P,g,md,K,Kf,F,free,map);
+if md.secOn                                       % nonlinear in-plane shear (roadmap E9): secant stiffness per element, load steps
+    [st,sec] = plateSecant(P,g,md,F,fixed,free,map,mpc,amode); K = st.K; Kf = st.Kf; uv = st.uv; ks = st.ks; mpc = st.mpc; Uf = st.Uf;
+    tr = []; nlinfo = []; fintNL = []; warn = [warn sec.warn];
+else
+    dK = full(diag(K));
+    [Kf,uv,ks] = plateStab(P,amode,fixed,dK,g,map,K(free,free));
+    [Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf);
+    if strcmp(amode,'modal'), Res = plateModal(P,g,Kf,free); return; end   % free vibration: no static solve
+    [Uf,F,tr,nlinfo,fintNL] = plateStaticSolve(P,g,md,K,Kf,F,free,map);
+end
 U = zeros(numel(fixed),1); U(free) = Uf;
 springF = plateSprings(P,U,F,uv,ks);
 if md.nlOn, Rf = fintNL - F; else, Rf = K*U - F; end
 rea = plateReactions(Rf,U,numel(P.cons),fixed,owner,mpc);
 Res = plateStaticResult(P,g,struct('U',U,'F',F,'rea',rea,'fixed',fixed,'free',free,'nmpc',numel(mpc.act),'warn',{warn}, ...
     'springF',springF,'isR',isR,'nlOn',md.nlOn,'trOn',md.trOn,'nlinfo',nlinfo,'tr',tr));
+if md.secOn, Res.secant = sec; end
 if strcmp(amode,'buckle'), Res.buck = plateBuckling(P,g,U,Kf,free); end   % linear buckling (reference = the static load case just solved)
 end

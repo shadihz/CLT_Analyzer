@@ -1,4 +1,4 @@
-function [Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf)
+function [Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf,sx)
 % Module: plate (private)  |  used by: plateRecover
 % ply stresses and strains (x-y and ply axes) at the bottom and top of every ply, failure index FI and strength ratio SR of the
 % criterion F.crit, governing mechanism MG of the mechanism-based criterion (crit 6)
@@ -17,7 +17,7 @@ for k = 1:n
         r = 2*(k-1)+j; zz = R.z(k+j-1);
         em  = e6(:,1:3) + zz*e6(:,4:6) - eHTp(:,r)';   % stress-producing strain (x-y)
         if rz, fx_ = Zf(k+j-1,1); fy_ = Zf(k+j-1,2); em = em + zeta*[fx_ 0 0; 0 fy_ 0; 0 0 fx_; 0 0 fy_]; end   % + Phi(z) zeta
-        sxy = em*R.Qb(:,:,k)';
+        sxy = em*R.Qb(:,:,k)'; if ~isempty(sx), sxy = sxy + (sx.ratio(:,k) - 1).*(em*sx.Dq(:,:,k)); end   % secant Qbar of this ply in each element
         s12 = sxy*Tk'; e12 = em*Tek';
         Rec.sgx(:,r) = sxy(:,1); Rec.sgy(:,r) = sxy(:,2); Rec.stxy(:,r) = sxy(:,3);
         Rec.sg1(:,r) = s12(:,1); Rec.sg2(:,r) = s12(:,2); Rec.st12(:,r) = s12(:,3);

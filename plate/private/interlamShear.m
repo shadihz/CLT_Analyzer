@@ -21,6 +21,7 @@ end
 for k = 1:n-1
     dz = R.z(k+1) - R.z(k); dz2 = (R.z(k+1)^2 - R.z(k)^2)/2;
     fx = (axe*dz + bxe*dz2)*R.Qb(:,:,k)'; fy = (aye*dz + bye*dz2)*R.Qb(:,:,k)';
+    if ~isempty(G.sx), dq = G.sx.ratio(:,k) - 1; fx = fx + dq.*((axe*dz + bxe*dz2)*G.sx.Dq(:,:,k)); fy = fy + dq.*((aye*dz + bye*dz2)*G.sx.Dq(:,:,k)); end   % secant Qbar per element (its gradient neglected: indicative)
     if rz                                                       % + integral of Phi over the ply (phi is linear in a ply)
         ix = dz*(Zf(k,1) + Zf(k+1,1))/2; iy = dz*(Zf(k,2) + Zf(k+1,2))/2; Pint = [ix 0 0; 0 iy 0; 0 0 ix; 0 0 iy];
         fx = fx + zxe*Pint*R.Qb(:,:,k)'; fy = fy + zye*Pint*R.Qb(:,:,k)';

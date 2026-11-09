@@ -6,16 +6,16 @@ function Rec = plateRecover(Res,R,L,F,NM)
 % Interlaminar shear: equilibrium integration  tau_xz = -int(d sigma_x/dx + d tau_xy/dy) dz ;
 % peel stress from the third equilibrium equation (indicative, bottom face traction-free).
 % Steps (plate/private): recoverMesh, recoverStrain, recoverPlies, interlamShear, interlamPeel, delamIndex, recoverMech.
-[G.quad,G.mesh,G.E,G.nx,G.ny,G.Gqx,G.Gqy] = recoverMesh(Res); E = G.E;
+[G.quad,G.mesh,G.E,G.nx,G.ny,G.Gqx,G.Gqy] = recoverMesh(Res); E = G.E; G.sx = secantRecover(Res,R,L);   % nonlinear shear (E9): secant ABD and Qbar per element, [] when linear
 n = numel(L.t);
-[e6,res6,zeta,Zf] = recoverStrain(Res,R,NM,G.mesh,G.quad);
+[e6,res6,zeta,Zf] = recoverStrain(Res,R,NM,G.mesh,G.quad,G.sx);
 act = true(E,1); if isfield(Res,'active'), act = Res.active(:); end
 e6m = e6; e6m(~act,:) = NaN;            % masked copies for the gradients next to cutouts
 zetam = zeta; if ~isempty(zeta), zetam(~act,:) = NaN; end
 Rec.Nx = res6(:,1); Rec.Ny = res6(:,2); Rec.Nxy = res6(:,3);
 Rec.Mx = res6(:,4); Rec.My = res6(:,5); Rec.Mxy = res6(:,6);
 Rec.xc = G.mesh.xcE; Rec.yc = G.mesh.ycE;
-[Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf);
+[Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf,G.sx);
 Rec.FIply = zeros(E,n);
 for k = 1:n, Rec.FIply(:,k) = max(FI(:,2*k-1:2*k),[],2); end
 [Rec.FImax,Rec.crit] = max(Rec.FIply,[],2);

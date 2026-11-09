@@ -11,6 +11,7 @@ function Res = plateSolveQ(PQ)
 %   components), sumLoad, sumReact, nd, nfixed, nmpc (0), active, a, b, mesh, quad (true).
 %   Steps (plate/private): quadConstraints, quadFrameT, quadStab, quadSolve, quadSprings, quadReactions.
 % Module: plate (public)  |  used by: validation, <GUI>
+refuseSecantQ(PQ);                                % nonlinear in-plane shear (E9) not on these meshes yet
 m = PQ.mesh; nn = m.nn; nd = 5*nn; tol = 1e-6*max(m.a,m.b);
 [K,F,edof,info] = plateQuadAssemble(PQ);
 [owner,fixed,st,warnC] = quadConstraints(PQ,m,nd,tol);

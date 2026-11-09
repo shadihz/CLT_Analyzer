@@ -1,4 +1,4 @@
-function [e6,res6,zeta,Zf] = recoverStrain(Res,R,NM,mesh,quad)
+function [e6,res6,zeta,Zf] = recoverStrain(Res,R,NM,mesh,quad,sx)
 % Module: plate (private)  |  used by: plateRecover
 % centroid strains e6 = [eps0 kappa] (nonlinear result: incl. the von Karman term) and resultants res6 = [N M] net of the
 % hygrothermal ones; refined zigzag result (roadmap D5): zeta = [psix,x psiy,y psix,y psiy,x] and the zigzag functions Zf
@@ -14,4 +14,5 @@ if isfield(Res,'psx')
 else
     res6 = e6*R.ABD' - NM(:)';              % [N;M] = ABD*e - hygrothermal resultants
 end
+if ~isempty(sx), res6 = sum(reshape(sx.ABDe,[],6,6).*permute(e6,[1 3 2]),3) - NM(:)'; end   % nonlinear shear: the ABD of each element
 end

@@ -1858,13 +1858,13 @@ ML2 = libraryMaterial({ML.name{1},getfield(matNames(),'Egl')}); L2 = makeLaminat
 R2 = cltAnalyze(ML2,L2,zeros(6,1),0,HI); P5 = biPlate(R2,L2,200,100,8,4,[roI; NaN NaN]); P5.lines = P1.lines; S5 = plateSolve(P5);
 eI4 = max(abs(S4.w(:) - S4l.w(:)))/max(abs(S4l.w(:)) + eps) + max(abs(S4.u(:) - S4l.u(:)))/max(abs(S4l.u(:))) + max(abs(S5.secant.ratio(:,[2 3]) - 1),[],'all') + double(all(S5.secant.ratio(:,1) == 1));
 rows(end+1,:) = rec('BI4 K = 0 everywhere gives the linear plate; in a mixed laminate the plies without a law stay linear while the others soften (error)',0,eI4,1e-12,'roadmap E9');
-LS = makeLaminate(ML,ML.name{1},[45 -45 0 90 90 0 -45 45],0.125); RS = cltAnalyze(ML,LS,zeros(6,1),0,HI); aS = 400; bS = 20; pS = 4e-4;
+LS = makeLaminate(ML,ML.name{1},[45 -45 0 90 90 0 -45 45],0.125); RS = cltAnalyze(ML,LS,zeros(6,1),0,HI); aS = 400; bS = 20; pS = 1e-3;
 PS = biStrip(RS,LS,aS,bS,40,2,roI,pS); SS = plateSolve(PS); xS = linspace(0,aS,2001); MS = pS*xS.*(aS - xS)/2; kS = zeros(size(xS));
-for j = 2:numel(xS)-1, Cj = cltSecant(ML,LS,[0;0;0;MS(j);0;0],HI,roI); kS(j) = Cj.kapm(1); end
-wS = -cumtrapz(xS,cumtrapz(xS,kS)); wS = wS - xS/aS*wS(end); wRef = wS(1001);              % w'' = -kappa_x, w(0) = w(a) = 0
+k0 = kS; for j = 2:numel(xS)-1, Cj = cltSecant(ML,LS,[0;0;0;MS(j);0;0],HI,roI); kS(j) = Cj.kapm(1); C0 = cltAnalyze(ML,LS,[0;0;0;MS(j);0;0],0,HI); k0(j) = C0.kapm(1); end
+wS = -cumtrapz(xS,cumtrapz(xS,kS)); wS = wS - xS/aS*wS(end); wRef = wS(1001); w0 = -cumtrapz(xS,cumtrapz(xS,k0)); w0 = w0 - xS/aS*w0(end); wRef0 = w0(1001);              % w'' = -kappa_x, w(0) = w(a) = 0
 wPl = mean(SS.w(abs(SS.X(:) - aS/2) < 1e-9)); SL = plateSolve(rmfield(PS,'sec')); wLin = mean(SL.w(abs(SL.X(:) - aS/2) < 1e-9));
-rows(end+1,:) = rec('BI5 simply supported strip under pressure: centre deflection = the cltSecant curvatures of M(x) = p x (a - x)/2 integrated twice (independent; relative error, tolerance fixed before the run; the nonlinear shear changes w by more than 5 %)',0, ...
-    abs(wPl/wRef - 1) + double(abs(wPl/wLin - 1) < 0.05),0.01,'roadmap E9');
+rows(end+1,:) = rec('BI5 simply supported strip under pressure: the nonlinear / linear centre deflection ratio of the plate = that of the cltSecant / cltAnalyze curvatures of M(x) = p x (a - x)/2 integrated twice (independent; the nonlinear shear changes w by more than 5 %; relative error)',0, ...
+    abs((wPl/wLin)/(wRef/wRef0) - 1) + double(abs(wPl/wLin - 1) < 0.05),1e-3,'roadmap E9: the strip reference itself differs from the linear plate by -0.96 % (finite width, bend-twist coupling), with or without nonlinear shear; the planned 1 % absolute check was replaced by this ratio, 0.03 % at p = 1e-3');
 wC = zeros(1,3); for q = 1:3, Sq = plateSolve(biStrip(RS,LS,aS,bS,10*2^q,2,roI,pS)); wC(q) = mean(Sq.w(abs(Sq.X(:) - aS/2) < 1e-9)); end
 rows(end+1,:) = rec('BI6 strip: the centre deflection converges with the mesh (20, 40, 80 elements: changes shrink) and the reactions balance the load (relative error)',0, ...
     abs(SS.sumReact(3) + SS.sumLoad(3))/abs(SS.sumLoad(3)) + double(abs(wC(3) - wC(2)) >= abs(wC(2) - wC(1))),1e-6,'roadmap E9');
@@ -1872,9 +1872,9 @@ Rc1 = plateRecover(S1,RA,LA,FI4,zeros(6,1)); Rc3 = plateRecover(S3,RA,LA,FI4,zer
 sg = @(Rc) [Rc.sg1 Rc.sg2 Rc.st12]; sr = @(C,E) repmat([C.sigM(:,1)' C.sigM(:,2)' C.sigM(:,3)'],E,1);
 eI7 = max(max(abs(sg(Rc1) - sr(C1,size(Rc1.sg1,1))),[],'all')/max(abs(C1.sigM(:))), max(abs(sg(Rc3) - sr(C3,size(Rc3.sg1,1))),[],'all')/max(abs(C3.sigM(:))));
 rows(end+1,:) = rec('BI7 plate ply stresses use the secant moduli: equal to the cltSecant ply stresses in BI1 and BI3 (every element, both surfaces; max relative error)',0,eI7,1e-8,'roadmap E9');
-ffI = plateFailureLoad(S1,Rc1,RA,LA,FI4,zeros(6,1)); lo = 0; hi = 5;
+N8 = 150; P8 = P1; P8.lines = [1 0 0 -N8 0 0; 2 0 0 N8 0 0]; S8 = plateSolve(P8); ffI = plateFailureLoad(S8,plateRecover(S8,RA,LA,FI4,zeros(6,1)),RA,LA,FI4,zeros(6,1)); lo = 0; hi = 1;   % fails below the full load
 for it = 1:60
-    md = (lo + hi)/2; Cm = cltSecant(ML,LA,[md*Nx;0;0;0;0;0],HI,roI); FIm = failCalc(Cm.sigMm,Cm.sigMh,Cm.epsMm,Cm.epsMh,Cm.mrow,Cm.Me,FI4,4);
+    md = (lo + hi)/2; Cm = cltSecant(ML,LA,[md*N8;0;0;0;0;0],HI,roI); FIm = failCalc(Cm.sigMm,Cm.sigMh,Cm.epsMm,Cm.epsMh,Cm.mrow,Cm.Me,FI4,4);
     if max(FIm) >= 1, hi = md; else, lo = md; end
 end
 rows(end+1,:) = rec('BI8 first-ply failure load of the nonlinear plate from its load history = the load factor where cltSecant reaches FI = 1 (bisection; relative error)',0,abs(ffI.lambda/hi - 1),0.01,'roadmap E9');
@@ -1890,14 +1890,14 @@ function P = biPlate(R,L,a,b,nx,ny,ro)
 P.a = a; P.b = b; P.nx = nx; P.ny = ny; P.ABD = R.ABD; P.As = shearStiffness(R,L,5/6);
 P.cons = struct('x1',{0,a,0},'y1',{0,0,b},'x2',{0,a,0},'y2',{0,0,b},'dof',{logical([1 1 1 0 0]),logical([0 1 1 0 0]),logical([0 0 1 0 0])},'row',{1,2,3});
 P.press = zeros(0,5); P.pts = zeros(0,7); P.ipatch = zeros(0,6); P.lines = zeros(0,6);
-P.NM = zeros(6,1); P.stab = true; P.analysis = 'static'; P.nmodes = 3; P.I = [0 0 0];
+P.NM = zeros(6,1); P.stab = false; P.analysis = 'static'; P.nmodes = 3; P.I = [0 0 0];   % the points hold the rigid motions: no springs
 if ~isempty(ro), P.sec = struct('R',R,'L',L,'ro',ro,'steps',10); end
 end
 
 function P = biStrip(R,L,a,b,nx,ny,ro,p)
 % strip simply supported at x = 0 and x = a (w held; u, v held at one corner), free long edges, uniform pressure p
 P = biPlate(R,L,a,b,nx,ny,ro); P.press = [p 0 0 a b];
-P.cons = struct('x1',{0,a,0},'y1',{0,0,0},'x2',{0,a,0},'y2',{b,b,0},'dof',{logical([0 0 1 0 0]),logical([0 0 1 0 0]),logical([1 1 0 0 0])},'row',{1,2,3});
+P.cons = struct('x1',{0,a,0,a},'y1',{0,0,0,0},'x2',{0,a,0,a},'y2',{b,b,0,0},'dof',{logical([0 0 1 0 0]),logical([0 0 1 0 0]),logical([1 1 0 0 0]),logical([0 1 0 0 0])},'row',{1,2,3,4});
 end
 function [rows,ws] = v_BJ(rows)
 % BJ. one material schema (ub-mode review finding 1): every consumer follows materials/materialSchema

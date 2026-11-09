@@ -15,8 +15,7 @@ for it = 1:200
     R = cltAnalyze(Mk,Lp,loads,0,H);
     if ~any(on), break; end
     gam = (R.epsM(1:2:end,3) + R.epsM(2:2:end,3))/2; Ge = R.Me.G12./(Mk.G12./G0)*1e3;   % initial modulus with the environment [MPa]
-    r1 = ratio;
-    for k = find(on)', [~,Gs] = shearLaw(gam(k),Ge(k),rp(k,:)); r1(k) = Gs/Ge(k); end
+    r1 = secantShear(gam(:)',Ge(:)',rp)';
     if max(abs(r1 - ratio)) < 1e-10, break; end
     ratio = r1; Mk.G12 = G0.*ratio;
 end
