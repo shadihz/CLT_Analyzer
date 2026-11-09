@@ -1,6 +1,6 @@
 function it = evPlate(ctx,h,hasCore,isRz)
 % Module: failure (private)  |  used by: resultEvidence
-% evidence rows for a plate result: thickness range of the plate theory (laminates only; sandwich in evSandwichPlate), large deflection
+% evidence rows for a plate result: thickness range of the plate theory (laminates only; sandwich in evSandwichPlate), large deflection, nonlinear in-plane shear
 it = cell(0,2); S = min(ctx.a,ctx.b)/h;
 if ~hasCore
     if S < 10 && isRz, it(end+1,:) = {'CHECKED',sprintf('Plate is thick (shorter side / h = %.1f), refined zigzag theory: 2 to 3 percent off the 3-D solution at side / h = 4 to 10 in the benchmarks (closed form; first-order shear theory 11 to 16).',S)};
@@ -9,4 +9,5 @@ if ~hasCore
     end
 end
 if isfield(ctx,'large') && ctx.large, it(end+1,:) = {'CHECKED','Large deflection: exact strip solution only; no plate tests.'}; end
+if isfield(ctx,'nlshear') && ctx.nlshear, it(end+1,:) = {'CHECKED','Nonlinear in-plane shear in the plate (option 7, secant moduli per element, roadmap E9): equal to the laminate solution in uniform states and to an integrated strip (BI1-BI8); the law itself from tests (Soden 1998, Hahn 1973). Proportional loading assumed; natural frequencies and buckling use the initial stiffness.'}; end
 end

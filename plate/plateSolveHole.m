@@ -6,18 +6,10 @@ function Res = plateSolveHole(P)
 %   reads from a plateSolve result (nx = number of elements, ny = 1, springF, warn, hole = [xc yc r], quality).
 %   Large deflection (P.nlin.on) is supported. Not supported on this mesh yet: modal / buckling analysis, rectangular cutouts.
 % Module: plate (public)  |  used by: <GUI>, validation
-if isfield(P,'analysis') && ~strcmp(P.analysis,'static'), error('plateSolveHole:analysis','The mapped hole mesh supports the static analysis only.'); end
-if isfield(P,'theory') && strcmpi(P.theory,'rzt'), error('plateSolve:theory','The refined zigzag theory (RZT) works on the rectangular grid mesh only, not on the exact hole / notch mesh or the four-sided plate: switch the exact mesh off or choose first-order shear (FSDT).'); end
-if ~isfield(P,'cut') || size(P.cut,1) ~= 1 || ~ismember(P.cut(1,1),[2 3])
-    error('plateSolveHole:cut','The mapped mesh needs exactly one circular hole or one V-notch and no other cutout.');
-end
+refuseSecantQ(P);                                 % nonlinear in-plane shear (E9) is not on this mesh yet
+holeModeCheck(P); holeCutCheck(P);
 c = P.cut(1,:); cx = c(2); cy = c(3); r = c(4); isNotch = c(1) == 3;
-if ~isNotch && (~(r > 0) || min([cx cy P.a - cx P.b - cy]) <= 1.05*r)
-    error('plateSolveHole:place','The hole (radius %.3g) must lie inside the plate with a clear margin of at least 5 %% of the radius to every edge.',r);
-end
-mp = P.map(:)'; if numel(mp) < 4, mp(4) = 0; end
-if isNotch, m = plateNotchMesh(P.a,P.b,cx,cy,c(4),c(5),round(mp(1)),round(mp(2)),round(mp(3)),mp(4),c(6:end));   % V-notch: map = [flank root layers grade]
-else, m = plateHoleMesh(P.a,P.b,cx,cy,r,round(mp(1)),round(mp(2)),round(mp(3)),mp(4)); end
+m = holeMesh(P,c);
 PQ = struct('mesh',m,'ABD',P.ABD,'As',P.As,'cons',P.cons,'press',P.press,'pts',P.pts,'NM',P.NM,'lines',P.lines,'ipatch',P.ipatch,'stab',P.stab);
 if isfield(P,'nlin'), PQ.nlin = P.nlin; end                  % large deflection (von Karman) when P.nlin.on
 Res = plateSolveQ(PQ);

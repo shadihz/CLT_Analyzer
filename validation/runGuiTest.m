@@ -340,6 +340,17 @@ cm_.Value = 3; clk_(); drawnow; okD_ = size(tC5_.Data,1) == c0_;
 cm_.Value = 4; clk_(); drawnow; okP_ = size(tP5_.Data,1) == p0_ + 1; dP_ = tP5_.Data; dP_(end,:) = []; tP5_.Data = dP_; cm_.Value = 1;
 push(fig,'SOLVE PLATE'); okF_ = true; try, pick(dF_(1),24); pick(dF_(1),28); pick(dF_(1),19); catch, okF_ = false; end
 rows(end+1,:) = check('G90 plate clicks and edits: place and delete a point constraint, add a point load by clicking; a coordinate edit onto an edge sets the edge region and back; interface stress and energy release fields shown',okA_ && okE_ && okD_ && okP_ && okF_,'review: helpers never run after the GUI split');
+tMG_ = findall(fig,'Type','uitable'); tMG_ = tMG_(arrayfun(@(x) size(x.Data,2) == 26,tMG_)); tLG_ = findall(fig,'Type','uitable');
+tLG_ = tLG_(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tLG_)); cNs3_ = findall(fig,'Tag','nlShear');
+rG_ = find(strcmp(tMG_.Data(:,1),tLG_.Data{1,1}),1); m0G_ = tMG_.Data(rG_,25:26); tPl_ = @() strjoin(string(findall(fig,'Type','uitextarea','-and','Tag','plateText').Value),newline);
+wOf_ = @() str2double(regexp(tPl_(),'max \|w\| = (\S+) mm','tokens','once')); push(fig,'SOLVE PLATE'); wLG_ = wOf_();
+tMG_.Data(rG_,25:26) = {100,5}; setBox(cNs3_,true); push(fig,'Analyze'); okInv_ = contains(tPl_(),'Model changed');   % new shear law: the old plate result is not reused
+tic; push(fig,'SOLVE PLATE'); tSG_ = toc; wNG_ = wOf_(); txG_ = tPl_();
+okNl_ = contains(txG_,'NONLINEAR IN-PLANE SHEAR') && contains(txG_,'Nonlinear in-plane shear in the plate') && abs(wNG_/wLG_ - 1) > 1e-9;
+okFd_ = true; try, pick(dF_(1),30); pick(dF_(1),19); catch, okFd_ = false; end
+tMG_.Data(rG_,25:26) = m0G_; setBox(cNs3_,false); push(fig,'Analyze');
+rows(end+1,:) = check(sprintf('G91 option 7 in the plate (E9): the nonlinear-shear plate result differs from the linear one, the plate text and its trust notes say so, the secant-ratio field is shown (solve %.1f s)',tSG_),okNl_ && okFd_,'roadmap E9');
+rows(end+1,:) = check('G92 a new shear law (option 7 on, K, n set) invalidates the plate result of the old one',okInv_,'roadmap E9');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again
 mB = loadModel(fm); mB.inputs.layers{1,3} = 0; saveModel(fm,mB); push(fig,'Load model...');                 % a file edited elsewhere
 rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not called reproduced',startsWithLabel(fig,'Model loaded, but') && ~labelHas(fig,'reproduce the saved'),'load path');

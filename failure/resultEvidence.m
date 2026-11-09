@@ -1,6 +1,6 @@
 function ev = resultEvidence(R,L,ctx)
 % RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it.
-%   ev = resultEvidence(R,L,ctx)  R, L from cltAnalyze / makeLaminate; ctx (all fields optional): plate true, a, b [mm], large true, notch [d s0 d0 a0 off] [mm, MPa, mm, mm, mm; off optional: distance of the hole centre from the centre line of the plate], contact [mm], biaxial true, rzt true (plate solved with the refined zigzag theory).
+%   ev = resultEvidence(R,L,ctx)  R, L from cltAnalyze / makeLaminate; ctx (all fields optional): plate true, a, b [mm], large true, nlshear true (plate with nonlinear in-plane shear, E9), notch [d s0 d0 a0 off] [mm, MPa, mm, mm, mm; off optional: distance of the hole centre from the centre line of the plate], contact [mm], biaxial true, rzt true (plate solved with the refined zigzag theory).
 %   ev.level  cell array: 'TESTED' compared here with published tests, 'CHECKED' against theory only, 'NOT VALIDATED' no data behind it: do not rely on it, or outside the tested range.
 %   ev.text   one line per item;  ev.nBad  number of NOT VALIDATED items;  ev.lines  report block.  Each rule states the range of the data in validation/benchmarks and runValidation.
 % Module: failure (public)  |  used by: buildReport, <GUI>, validation

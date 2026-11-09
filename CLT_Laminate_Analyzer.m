@@ -593,8 +593,8 @@ ddField = uidropdown(gFld,'Items',{'w (deflection) [mm]','u [mm]','v [mm]','beta
     'Delamination index (max over interfaces)','tau_xz at critical interface [MPa]', ...
     'tau_yz at critical interface [MPa]','sigma_z (peel) at critical interface [MPa]', ...
     'Governing mechanism no. (1-7, mechanism criterion)', ...
-    'Energy release rate G at critical interface [J/m2]','Mode mixity GII/G at critical interface [-]'}, ...
-    'ItemsData',1:29,'ValueChangedFcn',@(~,~)refreshPlateAll());
+    'Energy release rate G at critical interface [J/m2]','Mode mixity GII/G at critical interface [-]','Shear secant ratio G12s/G12 (option 7) [-]'}, ...
+    'ItemsData',1:30,'ValueChangedFcn',@(~,~)refreshPlateAll());
 uilabel(gFld,'Text','Ply:');
 ddPly = uidropdown(gFld,'Items',{'Critical ply (per element)'},'ItemsData',0,'ValueChangedFcn',@(~,~)refreshPlateAll());
 ddSurf = uidropdown(gFld,'Items',{'Bottom surface','Top surface'},'ItemsData',[1 2],'ValueChangedFcn',@(~,~)refreshPlateAll());
@@ -640,7 +640,7 @@ uilabel(gFld6,'Text','fps:'); edAnimFps = uieditfield(gFld6,'numeric','Value',12
 uibutton(gFld6,'Text','Export GIF / MP4...','Tag','animExport','ButtonPushedFcn',@(~,~)exportAnim());
 ddView3p = uidropdown(gFld6,'Items',{'View: iso','View: top','View: front (x-z)','View: side (y-z)','View: keep mine'},'ItemsData',1:5,'Tag','view3preset','ValueChangedFcn',@(~,~)onViewPreset());   % roadmap C5
 axPl3 = uiaxes(gpr,'Tag','plate3d');
-txtPl = uitextarea(gpr,'Editable','off','FontName','Courier New','FontSize',11);
+txtPl = uitextarea(gpr,'Editable','off','Tag','plateText','FontName','Courier New','FontSize',11);
 axPl.ButtonDownFcn = @(~,evt)onPlateClick(evt); axPl.Tag = 'plate2d';
 try, disableDefaultInteractivity(axPl); catch, end %#ok<NOCOMMA>
 
@@ -1878,7 +1878,7 @@ applyScale();
     end
 
     function sg = plateSignature()
-        sg = [S.R.ABD(:); hygroNM(); reshape(shearStiffness(S.R,S.L,shearK()),[],1)];
+        sg = [S.R.ABD(:); hygroNM(); reshape(shearStiffness(S.R,S.L,shearK()),[],1); shearSig()];
     end
 
     function NM = hygroNM()
@@ -1927,6 +1927,7 @@ applyScale();
                 Pin.xs = S.adapt.xs; Pin.ys = S.adapt.ys; Pin.nx = numel(Pin.xs) - 1; Pin.ny = numel(Pin.ys) - 1;
             end
         end
+        ro_ = shearLaws(S.M); if ~isempty(ro_) && any(ro_(:,1) > 0), Pin.sec = struct('R',S.R,'L',S.L,'ro',ro_,'steps',10); end   % nonlinear in-plane shear in the plate (option 7, roadmap E9)
     end
 
     function g = readGeometry()
@@ -2034,7 +2035,7 @@ applyScale();
             Pin = buildPlateInput();
             plStatus.Text = 'Solving...'; drawnow;
             tic; if Pin.quadOn, Res = plateSolveSkew(Pin); elseif Pin.mapOn, Res = plateSolveHole(Pin); else, Res = plateSolve(Pin); end; Res.tt = toc;
-            Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:)];
+            Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
             S.plt = Res; S.Pin = Pin; recoverPlate(); restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),Pin.cons)); S.resLin = [];
             if Pin.nlin.on                                      % large deflection: also solve linearly to show how wrong the linear result would be
                 Pl = Pin; Pl.nlin.on = false; if Pin.quadOn, S.resLin = plateSolveSkew(Pl); elseif Pin.mapOn, S.resLin = plateSolveHole(Pl); else, S.resLin = plateSolve(Pl); end; S.lin = plateLinearityCheck(S.resLin,S.R.h,restr);
@@ -2063,7 +2064,7 @@ applyScale();
             if Pin.mapOn, error('The transient analysis works on the rectangular grid only: switch the exact mesh / four-sided plate off.'); end
             Pin.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value/100,'probe',[]);
             plStatus.Text = 'Transient response: solving...'; drawnow;
-            tic; Res = plateSolve(Pin); Res.tt = toc; Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:)];
+            tic; Res = plateSolve(Pin); Res.tt = toc; Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
             S.plt = Res; S.Pin = Pin; recoverPlate(); S.resLin = []; restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),Pin.cons));
             S.lin = plateLinearityCheck(Res,S.R.h,restr); S.ff = plateFailureLoad(Res,S.rec,S.R,S.L,S.F,hygroNM()); S.ffKey = {S.F,S.R.Me,hygroNM()};
             tr = Res.trans; cla(axTr); plot(axTr,tr.t,tr.wp,'LineWidth',1.4); yline(axTr,tr.wst,'k--','static','LabelHorizontalAlignment','left');
@@ -2084,7 +2085,7 @@ applyScale();
         else
             o = [o ptGridHeader(Res)];
         end
-        o = [o ptResponse(Res)];
+        o = [o ptResponse(Res) ptSecant(Res)];
         [oF,fm,ie,sm,is] = ptFailMax(Rec); o = [o oF];
         o = [o ptFirstPly(Res,Rec,sm,is)];
         o = [o ptFailWarn(fm)];
@@ -2110,6 +2111,7 @@ applyScale();
                 if k == 0, v = Rec.FImax; else, v = Rec.FIply(:,k); end
             case {24,25,26}, v = elemInterface(Rec,code,E);
             case {28,29}, v = elemEnergy(Rec,code,E);
+            case 30, v = elemSecant(E,k);
             otherwise, v = min(Rec.SRmin,10);
         end
     end
@@ -2129,6 +2131,28 @@ applyScale();
             lin = sub2ind(size(Rec.txz),(1:E)',Rec.delIf);
             arr = {Rec.txz,Rec.tyz,Rec.sz}; a_ = arr{code-23}; v = a_(lin);
         end
+    end
+
+    function v = elemSecant(E,k)
+        % shear secant ratio G12s/G12 of the selected layer (k = 0: smallest over the layers); 1 for a linear result (elemField, E9)
+        v = ones(E,1); if ~isfield(S.plt,'secant'), return; end
+        r = S.plt.secant.ratio; if k == 0, v = min(r,[],2); else, v = r(:,k); end
+        v(~S.plt.active(:)) = NaN;
+    end
+
+    function o = ptSecant(Res)
+        % nonlinear in-plane shear (option 7, roadmap E9): load steps, passes, smallest secant ratio and where (showPlateText)
+        o = {}; if ~isfield(Res,'secant'), return; end
+        sc = Res.secant; r = sc.ratio; r(~Res.active(:),:) = NaN; [rm,ix] = min(r(:)); [ie,kp] = ind2sub(size(r),ix);
+        o{end+1} = sprintf(['NONLINEAR IN-PLANE SHEAR (option 7, Ramberg-Osgood, secant moduli per element and ply): %d load steps, at most %d passes per step%s; ' ...
+            'smallest secant ratio G12s/G12 = %.3f (layer %d, element %d at x = %.1f, y = %.1f). Proportional loading assumed; natural frequencies and buckling use the initial stiffness.'], ...
+            numel(sc.iter),max(sc.iter),ternary(sc.converged,'',' (NOT converged at every step)'),rm,kp,ie,Res.mesh.xcE(ie),Res.mesh.ycE(ie));
+    end
+
+    function s = shearSig()
+        % the shear laws of option 7 in the plate signature (NaN as -1, so equal laws compare equal); 0 when option 7 is off
+        s = shearLaws(S.M); if isempty(s), s = 0; end
+        s = s(:); s(isnan(s)) = -1;
     end
 
     function v = elemEnergy(Rec,code,E)
@@ -2272,7 +2296,7 @@ applyScale();
             if Pin.mapOn, error('Buckling is not available on the mapped hole mesh or the quadrilateral plate yet: switch it off (Geometry & mesh).'); end
             plStatus.Text = 'Computing buckling modes...'; drawnow;
             tic; Res = plateSolve(Pin); Res.tt = toc;
-            Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:)];
+            Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
             S.plt = Res; recoverPlate(); S.ff = [];                % a buckling result has no failure load
             Bk = Res.buck;
             if isempty(Bk.lambda)
@@ -2321,6 +2345,7 @@ applyScale();
             o{end+1} = '  A factor < 1 means the reference load already exceeds the critical load.';
             o{end+1} = '  Thermal/moisture prestress (if enabled) is scaled together with the mechanical loads.';
         end
+        if ~isempty(shearLaws(S.M)), o{end+1} = '  Option 7 (nonlinear in-plane shear) does not apply here: the initial (linear) stiffness is used.'; end
         txtPl.Value = o;
     end
 
@@ -2706,7 +2731,7 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
     function o = ptFirstPly(Res,Rec,sm,is)
         % first-ply failure load: from the load history (large deflection) or the strength ratio (showPlateText)
         o = {};
-        if isfield(Res,'nl') && isfield(S,'ff') && ~isempty(S.ff)       % large deflection: a scaled strength ratio would be wrong
+        if (isfield(Res,'nl') || isfield(Res,'secant')) && isfield(S,'ff') && ~isempty(S.ff)       % large deflection: a scaled strength ratio would be wrong
             if isfinite(S.ff.lambda)
                 o{end+1} = sprintf('  first-ply failure at load factor %.3f (%.0f %% of the applied load), from the load history because the response is nonlinear%s', ...
                     S.ff.lambda,100*S.ff.lambda,ternary(S.ff.exact,'',' (extrapolated below the first load step: use more load steps)'));
@@ -2731,7 +2756,7 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
         o = {}; id_ = [];
         o = [o, plateStrainReport(Rec,S.R,S.L)];
         fW = ddField.Value; if fW <= 5 || any(fW == [20 22 27]), fW = 19; end   % nodal, mode and count fields: list by failure index
-        kW = 'abs'; if any(fW == [18 19 23]), kW = 'max'; elseif fW == 21, kW = 'min'; end
+        kW = 'abs'; if any(fW == [18 19 23]), kW = 'max'; elseif any(fW == [21 30]), kW = 'min'; end   % 30: the most softened elements
         [iW,vW] = plateWorst(elemField(fW),kW,10); infoW = plateFieldInfo(fW);
         o{end+1} = sprintf('  WORST ELEMENTS (%s [%s], shown field):',infoW.name,infoW.unit);
         for q = 1:numel(iW), o{end+1} = sprintf('    element %d at (x=%.1f, y=%.1f): %.4g',iW(q),Rec.xc(iW(q)),Rec.yc(iW(q)),vW(q)); end %#ok<AGROW>
@@ -2803,7 +2828,7 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
             nsp = notchedStrength(S.R,edNs0.Value,2*S.Pin.cut(1,4),S.Pin.b,edNd0.Value,edNa0.Value);
             o{end+1} = sprintf('NOTCHED STRENGTH along x (Whitney-Nuismer, gross section): point stress %.4g MPa (d0 = %g mm), average stress %.4g MPa (a0 = %g mm); Kt infinite %.3g, finite width %.3g. Only as good as d0, a0: they must come from a test on this laminate.',nsp.PSC,edNd0.Value,nsp.ASC,edNa0.Value,nsp.KT,nsp.KTW);
         end
-        ctxE = struct('plate',true,'a',S.Pin.a,'b',S.Pin.b,'large',isfield(Res,'nl'),'rzt',isfield(Res,'psx'),'contact',edCW.Value,'biaxial',any(Rec.Nx < 0 & Rec.Ny < 0) || max(abs(Rec.Nxy)) > 0.1*max(abs(Rec.Nx)));
+        ctxE = struct('plate',true,'a',S.Pin.a,'b',S.Pin.b,'large',isfield(Res,'nl'),'rzt',isfield(Res,'psx'),'nlshear',isfield(Res,'secant'),'contact',edCW.Value,'biaxial',any(Rec.Nx < 0 & Rec.Ny < 0) || max(abs(Rec.Nxy)) > 0.1*max(abs(Rec.Nx)));
         if hasNs_, ctxE.notch = [2*S.Pin.cut(1,4) edNs0.Value edNd0.Value edNa0.Value abs(S.Pin.cut(1,3) - S.Pin.b/2)]; end
         evP = resultEvidence(S.R,S.L,ctxE); o = [o evP.lines];
         S.evBad = evP.nBad;
