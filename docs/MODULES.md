@@ -7,6 +7,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `abdFlags` | private | `C = abdFlags(C,A,B,D,tolA,tolB,tolD)` | B = 0 and orthotropy of A, B, D (16 and 26 terms vanish) within the tolerances |
 | `applyEnv` | private | `[Me,H] = applyEnv(M,H)` | environment-adjusted material set Me and completed environment struct H |
 | `classifyLaminate` | public | `C = classifyLaminate(R,L)` | Recognise laminate type from layup and from the ABD matrices |
 | `cltAnalyze` | public | `R = cltAnalyze(M,L,loads,phi,H)` | Classical laminate theory incl. hygrothermal loads. |
@@ -16,9 +17,15 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `fickSolve` | public | `S = fickSolve(t,D,Mm,rho,Mi,faces,times,nz)` | FICKSOLVE  transient moisture diffusion through the thickness of a laminate (Fick, one dimensional; roadmap E5 stage B). |
 | `fitShearLaw` | public | `[ro,info] = fitShearLaw(data,G,opt)` | FITSHEARLAW  Ramberg-Osgood in-plane shear law gamma = tau/G + (tau/K)^n from test data (roadmap E8). |
 | `freeEdge` | public | `F = freeEdge(M,L,Nx,H,opt)` | FREEEDGE  interlaminar stresses near the free edges of a laminate strip under an axial load (roadmap E6). |
+| `laminateType` | private | `type = laminateType(C,D,tolD)` | name of the laminate type: the first entry of the ordered table whose condition holds (scalar flags, so & is the plain test) |
+| `layupSymmetry` | private | `[symGeom,antisym] = layupSymmetry(L,h)` | geometric symmetry of the layup about the midplane (same material and thickness, angle th(k) = th(n+1-k)), antisymmetry |
 | `makeLaminate` | public | `L = makeLaminate(M,matSel,angles,t)` | MAKELAMINATE  laminate struct (bottom ply first) for the calculation modules. |
 | `retention` | public | `[f,Tgw] = retention(T,Mc,Tg0,Tref)` | Chamis hot/wet model: P/P0 = sqrt((Tgw - T)/(Tg0 - Tref)),  Tgw = (0.005 M^2 - 0.1 M + 1) Tg0 |
+| `shearFitCheck` | private | `d = shearFitCheck(g,t,G,free)` | nonlinear part d = gamma - tau/G = (tau/K)^n; refused: stress not rising, and with G given points above the linear line or no |
+| `shearFitData` | private | `[g,t,N] = shearFitData(data,free)` | shear strain g and stress t (sorted by strain, positive points only) from [gamma tau] or a [+-45]s test [sx ex ey] |
+| `shearFitLS` | private | `[ro,G] = shearFitLS(g,t,G,d,free)` | least squares on the stress (as the stored Soden 1998 fits), G fixed or fitted too (free); start from the law through two points |
 | `shearLaw` | public | `[tau,Gs] = shearLaw(gam,G,ro)` | SHEARLAW  nonlinear in-plane shear of a ply, Ramberg-Osgood: gamma = tau/G + (tau/K)^n (roadmap E3). |
+| `shearTwoPoint` | private | `ro = shearTwoPoint(t,d,a,b)` | Ramberg-Osgood law [K n] exactly through points a and b (stress t, nonlinear strain d) |
 
 ## failure
 
@@ -26,6 +33,13 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 |---|---|---|---|
 | `branchSR` | private | `R = branchSR(P,p,sm,sh,sg)` | load factor at which s'*P*s + p'*s = 1 on the ray s = lambda*sm + sh, counted only where the signs of s(1:2) match sg (+1 tension, -1 compression, 0 any) |
 | `defaultFail` | public | `F = defaultFail(crit)` | DEFAULTFAIL  failure settings used by failAll / failEnvelope / plateRecover. |
+| `evLines` | private | `ev = evLines(it)` | evidence result from the rows it (level, text): level, text, nBad (NOT VALIDATED items) and the report block lines |
+| `evNotch` | private | `it = evNotch(L,n,isUD,notUD)` | evidence row for the notched strength, notch n = [d s0 d0 a0 off]: ply blocks, ply type, hole position and size, 0 degree plies, |
+| `evPlate` | private | `it = evPlate(ctx,h,hasCore,isRz)` | evidence rows for a plate result: thickness range of the plate theory (laminates only; sandwich in evSandwichPlate), large deflection |
+| `evPly` | private | `[it,isUD,notUD] = evPly(R,L)` | evidence rows for the ply criteria; isUD per ply (nominal E2: hot plies must not count as unidirectional; stiff-matrix glass has |
+| `evSandwich` | private | `it = evSandwich(R,L,ctx,ic,isPl,isRz)` | evidence rows for a sandwich (core plies ic): core layout and material, plate range (evSandwichPlate), biaxial wrinkling, indentation |
+| `evSandwichPlate` | private | `it = evSandwichPlate(L,ctx,ic,h,isRz)` | evidence rows for a sandwich plate: thickness range of the checks, stubby sandwich with thick faces |
+| `evUltimate` | private | `it = evUltimate(R,L,isPl,notUD)` | evidence row for the laminate ultimate load (ply discount); none for plate reports or zero loads (no ultimate load computed) |
 | `failAll` | public | `Fa = failAll(R,F)` | evaluate the 5 classical criteria + the mechanism-based criterion for all ply surfaces |
 | `failCalc` | public | `[FI,SR,mode,FIm] = failCalc(sM,sH,eM,eH,mrow,Me,F,crit)` | Plane-stress first-ply failure for every ply surface (rows). |
 | `failEnvelope` | public | `[X,Y,psi,rad] = failEnvelope(M,L,H,F,crit)` | first-ply failure envelope in the (Nx,Ny) plane (Nxy = M = 0), by superposition |
@@ -36,6 +50,13 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `mechFI` | private | `FIm = mechFI(s,e,mrow,Me,F)` | linearised failure index of every mechanism for stresses s and strains e (ply axes), nr x 7 |
 | `mechNames` | public | `names = mechNames()` |  |
 | `notchedStrength` | public | `ns = notchedStrength(R,s0,d,W,d0,a0)` | NOTCHEDSTRENGTH  open-hole tensile strength along x by the Whitney-Nuismer point-stress and average-stress criteria (roadmap E1). |
+| `pfDiscount` | private | `[Mi,state,ev] = pfDiscount(Mi,Mp,R,SR,state,ev,lam,hit,opt,big)` | the plies hit at load factor lam crack (E2, G12 x dm; only the fibre strength is checked afterwards) or, where the fibre term |
+| `pfMechanism` | private | `tf = pfMechanism(Mi,Lp,loads,H,state,C)` | ultimate: every ply broken, or no fibre path left (softening the discounted plies by 10 makes the path more than 3 times softer) |
+| `pfOptions` | private | `[opt,roP] = pfOptions(opt,crit,L)` | defaults dm = df = 0.01, ply criterion 1 to 5 only, nonlinear shear law [K n] per ply (NaN rows: linear) |
+| `pfPlyRows` | private | `Mp = pfPlyRows(M,L)` | one material row per ply, so that each ply can be discounted on its own |
+| `pfRatio` | private | `[C,C0,ev,knee] = pfRatio(loads,R,C0,ev,knee,lam)` | compliance C along the load path, stiffness ratio C0/C written to the newest events, knee = first drop by more than 5 percent |
+| `pfSecant` | private | `[sr,s,R] = pfSecant(sr,s,R,c)` | nonlinear shear: event load by fixed point with the secant stiffness at the trial load (intact plies follow their law, a cracked or |
+| `plyBlock` | private | `blk = plyBlock(L,isUD)` | thickest block of adjacent plies with the same angle [mm]; 0 when no ply is unidirectional (fabric plies are not blocks) |
 | `progressiveFailure` | public | `P = progressiveFailure(M,L,loads,H,F,crit,opt)` | PROGRESSIVEFAILURE  progressive damage of a laminate by ply discount: first-ply failure, knee, ultimate load (roadmap E2). |
 | `qf` | private | `R = qf(P,p,sm,sh)` | smallest R >= 0 with  f(R*sm + sh) = 1  for  f(s) = s'Ps + p's |
 | `quadSR` | private | `R = quadSR(a,b,c)` |  |
@@ -67,6 +88,27 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `cmhBlock` | private | `R = cmhBlock(B,sel,mSel)` | records of one CMH-17 data table (lines B from its MATERIAL: line): property sub-blocks each start at a Mean row; row labels |
+| `cmhColumns` | private | `[env,ec,it] = cmhColumns(B)` | environment columns of a CMH-17 table: names 'T F/A' (ambient / dry) or 'T F/W' (wet), else 'T F/column k'; centre columns ec; |
+| `cmhHeader` | private | `h = cmhHeader(B,sel,mSel)` | header of a CMH-17 data table: material, environment columns, sub-columns, first Mean row and the label column, the source text; |
+| `cmhLineTokens` | private | `[tok,j] = cmhLineTokens(s,after,pat,ec)` | tokens (regexp pat) after the first occurrence of 'after' in line s, and the column j (centre ec) nearest each token |
+| `cmhMoisture` | private | `cls = cmhMoisture(B,it,ec)` | condition of each column: A (Ambient / Dry), W (a moisture content, or conditioned at T, %RH on the Equilibrium line), ? otherwise |
+| `cmhRecords` | private | `R = cmhRecords(V,sym,mat,env,src)` | records of one CMH-17 property sub-block: symbol -> property; compression moduli / Poisson and shear at 5 % strain rank second; |
+| `cmhRow` | private | `V = cmhRow(V,s,lb,le,ec,sc,sk,sel)` | values of one labelled row into V (first value per column wins; V = [] starts a property); with sub-columns only the selected |
+| `cmhSubColumns` | private | `[sc,sk] = cmhSubColumns(B,it)` | Normalized / Measured sub-column centres sc and kinds sk (empty when the table has one value per environment) |
+| `cmhSymbolName` | private | `[nm,unit,off] = cmhSymbolName(sym)` | property symbol of a CMH-17 sub-block as one lower-case name (F12 + su -> 'f12su', s(5%) -> 's5', any SBS -> 'sbs'), its unit |
+| `cmhSymbols` | private | `sym = cmhSymbols(s,lb,la,lc)` | tokens left of the row label (the property symbol, its superscripts and unit); row labels shift a few columns between properties |
+| `completeSets` | private | `[R,skipped] = completeSets(R)` | keep the materials / environments that have all required properties (materialSchema); skipped: the others with what they miss |
+| `csvCheck` | private | `csvCheck(v,name,sch)` | refuses a material without the required properties, with a non-positive required modulus or strength, or an impossible nu12 |
+| `csvField` | private | `s = csvField(f,i)` | field i of a split CSV line ('' when the column is missing or the line is short) |
+| `csvLines` | private | `[L,spl,num] = csvLines(file)` | non-empty lines of a CSV file, a field splitter for its delimiter (',' ';' or tab, quoted fields) and a number parser |
+| `csvLong` | private | `[D,warn] = csvLong(L,H,spl,num)` | records of a long-layout CSV (one row per property: material, property, value or mean, optional environment, sd, cov, n, unit, source) |
+| `csvMaterial` | private | `[v,st,warn,est,notGiven] = csvMaterial(Dm,name,sch)` | table values v of one material from its records Dm, statistics rows st {material property mean sd n source}, warnings, estimated |
+| `csvNum` | private | `v = csvNum(s,num)` | number of a CSV field with the file's number parser; NaN for an empty field |
+| `csvProp` | private | `c = csvProp(p)` | material property of a CSV property / column name ('' = unknown): the schema names (any case, punctuation ignored) and aliases |
+| `csvValues` | private | `[v,st,warn] = csvValues(Dm,name,sch)` | values of one material's records in table units (NaN = not given; the last of a repeated property wins), statistics rows and |
+| `csvWide` | private | `D = csvWide(L,H,spl,num)` | records of a wide-layout CSV (one row per material: name, property columns 'E1' or 'E1 [GPa]', <property>_sd / _cov / _n, |
+| `csvWideCell` | private | `d = csvWideCell(H,c,g,col,num,nm,src)` | record of column c of a wide-layout row (empty when the column is not a property, a _sd / _cov / _n column, or empty); |
 | `exampleLibrary` | public | `ex = exampleLibrary()` | ---- basic layups |
 | `exportMaterialCSV` | public | `exportMaterialCSV(file,rows,stats)` | EXPORTMATERIALCSV  material table rows (and their statistics) to a long-layout CSV that importMaterialCSV reads back (roadmap F4). |
 | `importMaterialCSV` | public | `[rows,stats,info] = importMaterialCSV(file)` | IMPORTMATERIALCSV  materials with mean, SD, n and source from a CSV file (roadmap F4). |
@@ -76,10 +118,28 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `libraryMaterial` | public | `M = libraryMaterial(names)` | LIBRARYMATERIAL  material struct (the format used by all calculation modules) from library names. |
 | `matNames` | public | `m = matNames()` | single place where library names are defined (used by library AND examples) |
 | `materialLibrary` | public | `lib = materialLibrary(userFile)` | userFile (optional): the user library, a CSV written by exportMaterialCSV (roadmap F4); its materials are appended in the category |
+| `materialSchema` | public | `S = materialSchema()` | MATERIALSCHEMA  the one definition of the material properties (ub-mode review finding 1): order of the material table columns |
 | `mkEx` | private | `e = mkEx(title,mats,ang,t,loads,env)` | mats : one library name (all plies) or cell array with one name per ply |
 | `moistureData` | public | `[D,Mm,src] = moistureData(names,TK,RH)` | MOISTUREDATA  through-thickness diffusivity D [mm^2/s] and saturation moisture Mm [%] of materials with published data (roadmap E5). |
+| `ncampCaption` | private | `[cap,last] = ncampCaption(L,e,isEnv)` | caption 'Table n-m: text' below the Env line L{e} (within 45 lines, before the next Env line): cap = {number, text}, last = line above it |
+| `ncampGroup` | private | `gi = ncampGroup(gn,p,sel)` | column group to read: shear at 5 % strain for S; the selected data kind (normalized / measured), else measured, else the first |
+| `ncampHeader` | private | `[tk,c,g,gn] = ncampHeader(L,e)` | environments of an Env line, their centre columns, column groups (a repeated environment starts one) and the group names above |
+| `ncampNu12` | private | `R = ncampNu12(L,mat,rid)` | nu12 means of the NCAMP lamina property summary: the value under each environment's Mean column |
+| `ncampProperty` | private | `[p,pri] = ncampProperty(caption)` | material-table property of an NCAMP statistics table caption ('' = a table not used); F1tu from UNT0 ranks after F1tu from LT |
+| `ncampRowField` | private | `fd = ncampRowField(s,inMod)` | field of a statistics-table row by its label ('' = row not used) |
+| `ncampShear` | private | `R = ncampShear(mat,tk,g,gn,js,V,pri)` | the NCAMP in-plane shear table's two strengths for the shear law (roadmap E8): 5 % strain (columns js) as S5, 0.2 % offset as S02 |
+| `ncampTable` | private | `R = ncampTable(L,e,isEnv,mat,rid,sel)` | records of one NCAMP statistics table whose Env line is L{e}; the 5 % and 0.2 % offset shear strengths also as S5, S02 (roadmap E8) |
+| `ncampValues` | private | `V = ncampValues(L,e,last,c)` | Mean, Stdev, No. Spec. and B-basis (or B-estimate, not the modified-CV block) of the columns centred at c, lines e+1 .. last |
+| `numbersAt` | private | `[v,c] = numbersAt(s)` | numbers standing alone in a layout-text line (not footnote marks like (3)) and their centre columns |
+| `parseCmh` | private | `R = parseCmh(L,sel,mSel)` | CMH-17 Volume 2 data tables: one block per 'MATERIAL:' line |
+| `parseNcamp` | private | `R = parseNcamp(L,txt,isEnv,sel,mSel)` | NCAMP statistical analysis report (NCP-RP-...): one statistics table per property (lines isEnv start them) plus nu12 from the summary |
 | `pdfLayoutText` | private | `txt = pdfLayoutText(file)` | text of a PDF with its page layout kept (pdftotext -layout: poppler on the path, or Calibre's copy); other files are read as text |
+| `pdfOptions` | private | `[sel,mSel] = pdfOptions(opt)` | opt.data ('measured' when missing or empty) and opt.material ('' when missing), lower case |
+| `pdfRecord` | private | `r = pdfRecord(mat,env,prop,unit,mu,sd,n,B,src,pri)` | one property value read from a table document; no input: the empty record list |
+| `recordsToMaterials` | private | `[rows,stats,info] = recordsToMaterials(R)` | table-document records -> material table rows through importMaterialCSV (units, checks, estimates); info.B: the document's B-basis |
 | `shearLawData` | public | `[ro,src] = shearLawData(names)` | SHEARLAWDATA  Ramberg-Osgood shear law [K n] of materials with a measured in-plane shear curve (roadmap E3). |
+| `shearLawOne` | private | `r = shearLawOne(G)` | K12, n12 records of one material and environment G: (to/K)^n = 0.002, (t5/K)^n = 0.05 - t5/G12; none when a strength or G12 is |
+| `shearLawRecords` | private | `R = shearLawRecords(R)` | Ramberg-Osgood shear law K12, n12 per material and environment through the 0.2 % offset (S02) and 5 % strain (S5) shear strengths |
 | `unitFactor` | private | `[fa,off] = unitFactor(c,u)` | factor (and offset, temperatures) from the unit u to the material table unit of the property class c |
 
 ## modelio
@@ -98,21 +158,57 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `accuracyConvergence` | private | `L = accuracyConvergence(L,cv)` | report lines of the convergence study cv (plateConvergence): per quantity the deviation of the current mesh from the extrapolated |
 | `accuracyModelForm` | private | `L = accuracyModelForm(Res,P,h,lin,sl)` | report lines on the model-form limits, which a mesh study cannot detect; sl = largest surface slope [rad], used for large-deflection results |
+| `aqClamps` | private | `clampSeg = aqClamps(P)` | clamped or fixed edge segments [x1 y1 x2 y2] (w, bx, by held along a line) |
+| `aqFeature` | private | `L = aqFeature(L,Res,hole,isNotch)` | singular-location line of the mesh feature: V-notch root, circular hole, or acute outline corners |
+| `aqHole` | private | `[hole,isNotch] = aqHole(Res)` | reference feature of a mapped-mesh result: hole [xc yc r] ([Inf Inf 0] = outline without a hole) or the V-notch root [x y 0] |
+| `aqMesh` | private | `L = aqMesh(L,m,hole,isNotch)` | discretisation lines of a mapped mesh: kind, element and node counts, sizes, aspect ratio, angles (warning below 20 degrees) |
+| `aqNear` | private | `[L,near] = aqNear(L,locs,m,hole,isNotch,clampSeg)` | per reported maximum (locs rows {name x y}): near = within 3 local element sizes of the hole edge, notch root or a clamped edge |
+| `aqPoints` | private | `L = aqPoints(L,P)` | singular-location lines of the point loads with a non-zero force or moment |
+| `aqSupports` | private | `L = aqSupports(L,P,clampSeg)` | singular-location lines of the point supports that hold w, then of the clamped / fixed edges |
+| `consAttract` | private | `[ax,ay,why] = consAttract(c)` | grading attractors of one constraint: a point support that holds w, or a fixed or clamped straight edge (edgeAttract) |
+| `consNode` | private | `[fixed,owner] = consNode(n,c,cs,pt,L,g,fixed,owner)` | fix the flagged DOF of mesh node n for constraint c (the first constraint to fix a DOF owns its reaction) |
+| `consOff` | private | `[mpc,w_] = consOff(c,cs,pt,L,g,mpc)` | a constraint point between nodes: one multi-point constraint per flagged DOF (shape-function weights of the active element); |
+| `consParams` | private | `t = consParams(p1,p2,L,g)` | parameters t in [0 1] of the points that represent the segment p1 -> p2: half-element spacing plus every mesh node on it |
+| `consPoint` | private | `[fixed,owner,mpc,w_] = consPoint(c,cs,pt,L,g,fixed,owner,mpc)` | one point pt of constraint c: on a mesh node it fixes the flagged DOF, between nodes it adds multi-point constraints; |
+| `convBaseLines` | private | `[xs0,ys0] = convBaseLines(P)` | node lines of the base mesh: the given (graded) ones or uniform |
+| `convCheck` | private | `convCheck(mult,nx0,ny0)` | three integer subdivision factors with a constant ratio; finest mesh at most 40000 elements |
+| `convLevel` | private | `cv = convLevel(cv,k,Pk,P,fi)` | solve level k (input Pk) and record mesh size, DOF, max |w|, strain energy and (fi = {R,L,Fs}, non-empty) max failure index |
+| `convSetup` | private | `cv = convSetup(P,mult,withFI)` | empty convergence record for three levels: quantity names and kinds (load work for large deflection, failure index if asked) |
+| `convergenceTargets` | private | `cv = convergenceTargets(cv,r)` | Richardson estimate of each quantity of a convergence study (refinement ratio r) against its target (global 2 %, local 5 %); |
 | `ddx` | private | `D = ddx(A,xc)` | derivative along dimension 1 at the element centroids xc (vector of centroid coordinates, or a scalar uniform spacing). |
 | `ddy` | private | `D = ddy(A,yc)` | derivative along dimension 2 at the centroids yc, NaN-aware (see ddx) |
+| `delamIndex` | private | `Rec = delamIndex(Rec,R,L,F)` | delamination index FIdel at the interfaces (stress criteria or the energy index with Benzeggagh-Kenane mixed-mode toughness) and |
+| `edgeAttract` | private | `[ax,ay,why] = edgeAttract(c)` | a fixed or clamped edge (both rotations or both in-plane displacements held) along x = const or y = const |
+| `edgeLoads` | private | `F = edgeLoads(F,lines,g)` | edge line loads [edge s1 s2 qx qy qz], force per length (edge 1 L, 2 R, 3 B, 4 T; s1 = s2 = 0 is the whole edge), linear shape functions |
+| `edgeSegment` | private | `[e_,i1,i2] = edgeSegment(ed,k,nx,ny)` | segment k of edge ed (1 L, 2 R, 3 B, 4 T): the element next to it and its two end nodes |
+| `eigPairs` | private | `[V,d] = eigPairs(A,B,k,which)` | k eigenpairs of A v = d B v (A, B symmetric, B positive definite): which = 'largest' (descending) or 'smallest' (ascending); |
 | `equiLines` | private | `t = equiLines(t0,rho,n)` | n+1 node lines that give every new element the same share of the integral of the density rho (piecewise constant on the |
+| `freeStrain` | private | `eHTp = freeStrain(R,NM)` | hygrothermal free strain per ply surface (a temperature gradient varies within a ply); zero when the hygrothermal load is not |
 | `gradedLines` | public | `t = gradedLines(L,n,ratio,where)` | GRADEDLINES  node coordinates (1 x n+1, from 0 to L) of n elements with geometric grading (roadmap B1). |
-| `largeEig` | private | `[V,d] = largeEig(A,B,k)` | k largest eigenpairs (descending) of A v = d B v ; A symmetric, B symmetric positive definite |
+| `hygroLoad` | private | `F = hygroLoad(F,NM,g)` | equivalent nodal forces of the hygrothermal resultants NM (6 x 1), 2 x 2 Gauss points per element size |
+| `interlamPeel` | private | `sz = interlamPeel(txz,tyz,G,z)` | peel stress at the interfaces from the third equilibrium equation (indicative, bottom face traction-free), trapezoidal in z |
+| `interlamShear` | private | `[txz,tyz] = interlamShear(e6m,zetam,G,R,Zf)` | interlaminar shear at the n-1 interfaces by equilibrium integration tau_xz = -int(d sigma_x/dx + d tau_xy/dy) dz from the masked |
+| `loadHistory` | private | `f = loadHistory(o,td)` | load factor f(t) of the history o.hist: none, step, pulse, ramp, halfsine, sine, triangle (duration or period td), table (o.table = [t f]) |
 | `matchEdge` | public | `ri = matchEdge(xy,A,B)` | index of the plate edge (1 left, 2 right, 3 bottom, 4 top) equal to segment xy, else 5 |
+| `meshAttractCut` | private | `[ax,ay,why] = meshAttractCut(P)` | grading attractors [from to] of the cutouts: rectangle edges, circular hole span, V-notch root |
+| `meshAttractPts` | private | `[ax,ay,why] = meshAttractPts(P)` | grading attractors of the point loads with a non-zero force or moment, and of the constraints (consAttract) |
+| `meshGrade` | private | `xs = meshGrade(att,L,n,ratio)` | n + 1 node lines on 0..L graded toward the attractor intervals att (size grows linearly with the distance, ratio x the smallest a |
+| `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
+| `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `orientOf` | public | `o = orientOf(xy)` |  |
+| `patchLoad` | private | `F = patchLoad(F,g,box,dof,q)` | force per area q on DOF dof (1 u, 2 v, 3 w) over the rectangle box = [x1 y1 x2 y2]: 2 x 2 Gauss points of each active element inside it |
 | `plateAccuracy` | public | `acc = plateAccuracy(P,Res,h,lin,cv,locs)` | PLATEACCURACY  accuracy report of a static plate result: model-form limits, discretisation error, singular locations (roadmap A6). |
 | `plateAccuracyQ` | public | `acc = plateAccuracyQ(P,Res,h,lin,cv,locs)` | PLATEACCURACYQ  accuracy report of a static result on the mapped hole mesh (roadmap B3, accuracy policy). |
+| `plateActive` | private | `active = plateActive(P,mesh,a,b)` | active elements: a cutout removes every element whose centroid lies inside it |
 | `plateAnimFrames` | public | `F = plateAnimFrames(kind,n,lam)` | PLATEANIMFRAMES  frames of an animation (roadmap C3). |
 | `plateAtStep` | public | `Rs = plateAtStep(Res,lam)` | PLATEATSTEP  a large-deflection result at load factor lam, linear between the solved load steps (roadmap C3). |
 | `plateB` | private | `[Bmb,Bs] = plateB(xi,et,hx,hy)` | Bmb: [membrane; bending] strain-displacement (6x20); Bs: MITC4 assumed shear (2x20) |
 | `plateBoundary` | public | `E = plateBoundary(Res)` | PLATEBOUNDARY  free boundary edges of the active mesh: outer outline plus the outlines of cutouts (roadmap C1). |
+| `plateBuckling` | private | `buck = plateBuckling(P,g,U,Kf,free)` | linear buckling with the static load case U as reference: load factors lambda (ascending), normalised w mode shapes, extreme |
 | `plateClipMask` | public | `act = plateClipMask(Res,cut)` | PLATECLIPMASK  active elements left after a section cut (roadmap C2, C5): one rule for every 3D view. |
+| `plateConstraints` | private | `[fixed,owner,mpc,warn] = plateConstraints(P,g)` | constraint segments P.cons (x1 y1 x2 y2 dof row): points on mesh nodes fix DOF (owner = constraint index), points between nodes |
 | `plateConvergence` | public | `cv = plateConvergence(P,mult,R,L,Fs)` | PLATECONVERGENCE  mesh-convergence study of a STATIC plate model with Richardson error estimate (roadmap A4). |
 | `plateDeformScale` | public | `s = plateDeformScale(Res,sc)` | PLATEDEFORMSCALE  scale factor of the deformed-shape view (roadmap C1). |
 | `plateElemMass` | private | `Me = plateElemMass(dx,dy,I)` | consistent mass matrix of the 4-node element, DOFs [u v w bx by] |
@@ -121,16 +217,21 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateErrorIndicator` | public | `[eta,etaG,skip] = plateErrorIndicator(P,Res)` | PLATEERRORINDICATOR  recovery-based (Zienkiewicz-Zhu) discretisation error estimate of a plate result on a grid mesh (roadmap B6 level 2). |
 | `plateFailureLoad` | public | `ff = plateFailureLoad(Res,Rec,R,L,Fs,NM)` | PLATEFAILURELOAD  first-ply failure load of a plate result: the fraction of the applied load at which the failure index reaches 1. |
 | `plateFieldAtZ` | public | `v = plateFieldAtZ(Rec,R,code,z,k)` | PLATEFIELDATZ  element value of a ply field at depth z (roadmap C2). |
+| `plateGeom` | private | `g = plateGeom(P)` | mesh-level data of a plateSolve input: sizes, grids, element DOF map, sparse triplet indices, active elements and orphan nodes |
 | `plateGeomUnit` | private | `[Gxx,Gyy,Gxy] = plateGeomUnit(dx,dy)` | unit geometric-stiffness blocks:  Kg_e = Nx0*Gxx + Ny0*Gyy + Nxy0*Gxy |
 | `plateHoleConvergence` | public | `cv = plateHoleConvergence(P,mult,R,L,Fs)` | PLATEHOLECONVERGENCE  mesh-convergence study on the mapped hole mesh with Richardson error estimate (roadmap B3, accuracy policy). |
 | `plateHoleMesh` | public | `m = plateHoleMesh(a,b,cx,cy,r,n1,n2,nr,grade)` | PLATEHOLEMESH  quadrilateral mesh of the rectangle a x b with a circular hole (cx,cy,r) that follows the circle exactly (roadmap B3). |
 | `plateInertia` | public | `I = plateInertia(R,L,M)` | mass per unit area: I0 = int rho dz, I1 = int rho z dz, I2 = int rho z^2 dz   [tonne/mm^2, ...] |
 | `plateLinearityCheck` | public | `c = plateLinearityCheck(Res,h,restrained)` | PLATELINEARITYCHECK  is the small-deflection (linear) plate solution trustworthy? (accuracy policy: model-form error) |
+| `plateLoads` | private | `F = plateLoads(P,g)` | load vector: pressure, in-plane patches [qx qy x1 y1 x2 y2] (force per area), edge lines, point loads, hygrothermal resultants |
 | `plateLocate` | public | `[iex,iey,xi,et] = plateLocate(m,x,y)` | PLATELOCATE  element that contains the point (x,y) and the local coordinates (-1..1) of the point inside it (roadmap B0). |
 | `plateLocateActive` | public | `[iex,iey,xiL,etL,onMat] = plateLocateActive(mesh,active,nx,a,b,x,y,tol)` | PLATELOCATEACTIVE  element holding a point, preferring one with material: a point on a line between elements belongs to all of them, so a point on the rim of a cutout must find the element that exists. |
+| `plateMass` | private | `Mm = plateMass(P,g)` | global consistent mass matrix (inertias P.I); removed elements carry none |
 | `plateMesh` | public | `m = plateMesh(P)` | PLATEMESH  structured quadrilateral mesh of the plate: node lines, element sizes, centroids, connectivity (roadmap B0 / B1). |
 | `plateMeshAdapt` | public | `[P,ad,Res] = plateMeshAdapt(P,target,opt)` | PLATEMESHADAPT  error-driven grid mesh (roadmap B6 level 2): solve, estimate the error, regrade and refine the node lines, repeat. |
 | `plateMeshAdvice` | public | `[xs,ys,why] = plateMeshAdvice(P,ratio)` | PLATEMESHADVICE  node lines graded toward the places where the stresses change fast (roadmap B6 level 1, scenario rules). |
+| `plateModal` | private | `Res = plateModal(P,g,Kf,free)` | free vibration: the lowest P.nmodes natural frequencies above 0.01 Hz (shifted eigenproblem), normalised mode shapes (bending |
+| `plateMpc` | private | `[Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf)` | penalty stiffness of the multi-point constraints on the free DOF (weight 1e8 x mean diagonal); mpc gains act (constraints that |
 | `plateNLAssemble` | private | `[fint,KT] = plateNLAssemble(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of the plate for the displacement vector U, von Karman geometric nonlinearity |
 | `plateNLAssembleQ` | private | `[fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of a plate on a quadrilateral mesh (roadmap B3, von Karman geometric nonlinearity); same |
 | `plateNLSolve` | private | `[Uf,info,fintFull] = plateNLSolve(Kc,Ff,free,nd,mesh,ABD,As,act,edof,opt)` | Geometrically nonlinear static solution: load stepping (lambda = 0 ... 1 of the full load) with Newton-Raphson iterations |
@@ -150,6 +251,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateQuadShape` | private | `[N,Nxi,Net] = plateQuadShape(xi,et)` | bilinear shape functions of the 4-node quadrilateral and their derivatives with respect to the natural coordinates (1 x 4 each); |
 | `plateQuadStrain` | private | `e6 = plateQuadStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centres (natural point 0,0) of a quadrilateral mesh; Ue = element DOF vectors (E x 20), |
 | `plateQuery` | public | `q = plateQuery(Res,Rec,x,y)` | PLATEQUERY  everything at a point of a plate result (roadmap C5): the nearest node and the element that holds the point. |
+| `plateReactions` | private | `rea = plateReactions(Rf,U,nc,fixed,owner,mpc)` | reactions per constraint [Rx Ry Rz Mbx Mby]: residual Rf at the fixed DOF it owns plus its multi-point penalty forces |
 | `plateRecover` | public | `Rec = plateRecover(Res,R,L,F,NM)` | Element-centroid resultants, ply stresses, interlaminar stresses and failure indices. |
 | `plateRimStress` | public | `[Nt,xr,yr] = plateRimStress(Res,Rec)` | PLATERIMSTRESS  tangential membrane resultant along the hole or notch edge of a mapped mesh (roadmap A3). |
 | `plateSandwich` | public | `sf = plateSandwich(Rec,R,L,press,Fpt,cw,span)` | PLATESANDWICH  sandwich failure modes of a plate result (roadmap D3): failSandwich over all elements, core shear from the interlaminar shear at each core's interfaces. |
@@ -160,19 +262,54 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateSolveHole` | public | `Res = plateSolveHole(P)` | PLATESOLVEHOLE  static plate analysis on a mapped mesh that follows one circular hole (roadmap B3) or one V-notch (B7) exactly. |
 | `plateSolveQ` | public | `Res = plateSolveQ(PQ)` | PLATESOLVEQ  static analysis of a plate on a general quadrilateral mesh (roadmap B2 / B3); separate from plateSolve. |
 | `plateSolveSkew` | public | `Res = plateSolveSkew(P)` | PLATESOLVESKEW  static plate analysis on a four-sided plate with straight edges (parallelogram, trapezoid, rotated rectangle), roadmap B2. |
+| `plateSprings` | private | `springF = plateSprings(P,U,F,uv,ks)` | in-plane loads must be carried by constraints, not by the weak stabilisation springs (uv spring DOF, ks spring stiffness): |
+| `plateStab` | private | `[Kf,uv,ks] = plateStab(P,amode,fixed,dK,g,map,Kf)` | weak in-plane stabilisation springs (P.stab, not for free vibration): stiffness ks = 1e-9 x mean u diagonal of the used nodes |
+| `plateStaticResult` | private | `Res = plateStaticResult(P,g,s)` | result of a static (or transient) solve; s holds U, F, rea, fixed, free, nmpc, warn, springF, isR, nlOn, trOn, nlinfo, tr. |
+| `plateStaticSolve` | private | `[Uf,F,tr,nlinfo,fintNL] = plateStaticSolve(P,g,md,K,Kf,F,free,map)` | solution on the free DOF: transient (F scaled to the load at the peak, for the reactions), large deflection, or linear; |
+| `plateStiffness` | private | `K = plateStiffness(P,g,isR)` | global stiffness (FSDT, or RZT with psix, psiy per node after the 5*nn DOF); removed elements carry none |
 | `plateStrainReport` | public | `lines = plateStrainReport(Rec,R,L)` | PLATESTRAINREPORT  largest ply strains of a plate result against the material strain limits (text lines for the report). |
+| `plateTransient` | private | `[tr,Uf,ftp] = plateTransient(P,g,Kf,Ff,free,map)` | linear transient response (roadmap E7, Newmark average acceleration) with the w history at the probe node (default: plate centre) |
 | `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
+| `pointForces` | private | `F = pointForces(F,pts,g)` | point loads [x y Fx Fy Fz Mbx Mby] through the shape functions of the active element that holds the point |
+| `pressureLoads` | private | `F = pressureLoads(F,press,g)` | pressure rows [p x1 y1 x2 y2]: the whole plate exactly (lumped quarters), a patch by 2 x 2 Gauss points inside it |
+| `probePoints` | private | `[out,x,y] = probePoints(p1,p2,n)` | n equally spaced points on the line p1 -> p2 (one point p1 when n = 1): out.s distance along the line, out.x, out.y, out.v = NaN, |
 | `ptSegDist` | public | `d = ptSegDist(p,xy)` | distance from point p to segment xy = [x1 y1 x2 y2] |
+| `quadConflicts` | private | `st = quadConflicts(st)` | conflicting frames at a node: lock both global components (owner of a component not yet owned = the conflicting constraint) |
+| `quadConsNodes` | private | `[idx,w_] = quadConsNodes(s,m,tol,edgesM)` | mesh nodes on constraint s (a point must coincide with a node, a line must touch two or more); w_ warns when the touched nodes |
+| `quadConsPairs` | private | `st = quadConsPairs(st,s,idx,phi,c)` | record the in-plane (dof 1,2) and rotation (dof 4,5) requests of constraint c at nodes idx in the frame angle phi; a node already |
+| `quadConstraints` | private | `[owner,fixed,st,warnC] = quadConstraints(PQ,m,nd,tol)` | constraints on a quadrilateral mesh: w fixed directly, the pairs (u,v) and (bx,by) in the frame of their edge (st.frame angle per |
+| `quadEdgeLoads` | private | `F = quadEdgeLoads(F,PQ,m,tol)` | edge line loads PQ.lines (rows [edge s1 s2 qx qy qz], roadmap B8) on the boundary mesh edges of the side (of the rectangle or of |
+| `quadElement` | private | `[Ke,fe] = quadElement(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one quadrilateral (corners xy, 4 x 2), 2 x 2 Gauss points: bending-membrane and shear stiffness, |
+| `quadFrameT` | private | `[T,useT] = quadFrameT(st,nd)` | frame transformation U = T*U' to the edge frames of the constrained nodes (identity, useT false, without inclined constraints) |
+| `quadLock` | private | `[owner,fixed] = quadLock(st,owner,fixed)` | fix the requested components of each pair (in the frame of the node) and record their owners |
+| `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
+| `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |
+| `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd)` | solution in the edge frames Up: linear, or large deflection (von Karman; not with inclined constraints or hygrothermal loads). |
+| `quadSprings` | private | `springF = quadSprings(F,T,Up,free,inpl,ks,nd)` | in-plane loads must be carried by constraints, not by the weak springs: springF = their global force; an error when they carry |
+| `quadStab` | private | `[Kf,ks,inpl] = quadStab(PQ,K,Kf,free,nn)` | weak in-plane springs (PQ.stab, default on) on the free u, v DOF inpl (positions in free), stiffness ks = 1e-9 x mean u diagonal |
+| `quadSurfaceLoads` | private | `[sl,NMv] = quadSurfaceLoads(PQ)` | surface loads as rows [qx qy qz x1 y1 x2 y2] (pressure and in-plane patches) and the hygrothermal resultants NMv (6 x 1) |
+| `rayleighC` | private | `[C,ray,z] = rayleighC(o,w,M,K)` | Rayleigh damping C = ray(1) M + ray(2) K with ratio z = o.zeta matched at the first two frequencies w (stiffness-proportional with one) |
+| `recoverMech` | private | `Rec = recoverMech(Rec,F,MG,rowmax,n)` | governing mechanism of the mechanism-based criterion (crit 6); delamination (mechanism 6) governs where its index is larger |
+| `recoverMesh` | private | `[quad,mesh,E,nx,ny,Gqx,Gqy] = recoverMesh(Res)` | mesh of a plate result: quadrilateral (plateSolveQ, with centroid gradient operators Gqx, Gqy) or structured grid (nx x ny) |
+| `recoverPlies` | private | `[Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf)` | ply stresses and strains (x-y and ply axes) at the bottom and top of every ply, failure index FI and strength ratio SR of the |
+| `recoverStrain` | private | `[e6,res6,zeta,Zf] = recoverStrain(Res,R,NM,mesh,quad)` | centroid strains e6 = [eps0 kappa] (nonlinear result: incl. the von Karman term) and resultants res6 = [N M] net of the |
 | `refineLines` | private | `t = refineLines(t0,m)` | subdivide every interval of the node lines t0 into m equal parts (nested mesh refinement; keeps a graded spacing) |
 | `richardsonEstimate` | public | `e = richardsonEstimate(f,r)` | RICHARDSONESTIMATE  discretisation-error estimate from three mesh levels with a constant refinement ratio (roadmap A4). |
+| `rigidCheck` | private | `rigidCheck(Uf,wmsg)` | refuse a solution of an under-constrained model: non-finite or huge displacements, or a singular-matrix warning wmsg |
 | `rztElemStiff` | private | `Ke = rztElemStiff(dx,dy,C,S)` | stiffness (28 x 28) of the refined zigzag element (roadmap D5): the 20 FSDT DOF of plateB [u v w bx by per node], then |
 | `rztNavier` | public | `s = rztNavier(R,L,a,b,q0,m,n)` | RZTNAVIER  closed-form refined zigzag (RZT) solution of a simply supported plate under the sine load q0 sin(m pi x/a) sin(n pi y/b) (roadmap D5). |
 | `rztStiffness` | public | `Zs = rztStiffness(R,L)` | RZTSTIFFNESS  laminate stiffness of the refined zigzag theory (RZT) for the plate element (roadmap D5 stage 2). |
 | `rztZigzag` | public | `Z = rztZigzag(R,L)` | RZTZIGZAG  zigzag functions of the refined zigzag theory (RZT; Tessler, Di Sciuva and Gherlone 2009) (roadmap D5). |
+| `sgCorners` | private | `sg = sgCorners(m,act,X,Y,holes,notches)` | re-entrant corners (3 of the 4 elements around a node active); staircase corners along a hole or notch flank are not listed (the |
+| `sgEmpty` | private | `sg = sgEmpty()` | empty list of mesh-dependent locations (fields type, x, y, r, dev, note) |
+| `sgHoles` | private | `[sg,holes] = sgHoles(P,m,act)` | circular holes (cut rows of type 2): staircase edge, elements across the radius, removed area against the exact circle; |
+| `sgNotches` | private | `[sg,notches] = sgNotches(P)` | V-notch roots (cut rows of type 3, staircase flanks) and their outlines notches (cell of polygons) |
+| `sgPointLoads` | private | `sg = sgPointLoads(P)` | point loads with a non-zero force or moment |
+| `sgPointSupports` | private | `sg = sgPointSupports(P)` | point supports that hold w |
 | `shearFull` | private | `Bs = shearFull(xi,et,hx,hy)` |  |
 | `shearStiffness` | public | `As = shearStiffness(R,L,kappa)` | transverse shear stiffness [gxz;gyz] -> [Qx;Qy] from the material inputs G13, G23 (environment-adjusted, R.Me) |
-| `shp` | private | `[N,Nx,Ny] = shp(xi,et,hx,hy)` |  |
-| `smallEig` | private | `[V,d] = smallEig(A,B,k)` | k smallest eigenpairs (ascending) of A v = d B v ; A, B symmetric positive definite |
+| `shp` | private | `[N,Nx,Ny] = shp(xi,et,hx,hy)` | bilinear shape functions of a rectangular element hx x hy and their x, y derivatives (natural derivatives / element size) |
+| `solveMode` | private | `[amode,isR,nlin,nlOn,trOn] = solveMode(P)` | analysis mode of a plateSolve input: amode (static, modal, buckle, transient), isR (refined zigzag theory), nlin (large deflection |
 | `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point |
 
 ## report
@@ -183,6 +320,15 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `exportReportDoc` | public | `exportReportDoc(file,lines,fp,ax)` | writes the report by file type (roadmap F1): .txt the report lines only (as before); .docx / .pdf (MATLAB Report Generator) a title, |
 | `fmtMat` | private | `s = fmtMat(X,fmt)` |  |
 | `layupString` | private | `s = layupString(L,C)` |  |
+| `rpEnvExtra` | private | `o = rpEnvExtra(H)` | report lines: steady temperature gradient through the thickness (roadmap E5) and Fick moisture diffusion (fickSolve, E5 stage B) |
+| `rpEnvironment` | private | `o = rpEnvironment(R,H)` | report block: hygrothermal environment (state, gradient and diffusion in rpEnvExtra, degradation) and expansion coefficients |
+| `rpFailure` | private | `o = rpFailure(R)` | report block: first-ply failure per criterion (max FI, min SR, critical ply and surface, mode) with the reading notes |
+| `rpMaterial` | private | `o = rpMaterial(R,M,H,i)` | report lines of material i: source (imported, roadmap F4), elastic constants, nominal Q, strengths, expansion, core data, |
+| `rpProgressive` | private | `o = rpProgressive(R,L,M,ro)` | report block: progressive damage (ply discount) for Tsai-Wu and Hashin, with the Hashin event list |
+| `rpRecognition` | private | `o = rpRecognition(C)` | report block: laminate recognition (classifyLaminate flags) |
+| `rpSandwich` | private | `o = rpSandwich(R,L)` | report block: sandwich failure modes (membrane and bending loads only, elastic estimates); empty without a core |
+| `rpScenarios` | private | `o = rpScenarios(R,L)` | report block: failure scenarios of the mechanism-based criterion (worst ply per mechanism; delamination in the plate analysis) |
+| `rpStiffness` | private | `o = rpStiffness(R,L)` | report blocks: ply table (Qbar, environment-adjusted), A, B, D, A/h (entries below 1e-6 of the largest shown as 0), effective |
 
 ## study
 
@@ -193,14 +339,50 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `basisTables` | private | `T = basisTables()` | factor tables for basis values (checked against the page images, see validation/benchmarks/basisvalues.source.txt): |
 | `basisValues` | public | `R = basisValues(x,opt)` | BASISVALUES  B- and A-basis values of one sample of test data, CMH-17-1H single-sample (unstructured) procedure (roadmap F2 stage C). |
 | `compositions` | private | `c = compositions(n,k)` | all k-tuples of non-negative integers summing to n (number of stacks of each kind in the half laminate) |
+| `hasField` | private | `tf = hasField(r,f)` | true when struct r has a non-empty field f |
 | `kFactor` | public | `k = kFactor(n,p,conf)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
 | `layupOptimise` | public | `O = layupOptimise(M,mat,plate,loads,H,F,opt)` | LAYUPOPTIMISE  stacking sequence optimisation of a symmetric balanced laminate, exact (roadmap F3). |
+| `loCountBounds` | private | `[ub,lfC,siC,keep] = loCountBounds(cnt,ev,st,C,w)` | per stack count (rows of cnt): failure factor lfC and stiffness index siC (they depend only on the counts for in-plane loads), |
+| `loDetails` | private | `Ou = loDetails(Ou,fulls,ev)` | per design: all five criteria (factor, critical ply from the bottom, mode) and the required ply thickness (loThickness) |
+| `loEvaluate` | private | `O = loEvaluate(ev,st,lamBof)` | evaluate the given half layups ev.opt.designs instead of searching: lam (objective), lamB, lamF, si, ok (rules), details |
+| `loFpf` | private | `lfo = loFpf(ev,th,tt)` | first-ply load factor (criterion F.crit, divided by opt.sf) of the full laminate th with ply thickness tt, min over the load sets |
+| `loModes` | private | `CM = loModes(loads,a,b,opt)` | buckling mode coefficients of the simply supported a x b plate: lambda_mn = cm . [D11 D12+2D66 D22] for every compressed mode |
+| `loOptions` | private | `[opt,st] = loOptions(opt,loads)` | options of layupOptimise with their defaults, checked loads (6 rows, in-plane only) and objective; st = balanced 2-ply stacks |
+| `loOuterOk` | private | `ok = loOuterOk(stk,k,opt)` | outer45 rule: the outermost stack (k = 1) must be +-45 |
+| `loPack` | private | `O = loPack(O,N,best,st,stopped,bound,ev)` | result of the search at N plies: the kept designs (best.S >= best.thr) with their values, proof flag, bound and details |
+| `loPlyCounts` | private | `Nl = loPlyCounts(opt)` | total ply counts to search: the range opt.plies in steps of 4 (minplies), else the one count; multiples of 4 (symmetric laminate |
+| `loRearr` | private | `u = loRearr(C,rem,ww)` | rearrangement bound per buckling mode: the best remaining stacks (counts rem) on the outermost positions (bending weights ww) |
+| `loRulesOk` | private | `ok = loRulesOk(h,opt,angs)` | full-sequence check of the stacking rules for the half layup h (independent of the search's incremental checks) |
+| `loScore` | private | `v = loScore(objective,lb,lfv,si)` | objective value from the buckling factor lb, failure factor lfv and stiffness index si |
+| `loStackQ` | private | `Q = loStackQ(ev,st)` | per unit bending weight: [Q11 Q12+2Q66 Q22] of each 2-ply stack (environment included) |
+| `loStackRules` | private | `[okc,la,ru] = loStackRules(stk,k,lastA,run,opt)` | can the 2-ply stack stk go at position k after a run of run plies of angle lastA? outer45, no090 and contig checked incrementally; |
+| `loStiffIndex` | private | `si = loStiffIndex(ev,th)` | stiffness index: strain energy of the smeared quasi-isotropic laminate of the same thickness / this one, min over the load sets |
+| `loThickness` | private | `treq = loThickness(lamB,lamF,th,ev)` | ply thickness for factor 1: buckling D ~ t^3; failure in-plane stresses ~ 1/t (exact without residual stresses, else bisection) |
+| `mcBase` | private | `[base,name,isStr] = mcBase(r,M,L,loads)` | current value, display name and strength flag of one random input r (kind mat, load, thick or angle); bad inputs are refused |
+| `mcCorr` | private | `[C,Lc] = mcCorr(opt,nr)` | checked correlation matrix opt.corr (nr x nr, symmetric, unit diagonal, |rho| <= 1, positive definite) and its Cholesky factor; |
+| `mcCorrelated` | private | `X = mcCorrelated(st,N,dist,par,rv,Lc)` | correlated samples (Gaussian copula with Cholesky factor Lc); a sample with a non-positive normal material property or thickness |
+| `mcDist` | private | `par = mcDist(r,base)` | distribution parameters of random input r: normal [mean sd], lognormal [mu sigma], weibull [scale shape]; mean defaults to base |
+| `mcIndependent` | private | `X = mcIndependent(st,N,dist,par,rv)` | independent samples, one column after the other (runs before F4 repeat exactly); non-positive normal draws of a material property |
+| `mcMatBase` | private | `[base,name,isStr] = mcMatBase(r,M)` | a random material property: row r.mat, property r.prop (a strength Xt, Xc, Yt, Yc or S sets isStr) |
+| `mcMaterialRows` | private | `MeA = mcMaterialRows(MeS,M,X,rv,isStr,stiff)` | one material row per sample and material (stacked for one failure evaluation); a sampled strength keeps the environmental |
+| `mcMeanCov` | private | `[mu,cv] = mcMeanCov(r,base)` | mean (default: the current value base) and CoV (NaN when not given) of random input r |
+| `mcPlyBase` | private | `[base,name] = mcPlyBase(r,L)` | a random thickness or angle of plies r.plies: mean thickness, or mean absolute angle (angles keep their signs) |
+| `mcSampleModel` | private | `[Mi,Li] = mcSampleModel(M,L,rv,x,isStr)` | material table and layup of one sample x (1 x nr): random moduli, thicknesses and angles (angles keep their signs) |
+| `mcScores` | private | `x = mcScores(Z,dist,par)` | normal scores Z -> each input's distribution (Gaussian copula) |
+| `mcStats` | private | `R = mcStats(lam,ult,X,names,par)` | Monte Carlo result: probability of failure P(lam <= 1), mean, CoV, nonparametric B- and A-basis values (NaN if N is too small), |
+| `mcStress` | private | `S = mcStress(M,L,H,LD,X,rv,isStr,stiff,R0,prog,doUlt)` | ply stresses and strains of every sample: superposed unit-load solutions when only strengths and loads are random (stresses are |
+| `mcUltimate` | private | `[ult,N] = mcUltimate(M,L,H,F,LD,X,rv,isStr,prog)` | ultimate load factor of every sample by progressive damage (NaN where it fails); progress may stop it every 50 samples, N = the |
+| `mcWeibull` | private | `par = mcWeibull(r,mu,cv)` | Weibull [scale shape]: given directly, or from the mean and CoV (shape from the CoV, asymptotic for a tiny CoV) |
 | `monteCarlo` | public | `R = monteCarlo(M,L,loads,H,F,rv,N,opt)` | MONTECARLO  first-ply (and optionally ultimate) load factor of the laminate with random inputs (roadmap F2 stage B). |
 | `normalK` | private | `[kB,kA] = normalK(n)` | one-sided normal tolerance factors as STAT17 / NCAMP: table below n = 16, the CMH-17 approximations (Eqs. 8.5.10, 8.5.11) above |
 | `paramStudy` | public | `T = paramStudy(M,L,loads,H,F,par,values,opt)` | PARAMSTUDY  vary one input over a list of values (roadmap F2 stage A); everything else as given. |
 | `rvFromStats` | public | `rv = rvFromStats(stats,names)` | RVFROMSTATS  Monte Carlo random inputs from imported material statistics (roadmap F4 -> F2 stage B). |
 | `sensitivity` | public | `T = sensitivity(M,L,loads,H,F,delta,opt)` | SENSITIVITY  one-at-a-time sensitivity of the laminate results (roadmap F2 stage A). |
+| `studyApply` | private | `[Mk,Lk,ldk,Hk] = studyApply(M,L,loads,H,par,v)` | the model with the study parameter set to v: ply angles (each keeping its sign), thicknesses, a material property, a load |
 | `studyCase` | private | `row = studyCase(M,L,loads,H,F,opt)` | one analysis: [Ex Ey Gxy nuxy fpf ult firstPly]; fpf, ult = load factors of the progressive damage (NaN if it cannot run, e.g. no load) |
+| `studyMatCheck` | private | `studyMatCheck(par,M)` | material study: a row of the table and a numeric property with one value per material |
+| `studyParCheck` | private | `studyParCheck(par,M,n)` | refuse a study parameter that does not fit the model (n plies, material table M) |
+| `studyPliesCheck` | private | `studyPliesCheck(par,n)` | plies of an angle or thickness study: whole numbers 1 to n |
 | `weibullV` | public | `V = weibullV(n,p)` | WEIBULLV  tolerance factor V of the two-parameter Weibull basis value, B = q exp(-V / (beta sqrt(n))) (CMH-17 8.3.6.6.2); |
 
 ## utils

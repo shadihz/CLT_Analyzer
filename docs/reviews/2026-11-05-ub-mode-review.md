@@ -57,3 +57,38 @@ Scope: all 175 MATLAB files (product code 329 functions, test code 47 functions)
 | 7 | Built validation/mutateRun.m; ran it on core/fitShearLaw.m with rows BH1-BH7; source restored (git status clean) | mutator is not available; the full suite is too slow for mutation |
 | 8 | Code Analyzer over all files; grep of schema encodings and constants; caller check of never-run functions | principles review |
 | 9 | Commit b7e613e (levers, protocol) | small commits, each saying why / what / how proved |
+
+## Outcome (2026-11-09): all ten findings fixed
+| Finding | Fix | Proof |
+|---|---|---|
+| 1 material schema | materials/materialSchema.m read by every consumer (699edff) | outputs of the importers identical to pins; BJ1 |
+| 2 shared loop variables | parsers as private functions (d9c8e72) | NCAMP / CMH-17 imports identical to pins |
+| 3 one-function test suite | runValidation groups with explicit fixtures (208ffd7) | table identical to the pin |
+| 4 long multi-job functions | every function above complexity 20 split, touched functions <= 9 (c91a7dc ... 901b658) | 361 recorded calls replayed identical; GUI texts identical; runAll |
+| 5 untested code | G85-G90, BJ2, BJ4-BJ6 (9920398 and the final commit) | runAll 459 + 36 + 39 + 96 |
+| 6 duplication | one helper per job (33d994b) | dryer: 0 pairs >= 0.8 |
+| 7 mutation gaps | BH9 guards (9920398) | fitShearLaw and helpers: 30 of 44 killed, survivors equivalent |
+| 8 decisions in two places | shearLaws helper, unitFactor, help texts (699edff, 9920398) | review of the call sites |
+| 9 analyzer hygiene | 0 messages in product code; Kevlar category bug fixed (2e6029b, c50dae4, 901b658) | checkcode; BJ3 red before, green after |
+| 10 good shape | kept | layering and pkgtool pass |
+
+| Measure | Review | After |
+|---|---|---|
+| Product functions with CRAP >= 10 | 94 of 329 | 60 of 538 |
+| Never executed by the tests | 44 | 10 (then 6 of them covered by BJ4-BJ6, G90) |
+| Mean statement coverage | 82 % | 94 % |
+| Function pairs with similarity >= 0.8 | 29 | 0 |
+| Code Analyzer messages (product code) | 108 | 0 |
+| `%#ok` suppressions | 154 | 117 (109 AGROW in report-line and small loops: ROADMAP X41) |
+
+Left for later (ROADMAP Future possibilities): X40 GUI functions at complexity 10 to 18 not touched; X41 AGROW loops; X42 inv(A)*b kept with a stated reason.
+
+### Action log of the fixes
+| # | Action | Reason |
+|---|---|---|
+| 10 | Pinned importer and validation outputs before each refactor; compared with isequaln after | behaviour must not change in a refactor |
+| 11 | Recorded the inputs of every split function during the test runs (pinRec_, temporary) and replayed them before / after | proof stronger than the pass / fail table |
+| 12 | Logged the GUI texts during runGuiTest before and after the GUI split (temporary hooks, removed) | GUI functions cannot be replayed in isolation |
+| 13 | Ran the old and new layup rule checks (20000 random cases) and classifyLaminate (3000 layups) side by side | the rewrites changed form, not results |
+| 14 | Fixed a G89 test that cleared the constraints before solving; fixed my own BJ3 slip (reused label name) caught by the category count | tests first, then the code |
+| 15 | Profiled runAll for the CRAP table; covered the helpers it showed as never run | ub-mode: cover the uncovered |
