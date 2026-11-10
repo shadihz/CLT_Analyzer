@@ -8,7 +8,8 @@
    runs use matlab -batch).
 3. First message:
 
-> Read docs/START_NEW_CHAT.md and docs/PROJECT_CONTEXT.md (section 8 is the working protocol), then do the start-of-chat checks.
+> Read docs/START_NEW_CHAT.md and docs/PROJECT_CONTEXT.md sections 1-8 and 10 (8 is the working protocol; 9 and 11 are history),
+> then do the start-of-chat checks.
 > Today's task: <task, e.g. "Plan X51 (triangle meshes in the GUI)">.
 
 ## Start-of-chat checks (Claude does these before the task)
@@ -72,4 +73,4 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - Rows: BL (MITC9, benchmarks/mitc9.source.txt), BK (MITC3 and the mesher, benchmarks/mitc3.source.txt), G93.
 
 ## Memory (Claude Code auto-memory, loaded each session)
-record-skipped-work-on-roadmap, ask-for-papers, papers-to-obtain, ub-mode-workflow.
+continuation-rules, record-skipped-work-on-roadmap, ask-for-papers, papers-to-obtain, ub-mode-workflow.
