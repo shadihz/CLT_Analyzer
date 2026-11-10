@@ -12,14 +12,15 @@ function [K,F,edof,info] = plateQuadAssemble(PQ)
 %   Steps (plate/private): quadSurfaceLoads, quadElement per element, quadEdgeLoads, quadPointLoads.
 m = PQ.mesh; E = m.E; nn = m.nn; nd = 5*nn;
 [sl,NMv] = quadSurfaceLoads(PQ);
-edof = zeros(E,20); for i = 1:4, edof(:,5*(i-1) + (1:5)) = 5*(m.quads(:,i) - 1) + (1:5); end
-Kall = zeros(20,20,E); F = zeros(nd,1);
+[C,elemFn] = quadElementType(m); ne = 5*size(C,2);             % 4-node MITC4 or 9-node MITC9 (roadmap B5)
+edof = zeros(E,ne); for i = 1:size(C,2), edof(:,5*(i-1) + (1:5)) = 5*(C(:,i) - 1) + (1:5); end
+Kall = zeros(ne,ne,E); F = zeros(nd,1);
 tol = 1e-9*max(m.a,m.b);
 for e = 1:E
-    [Ke,fe] = quadElement(m.X(m.quads(e,:),:),PQ,NMv,sl,tol);
+    [Ke,fe] = elemFn(m.X(C(e,:),:),PQ,NMv,sl,tol);
     Kall(:,:,e) = Ke; F(edof(e,:)) = F(edof(e,:)) + fe;
 end
-I = repmat(permute(edof,[2 3 1]),1,20,1); J = repmat(permute(edof,[3 2 1]),20,1,1);
+I = repmat(permute(edof,[2 3 1]),1,ne,1); J = repmat(permute(edof,[3 2 1]),ne,1,1);
 K = sparse(I(:),J(:),Kall(:),nd,nd); info.snap = zeros(0,1);
 if isfield(PQ,'lines') && ~isempty(PQ.lines), F = quadEdgeLoads(F,PQ,m,tol); end
 if isfield(PQ,'pts') && ~isempty(PQ.pts), [F,info.snap] = quadPointLoads(F,PQ.pts,m); end

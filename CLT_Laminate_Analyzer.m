@@ -453,11 +453,13 @@ uibutton(gCut,'Text','Delete selected cutout','ButtonPushedFcn',@(~,~)delRows(tb
 ddCutPre = uidropdown(gCut,'Items',{'Cutout presets...','L-shaped plate','Plate with central opening', ...
     'Plate with central circular hole','Notch at the left edge','V-notch at the left edge'},'ItemsData',0:5,'ValueChangedFcn',@(~,~)cutPreset());
 uilabel(gG,'Text','Mapped mesh around a circular hole or V-notch','FontWeight','bold');
-gMap = uigridlayout(gG,[5 4]); gMap.Padding = [0 0 0 0]; gMap.RowHeight = {'fit','fit','fit','fit','fit'}; gMap.ColumnWidth = {'fit','1x','fit','1x'};
+gMap = uigridlayout(gG,[6 4]); gMap.Padding = [0 0 0 0]; gMap.RowHeight = {'fit','fit','fit','fit','fit','fit'}; gMap.ColumnWidth = {'fit','1x','fit','1x'};
 cbMap = uicheckbox(gMap,'Text','Exact mesh (one hole or one V-notch, no other cutout)','Value',false, ...
     'Tooltip','Quadrilateral mesh that follows the circle or the notch exactly. A V-notch needs a root radius > 0. V-notch: the first two numbers below mean elements per flank and around the root. Results are plotted, probed and checked like the standard mesh. Not available yet: natural frequencies, buckling, edge line loads, in-plane patch loads.', ...
     'ValueChangedFcn',@(~,~)onGeoChange());
 cbMap.Layout.Column = [1 4];
+uilabel(gMap,'Text','element order'); ddOrder = uidropdown(gMap,'Items',{'4-node (MITC4)','9-node (MITC9)'},'ItemsData',[4 9],'Value',4, ...
+    'Tooltip','Element of the exact hole / notch mesh and the four-sided plate: 9-node MITC9 (roadmap B5) is more accurate per node; large deflection needs 4-node elements','ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gMap,'Text','elements per x-side');
 edMn1 = uieditfield(gMap,'numeric','Value',24,'Limits',[4 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gMap,'Text','elements per y-side');
@@ -1928,6 +1930,7 @@ applyScale();
             end
         end
         ro_ = shearLaws(S.M); if ~isempty(ro_) && any(ro_(:,1) > 0), Pin.sec = struct('R',S.R,'L',S.L,'ro',ro_,'steps',10); end   % nonlinear in-plane shear in the plate (option 7, roadmap E9)
+        Pin.order = ddOrder.Value;                        % element order of the quadrilateral meshes (roadmap B5)
     end
 
     function g = readGeometry()
@@ -2373,7 +2376,7 @@ in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTr
         in.plate = struct('a',edA.Value,'b',edB.Value,'nx',edNx.Value,'ny',edNy.Value,'p',edP.Value, ...
             'notched',[edNs0.Value edNd0.Value edNa0.Value],'contact',edCW.Value,'eqShear',cbEqShear.Value,'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
             'map',[cbMap.Value edMn1.Value edMn2.Value edMnr.Value edMgr.Value], ...
-            'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value],'mesh',ddMesh.Value,'target',edTarget.Value,'theory',ddTheory.Value);
+            'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value],'mesh',ddMesh.Value,'target',edTarget.Value,'theory',ddTheory.Value,'order',ddOrder.Value);
         in.constraints = tblC.Data; in.pointLoads = tblP.Data; in.distLoads = tblQ.Data; in.cutouts = tblCut.Data;
         in.view = struct('colour',ddCS.Value,'envView',ddEnv.Value);
         m = struct('inputs',in,'results',collectResults(),'notes','');
@@ -3017,6 +3020,7 @@ end
             edP.Value = in.plate.p; cbPHT.Value = logical(in.plate.hygro); cbStab.Value = logical(in.plate.stab);
             if isfield(in.plate,'notched'), edNs0.Value = in.plate.notched(1); edNd0.Value = in.plate.notched(2); edNa0.Value = in.plate.notched(3); edCW.Value = in.plate.contact; cbEqShear.Value = logical(in.plate.eqShear); else, edNs0.Value = 0; edCW.Value = 0; cbEqShear.Value = false; end   % older models
             if isfield(in.plate,'theory'), ddTheory.Value = in.plate.theory; else, ddTheory.Value = 'fsdt'; end   % old models: first-order shear theory
+            ddOrder.Value = 4; if isfield(in.plate,'order'), ddOrder.Value = in.plate.order; end   % old models: 4-node elements
             if isfield(in.plate,'mesh'), ddMesh.Value = in.plate.mesh; edTarget.Value = in.plate.target; else, ddMesh.Value = 'manual'; end   % old models: manual mesh
             if isfield(in.plate,'gx'), ddGx.Value = in.plate.gx; ddGy.Value = in.plate.gy; edGr.Value = in.plate.gr; else, ddGx.Value = 'uniform'; ddGy.Value = 'uniform'; end   % old models: uniform mesh
             if isfield(in.plate,'map'), cbMap.Value = logical(in.plate.map(1)); edMn1.Value = in.plate.map(2); edMn2.Value = in.plate.map(3); edMnr.Value = in.plate.map(4); edMgr.Value = in.plate.map(5); else, cbMap.Value = false; end   % old models: standard mesh

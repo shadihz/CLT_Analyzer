@@ -1,0 +1,20 @@
+Sources for rows BL1-BL8 (roadmap B5, 9-node MITC9 plate element on the quadrilateral meshes).
+Papers supplied by the user, kept locally in validation/benchmarks/sources (not in git).
+
+1) M.L. Bucalem, K.J. Bathe, Higher-order MITC general shell elements, Int. J. Numer. Methods Eng. 36 (1993) 3729-3754,
+   doi:10.1002/nme.1620362109. Fig. 2: tying points of the MITC9 element. Transverse shear strain e_rt tied at r = +-1/sqrt(3) and
+   s = -sqrt(3/5), 0, +sqrt(3/5) (linear in r, quadratic in s); e_st symmetric. Used here for the transverse shear only: the plate is flat,
+   so the in-plane strains stay displacement-based (no membrane locking without curvature), 3 x 3 Gauss integration.
+2) O.O. Ochoa, J.N. Reddy, Finite Element Analysis of Composite Laminates, Kluwer (1992), Table 3.7-2 (scanned book, read from the page
+   image): antisymmetric cross-ply [0/90]_N, N = 2 and 10 (total layers), simply supported (SS1), uniform load, a/h = 10, material 1
+   (E1/E2 = 25, G12 = G13 = 0.5 E2, G23 = 0.2 E2, nu12 = 0.25, k = 5/6). Centre deflection w E2 h^3 100 / (p a^4) = 1.950 (N = 2),
+   0.958 (N = 10), first-order shear theory, 2 x 2 nine-node elements on a quarter plate. BL5 asks the 4 x 4 full-plate MITC9 mesh to be
+   within 1 % of these and the 8 x 8 mesh within 0.1 % of an own Navier series (99 terms, same SS1 conditions; antisymmetric cross-ply
+   with B16 = B26 = 0 has the exact double sine solution). Tolerances fixed before the first run.
+
+Other rows: BL1-BL3 patch tests (exact fields on a distorted 9-node mesh with straight edges, interior residual); BL4 thin isotropic
+plate against the Kirchhoff coefficient 0.00406235 (Timoshenko and Woinowsky-Krieger, Table 8); BL6 equal-node comparison with MITC4;
+BL7 uniform membrane strain from consistent quadratic edge loads; BL8 large deflection refused on 9-node meshes (ROADMAP future row).
+Not used yet: Tables 3.7-3 and 3.7-4 (frequencies) - the 9-node mesh has no mass / geometric matrices yet (ROADMAP future row).
+GUI: the element order list (4-node / 9-node) applies to the exact hole / notch mesh and the four-sided outline; the rectangular plate
+keeps its own structured 4-node solver.

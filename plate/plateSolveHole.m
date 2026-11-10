@@ -9,7 +9,7 @@ function Res = plateSolveHole(P)
 refuseSecantQ(P);                                 % nonlinear in-plane shear (E9) is not on this mesh yet
 holeModeCheck(P); holeCutCheck(P);
 c = P.cut(1,:); cx = c(2); cy = c(3); r = c(4); isNotch = c(1) == 3;
-m = holeMesh(P,c);
+m = meshOrder(holeMesh(P,c),P);
 PQ = struct('mesh',m,'ABD',P.ABD,'As',P.As,'cons',P.cons,'press',P.press,'pts',P.pts,'NM',P.NM,'lines',P.lines,'ipatch',P.ipatch,'stab',P.stab);
 if isfield(P,'nlin'), PQ.nlin = P.nlin; end                  % large deflection (von Karman) when P.nlin.on
 Res = plateSolveQ(PQ);
