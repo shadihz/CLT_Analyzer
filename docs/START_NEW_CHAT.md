@@ -34,7 +34,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - In use: ub-mode (workflow for every roadmap step), ecc:plan (plan and wait), ecc:tdd-workflow (RED then GREEN), ponytail (lean
   code, level full, switched on by a session hook), code-review / ponytail:ponytail-review (reviews), MATLAB MCP (short calls only).
 - Installed, not used yet, worth a look for token use and code quality: claude-context-optimizer (cco-budget, cco-clean, cco-tools),
-  ecc:context-budget, ecc:token-budget-advisor, ecc:strategic-compact, simplify, ecc:refactor-clean.
+  ecc:context-budget, ecc:token-budget-advisor, ecc:strategic-compact, simplify, ecc:refactor-clean, and the rest of ponytail
+  (ponytail:ponytail-audit, ponytail:ponytail-debt, ponytail:ponytail-gain; ponytail ultra level for pushing back on scope).
 - Declined by the user: none yet.
 
 ## State (2026-11-10, end of sprint 7)
