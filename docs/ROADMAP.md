@@ -34,8 +34,8 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 |---|---|---|---|---|
 | B0 | DONE. Mesh abstraction layer: nodes, elements, boundary edges, element lookup, patch plots (A) | M | - | today constraints, loads, recovery and plots assume the structured grid |
 | B1 | DONE. Graded structured meshes (non-uniform spacing) | M | B0 | cheapest accuracy gain |
-| B2 | General quadrilaterals (skew, trapezoid, curved outlines), isoparametric MITC4 | L | B0 | |
-| B3 | Mapped O-grid meshes around circular holes and notches | L | B2 | exact circular boundary, enables A3 |
+| B2 | DONE for four straight edges (sprint 3: plateQuadMesh, plateSkewMesh, plateSolveQ, plateSolveSkew; inclined edge frames; rows T1-T10); curved outlines left for later (X48). General quadrilaterals (skew, trapezoid, curved outlines), isoparametric MITC4 | L | B0 | |
+| B3 | DONE (sprint 3: plateHoleMesh O-grid with the exact circular boundary, plateSolveHole; V-notches with B7). Mapped O-grid meshes around circular holes and notches | L | B2 | exact circular boundary, enables A3 |
 | B4 | Triangular / unstructured meshes (delaunayTriangulation is base MATLAB), polygon outlines with holes, MITC3, patch recovery | XL | B0, B2 | only if B1-B3 are not enough |
 | B5 | Higher-order elements (Q8/Q9 with MITC) | L | B2 | accuracy per DOF |
 | B7 | DONE except general polygon cutouts and published notch Kt charts. V-NOTCHES and polygonal cutouts (triangle, slot, polygon) in the plate solver (U). Step 1 (M): triangular / polygon cutout by element masking like the existing shapes, flagged as staircase and tip singularity (indicative only). Step 2 (L): flanks and tip resolved by a conforming mesh (mapped / graded around the tip), notch-tip stress-intensity or Kt versus published values (Peterson charts, Neuber) | M / L | B0, B2 (step 2), B3 | sharp tip is a singularity: report notch stress intensity or a stress at a stated distance, never the peak element value; links to A3 and E1 |
@@ -133,6 +133,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | X45 | Buckling and natural frequencies at the secant / tangent stiffness of a preload; check: Hahn 1973 (+-45 plate, a/b = 0.5, b/t = 40: 4.8 % lower, no change for integer a/b) | E9 | today they use the initial stiffness and say so |
 | X46 | Interlaminar shear with the gradient of the secant ply modulus (today the element's secant Qbar times the strain gradient) | E9 | indicative values, as before |
 | X47 | Unloading, permanent shear strain and non-proportional load paths in the plate (deformation theory today; with X39) | E9 | the report states proportional loading |
+| X48 | Curved plate outlines (not only the circular hole of B3): isoparametric edges or a mapped mesh to a curved boundary | B2 | the four-sided outline has straight edges |
 
 ## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/, then the listed check is added)
 | Paper | For | What it would add |
