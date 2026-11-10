@@ -185,6 +185,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `edgeAttract` | private | `[ax,ay,why] = edgeAttract(c)` | a fixed or clamped edge (both rotations or both in-plane displacements held) along x = const or y = const |
 | `edgeLoads` | private | `F = edgeLoads(F,lines,g)` | edge line loads [edge s1 s2 qx qy qz], force per length (edge 1 L, 2 R, 3 B, 4 T; s1 = s2 = 0 is the whole edge), linear shape functions |
 | `edgeSegment` | private | `[e_,i1,i2] = edgeSegment(ed,k,nx,ny)` | segment k of edge ed (1 L, 2 R, 3 B, 4 T): the element next to it and its two end nodes |
+| `edgeShares` | private | `[nodes,sh] = edgeShares(m,i1,i2,t1,t2,p_,q_)` | consistent nodal shares of a unit line load on the part [p_, q_] of the straight boundary edge i1 (at t1) - i2 (at t2): linear shape |
 | `eigPairs` | private | `[V,d] = eigPairs(A,B,k,which)` | k eigenpairs of A v = d B v (A, B symmetric, B positive definite): which = 'largest' (descending) or 'smallest' (ascending); |
 | `equiLines` | private | `t = equiLines(t0,rho,n)` | n+1 node lines that give every new element the same share of the integral of the density rho (piecewise constant on the |
 | `freeStrain` | private | `eHTp = freeStrain(R,NM)` | hygrothermal free strain per ply surface (a temperature gradient varies within a ply); zero when the hygrothermal load is not |
@@ -201,6 +202,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `meshAttractCut` | private | `[ax,ay,why] = meshAttractCut(P)` | grading attractors [from to] of the cutouts: rectangle edges, circular hole span, V-notch root |
 | `meshAttractPts` | private | `[ax,ay,why] = meshAttractPts(P)` | grading attractors of the point loads with a non-zero force or moment, and of the constraints (consAttract) |
 | `meshGrade` | private | `xs = meshGrade(att,L,n,ratio)` | n + 1 node lines on 0..L graded toward the attractor intervals att (size grows linearly with the distance, ratio x the smallest a |
+| `meshOrder` | private | `m = meshOrder(m,P)` | element order of a quadrilateral mesh: P.order = 9 gives the 9-node MITC9 mesh (plateQuad9, roadmap B5); 4 or absent keeps 4 nodes |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `orientOf` | public | `o = orientOf(xy)` |  |
@@ -248,6 +250,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateNotchOutline` | public | `g = plateNotchOutline(a,b,xt,yt,alpha,rho,edge)` | PLATENOTCHOUTLINE  geometry of a symmetric V-notch in the rectangle a x b (roadmap B7): axis normal to the notched plate edge. |
 | `plateProbe` | public | `out = plateProbe(Res,v,kind,p1,p2,n)` | PLATEPROBE  value of a plate result field at a point or along a line (probe / path plot, roadmap C4). |
 | `plateProbeQ` | public | `out = plateProbeQ(Res,v,kind,p1,p2,n)` | PLATEPROBEQ  value of a result field at a point or along a line on a quadrilateral mesh (probe / path plot, roadmap C4 for roadmap B3 meshes). |
+| `plateQ9B` | private | `[B,Bs,dJ,N] = plateQ9B(xy,xi,et)` | strain-displacement matrices of the 9-node plate element at (xi,et), xy = 9 x 2 node coordinates: B (6 x 45) [eps0; kappa] from the |
+| `plateQ9Shape` | private | `[N,Nxi,Net] = plateQ9Shape(xi,et)` | biquadratic Lagrange shape functions of the 9-node quadrilateral and their natural derivatives (1 x 9 each); node order: corners |
+| `plateQ9Strain` | public | `e6 = plateQ9Strain(m,e,ue)` | PLATEQ9STRAIN  generalised strains [eps0; kappa] (6 x 1) at the centre of element e of a 9-node mesh (roadmap B5); ue = its 45 DOF. |
+| `plateQuad9` | public | `m = plateQuad9(m)` | PLATEQUAD9  9-node version of a 4-node quadrilateral mesh (roadmap B5): a node at the middle of every element edge (shared by the |
 | `plateQuadAssemble` | public | `[K,F,edof,info] = plateQuadAssemble(PQ)` | PLATEQUADASSEMBLE  global stiffness matrix and load vector of a plate on a general quadrilateral mesh (roadmap B2 / B3). |
 | `plateQuadB` | private | `[B,Bs,dJ] = plateQuadB(xy,xi,et)` | strain-displacement matrices of the general quadrilateral Mindlin element (isoparametric, MITC4 transverse shear) at the natural point |
 | `plateQuadCov` | private | `r = plateQuadCov(xy,xp,ep,which)` | covariant transverse shear strain row (1 x 20) at the natural point (xp,ep): which = 1: gamma_xi = w,xi + x_xi bx + y_xi by, |
@@ -282,12 +288,15 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `pressureLoads` | private | `F = pressureLoads(F,press,g)` | pressure rows [p x1 y1 x2 y2]: the whole plate exactly (lumped quarters), a patch by 2 x 2 Gauss points inside it |
 | `probePoints` | private | `[out,x,y] = probePoints(p1,p2,n)` | n equally spaced points on the line p1 -> p2 (one point p1 when n = 1): out.s distance along the line, out.x, out.y, out.v = NaN, |
 | `ptSegDist` | public | `d = ptSegDist(p,xy)` | distance from point p to segment xy = [x1 y1 x2 y2] |
+| `q9Cov` | private | `r = q9Cov(xy,xp,ep,which)` | covariant transverse shear strain row (1 x 45) of the 9-node element at the natural point (xp,ep): which = 1: gamma_xi = |
+| `q9Element` | private | `[Ke,fe] = q9Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 9-node MITC9 element (xy 9 x 2), 3 x 3 Gauss points: bending-membrane and transverse shear |
 | `quadConflicts` | private | `st = quadConflicts(st)` | conflicting frames at a node: lock both global components (owner of a component not yet owned = the conflicting constraint) |
 | `quadConsNodes` | private | `[idx,w_] = quadConsNodes(s,m,tol,edgesM)` | mesh nodes on constraint s (a point must coincide with a node, a line must touch two or more); w_ warns when the touched nodes |
 | `quadConsPairs` | private | `st = quadConsPairs(st,s,idx,phi,c)` | record the in-plane (dof 1,2) and rotation (dof 4,5) requests of constraint c at nodes idx in the frame angle phi; a node already |
 | `quadConstraints` | private | `[owner,fixed,st,warnC] = quadConstraints(PQ,m,nd,tol)` | constraints on a quadrilateral mesh: w fixed directly, the pairs (u,v) and (bx,by) in the frame of their edge (st.frame angle per |
 | `quadEdgeLoads` | private | `F = quadEdgeLoads(F,PQ,m,tol)` | edge line loads PQ.lines (rows [edge s1 s2 qx qy qz], roadmap B8) on the boundary mesh edges of the side (of the rectangle or of |
 | `quadElement` | private | `[Ke,fe] = quadElement(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one quadrilateral (corners xy, 4 x 2), 2 x 2 Gauss points: bending-membrane and shear stiffness, |
+| `quadElementType` | private | `[C,elemFn] = quadElementType(m)` | element connectivity and element routine of a quadrilateral mesh: 9-node MITC9 (m.type 'quad9', plateQuad9) or 4-node MITC4 |
 | `quadFrameT` | private | `[T,useT] = quadFrameT(st,nd)` | frame transformation U = T*U' to the edge frames of the constrained nodes (identity, useT false, without inclined constraints) |
 | `quadLock` | private | `[owner,fixed] = quadLock(st,owner,fixed)` | fix the requested components of each pair (in the frame of the node) and record their owners |
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |

@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 7: B5 9-node MITC9 plate element (test-first; papers supplied by the user)
+- plateQuad9 upgrades any quadrilateral mesh to 9 nodes (mid-side and centre nodes; m.quads stays the corner connectivity, so plots, gradients and the probe are unchanged). Transverse shear tied as in Bucalem and Bathe 1993 Fig. 2; in-plane strains displacement-based (flat plate); 3 x 3 Gauss. Consistent quadratic edge loads, constraints on the sub-edges, recovery at the element centre. Large deflection refused on 9-node meshes.
+- GUI: element order list (4-node MITC4 / 9-node MITC9) for the exact hole / notch mesh and the four-sided outline, saved in the model (old models load 4-node). The rectangular grid keeps its own 4-node solver.
+- Checks BL1-BL8, G93: patch tests on a distorted mesh (1e-11), thin plate a/h = 1000 against Kirchhoff (0.17 %), Ochoa and Reddy 1992 Table 3.7-2 (4 x 4 within 1 % of the book, 8 x 8 within 0.1 % of an own Navier series: largest error 0.085 of tolerance), 4 x 4 MITC9 three times more accurate than 8 x 8 MITC4 at equal nodes, uniform membrane strain from edge loads; benchmarks/mitc9.source.txt.
+- Levers: touched functions complexity <= 9 (quadEdgeLoads 10 -> 9), 72 recorded 4-node calls replay identically, pkgtool passed, runGuiTest 99 of 99.
+
 ## sprint 7: E9 nonlinear in-plane shear in the plate solver (test-first; papers supplied by the user)
 - Option 7 now reaches the plate (static analysis, first-order shear theory, rectangular grid with cutouts): every element takes the secant ply shear moduli of its own strains (Ramberg-Osgood K, n from the material table), rebuilt until they settle, over 10 load steps. Element ABD = initial ABD + sum (r - 1) G12 D(theta) (Q66 enters Qbar linearly; no hygrothermal part). The ply rule is written once (core/secantShear, used by cltSecant and, through failure/plySecant, by the plate).
 - Recovery with the element ABD and secant Qbar (resultants, ply stresses, failure indices; interlaminar shear with the modulus gradient neglected: indicative); the first-ply failure load comes from the load history (as large deflection; interpolated, extrapolated below the first step or 1/FI for one step).
