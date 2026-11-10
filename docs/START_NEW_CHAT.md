@@ -7,10 +7,12 @@ In Claude Code (desktop app, Code tab), open the CLT_Analyzer folder and say:
 The code, documents and validation data are all in this git repository; the papers (docs/*.pdf, validation/benchmarks/sources/*.pdf)
 stay local. Check the state with `runAll` in MATLAB R2025b (about 30 min; the GUI test about 15 min of it).
 
-## State (2026-11-10)
-- Branch main, nothing pushed (the user pushes). Last full run: runValidation 471, runSmokeTest 36, runBenchmarks 39, runGuiTest 98, all PASS.
-- Roadmap (docs/ROADMAP.md): phases A, C, D, E, F done; B0-B3, B6 (levels 1-2), B7, B8 done. Open: B4 (triangle meshes, MITC3),
-  B5 (9-node MITC9). Planned and confirmed by the user on 2026-11-10 (plan below); "Future possibilities" X1-X48 are the skipped parts.
+## State (2026-11-10, end of sprint 7)
+- Branch main, nothing pushed (the user pushes). Last full run: see the B4 / B5 CHANGELOG entries and the commit after them
+  (runValidation, runSmokeTest, runBenchmarks, runGuiTest).
+- Roadmap (docs/ROADMAP.md): phases A, C, D, E, F done; B0-B3, B5, B6 (levels 1-2), B7, B8 done; B4 done at solver level.
+  "Future possibilities" X1-X54 are the skipped parts; the natural next steps are X51 (GUI free outline on triangles), X49
+  (frequencies / buckling on the quadrilateral and triangle meshes, Ochoa and Reddy Tables 3.7-3 / 3.7-4) and X52 (SPR).
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
 ## Workflow the user asked for (every roadmap step)
@@ -42,23 +44,18 @@ stay local. Check the state with `runAll` in MATLAB R2025b (about 30 min; the GU
 - GUI (CLT_Laminate_Analyzer.m) is one function with nested callbacks sharing one workspace: check a new top-level name with grep.
 - PDF text: pdftotext -layout; scanned books: "/c/Program Files/Calibre2/app/bin/pdftoppm.exe" -r 75 -gray -f P -l P -png, then read
   the image.
+- The Read tool cannot render PDF pages here (pdftoppm not on PATH); text of a born-digital PDF: "/c/Program Files/Calibre2/ebook-convert.exe" in.pdf out.txt.
+- Group runners for a single group: runValidation(false,{'BK'}) in a small script run with matlab -batch (the scratch scripts of a chat are lost).
 
-## Plan B4 / B5 (confirmed 2026-11-10; papers supplied: Lee & Bathe 2004 MITC3, Bucalem & Bathe 1993 MITC9, Zienkiewicz & Zhu 1992,
-## Bathe Finite Element Procedures 2014, Ochoa & Reddy 1992)
-- Shared: mesh object gets m.type ('quad4' | 'tri3' | 'quad9'), m.elems (connectivity), m.faces (corner nodes for plots and edges);
-  plateQuadMesh fills them for 4-node meshes; the ~12 files that read m.quads move to elems / faces with a per-type element routine.
-  Pin the 4-node path first (pinRec_ on plateSolveQ, plateQuadAssemble, plateRecover, plateProbeQ, plateAccuracyQ).
-- B5 first: quad4 -> quad9 upgrade of any quadrilateral mesh (shared mid-side nodes), MITC9 (9-node Lagrange, assumed transverse
-  shear at the 2 x 3 tying points, 3 x 3 integration), element-order choice in the GUI. Rows BL: Ochoa & Reddy Table 3.7-2 (two-layer
-  antisymmetric cross-ply, uniform load, a/h = 10, material 1: E1/E2 = 25, G12 = G13 = 0.5 E2, G23 = 0.2 E2, nu12 = 0.25, k = 5/6;
-  SS1 supports: centre w*E2*h^3*100/(p*a^4) = 1.950 for N = 2, 0.958 for N = 10 with a 2 x 2 nine-node quarter plate = 4 x 4 full),
-  convergence to the Navier series, patch tests, no thin-plate locking, better convergence rate than quad4.
-- B4: polygon outline + holes (cutout table) -> constrained delaunayTriangulation with interior points at a target size, quality
-  report; MITC3 (Lee & Bathe 2004); optional nodal smoothing by SPR (Zienkiewicz & Zhu 1992); GUI 'free outline (triangle mesh)'.
-  Rows BK: patch tests, rigid-body modes, convergence to Navier, a/h = 1000 no locking, clamped circular plate w = q a^4/(64 D),
-  triangle vs O-grid holed plate, equilibrium.
-- Later (X rows): frequencies / buckling on these meshes (Ochoa & Reddy Tables 3.7-3, 3.7-4), mesh advisor level 3 on triangles,
-  curved edges (X48), nonlinear shear on these meshes (X44).
+## Meshes and elements as built (B4 / B5; differs from the first plan, which wanted m.faces and a move of every m.quads reader)
+- One mesh struct for plateSolveQ: m.X, m.quads (E x 4 corners: plots, gradients, edge searches, probe), m.nn, m.E, quality fields.
+  4-node: no m.type. 9-node (plateQuad9): m.type 'quad9', m.elems (E x 9), m.edges (sub-edges), m.cedges / m.cmid.
+  Triangles (plateTriMesh): m.type 'tri3', m.elems (E x 3), m.quads = [elems elems(:,3)] (degenerate), m.edges.
+- Dispatch points: plate/private/quadElementType (element routine), plateQuadStrain (recovery), edgeShares (edge loads),
+  quadConstraints (m.edges), quadSolve (large deflection: 4-node only), meshOrder (P.order = 9 in plateSolveHole / plateSolveSkew).
+- GUI: element order list (4-node / 9-node) for the exact hole / notch mesh and the four-sided outline. Triangles are not in the GUI
+  yet (X51); plateProbeQ and aqMesh assume quadrilaterals.
+- Rows: BL (MITC9, benchmarks/mitc9.source.txt), BK (MITC3 and the mesher, benchmarks/mitc3.source.txt), G93.
 
 ## Memory (Claude Code auto-memory, loaded each session)
-record-skipped-work-on-roadmap, ask-for-papers, papers-to-obtain, ub-mode-workflow, review-fixes-before-e9 (done).
+record-skipped-work-on-roadmap, ask-for-papers, papers-to-obtain, ub-mode-workflow.

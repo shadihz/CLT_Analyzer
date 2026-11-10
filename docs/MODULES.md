@@ -282,7 +282,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateStiffness` | private | `K = plateStiffness(P,g,isR)` | global stiffness (FSDT, or RZT with psix, psiy per node after the 5*nn DOF); removed elements carry none |
 | `plateStiffnessE` | private | `K = plateStiffnessE(P,g,ABDe)` | global stiffness with one ABD per element (E x 36); elements of one size and (within 1e-12) one ABD share their element matrix, |
 | `plateStrainReport` | public | `lines = plateStrainReport(Rec,R,L)` | PLATESTRAINREPORT  largest ply strains of a plate result against the material strain limits (text lines for the report). |
+| `plateT3B` | private | `[B,Bs,A,N] = plateT3B(xy,r,s)` | strain-displacement matrices of the 3-node MITC3 plate element at the natural point (r,s), xy = 3 x 2 corner coordinates: B (6 x 15) |
+| `plateT3Strain` | public | `e6 = plateT3Strain(m,e,ue)` | PLATET3STRAIN  generalised strains [eps0; kappa] (6 x 1, constant) of element e of a triangle mesh (roadmap B4); ue = its 15 DOF. |
 | `plateTransient` | private | `[tr,Uf,ftp] = plateTransient(P,g,Kf,Ff,free,map)` | linear transient response (roadmap E7, Newmark average acceleration) with the w history at the probe node (default: plate centre) |
+| `plateTriMesh` | public | `m = plateTriMesh(outline,holes,hmax,pts)` | PLATETRIMESH  triangle mesh of a polygon outline with polygon holes (roadmap B4), for the 3-node MITC3 element of plateSolveQ. |
 | `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
 | `pointForces` | private | `F = pointForces(F,pts,g)` | point loads [x y Fx Fy Fz Mbx Mby] through the shape functions of the active element that holds the point |
 | `pressureLoads` | private | `F = pressureLoads(F,press,g)` | pressure rows [p x1 y1 x2 y2]: the whole plate exactly (lumped quarters), a patch by 2 x 2 Gauss points inside it |
@@ -296,7 +299,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadConstraints` | private | `[owner,fixed,st,warnC] = quadConstraints(PQ,m,nd,tol)` | constraints on a quadrilateral mesh: w fixed directly, the pairs (u,v) and (bx,by) in the frame of their edge (st.frame angle per |
 | `quadEdgeLoads` | private | `F = quadEdgeLoads(F,PQ,m,tol)` | edge line loads PQ.lines (rows [edge s1 s2 qx qy qz], roadmap B8) on the boundary mesh edges of the side (of the rectangle or of |
 | `quadElement` | private | `[Ke,fe] = quadElement(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one quadrilateral (corners xy, 4 x 2), 2 x 2 Gauss points: bending-membrane and shear stiffness, |
-| `quadElementType` | private | `[C,elemFn] = quadElementType(m)` | element connectivity and element routine of a quadrilateral mesh: 9-node MITC9 (m.type 'quad9', plateQuad9) or 4-node MITC4 |
+| `quadElementType` | private | `[C,elemFn] = quadElementType(m)` | element connectivity and element routine of the mesh: 9-node MITC9 (m.type 'quad9', plateQuad9), 3-node MITC3 (m.type 'tri3', |
 | `quadFrameT` | private | `[T,useT] = quadFrameT(st,nd)` | frame transformation U = T*U' to the edge frames of the constrained nodes (identity, useT false, without inclined constraints) |
 | `quadLock` | private | `[owner,fixed] = quadLock(st,owner,fixed)` | fix the requested components of each pair (in the frame of the node) and record their owners |
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
@@ -334,6 +337,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `shearStiffness` | public | `As = shearStiffness(R,L,kappa)` | transverse shear stiffness [gxz;gyz] -> [Qx;Qy] from the material inputs G13, G23 (environment-adjusted, R.Me) |
 | `shp` | private | `[N,Nx,Ny] = shp(xi,et,hx,hy)` | bilinear shape functions of a rectangular element hx x hy and their x, y derivatives (natural derivatives / element size) |
 | `solveMode` | private | `[amode,isR,nlin,nlOn,trOn,secOn] = solveMode(P)` | analysis mode of a plateSolve input: amode (static, modal, buckle, transient), isR (refined zigzag theory), nlin (large deflection |
+| `t3Cov` | private | `row = t3Cov(J,r,s,k)` | covariant shear row (1 x 15) at (r,s): k = 1: gamma_r = w,r + x_r bx + y_r by; k = 2: gamma_s |
+| `t3Element` | private | `[Ke,fe] = t3Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 3-node MITC3 element (xy 3 x 2): membrane-bending part exact with one point (constant strains), |
+| `triLattice` | private | `Xi = triLattice(loops,P,hmax)` | interior nodes: equilateral lattice of spacing hmax inside the outline (loops{1}) and outside the holes, kept 0.6 hmax away from the |
+| `triLoop` | private | `[P,C] = triLoop(V,hmax,off)` | boundary points of one closed polygon V (n x 2): every edge split into ceil(length / hmax) equal parts (vertices kept); C = the |
+| `triMeshData` | private | `m = triMeshData(X,T)` | mesh object of a triangle mesh (fields as plateQuadMesh, see plateTriMesh); unused points dropped, elements turned counter-clockwise |
+| `triSmooth` | private | `[X,T] = triSmooth(P,Xi,Cn,nf)` | constrained Delaunay triangulation of the fixed points P (first nf nodes, boundary and required points) and the interior nodes Xi, |
 | `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point |
 
 ## report
