@@ -8,8 +8,8 @@ The code, documents and validation data are all in this git repository; the pape
 stay local. Check the state with `runAll` in MATLAB R2025b (about 30 min; the GUI test about 15 min of it).
 
 ## State (2026-11-10, end of sprint 7)
-- Branch main, nothing pushed (the user pushes). Last full run: see the B4 / B5 CHANGELOG entries and the commit after them
-  (runValidation, runSmokeTest, runBenchmarks, runGuiTest).
+- Branch main, nothing pushed (the user pushes). Last full run (2026-11-10, after B4 / B5): runValidation 491, runSmokeTest 36,
+  runBenchmarks 39, runGuiTest 99, dependency check 396 files: all PASS.
 - Roadmap (docs/ROADMAP.md): phases A, C, D, E, F done; B0-B3, B5, B6 (levels 1-2), B7, B8 done; B4 done at solver level.
   "Future possibilities" X1-X54 are the skipped parts; the natural next steps are X51 (GUI free outline on triangles), X49
   (frequencies / buckling on the quadrilateral and triangle meshes, Ochoa and Reddy Tables 3.7-3 / 3.7-4) and X52 (SPR).
