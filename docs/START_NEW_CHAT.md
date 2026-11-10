@@ -9,7 +9,7 @@
 3. First message:
 
 > Read docs/START_NEW_CHAT.md and docs/PROJECT_CONTEXT.md sections 1-8 and 10 (8 is the working protocol; 9 and 11 are history),
-> then do the start-of-chat checks.
+> then do the start-of-chat checks (including the skills review).
 > Today's task: <task, e.g. "Plan X51 (triangle meshes in the GUI)">.
 
 ## Start-of-chat checks (Claude does these before the task)
@@ -18,9 +18,24 @@
    reading its title). Report which arrived and which are still missing; for each arrival offer to add its check (column "For") and to
    move the row out of the list. Also check the memory note papers-to-obtain.
 3. Do not run runAll unless asked (about 30 min); quick health check: pkgtool check (command below) and one validation group.
+4. Skills review (once per chat, at most about 5 tool calls, report in 10 lines or less, then one question):
+   a. Skills in use (section "Skills" below): can any be used more cheaply this chat? (e.g. ub-mode plan inline instead of a
+      subagent, ponytail level, review level, group runs instead of runAll, skip a lever the change cannot affect).
+   b. Installed but unused skills that could help coding quality or token use (look at the skills list of the session; candidates
+      noted below): name the one or two that fit today's task and why.
+   c. New skills / plugins: search the catalog (SuggestSkills / SearchPlugins with keywords such as "matlab", "token", "context",
+      "refactor", "test") and show install cards for what fits. Never install or enable anything without the user's yes.
+   d. Skip anything on the "Declined" list below unless it changed; add the user's new declines there (and commit).
 
 The code, documents and validation data are all in this git repository; the papers (docs/*.pdf, validation/benchmarks/sources/*.pdf)
 stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; the GUI test about 15 min of it).
+
+## Skills
+- In use: ub-mode (workflow for every roadmap step), ecc:plan (plan and wait), ecc:tdd-workflow (RED then GREEN), ponytail (lean
+  code, level full, switched on by a session hook), code-review / ponytail:ponytail-review (reviews), MATLAB MCP (short calls only).
+- Installed, not used yet, worth a look for token use and code quality: claude-context-optimizer (cco-budget, cco-clean, cco-tools),
+  ecc:context-budget, ecc:token-budget-advisor, ecc:strategic-compact, simplify, ecc:refactor-clean.
+- Declined by the user: none yet.
 
 ## State (2026-11-10, end of sprint 7)
 - Branch main, nothing pushed (the user pushes). Last full run (2026-11-10, after B4 / B5): runValidation 491, runSmokeTest 36,
