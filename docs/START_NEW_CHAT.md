@@ -1,17 +1,31 @@
 # How to start a new chat
 
-In Claude Code (desktop app, Code tab), open the CLT_Analyzer folder and say:
+## Setup (once per new chat)
+1. Put any newly obtained papers into validation/benchmarks/sources/ under the suggested file names of the ROADMAP section
+   "Papers to obtain" (any name works; the suggested one makes the check unambiguous).
+2. Claude desktop app -> Code tab -> new session -> choose the folder CLT_Analyzer (this repository) as the working directory.
+   Keep the same plugins / skills (ub-mode, ecc, ponytail); MATLAB R2025b must be installed (the MATLAB MCP server is optional; long
+   runs use matlab -batch).
+3. First message:
 
-> Read docs/START_NEW_CHAT.md and docs/PROJECT_CONTEXT.md (section 8 is the working protocol). Today's task: <task>.
+> Read docs/START_NEW_CHAT.md and docs/PROJECT_CONTEXT.md (section 8 is the working protocol), then do the start-of-chat checks.
+> Today's task: <task, e.g. "Plan X51 (triangle meshes in the GUI)">.
+
+## Start-of-chat checks (Claude does these before the task)
+1. `git status` and `git log --oneline -5`: branch main, clean working tree.
+2. Papers: list validation/benchmarks/sources/ and compare with ROADMAP "Papers to obtain" (by file name, else by opening the PDF and
+   reading its title). Report which arrived and which are still missing; for each arrival offer to add its check (column "For") and to
+   move the row out of the list. Also check the memory note papers-to-obtain.
+3. Do not run runAll unless asked (about 30 min); quick health check: pkgtool check (command below) and one validation group.
 
 The code, documents and validation data are all in this git repository; the papers (docs/*.pdf, validation/benchmarks/sources/*.pdf)
-stay local. Check the state with `runAll` in MATLAB R2025b (about 30 min; the GUI test about 15 min of it).
+stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; the GUI test about 15 min of it).
 
 ## State (2026-11-10, end of sprint 7)
 - Branch main, nothing pushed (the user pushes). Last full run (2026-11-10, after B4 / B5): runValidation 491, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 99, dependency check 396 files: all PASS.
-- Roadmap (docs/ROADMAP.md): phases A, C, D, E, F done; B0-B3, B5, B6 (levels 1-2), B7, B8 done; B4 done at solver level.
-  "Future possibilities" X1-X54 are the skipped parts; the natural next steps are X51 (GUI free outline on triangles), X49
+- Roadmap (docs/ROADMAP.md): every main row A-F done (B4 at solver level, B6 levels 1-2); open questions closed. Only "Future
+  possibilities" remain (X1-X54, X27 done); natural next steps: X51 (GUI free outline on triangles), X49
   (frequencies / buckling on the quadrilateral and triangle meshes, Ochoa and Reddy Tables 3.7-3 / 3.7-4) and X52 (SPR).
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
