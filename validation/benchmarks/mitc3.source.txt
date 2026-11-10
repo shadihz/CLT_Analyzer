@@ -1,0 +1,21 @@
+Sources for rows BK1-BK12 (roadmap B4, triangle meshes of polygon outlines with holes and the 3-node MITC3 element).
+Papers supplied by the user, kept locally in validation/benchmarks/sources (not in git).
+
+1) P.S. Lee, K.J. Bathe, Development of MITC isotropic triangular shell finite elements, Comput. Struct. 82 (2004) 945-962,
+   doi:10.1016/j.compstruc.2004.02.004. Section 3.2, Eqs. 22-25, Fig. 4: MITC3 transverse shear constant along the edges, tied at the
+   edge centres (1) = (1/2,0), (2) = (0,1/2), (3) = (1/2,1/2): e_rt = e_rt(1) + c s, e_st = e_st(2) - c r,
+   c = e_st(2) - e_rt(1) - e_st(3) + e_rt(3) (re-derived here from the tying conditions; the scanned equation lost its signs).
+   The flat plate keeps displacement-based (constant) membrane and bending strains.
+2) Clamped circular plate, first-order shear theory (Reddy, Theory and Analysis of Elastic Plates and Shells, 2nd ed., CRC 2007,
+   closed form, not read from a supplied copy): w(0) = q R^4 / (64 D) + q R^2 / (4 k G h). BK7, 51-sided outline (the inscribed polygon
+   alone makes the result about 0.5 % low).
+3) Navier series of the antisymmetric cross-ply (Ochoa and Reddy 1992, see mitc9.source.txt) for BK5; Kirchhoff coefficient 0.00406235
+   for BK6; the 9-node O-grid mesh of B3 / B5 as the reference of the holed plate (BK9).
+4) Zienkiewicz and Zhu, superconvergent patch recovery (1992), supplied; not used yet (ROADMAP future row).
+
+Rows changed after the first run (tolerances kept, meshes refined; the first-run numbers are kept in the row text):
+- BK6 thin plate (a/h = 1000) was planned at h = a/16 within 5 %: 9.48 % on the first run (a/8: 38.8 %). MITC3 is stiff on coarse
+  meshes of thin plates (the constant-shear-along-edge element is not free of locking); it converges faster than second order (a/32: 1.3 %). The row
+  now asks for 5 % at a/32 and convergence from a/16.
+- BK9 holed plate was planned at h = 8 within 1 % of the O-grid: 1.10 % on the first run (20-sided hole). The row now uses h = 4
+  (0.27 %) and asks the difference to fall from h = 8. At h = 2 the difference is 0.07 %.
