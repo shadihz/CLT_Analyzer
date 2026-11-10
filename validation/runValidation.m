@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BL','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -1908,6 +1908,98 @@ function P = biStrip(R,L,a,b,nx,ny,ro,p)
 % strip simply supported at x = 0 and x = a (w held; u, v held at one corner), free long edges, uniform pressure p
 P = biPlate(R,L,a,b,nx,ny,ro); P.press = [p 0 0 a b];
 P.cons = struct('x1',{0,a,0,a},'y1',{0,0,0,0},'x2',{0,a,0,a},'y2',{b,b,0,0},'dof',{logical([0 0 1 0 0]),logical([0 0 1 0 0]),logical([1 1 0 0 0]),logical([0 1 0 0 0])},'row',{1,2,3,4});
+end
+function [rows,ws] = v_BL(rows)
+% BL. 9-node MITC9 plate element on the quadrilateral meshes (roadmap B5): transverse shear tied as in Bucalem and Bathe 1993 (Fig. 2),
+% in-plane strains displacement-based (a flat plate has no membrane locking); Ochoa and Reddy 1992 Table 3.7-2; own Navier series
+% (benchmarks/mitc9.source.txt)
+a = 100; [X4,Q4] = blGrid(a,a,4,4); m4 = plateQuadMesh(X4,Q4); m9 = plateQuad9(m4);
+rng(2); Xd = m4.X; inD = Xd(:,1) > 1e-9 & Xd(:,1) < a-1e-9 & Xd(:,2) > 1e-9 & Xd(:,2) < a-1e-9; Xd(inD,:) = Xd(inD,:) + 0.2*a/4*(2*rand(nnz(inD),2) - 1);
+mD = plateQuad9(plateQuadMesh(Xd,Q4)); [ABDi,Asi] = blIso(1e4,0.3,1);
+KD = plateQuadAssemble(struct('mesh',mD,'ABD',ABDi,'As',Asi)); bnd = any(abs([mD.X mD.X] - [0 0 a a]) < 1e-9,2); dI = reshape(5*(find(~bnd)-1)' + (1:5)',[],1); kq = 1e-3;
+patchF = {@(x,y)[0 0 .5*kq*x^2 -kq*x 0],@(x,y)[0 0 kq*x*y -kq*y -kq*x],@(x,y)[1e-3*x 2e-4*y 0 0 0]}; patchN = {'constant curvature','constant twist','constant membrane strain'};
+for k = 1:3
+    U = zeros(5*mD.nn,1); for q = 1:mD.nn, U(5*(q-1) + (1:5)) = patchF{k}(mD.X(q,1),mD.X(q,2)); end
+    Rr = KD*U; rows(end+1,:) = rec(sprintf('BL%d MITC9 patch test on a distorted mesh (straight edges): %s (interior residual / max force)',k,patchN{k}),0,max(abs(Rr(dI)))/max(abs(Rr)),1e-9,'roadmap B5'); %#ok<AGROW>
+end
+[ABDt,Ast] = blIso(1e4,0.3,a/1000); Dt = 1e4*(a/1000)^3/(12*(1 - 0.3^2)); q0 = 1e-9;
+wt = blSolve(m9,ABDt,Ast,blSS(a,a,'Simply supported (hard)'),q0); wK = 0.00406235*q0*a^4/Dt;          % Kirchhoff, square, simply supported
+rows(end+1,:) = rec('BL4 thin isotropic square plate (a/h = 1000), simply supported, uniform load, 4 x 4 MITC9: centre deflection against the Kirchhoff value 0.00406235 q a^4 / D (no shear locking; relative error)',0,abs(wt/wK - 1),0.005,'roadmap B5');
+eB = zeros(1,2); pB = 1e-3; nB = [2 10]; refB = [1.950 0.958];
+for k = 1:2
+    [ABD,As,h] = blCross(nB(k),a); wf = @(n) blSolve(plateQuad9(plateQuadMesh(blGridX(a,n),blGridQ(n))),ABD,As,blSS1(a),pB)/(pB*a^4)*100*h^3;   % w E2 h^3 100 / (p a^4), E2 = 1
+    w4 = wf(4); w8 = wf(8); wN = blNavier(ABD,As,a,pB,99)/(pB*a^4)*100*h^3;
+    eB(k) = max(abs(w4/refB(k) - 1)/0.01, abs(w8/wN - 1)/0.001);
+end
+rows(end+1,:) = rec('BL5 Ochoa and Reddy Table 3.7-2: antisymmetric cross-ply (N = 2, 10), uniform load, a/h = 10, SS1: 4 x 4 MITC9 within 1 % of the book (1.950, 0.958; 2 x 2 nine-node quarter plate) and 8 x 8 within 0.1 % of the Navier series (largest error / tolerance)',0,max(eB),1,'roadmap B5: tolerances fixed before the run');
+w4q = blSolve(plateQuadMesh(blGridX(a,8),blGridQ(8)),ABDt,Ast,blSS(a,a,'Simply supported (hard)'),q0);   % equal node count (9 x 9): quad4 8 x 8 vs quad9 4 x 4
+rows(end+1,:) = rec('BL6 equal node count (9 x 9 nodes): 4 x 4 MITC9 is more accurate than 8 x 8 MITC4 on the thin plate (error ratio MITC9 / MITC4)',0,abs(wt/wK - 1)/abs(w4q/wK - 1),0.5,'roadmap B5');
+consM = struct('x1',{0,0},'y1',{0,0},'x2',{0,a},'y2',{a,0},'dof',{logical([1 0 1 1 1]),logical([0 1 0 0 0])},'row',{1,2});
+Rm = plateSolveQ(struct('mesh',mD,'ABD',ABDi,'As',Asi,'cons',consM,'lines',[2 0 0 5 0 0],'stab',false)); Um = Rm.U(Rm.edof);
+exM = ABDi(1:3,1:3)\[5;0;0]; e6c = zeros(mD.E,3); for e = 1:mD.E, s6 = plateQ9Strain(mD,e,Um(e,:)'); e6c(e,:) = s6(1:3); end
+rows(end+1,:) = rec('BL7 uniform edge tension on the distorted MITC9 mesh (consistent quadratic edge loads): uniform membrane strain in every element and equilibrium (max relative error)',0, ...
+    max(max(abs(e6c - exM'),[],'all')/max(abs(exM)), abs(Rm.sumLoad(1) + Rm.sumReact(1))/abs(Rm.sumLoad(1))),1e-9,'roadmap B5');
+okN = false; try, plateSolveQ(struct('mesh',m9,'ABD',ABDt,'As',Ast,'cons',blSS(a,a,'Simply supported (hard)'),'press',[q0 0 0 a a],'nlin',struct('on',true))); catch ME, okN = strcmp(ME.identifier,'plateSolveQ:order'); end
+rows(end+1,:) = rec('BL8 large deflection on a 9-node mesh is refused with a message (1 = refused)',1,double(okN),0,'roadmap B5');
+ws = struct();
+end
+
+function [X,Q] = blGrid(a,b,nx,ny)
+[xg,yg] = ndgrid(linspace(0,a,nx+1),linspace(0,b,ny+1)); X = [xg(:) yg(:)]; id = reshape(1:numel(xg),nx+1,ny+1);
+Q = zeros(nx*ny,4); e = 0;
+for j = 1:ny, for i = 1:nx, e = e + 1; Q(e,:) = [id(i,j) id(i+1,j) id(i+1,j+1) id(i,j+1)]; end, end
+end
+function X = blGridX(a,n), [X,~] = blGrid(a,a,n,n); end
+function Q = blGridQ(n), [~,Q] = blGrid(1,1,n,n); end
+
+function [ABD,As] = blIso(E,nu,h)
+% isotropic plate stiffness [N/mm, N, N.mm] and transverse shear stiffness (5/6)
+Qi = E/(1 - nu^2)*[1 nu 0; nu 1 0; 0 0 (1 - nu)/2]; ABD = [Qi*h zeros(3); zeros(3) Qi*h^3/12]; As = 5/6*E/(2*(1 + nu))*h*eye(2);
+end
+
+function [ABD,As,h] = blCross(N,a)
+% antisymmetric cross-ply (0/90/...) of N equal layers, material 1 of Ochoa and Reddy (3.7-1): E1/E2 = 25, G12 = G13 = 0.5 E2,
+% G23 = 0.2 E2, nu12 = 0.25, E2 = 1, k = 5/6; a/h = 10
+h = a/10; t = h/N; z = -h/2 + (0:N)*t; E1 = 25; E2 = 1; n12 = 0.25; G12 = 0.5; G13 = 0.5; G23 = 0.2; n21 = n12*E2/E1; den = 1 - n12*n21;
+Q0 = [E1/den n12*E2/den 0; n12*E2/den E2/den 0; 0 0 G12]; A = zeros(3); B = A; Dm = A; Asx = zeros(2);
+for k = 1:N
+    if mod(k,2), Qk = Q0; Gk = diag([G13 G23]); else, Qk = Q0([2 1 3],[2 1 3]); Gk = diag([G23 G13]); end   % 0 or 90 deg ply; shear [xz yz]
+    A = A + Qk*(z(k+1) - z(k)); B = B + Qk*(z(k+1)^2 - z(k)^2)/2; Dm = Dm + Qk*(z(k+1)^3 - z(k)^3)/3; Asx = Asx + 5/6*Gk*(z(k+1) - z(k));
+end
+ABD = [A B; B Dm]; As = Asx;
+end
+
+function w = blNavier(ABD,As,a,q,mmax)
+% Navier series of the antisymmetric cross-ply square plate with SS1 supports under uniform load (FSDT, Reddy): centre deflection
+A = ABD(1:3,1:3); B = ABD(1:3,4:6); D = ABD(4:6,4:6); w = 0;
+for m = 1:2:mmax
+    for n = 1:2:mmax
+        al = m*pi/a; be = n*pi/a; qmn = 16*q/(pi^2*m*n);
+        S = [A(1,1)*al^2 + A(3,3)*be^2, (A(1,2) + A(3,3))*al*be, 0, B(1,1)*al^2 + B(3,3)*be^2, (B(1,2) + B(3,3))*al*be;
+             0, A(3,3)*al^2 + A(2,2)*be^2, 0, (B(1,2) + B(3,3))*al*be, B(3,3)*al^2 + B(2,2)*be^2;
+             0, 0, As(1,1)*al^2 + As(2,2)*be^2, As(1,1)*al, As(2,2)*be;
+             0, 0, 0, D(1,1)*al^2 + D(3,3)*be^2 + As(1,1), (D(1,2) + D(3,3))*al*be;
+             0, 0, 0, 0, D(3,3)*al^2 + D(2,2)*be^2 + As(2,2)];
+        S = triu(S) + triu(S,1)'; c = S\[0; 0; qmn; 0; 0]; w = w + c(3)*sin(m*pi/2)*sin(n*pi/2);
+    end
+end
+end
+
+function cons = blSS(a,b,type)
+xy = [0 0 0 b; a 0 a b; 0 0 a 0; 0 b a b]; o = 'vvhh'; cons = struct('x1',{},'y1',{},'x2',{},'y2',{},'dof',{},'row',{});
+for k = 1:4, cons(end+1) = struct('x1',xy(k,1),'y1',xy(k,2),'x2',xy(k,3),'y2',xy(k,4),'dof',typeFlags(type,o(k)),'row',k); end %#ok<AGROW>
+end
+
+function cons = blSS1(a)
+% SS1 of Ochoa and Reddy (Fig. 3.7-1a): on an edge with normal n: u_s = 0, w = 0, phi_s = 0 (u_n and phi_n free)
+xy = [0 0 0 a; a 0 a a; 0 0 a 0; 0 a a a]; fl = {logical([0 1 1 0 1]),logical([0 1 1 0 1]),logical([1 0 1 1 0]),logical([1 0 1 1 0])};
+cons = struct('x1',num2cell(xy(:,1))','y1',num2cell(xy(:,2))','x2',num2cell(xy(:,3))','y2',num2cell(xy(:,4))','dof',fl,'row',{1,2,3,4});
+end
+
+function wc = blSolve(m,ABD,As,cons,q)
+% centre deflection of a square plate on mesh m under uniform pressure q
+R = plateSolveQ(struct('mesh',m,'ABD',ABD,'As',As,'cons',cons,'press',[q 0 0 m.a m.b]));
+[~,ic] = min(hypot(m.X(:,1) - m.a/2,m.X(:,2) - m.b/2)); wc = R.w(ic);
 end
 function [rows,ws] = v_BJ(rows)
 % BJ. one material schema (ub-mode review finding 1): every consumer follows materials/materialSchema
