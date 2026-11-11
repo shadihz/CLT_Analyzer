@@ -42,3 +42,12 @@ Rows and code changed after the first runs (disclosed):
   plies crack later than Yt says (in-situ strength, stage B).
 - First run of AK24 found no failure: the load step was scaled at load factor 1, where the residual stress dominated; it is now
   scaled far above the residual stresses.
+
+Roadmap X56 (rows AK36-AK40): the inclination parameters are material properties (materialSchema columns 29, 30: 'Puck p+', 'Puck p-',
+0 = none). Library values: Puck, Kopp, Knops 2002 Table 1, 'typical values for unidirectional plies with thermosetting matrix': carbon
+0.35 / 0.30 (T300/5208, AS4/3501-6, IM7/8552, T700, T800, M55J, BMI), glass 0.30 / 0.25 (E-glass and S2-glass / epoxy, E-glass /
+polyester and vinylester). No values for fabrics, mats, thermoplastics, aramid, boron, flax, metals, cores, adhesive: the report then
+names the material and shows no Puck numbers. Soden 1998 Table 1 was read again from the page image for E-glass/LY556: Xt 1140, Xc 570,
+Yt 35, Yc 114, S 72 MPa, GIc 165 J/m^2, as used here (Davila 2005 and Pinho 2005 quote other strengths for this ply).
+Fix found while adding the report block: a laminate of one ply failed with an error in puckDamage (its strengths reached puckIFF as a
+row, the stresses as a column). Laminates of two or more plies were not affected; row AK40 covers the single ply.

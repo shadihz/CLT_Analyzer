@@ -36,17 +36,24 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - Installed, not used yet, worth a look for token use and code quality: claude-context-optimizer (cco-budget, cco-clean, cco-tools),
   ecc:context-budget, ecc:token-budget-advisor, ecc:strategic-compact, simplify, ecc:refactor-clean, and the rest of ponytail
   (ponytail:ponytail-audit, ponytail:ponytail-debt, ponytail:ponytail-gain; ponytail ultra level for pushing back on scope).
-- Declined by the user: none yet.
+- Declined by the user (2026-11-11, because installed tools already cover them): Token Inspector, Token Shield, token-usage and the other
+  token trackers of the catalog (claude-context-optimizer does this), Deep Refactor (ecc:refactor-clean, simplify and ponytail do this),
+  agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-11, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (2026-11-11, after X1 stages A and B): runValidation 531,
-  runSmokeTest 36, runBenchmarks 39, runGuiTest 99, dependency check 407 files: all PASS.
+- Branch main, nothing pushed (the user pushes). Last full run (after X56 and X49; GUI test and the rest run separately): runValidation 546,
+  runSmokeTest 36, runBenchmarks 39, runGuiTest 100, dependency check 413 files: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
 - X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
   external-pressure tubes worse, 21 -> 27 %) and stage B (failure/inSituStrength, opt.insitu, rows AK28-AK35: first crack of the (0/90)
-  coupon 43 -> 123 MPa against 117.5; final failure not improved with Puck). Open rows: X2-X57 (X27, X54 done; X15 partly); natural
-  next steps: X56 (Puck and in-situ strengths in the GUI and report), X51, X49, X52. No paper is missing.
+  coupon 43 -> 123 MPa against 117.5; final failure not improved with Puck).
+- X56 partly: Puck p+ / p- are material properties (schema columns 29, 30) and the laminate report / GUI report tab show the Puck block
+  (rows AK36-AK40, G1c); open: Puck as a selectable criterion in the failure table, envelopes and plate; in-situ strengths in the report.
+- X49 done at solver level: plate/plateEigQ (frequencies and buckling on 4-node, 9-node and triangle meshes, rows BM1-BM10); the GUI
+  still offers static analysis only on these meshes.
+- Open rows: X2-X57 (X1, X27, X49, X54 done; X15, X56 partly). Natural next steps: X51 (triangle meshes in the GUI, with MITC3+ and the
+  frequency / buckling analyses), X52 (SPR), X50 (large deflection on 9-node meshes). No paper is missing.
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
 ## Workflow the user asked for (every roadmap step)

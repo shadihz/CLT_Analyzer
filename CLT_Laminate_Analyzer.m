@@ -2978,6 +2978,9 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
         end
         if size(dm0,2) == 22, dm0(:,23:24) = {0};  end                   % model saved before the sandwich core inputs existed
         if size(dm0,2) == 24, roO = shearLawData(dm0(:,1)); roO(isnan(roO)) = 0; dm0(:,25:26) = num2cell(roO); end   % saved before E8: the old name lookup as K, n
+        if size(dm0,2) == 26     % saved before the Puck parameters existed (roadmap X56): library values by name, else 0 = none
+            lbP_ = materialLibrary(''); [tfP_,ixP_] = ismember(dm0(:,1),lbP_(:,2)); pkP_ = zeros(size(dm0,1),2); pkP_(tfP_,:) = cell2mat(lbP_(ixP_(tfP_),29:30)); dm0(:,27:28) = num2cell(pkP_);
+        end
     end
 
     function apEnv(in)

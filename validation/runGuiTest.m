@@ -8,6 +8,7 @@ fig = setdiff(findall(0,'Type','figure'),old); assert(isscalar(fig),'runGuiTest:
 rows = cell(0,3);
 rows(end+1,:) = check('G1 start-up analysis succeeds',startsWithLabel(fig,'Analysis OK'),'status label');
 rows(end+1,:) = check('G1b laminate report shows the progressive damage block',hasText(fig,'PROGRESSIVE DAMAGE'),'report tab');
+rows(end+1,:) = check('G1c laminate report shows the Puck damage block (roadmap X56)',hasText(fig,'Puck action-plane model'),'report tab');
 cNs_ = findall(fig,'Tag','nlShear'); setBox(cNs_,true); push(fig,'Analyze');
 rows(end+1,:) = check('G48 nonlinear in-plane shear on: the laminate report shows the +-45 shear test block',startsWithLabel(fig,'Analysis OK') && hasText(fig,'+-45 SHEAR TEST'),'roadmap E3');
 setBox(cNs_,false); push(fig,'Analyze');
@@ -159,7 +160,7 @@ stubs = {'uiputfile','function [f,p] = uiputfile(varargin)\n[p,n,e] = fileparts(
 for k = 1:3, fid = fopen(fullfile(d,[stubs{k,1} '.m']),'w'); fprintf(fid,stubs{k,2}); fclose(fid); end
 cleanStubs = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s')})); rehash path;
 old = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow; fig = setdiff(findall(0,'Type','figure'),old); closer = onCleanup(@() delete(fig));
-tb = findall(fig,'Type','uitable'); tM = tb(arrayfun(@(x) size(x.Data,2) == 26 && strcmp(x.ColumnName{1},'Name'),tb)); tL = tb(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb));
+tb = findall(fig,'Type','uitable'); tM = tb(arrayfun(@(x) size(x.Data,2) == 28 && strcmp(x.ColumnName{1},'Name'),tb)); tL = tb(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tb));
 eds = findall(fig,'Type','uinumericeditfield'); eP = eds(arrayfun(@(x) isequal(x.Value,0.001),eds)); eP = eP(1); eP.Value = 0.1; eP.ValueChangedFcn(eP,[]); solve(fig);
 a = failLine(fig); rows = cell(0,3);
 y0 = tM.Data{1,8}; s0 = tM.Data{1,10}; yc0 = tM.Data{1,9}; dm = tM.Data; dm{1,9} = 4*yc0; dm{1,10} = 4*s0; tM.Data = dm; editCell(tM,1,8,4*y0);
@@ -237,7 +238,7 @@ rows(end+1,:) = check('G74 stiffness objective with allowed angles: stiffness in
 fO_ = fullfile(d,'opt.csv'); setappdata(0,'cltGuiTestFile',fO_); push(fig,'Export optimisation CSV...'); tC2_ = table(); if isfile(fO_), tC2_ = readtable(fO_,'Delimiter',','); end
 rows(end+1,:) = check('G75 the optimisation table is exported as CSV',height(tC2_) == size(tO_.Data,1) && width(tC2_) == numel(tO_.ColumnName),'LaminateOptimizer features');
 fI_ = fullfile(d,'mat.csv'); fidI_ = fopen(fI_,'w'); fprintf(fidI_,'material,property,value,sd,n,unit,source\nImpGr,E1,127.5,2.1,12,GPa,lab report 7\nImpGr,E2,9.3,,,GPa,\nImpGr,G12,5.0,,,GPa,\nImpGr,nu12,0.3,,,,\nImpGr,Xt,2200,110,18,MPa,\nImpGr,Xc,1400,,,MPa,\nImpGr,Yt,60,4,20,MPa,\nImpGr,Yc,220,,,MPa,\nImpGr,S,90,,,MPa,\n'); fclose(fidI_);
-tbI_ = findall(fig,'Type','uitable'); tMI_ = tbI_(arrayfun(@(x) size(x.Data,2) == 26 && strcmp(x.ColumnName{1},'Name'),tbI_)); nI_ = size(tMI_.Data,1);
+tbI_ = findall(fig,'Type','uitable'); tMI_ = tbI_(arrayfun(@(x) size(x.Data,2) == 28 && strcmp(x.ColumnName{1},'Name'),tbI_)); nI_ = size(tMI_.Data,1);
 setappdata(0,'cltGuiTestFile',fI_); push(fig,'Import materials...');
 rows(end+1,:) = check('G76 import materials from CSV: the material appears in the material table with its values, the status gives the source and the estimates',size(tMI_.Data,1) == nI_ + 1 && ...
     strcmp(tMI_.Data{end,1},'ImpGr') && tMI_.Data{end,2} == 127.5 && labelHas(fig,'Imported 1 material') && labelHas(fig,'estimated'),'roadmap F4');
@@ -272,7 +273,7 @@ tbL_.Data{1,1} = 'ImpGr'; push(fig,'Analyze'); okZ_ = labelHas(fig,'ImpGr') && l
 tbL_.Data = lay0_; push(fig,'Analyze');
 rows(end+1,:) = check('G81 imported materials without Zt, GIc, GIIc: unused they do not block the analysis (G80), used in a layer the message names them',okZ_ && startsWithLabel(fig,'Analysis OK'),'roadmap F4');
 cNs2_ = findall(fig,'Tag','nlShear'); mt1_ = lay0_{1,1}; rS_ = find(strcmp(tMI_.Data(:,1),mt1_),1); okK_ = false; okF_ = false;   % roadmap E8
-if size(tMI_.Data,2) == 26
+if size(tMI_.Data,2) == 28
     tMI_.Data(rS_,25:26) = {100,5}; setBox(cNs2_,true);
     okK_ = ~isempty(reportLine(fig,'+-45 SHEAR TEST')) && ~isempty(reportLine(fig,[mt1_ ': tau12']));
     GS_ = tMI_.Data{rS_,4}*1e3; tF_ = (10:10:100)'; gF_ = tF_/GS_ + (tF_/120).^6;
@@ -285,7 +286,7 @@ rows(end+1,:) = check('G83 Fit shear law: a pasted curve (gamma, tau) gives K, n
 mO_ = loadModel(fm); mO_.inputs.materials = mO_.inputs.materials(:,1:min(24,end)); oN_ = mO_.inputs.materials{rS_,1}; mO_.inputs.materials{rS_,1} = 'Old 3501';
 mO_.inputs.layers(strcmp(mO_.inputs.layers(:,1),oN_),1) = {'Old 3501'}; mO_.inputs.fail.nlShear = true; fO2_ = fullfile(d,'old.mat'); saveModel(fO2_,mO_);
 setappdata(0,'cltGuiTestFile',fO2_); push(fig,'Load model...'); iO_ = find(strcmp(tMI_.Data(:,1),'Old 3501'),1);
-rows(end+1,:) = check('G84 a model saved before E8 with nonlinear shear on loads with the old name lookup as K, n (results as before)',~isempty(iO_) && size(tMI_.Data,2) == 26 && ...
+rows(end+1,:) = check('G84 a model saved before E8 with nonlinear shear on loads with the old name lookup as K, n (results as before)',~isempty(iO_) && size(tMI_.Data,2) == 28 && ...
     isequal(cell2mat(tMI_.Data(iO_,25:26)),shearLawData({'Old 3501'})) && cNs2_.Value,'roadmap E8');
 setBox(cNs2_,false);
 % ---- every input button once (ub-mode review finding 5: these callbacks were never run by a test)
@@ -297,7 +298,7 @@ push(fig,'Mirror'); okMi_ = size(tL5_.Data,1) == 2*n1_ && isequal(tL5_.Data(end,
 sel5_(tL5_,(n1_+1):(2*n1_)); push(fig,'Delete'); sel5_(tL5_,n1_); push(fig,'Delete');
 rows(end+1,:) = check('G85 layer buttons: Add inserts after the selection, Up / Down move it, Mirror appends the flipped stack, Delete removes the selected rows (back to the start)', ...
     n1_ == n0_ + 1 && okUp_ && okDn_ && okMi_ && isequal(tL5_.Data,L0_),'review finding 5');
-tM5_ = tab5_(@(x) size(x.Data,2) == 26 && strcmp(x.ColumnName{1},'Name')); m0_ = size(tM5_.Data,1); sch_ = materialSchema();
+tM5_ = tab5_(@(x) size(x.Data,2) == 28 && strcmp(x.ColumnName{1},'Name')); m0_ = size(tM5_.Data,1); sch_ = materialSchema();
 push(fig,'New blank material'); okNew_ = size(tM5_.Data,1) == m0_ + 1 && isequal(tM5_.Data(end,2:end),{sch_.def});
 sel5_(tM5_,m0_ + 1); push(fig,'Delete selected material'); okDel_ = size(tM5_.Data,1) == m0_;
 fX_ = fullfile(d,'mats.csv'); setappdata(0,'cltGuiTestFile',fX_); push(fig,'Export materials (CSV)...'); okEx_ = isfile(fX_) && size(importMaterialCSV(fX_),1) == m0_;
@@ -343,7 +344,7 @@ cm_.Value = 3; clk_(); drawnow; okD_ = size(tC5_.Data,1) == c0_;
 cm_.Value = 4; clk_(); drawnow; okP_ = size(tP5_.Data,1) == p0_ + 1; dP_ = tP5_.Data; dP_(end,:) = []; tP5_.Data = dP_; cm_.Value = 1;
 push(fig,'SOLVE PLATE'); okF_ = true; try, pick(dF_(1),24); pick(dF_(1),28); pick(dF_(1),19); catch, okF_ = false; end
 rows(end+1,:) = check('G90 plate clicks and edits: place and delete a point constraint, add a point load by clicking; a coordinate edit onto an edge sets the edge region and back; interface stress and energy release fields shown',okA_ && okE_ && okD_ && okP_ && okF_,'review: helpers never run after the GUI split');
-tMG_ = findall(fig,'Type','uitable'); tMG_ = tMG_(arrayfun(@(x) size(x.Data,2) == 26,tMG_)); tLG_ = findall(fig,'Type','uitable');
+tMG_ = findall(fig,'Type','uitable'); tMG_ = tMG_(arrayfun(@(x) size(x.Data,2) == 28,tMG_)); tLG_ = findall(fig,'Type','uitable');
 tLG_ = tLG_(arrayfun(@(x) numel(x.ColumnName) == 3 && strcmp(x.ColumnName{1},'Material'),tLG_)); cNs3_ = findall(fig,'Tag','nlShear');
 rG_ = find(strcmp(tMG_.Data(:,1),tLG_.Data{1,1}),1); m0G_ = tMG_.Data(rG_,25:26); tPl_ = @() strjoin(string(findall(fig,'Type','uitextarea','-and','Tag','plateText').Value),newline);
 wOf_ = @() str2double(regexp(tPl_(),'max \|w\| = (\S+) mm','tokens','once')); push(fig,'SOLVE PLATE'); wLG_ = wOf_();

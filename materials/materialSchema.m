@@ -40,6 +40,8 @@ d = {
 'cell',  'Cell [mm] (0 = solid)',       100, 'mm',     'len',  1,    0,    false, 26
 'K12',   'shear K [MPa] (0 = linear)',  110, 'MPa',    'str',  1,    0,    false, 27
 'n12',   'shear n',                     60, '',        'none', 1,    0,    false, 28
+'pp',    'Puck p+ (0 = none)',          110, '',       'none', 1,    0,    false, 29
+'pm',    'Puck p- (0 = none)',          110, '',       'none', 1,    0,    false, 30
 };
 S = cell2struct(d,{'prop','header','width','unit','cls','toStruct','def','required','lib'},2);
 end

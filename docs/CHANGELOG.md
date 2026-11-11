@@ -1,5 +1,23 @@
 # Change log (validation-relevant)
 
+## sprint 8: X49, natural frequencies and linear buckling on general meshes (solver level)
+- plate/plateEigQ (private quadModal, quadBuckle, quadMG, quadPoints): consistent mass (all five DOF, rotary inertia) and geometric stiffness for the 4-node and 9-node quadrilaterals and the triangles (MITC3, MITC3+), with the constraints of plateSolveQ (inclined edges included). One routine gives the integration points of all three element families.
+- Checks BM1-BM10: equal to plateSolve on a rectangular 4-node mesh (2e-11, 3e-13); Ochoa and Reddy Tables 3.7-3 / 3.7-4 on the 8 x 8 nine-node mesh: the exact first-order shear solution to four digits in all nine cases, the printed thin-plate values to four digits, the printed thick-plate values within 2.8 % (they differ from the exact solution of the stated theory; BM3 restated after the first run, disclosed in benchmarks/eigq.source.txt); classical buckling in compression and shear within 0.05 % and 0.2 %; triangles: frequency 0.6 %, buckling 0.5 %, clamped circle 1.2 %; holed plate 0.3 % against the O-grid; six rigid-body modes; refused inputs.
+- An impossible mass distribution (I1^2 >= I0 I2, or no rotary inertia) is refused: it made the eigenvalue solver crash MATLAB in a first draft of a test.
+- Order of work: the solver files were written before the rows could be added (the validation file was being run); the rows and their tolerances were written before any result existed.
+- Levers: mutation 56 of 64 killed (the survivors change > to >= at exact boundaries, or a cap on the number of modes that small models never reach); pkgtool passed; no duplicated pair. Validation helper blCross takes the material and thickness; blNavier split into blNavierS and blNavierFreq.
+- Not done: these analyses in the GUI (X51), prestressed frequencies, Table 3.7-5 (angle-ply, SS-2).
+- Full run after X56 and X49: runValidation 546 of 546, smoke 36 of 36, benchmarks 39 of 39, dependency check 413 files (runAll without the GUI part); runGuiTest 100 of 100 (run separately, before the X49 rows were added; X49 touches no GUI code).
+
+## sprint 8: X56 (partly), Puck in the material data and the laminate report (test-first)
+- Two new material properties, Puck p+ and p- (materialSchema columns 29, 30; 0 = none): the material table, the library, CSV import and export follow the schema. Library values only where Puck, Kopp, Knops 2002 give them (unidirectional plies with a thermosetting matrix: carbon 0.35 / 0.30, glass 0.30 / 0.25).
+- Laminate report (and so the report tab of the GUI): block 'DAMAGE UP TO FINAL FAILURE (Puck action-plane model ...)' with the first inter-fibre failure, the final failure and its cause, the wedge warning, and the softened plies with their fracture mode and stiffness factors. A laminate with a ply material without parameters gets one line that names the material, no numbers.
+- puckDamage and puckIFF take one p+ / p- pair per material (hybrid laminates); P.mode added.
+- Fix: puckDamage failed with an error for a laminate of one ply (strengths passed as a row). Two or more plies were never affected; no validated number changes (the pinned stage A and stage B results are reproduced).
+- Checks AK36-AK40 and GUI row G1c. Soden's LY556 strengths were checked against the page image: ours are right.
+- Levers: mutation rpPuck 8 of 8, puckIFF 27 of 30, puckDamage 19 of 21, pkState 22 of 27 (survivors: equal-value boundary flips, and one that only the multi-material row AK39 of the real suite kills); pkgtool passed; no duplicated pair.
+- Not done: Puck as a selectable criterion in the failure table, envelopes and plate; in-situ strengths in the report (X56 open part, X57).
+
 ## sprint 8: X1 stage B, in-situ strengths (test-first; papers supplied by the user)
 - failure/inSituStrength: transverse tensile and shear strength of each ply as it sits in the laminate (Camanho et al. 2006 Eqs. 41, 43, 48-51; outer ply in tension Pinho 2005 Eq. 3.62): thick or thin embedded ply, thin outer ply, adjacent plies of one angle counted as one, shear nonlinearity beta. Needs GIc and GIIc and refuses to run without them. puckDamage and progressiveFailure take opt.insitu = true (default off: no existing result changes).
 - Checks AK28-AK35: Camanho Fig. 8 within 0.6 MPa (177.5, 102.5, 91.3, 65.6), his ratio 2.1 (ours 2.15), thick-ply limits and thin-ply closed forms exact, continuity in the thickness, clustered plies, refused inputs.

@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -1035,6 +1035,23 @@ for kK = 1:5
 end
 rows(end+1,:) = rec('AK34 the five WWFE sets with in-situ strengths, Puck model: mean error of predicted / measured final failure within 0.35, 0.35, 0.35, 0.40, 0.30 (planned: the tolerances of AK26 and AK27, 0.30 and 0.25 for the last two; 0.34 and 0.27 on the first complete run: in-situ strengths do not improve the final failure of this model) (largest error / tolerance)',0,max(mIk(1,:)./[0.35 0.35 0.35 0.40 0.30]),1, ...
     sprintf('Puck with / without in-situ %s / %s; ply discount with / without %s / %s',mat2str(round(mIk(1,:),2)),mat2str(round(mPk,2)),mat2str(round(mIk(2,:),2)),mat2str(round(mDk,2))));
+% Puck in the material data and the laminate report (roadmap X56): inclination parameters p+, p- as material properties (schema columns 29, 30),
+% recommended values of Puck, Kopp, Knops 2002 Table 1 for unidirectional plies with a thermosetting matrix only; report block rpPuck.
+nmP = matNames(); MPl = libraryMaterial({nmP.T300,nmP.Egl,nmP.CFab,nmP.PEEK,nmP.Al2024});
+rows(end+1,:) = rec('AK36 library: Puck p+ / p- = 0.35 / 0.30 for carbon / epoxy UD, 0.30 / 0.25 for glass / epoxy UD, none (0) for a fabric, a thermoplastic and a metal (max deviation)',0,max(abs([MPl.pp MPl.pm] - [0.35 0.30; 0.30 0.25; 0 0; 0 0; 0 0]),[],'all'),1e-12,'Puck, Kopp, Knops 2002 Table 1: typical values for thermosetting matrix');
+MEg = libraryMaterial(nmP.Egl); LEg = makeLaminate(MEg,nmP.Egl,[0 90 90 0],0.25); REg = cltAnalyze(MEg,LEg,[100;0;0;0;0;0],0,H); REg.cls = classifyLaminate(REg,LEg); REg.fail = failAll(REg,FK);
+sEg = buildReport(REg,LEg,MEg); PEg = puckDamage(MEg,LEg,[100;0;0;0;0;0],H,struct('p',[0.30 0.25]));
+rows(end+1,:) = rec('AK37 the laminate report shows the Puck damage block with the first inter-fibre failure, the final failure and its cause of puckDamage (1 = yes)',1, ...
+    double(contains(sEg,'Puck action-plane model') && contains(sEg,sprintf('%9.3f',PEg.fpf)) && contains(sEg,sprintf('%9.3f',PEg.ult)) && contains(sEg,PEg.cause)),0,sprintf('first %.3f, final %.3f, %s',PEg.fpf,PEg.ult,PEg.cause));
+MAl = libraryMaterial({nmP.Egl,nmP.Al2024}); LAl = makeLaminate(MAl,{nmP.Al2024,nmP.Egl,nmP.Al2024},[0 90 0],0.3); RAl = cltAnalyze(MAl,LAl,[100;0;0;0;0;0],0,H); RAl.cls = classifyLaminate(RAl,LAl); RAl.fail = failAll(RAl,FK);
+sAl = buildReport(RAl,LAl,MAl);
+rows(end+1,:) = rec('AK38 a laminate with a ply that has no Puck parameters (aluminium) gets no Puck numbers, only a line that names the material (1 = yes)',1,double(~contains(sAl,'first inter-fibre failure') && contains(sAl,['no inclination parameters (p+, p-) for ' nmP.Al2024])),0,'no values are assumed');
+M2g = libraryMaterial({nmP.Egl,nmP.Sgl}); M2g.pp(2) = 0.2; M2g.pm(2) = 0.2; L2g = makeLaminate(M2g,{nmP.Egl,nmP.Sgl,nmP.Sgl,nmP.Egl},[45 -45 -45 45],0.25); ld2 = [100;0;0;0;0;0];
+P2a = puckDamage(M2g,L2g,ld2,H,struct('p',[M2g.pp M2g.pm])); P2b = puckDamage(M2g,L2g,ld2,H,struct('p',[0.30 0.25])); P2c = puckDamage(M2g,L2g,ld2,H,struct('p',[0.30 0.25; 0.30 0.25]));
+rows(end+1,:) = rec('AK39 puckDamage takes one p+ / p- pair per material: two equal rows give the result of one pair, a different second row changes the result (+-45 laminate of two glass plies in tension) (1 = both)',1,double(P2c.fpf == P2b.fpf && P2c.ult == P2b.ult && max(abs([P2a.fpf/P2b.fpf P2a.ult/P2b.ult] - 1)) > 1e-3),0,sprintf('first inter-fibre failure %.3f against %.3f, final %.3f against %.3f',P2a.fpf,P2b.fpf,P2a.ult,P2b.ult));
+P1a = puckDamage(MG5,makeLaminate(MG5,'g',0,1),[1;0;0;0;0;0],H,struct('p',pG)); P1b = puckDamage(MG5,makeLaminate(MG5,'g',90,1),[1;0;0;0;0;0],H,struct('p',pG));
+rows(end+1,:) = rec('AK40 Puck on a single ply (it failed with an error before the fix of sprint 8): 0 degree ply in tension, final failure = Xt = 1280 MPa with no inter-fibre failure; 90 degree ply, first inter-fibre failure = Yt = 40 MPa (max relative error; 1 if an inter-fibre failure is reported for the 0 degree ply)',0, ...
+    max(abs([P1a.ult/1280 P1b.fpf/40] - 1)) + ~isnan(P1a.fpf),1e-9,sprintf('cause: %s',P1a.cause));
 okT = 0; MbT = {rmfield(MC8,'GIc'),setfield(MC8,'GIc',0),setfield(MC8,'GIIc',0)}; %#ok<SFLD>
 for kT = 1:3, try, inSituStrength(MbT{kT},makeLaminate(MC8,'c8',[0 90 0],1)); catch ME, okT = okT + strcmp(ME.identifier,'inSituStrength:toughness'); end, end
 rows(end+1,:) = rec('AK35 in-situ strengths are refused with a message when the fracture toughness GIc or GIIc of a ply is missing or zero (cases refused)',3,okT,0,'no typical values are assumed');
@@ -1777,7 +1794,7 @@ end
 function [rows,ws] = v_BF(rows)
 % BF. material import from CSV with mean, SD, n and source (roadmap F4, stage A); NCAMP NCP-RP-2009-028 Rev B for the basis values
 fx_ = fixture('AF'); sW = fx_.sW;
-dF = tempname; mkdir(dF); lbF = materialLibrary(''); rF = lbF(1:3,:); rowF = [rF(:,2) rF(:,3:23) rF(:,25:28)];          % three library materials as table rows
+dF = tempname; mkdir(dF); lbF = materialLibrary(''); rF = lbF(1:3,:); rowF = [rF(:,2) rF(:,3:23) rF(:,25:30)];          % three library materials as table rows
 exportMaterialCSV(fullfile(dF,'rt.csv'),rowF); [rowB,~,~] = importMaterialCSV(fullfile(dF,'rt.csv'));
 rows(end+1,:) = rec('BF1 export and import back: the material table rows are identical (three library materials, 24 columns) (1 = yes)',1,double(isequal(rowB,rowF)),0,'');
 wF = @(f,txt) fileWriteText(fullfile(dF,f),txt);
@@ -1933,8 +1950,8 @@ bH = {[0.01 50], [gH flipud(tH)], [gH(1:5) GH*gH(1:5)], [gH(1:5) 1.2*GH*gH(1:5)]
 for kH = 1:4, try, fitShearLaw(bH{kH},GH); catch ME, okH = okH + any(strcmp(ME.identifier,{'fitShearLaw:data','fitShearLaw:linear'})); end, end
 rows(end+1,:) = rec('BH7 one point, falling stress, linear data, data above the linear line are refused (refused)',4,okH,0,'');
 lbH = materialLibrary(''); kAH = find(strcmp(lbH(:,2),'AS4/3501-6 carbon/epoxy')); oth = setdiff(1:size(lbH,1),kAH);
-okL = size(lbH,2) == 28 && isequal(cell2mat(lbH(kAH,27:28)),roA) && all(cell2mat(lbH(oth,27)) == 0);
-dH8 = tempname; mkdir(dH8); fH8 = fullfile(dH8,'k.csv'); rwH = [lbH(kAH,2) lbH(kAH,3:23) lbH(kAH,25:28)]; exportMaterialCSV(fH8,rwH); rwH2 = importMaterialCSV(fH8); rmdir(dH8,'s');
+okL = size(lbH,2) == 30 && isequal(cell2mat(lbH(kAH,27:28)),roA) && all(cell2mat(lbH(oth,27)) == 0);
+dH8 = tempname; mkdir(dH8); fH8 = fullfile(dH8,'k.csv'); rwH = [lbH(kAH,2) lbH(kAH,3:23) lbH(kAH,25:30)]; exportMaterialCSV(fH8,rwH); rwH2 = importMaterialCSV(fH8); rmdir(dH8,'s');
 eH8 = double(~(okL && isequal(rwH2(2:end),rwH(2:end))));
 if isfile(fN)
     rN2 = importMaterialPDF(fN); kR2 = find(endsWith(rN2(:,1),'(RTD)')); GR = rN2{kR2,4}*1e3; tO = 7.76*ks; t5 = 13.22*ks; roR = [rN2{kR2,25} rN2{kR2,26}];   % 0.2 % offset and 5 % strain, RTD
@@ -2075,10 +2092,12 @@ function [ABD,As] = blIso(E,nu,h)
 Qi = E/(1 - nu^2)*[1 nu 0; nu 1 0; 0 0 (1 - nu)/2]; ABD = [Qi*h zeros(3); zeros(3) Qi*h^3/12]; As = 5/6*E/(2*(1 + nu))*h*eye(2);
 end
 
-function [ABD,As,h] = blCross(N,a)
+function [ABD,As,h] = blCross(N,a,mat,h)
 % antisymmetric cross-ply (0/90/...) of N equal layers, material 1 of Ochoa and Reddy (3.7-1): E1/E2 = 25, G12 = G13 = 0.5 E2,
-% G23 = 0.2 E2, nu12 = 0.25, E2 = 1, k = 5/6; a/h = 10
-h = a/10; t = h/N; z = -h/2 + (0:N)*t; E1 = 25; E2 = 1; n12 = 0.25; G12 = 0.5; G13 = 0.5; G23 = 0.2; n21 = n12*E2/E1; den = 1 - n12*n21;
+% G23 = 0.2 E2, nu12 = 0.25, E2 = 1, k = 5/6; a/h = 10. Optional mat = [E1 G12 G13 G23] (material 2: [40 0.6 0.6 0.5]) and thickness h
+if nargin < 3, mat = [25 0.5 0.5 0.2]; end
+if nargin < 4, h = a/10; end
+t = h/N; z = -h/2 + (0:N)*t; E1 = mat(1); E2 = 1; n12 = 0.25; G12 = mat(2); G13 = mat(3); G23 = mat(4); n21 = n12*E2/E1; den = 1 - n12*n21;
 Q0 = [E1/den n12*E2/den 0; n12*E2/den E2/den 0; 0 0 G12]; A = zeros(3); B = A; Dm = A; Asx = zeros(2);
 for k = 1:N
     if mod(k,2), Qk = Q0; Gk = diag([G13 G23]); else, Qk = Q0([2 1 3],[2 1 3]); Gk = diag([G23 G13]); end   % 0 or 90 deg ply; shear [xz yz]
@@ -2089,16 +2108,11 @@ end
 
 function w = blNavier(ABD,As,a,q,mmax)
 % Navier series of the antisymmetric cross-ply square plate with SS1 supports under uniform load (FSDT, Reddy): centre deflection
-A = ABD(1:3,1:3); B = ABD(1:3,4:6); D = ABD(4:6,4:6); w = 0;
+w = 0;
 for m = 1:2:mmax
     for n = 1:2:mmax
         al = m*pi/a; be = n*pi/a; qmn = 16*q/(pi^2*m*n);
-        S = [A(1,1)*al^2 + A(3,3)*be^2, (A(1,2) + A(3,3))*al*be, 0, B(1,1)*al^2 + B(3,3)*be^2, (B(1,2) + B(3,3))*al*be;
-             0, A(3,3)*al^2 + A(2,2)*be^2, 0, (B(1,2) + B(3,3))*al*be, B(3,3)*al^2 + B(2,2)*be^2;
-             0, 0, As(1,1)*al^2 + As(2,2)*be^2, As(1,1)*al, As(2,2)*be;
-             0, 0, 0, D(1,1)*al^2 + D(3,3)*be^2 + As(1,1), (D(1,2) + D(3,3))*al*be;
-             0, 0, 0, 0, D(3,3)*al^2 + D(2,2)*be^2 + As(2,2)];
-        S = triu(S) + triu(S,1)'; c = S\[0; 0; qmn; 0; 0]; w = w + c(3)*sin(m*pi/2)*sin(n*pi/2);
+        c = blNavierS(ABD,As,al,be)\[0; 0; qmn; 0; 0]; w = w + c(3)*sin(m*pi/2)*sin(n*pi/2);
     end
 end
 end
@@ -2106,6 +2120,22 @@ end
 function cons = blSS(a,b,type)
 xy = [0 0 0 b; a 0 a b; 0 0 a 0; 0 b a b]; o = 'vvhh'; cons = struct('x1',{},'y1',{},'x2',{},'y2',{},'dof',{},'row',{});
 for k = 1:4, cons(end+1) = struct('x1',xy(k,1),'y1',xy(k,2),'x2',xy(k,3),'y2',xy(k,4),'dof',typeFlags(type,o(k)),'row',k); end %#ok<AGROW>
+end
+
+function S = blNavierS(ABD,As,al,be)
+% 5 x 5 stiffness of the Navier term (al, be) of the antisymmetric cross-ply plate with SS1 supports, unknowns [U V W X Y] (FSDT, Reddy)
+A = ABD(1:3,1:3); B = ABD(1:3,4:6); D = ABD(4:6,4:6);
+S = [A(1,1)*al^2 + A(3,3)*be^2, (A(1,2) + A(3,3))*al*be, 0, B(1,1)*al^2 + B(3,3)*be^2, (B(1,2) + B(3,3))*al*be;
+     0, A(3,3)*al^2 + A(2,2)*be^2, 0, (B(1,2) + B(3,3))*al*be, B(3,3)*al^2 + B(2,2)*be^2;
+     0, 0, As(1,1)*al^2 + As(2,2)*be^2, As(1,1)*al, As(2,2)*be;
+     0, 0, 0, D(1,1)*al^2 + D(3,3)*be^2 + As(1,1), (D(1,2) + D(3,3))*al*be;
+     0, 0, 0, 0, D(3,3)*al^2 + D(2,2)*be^2 + As(2,2)];
+S = triu(S) + triu(S,1)';
+end
+
+function om = blNavierFreq(ABD,As,a,I,m,n,keep)
+% lowest circular frequency of the Navier term (m, n) of the same plate; I = [I0 I1 I2] with I1 = 0; keep = [in-plane, w, rotary] inertia on (1) or off (0)
+S = blNavierS(ABD,As,m*pi/a,n*pi/a); Mm = diag([I(1)*keep(1) I(1)*keep(1) I(1)*keep(2) I(3)*keep(3) I(3)*keep(3)]); d = eig(S,Mm); om = sqrt(min(d(isfinite(d) & d > 0)));
 end
 
 function [rows,ws] = v_BK(rows)
@@ -2313,4 +2343,64 @@ end
 function fileWriteText(f,txt)
 % writes a text file (test fixtures)
 fid = fopen(f,'w'); fprintf(fid,'%s',txt); fclose(fid);
+end
+
+function [rows,ws] = v_BM(rows)
+% BM. natural frequencies and linear buckling on general meshes (roadmap X49): plateEigQ on 4-node and 9-node quadrilaterals and on
+% triangles; consistent mass and geometric stiffness (quadMG). References in benchmarks/eigq.source.txt. Tolerances fixed before the first run.
+a = 100; E = 1e4; nu = 0.3; h = 2; rho = 2e-9; I = rho*[h 0 h^3/12]; [ABD,As] = blIso(E,nu,h); D = E*h^3/(12*(1 - nu^2)); n = 8;
+cons = blSS(a,a,'Simply supported (hard)'); z5 = zeros(0,5); ln = [1 0 0 1 0 0; 2 0 0 -1 0 0];        % uniaxial compression, 1 N/mm
+P = struct('a',a,'b',a,'nx',n,'ny',n,'ABD',ABD,'As',As,'cons',cons,'press',z5,'pts',zeros(0,7),'ipatch',zeros(0,6),'lines',zeros(0,6),'NM',zeros(6,1),'stab',false,'analysis','modal','nmodes',6,'I',I);
+[Xg,Qg] = blGrid(a,a,n,n); mq = plateQuadMesh(Xg,Qg); PQ = struct('mesh',mq,'ABD',ABD,'As',As,'cons',cons,'stab',false,'analysis','modal','I',I,'nmodes',6);
+Rs = plateSolve(P); Rq = plateEigQ(PQ);
+rows(end+1,:) = rec('BM1 rectangular 4-node mesh: the six lowest natural frequencies of plateEigQ equal those of plateSolve (same element; max relative difference)',0,max(abs(Rq.modal.f(:)./Rs.modal.f(:) - 1)),1e-9,sprintf('f1 = %.2f Hz, %d rigid-body modes in both',Rq.modal.f(1),Rq.modal.nrigid));
+Pb = P; Pb.analysis = 'buckle'; Pb.stab = true; Pb.lines = ln; Pb.nmodes = 3; Rsb = plateSolve(Pb);
+PQb = PQ; PQb.analysis = 'buckle'; PQb.stab = true; PQb.lines = ln; PQb.nmodes = 3; Rqb = plateEigQ(PQb);
+rows(end+1,:) = rec('BM2 rectangular 4-node mesh, uniaxial compression: the three lowest buckling factors of plateEigQ equal those of plateSolve (max relative difference)',0,max(abs(Rqb.buck.lambda(:)./Rsb.buck.lambda(:) - 1)),1e-6,sprintf('lambda1 = %.2f N/mm (4 pi^2 D / a^2 = %.2f)',Rqb.buck.lambda(1),4*pi^2*D/a^2));
+% Ochoa and Reddy 1992, Tables 3.7-3 and 3.7-4: antisymmetric cross-ply, material 2, SS1, omega a^2 sqrt(rho / E2) / h, analytical solutions
+exO = cat(3,[11.300 10.568 9.087; 17.278 14.846 11.172; 18.610 15.770 11.673],[31.447 25.301 NaN; 49.122 33.171 NaN; 53.007 34.747 NaN],[45.100 36.348 NaN; 68.740 44.686 NaN; 73.994 46.692 NaN]);
+NO = [2 4 10]; ahO = [100 10 5]; gotO = NaN(3,3,3); navO = gotO; kO = [1 1 1; 0 1 1; 1 1 0]; E2 = 1e4; m9 = plateQuad9(plateQuadMesh(blGridX(a,8),blGridQ(8)));
+for i = 1:3
+    for j = 1:3
+        hO = a/ahO(j); [AO,SO] = blCross(NO(i),a,[40 0.6 0.6 0.5],hO);
+        RO = plateEigQ(struct('mesh',m9,'ABD',E2*AO,'As',E2*SO,'cons',blSS1(a),'stab',false,'analysis','modal','I',rho*[hO 0 hO^3/12],'nmodes',14));
+        fb = RO.modal.f(strcmp(RO.modal.type,'bending')); gotO(i,j,:) = 2*pi*fb([1 2 4])*a^2/hO*sqrt(rho/E2);
+        for q = 1:3, navO(i,j,q) = blNavierFreq(E2*AO,E2*SO,a,rho*[hO 0 hO^3/12],1,1,kO(q,:))*a^2/hO*sqrt(rho/E2); end   % exact FSDT: all inertias, no in-plane, no rotary
+    end
+end
+eO = abs(gotO./exO - 1);
+rows(end+1,:) = rec('BM3 Ochoa, Reddy Table 3.7-3: fundamental frequency of antisymmetric cross-ply plates (N = 2, 4, 10 layers; a/h = 100, 10, 5; material 2), 8 x 8 nine-node mesh: within 0.1 % of the exact first-order shear (Navier) solution with all inertias in all nine cases, within 0.1 % of the printed analytical values at a/h = 100 and within 3 % at a/h = 10 and 5 (planned 1 %; 2.8 % on the first run: the printed thick-plate values differ from the exact solution of the stated theory in both directions) (largest error / allowance)',0, ...
+    max([max(abs(gotO(:,:,1)./navO(:,:,1) - 1),[],'all')/1e-3, max(eO(:,1,1))/1e-3, max(eO(:,2:3,1),[],'all')/0.03]),1, ...
+    sprintf('ours %s; exact all inertias %s; without in-plane inertia %s; without rotary inertia %s',mat2str(round(gotO(:,:,1),3)),mat2str(round(navO(:,:,1),3)),mat2str(round(navO(:,:,2),3)),mat2str(round(navO(:,:,3),3))));
+rows(end+1,:) = rec('BM4 Ochoa, Reddy Table 3.7-4: second (omega12 = omega21) and fourth (omega22) frequency, N = 2, 4, 10, a/h = 100, 10: within 2 % and 4 % of the analytical solution (largest error / allowance)',0, ...
+    max(max(eO(:,1:2,2),[],'all')/0.02,max(eO(:,1:2,3),[],'all')/0.04),1,sprintf('omega12 %s; omega22 %s',mat2str(round(gotO(:,1:2,2),2)),mat2str(round(gotO(:,1:2,3),2))));
+% thin isotropic plate (a/h = 100): buckling on the 9-node mesh against the classical coefficients
+[ABt,Ast] = blIso(E,nu,1); Dt = E/(12*(1 - nu^2)); sh = [1 0 0 0 -1 0; 2 0 0 0 1 0; 3 0 0 -1 0 0; 4 0 0 1 0 0];                 % pure shear Nxy = 1 N/mm
+bk = @(mm,l) plateEigQ(struct('mesh',mm,'ABD',ABt,'As',Ast,'cons',cons,'lines',l,'analysis','buckle','nmodes',2));
+R9u = bk(m9,ln); R9s = bk(m9,sh);
+rows(end+1,:) = rec('BM5 thin simply supported plate on the 8 x 8 nine-node mesh: uniaxial buckling load 4 pi^2 D / a^2 within 1 %, shear buckling load 9.34 pi^2 D / a^2 within 3 % (largest error / allowance)',0, ...
+    max(abs(R9u.buck.lambda(1)/(4*pi^2*Dt/a^2) - 1)/0.01,abs(R9s.buck.lambda(1)/(9.34*pi^2*Dt/a^2) - 1)/0.03),1,sprintf('uniaxial %.4f, shear %.4f N/mm (classical %.4f, %.4f); prestress Nx %.4f, |Nxy| %.4f',R9u.buck.lambda(1),R9s.buck.lambda(1),4*pi^2*Dt/a^2,9.34*pi^2*Dt/a^2,R9u.buck.N0ext(1),R9s.buck.N0ext(3)));
+% triangles
+sq = [0 0; a 0; a a; 0 a]; mT = plateTriMesh(sq,{},a/16,[a/2 a/2]); mTp = mT; mTp.plus = true; It = rho*[1 0 1/12]; fK = 2*pi^2*sqrt(Dt/rho)/a^2/(2*pi);
+ft = @(mm) getfield(getfield(plateEigQ(struct('mesh',mm,'ABD',ABt,'As',Ast,'cons',cons,'stab',false,'analysis','modal','I',It,'nmodes',3)),'modal'),'f',{1}); %#ok<GFLD>
+f3 = ft(mT); f3p = ft(mTp); Rc = 50; nC = ceil(2*pi*Rc/(Rc/8)); thC = 2*pi*(0:nC-1)'/nC; mC = plateTriMesh(Rc + Rc*[cos(thC) sin(thC)],{},Rc/8,[Rc Rc]); mC.plus = true;
+bC = find(abs(hypot(mC.X(:,1) - Rc,mC.X(:,2) - Rc) - Rc) < 1e-9);
+cC = struct('x1',num2cell(mC.X(bC,1))','y1',num2cell(mC.X(bC,2))','x2',num2cell(mC.X(bC,1))','y2',num2cell(mC.X(bC,2))','dof',{true(1,5)},'row',num2cell(1:numel(bC)));
+RcM = plateEigQ(struct('mesh',mC,'ABD',ABt,'As',Ast,'cons',cC,'stab',false,'analysis','modal','I',It,'nmodes',2)); fC = 10.2158*sqrt(Dt/rho)/Rc^2/(2*pi);
+rows(end+1,:) = rec('BM6 triangle meshes, thin isotropic plates (a/h = 100): fundamental frequency of the simply supported square plate (h = a/16, MITC3+) within 2 % of 2 pi^2 sqrt(D / rho h) / a^2, and of the clamped circular plate (R/8, 51 sides) within 3 % of 10.2158 sqrt(D / rho h) / R^2 (largest error / allowance)',0, ...
+    max(abs(f3p/fK - 1)/0.02,abs(RcM.modal.f(1)/fC - 1)/0.03),1,sprintf('square %.2f Hz (classical %.2f; MITC3 %.2f), circle %.2f Hz (classical %.2f)',f3p,fK,f3,RcM.modal.f(1),fC));
+RTu = bk(mTp,ln);
+rows(end+1,:) = rec('BM7 triangle mesh (h = a/16, MITC3+), thin simply supported plate: uniaxial buckling load within 3 % of 4 pi^2 D / a^2 (relative error)',0,abs(RTu.buck.lambda(1)/(4*pi^2*Dt/a^2) - 1),0.03,sprintf('%.4f N/mm against %.4f',RTu.buck.lambda(1),4*pi^2*Dt/a^2));
+% plate with a hole: triangles against the 9-node O-grid
+L = 200; rH = 25; nH = ceil(2*pi*rH/4); tH = 2*pi*(0:nH-1)'/nH; mH = plateTriMesh([0 0; L 0; L L; 0 L],{L/2 + rH*[cos(tH) sin(tH)]},4); mH.plus = true; [ABh,Ash] = blIso(E,nu,10); Ih = rho*[10 0 10^3/12];
+fh = @(mm) getfield(getfield(plateEigQ(struct('mesh',mm,'ABD',ABh,'As',Ash,'cons',blSS(L,L,'Simply supported (hard)'),'stab',false,'analysis','modal','I',Ih,'nmodes',3)),'modal'),'f'); %#ok<GFLD>
+fHt = fh(mH); fHo = fh(plateQuad9(plateHoleMesh(L,L,L/2,L/2,rH,16,16,12,1)));
+rows(end+1,:) = rec('BM8 square plate with a central hole, simply supported: the three lowest natural frequencies on the triangle mesh (h = 4, MITC3+) within 1.5 % of the fine 9-node O-grid mesh (max relative difference)',0,max(abs(fHt(1:3)./fHo(1:3) - 1)),0.015,sprintf('triangles %s Hz, O-grid %s Hz',mat2str(round(fHt(1:3)',2)),mat2str(round(fHo(1:3)',2))));
+Rf = plateEigQ(struct('mesh',plateTriMesh(sq,{},a/4),'ABD',ABt,'As',Ast,'cons',cons([]),'stab',false,'analysis','modal','I',It,'nmodes',3));
+rows(end+1,:) = rec('BM9 a plate without supports has exactly six rigid-body modes, and its first elastic frequency is positive (1 = both)',1,double(Rf.modal.nrigid == 6 && Rf.modal.f(1) > 1),0,sprintf('first elastic frequency %.1f Hz',Rf.modal.f(1)));
+okE = 0; bad = {rmfield(PQ,'I'),setfield(PQ,'I',[1 2 1]),rmfield(PQ,'analysis'),setfield(PQ,'analysis','buckle'),setfield(setfield(PQ,'analysis','buckle'),'press',[1e-3 0 0 a a]),setfield(PQ,'sec',struct('on',true))}; %#ok<SFLD>
+idE = {'plateEigQ:inertia','plateEigQ:inertia','plateEigQ:analysis','plateEigQ:prestress','plateEigQ:prestress','plateSolveQ:secant'};
+for k = 1:6, try, plateEigQ(bad{k}); catch ME, okE = okE + strcmp(ME.identifier,idE{k}); end, end
+rows(end+1,:) = rec('BM10 plateEigQ refuses a modal analysis without the mass per area or with an impossible one (I1^2 > I0 I2), a missing analysis type, a buckling analysis without in-plane prestress (no load, or bending load only) and nonlinear in-plane shear, each with its message (cases refused)',6,okE,0,'roadmap X49');
+ws = struct();
 end

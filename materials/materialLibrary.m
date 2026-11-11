@@ -57,6 +57,10 @@ cAd, m.AF163,  1.110, 1.110, 0.414, 0.34, 48,  48,  48,  48,  47.9, 40, 40, 0, 0
 };
 ro = shearLawData(lib(:,2)); ro(isnan(ro)) = 0;                        % columns 27, 28: shear K [MPa], n (Ramberg-Osgood, roadmap E8); 0 = linear
 lib(:,27:28) = num2cell(ro);
+% columns 29, 30: Puck inclination parameters p+, p- (roadmap X56): typical values of Puck, Kopp, Knops 2002 Table 1 for unidirectional plies
+% with a thermosetting matrix (carbon 0.35 / 0.30, glass 0.30 / 0.25); 0 = none (fabrics, mats, thermoplastics, other fibres, metals, cores)
+pk = zeros(size(lib,1),2); cP = ismember(lib(:,2),{m.T300,m.AS4,m.IM7,m.T700,m.T800,m.M55J,m.BMI}); gP = ismember(lib(:,2),{m.Egl,m.Sgl,m.EglPol,m.EglVE});
+pk(cP,1) = 0.35; pk(cP,2) = 0.30; pk(gP,1) = 0.30; pk(gP,2) = 0.25; lib(:,29:30) = num2cell(pk);
 if ~isempty(userFile) && isfile(userFile)
     [ru,su] = importMaterialCSV(userFile);
     col = [materialSchema().lib];                                       % library column of each table value

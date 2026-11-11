@@ -226,6 +226,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateConstraints` | private | `[fixed,owner,mpc,warn] = plateConstraints(P,g)` | constraint segments P.cons (x1 y1 x2 y2 dof row): points on mesh nodes fix DOF (owner = constraint index), points between nodes |
 | `plateConvergence` | public | `cv = plateConvergence(P,mult,R,L,Fs)` | PLATECONVERGENCE  mesh-convergence study of a STATIC plate model with Richardson error estimate (roadmap A4). |
 | `plateDeformScale` | public | `s = plateDeformScale(Res,sc)` | PLATEDEFORMSCALE  scale factor of the deformed-shape view (roadmap C1). |
+| `plateEigQ` | public | `Res = plateEigQ(PQ)` | PLATEEIGQ  natural frequencies and linear buckling of a plate on a general mesh (roadmap X49): 4-node and 9-node quadrilaterals |
 | `plateElemMass` | private | `Me = plateElemMass(dx,dy,I)` | consistent mass matrix of the 4-node element, DOFs [u v w bx by] |
 | `plateElemStiff` | private | `Ke = plateElemStiff(dx,dy,ABD,As)` |  |
 | `plateElemStrain` | private | `e6 = plateElemStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centroids; Ue = element DOF vectors (E x 20), m = plateMesh output. |
@@ -301,6 +302,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `ptSegDist` | public | `d = ptSegDist(p,xy)` | distance from point p to segment xy = [x1 y1 x2 y2] |
 | `q9Cov` | private | `r = q9Cov(xy,xp,ep,which)` | covariant transverse shear strain row (1 x 45) of the 9-node element at the natural point (xp,ep): which = 1: gamma_xi = |
 | `q9Element` | private | `[Ke,fe] = q9Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 9-node MITC9 element (xy 9 x 2), 3 x 3 Gauss points: bending-membrane and transverse shear |
+| `quadBuckle` | private | `Res = quadBuckle(PQ,m,T,free,Kf,nk,edof)` | linear buckling on a general mesh with the static load case of PQ as reference (as plateBuckling): load factors lambda (ascending), |
 | `quadConflicts` | private | `st = quadConflicts(st)` | conflicting frames at a node: lock both global components (owner of a component not yet owned = the conflicting constraint) |
 | `quadConsNodes` | private | `[idx,w_] = quadConsNodes(s,m,tol,edgesM)` | mesh nodes on constraint s (a point must coincide with a node, a line must touch two or more); w_ warns when the touched nodes |
 | `quadConsPairs` | private | `st = quadConsPairs(st,s,idx,phi,c)` | record the in-plane (dof 1,2) and rotation (dof 4,5) requests of constraint c at nodes idx in the frame angle phi; a node already |
@@ -310,7 +312,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadElementType` | private | `[C,elemFn] = quadElementType(m)` | element connectivity and element routine of the mesh: 9-node MITC9 (m.type 'quad9', plateQuad9), 3-node MITC3 (m.type 'tri3', |
 | `quadFrameT` | private | `[T,useT] = quadFrameT(st,nd)` | frame transformation U = T*U' to the edge frames of the constrained nodes (identity, useT false, without inclined constraints) |
 | `quadLock` | private | `[owner,fixed] = quadLock(st,owner,fixed)` | fix the requested components of each pair (in the frame of the node) and record their owners |
+| `quadMG` | private | `[M,Kg] = quadMG(m,I,N0)` | global consistent mass matrix M (inertias I = [I0 I1 I2] of plateInertia; [] = not wanted) and geometric stiffness matrix Kg (N0 = |
+| `quadModal` | private | `Res = quadModal(PQ,m,T,free,Kf,nk)` | free vibration on a general mesh: the lowest nk natural frequencies above 0.01 Hz (shifted eigenproblem, as plateModal), mode |
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
+| `quadPoints` | private | `[N,Gx,Gy,w] = quadPoints(xy)` | integration points of one element of a general mesh for the mass and geometric matrices: N shape functions (points x nodes), |
 | `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |
 | `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd)` | solution in the edge frames Up: linear, or large deflection (von Karman; not with inclined constraints or hygrothermal loads). |
 | `quadSprings` | private | `springF = quadSprings(F,T,Up,free,inpl,ks,nd)` | in-plane loads must be carried by constraints, not by the weak springs: springF = their global force; an error when they carry |
@@ -369,6 +374,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `rpFailure` | private | `o = rpFailure(R)` | report block: first-ply failure per criterion (max FI, min SR, critical ply and surface, mode) with the reading notes |
 | `rpMaterial` | private | `o = rpMaterial(R,M,H,i)` | report lines of material i: source (imported, roadmap F4), elastic constants, nominal Q, strengths, expansion, core data, |
 | `rpProgressive` | private | `o = rpProgressive(R,L,M,ro)` | report block: progressive damage (ply discount) for Tsai-Wu and Hashin, with the Hashin event list |
+| `rpPuck` | private | `o = rpPuck(R,L,M)` | report block: progressive damage with Puck's action-plane model (puckDamage, roadmap X56); needs the inclination parameters p+, p- |
 | `rpRecognition` | private | `o = rpRecognition(C)` | report block: laminate recognition (classifyLaminate flags) |
 | `rpSandwich` | private | `o = rpSandwich(R,L)` | report block: sandwich failure modes (membrane and bending loads only, elastic estimates); empty without a core |
 | `rpScenarios` | private | `o = rpScenarios(R,L)` | report block: failure scenarios of the mechanism-based criterion (worst ply per mechanism; delamination in the plate analysis) |
