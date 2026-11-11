@@ -6,7 +6,7 @@ function m = plateTriMesh(outline,holes,hmax,pts)
 %   triangular lattice, smoothed; triangles from a constrained Delaunay triangulation (base MATLAB).
 %   m.X, m.elems (E x 3, counter-clockwise), m.type = 'tri3', m.quads = [elems elems(:,3)] (degenerate quadrilaterals for the plots,
 %   gradients and edge searches of the quadrilateral code), m.edges, m.nn, m.E, m.xc, m.yc, m.area, m.minAngle, m.maxAngle, m.minJ,
-%   m.a, m.b as plateQuadMesh.
+%   m.a, m.b as plateQuadMesh. Set m.plus = true for the MITC3+ element (Lee, Lee and Bathe 2014: far better on thin plates).
 % Module: plate (public)  |  used by: validation
 if nargin < 2, holes = {}; end
 if nargin < 4, pts = zeros(0,2); end

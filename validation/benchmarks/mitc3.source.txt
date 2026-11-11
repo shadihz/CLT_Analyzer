@@ -12,6 +12,14 @@ Papers supplied by the user, kept locally in validation/benchmarks/sources (not 
 3) Navier series of the antisymmetric cross-ply (Ochoa and Reddy 1992, see mitc9.source.txt) for BK5; Kirchhoff coefficient 0.00406235
    for BK6; the 9-node O-grid mesh of B3 / B5 as the reference of the holed plate (BK9).
 4) Zienkiewicz and Zhu, superconvergent patch recovery (1992), supplied; not used yet (ROADMAP future row).
+5) Y. Lee, P.S. Lee, K.J. Bathe, The MITC3+ shell element and its performance, Comput. Struct. 138 (2014) 12-23,
+   doi:10.1016/j.compstruc.2014.02.005 (rows BK13-BK22, roadmap X54). Read from the page images (pp. 14-15): f_i = h_i - f4/3,
+   f4 = 27 r s (1 - r - s) (Eq. 7); e_rt = 2/3 (e_rt(B) - e_st(B)/2) + 1/3 (e_rt(C) + e_st(C)) + c (3s - 1)/3,
+   e_st = 2/3 (e_st(A) - e_rt(A)/2) + 1/3 (e_rt(C) + e_st(C)) + c (1 - 3r)/3, c = e_rt(F) - e_rt(D) - e_st(F) + e_st(E) (Eqs. 16, 17);
+   Table 1: (A) (1/6,2/3), (B) (2/3,1/6), (C) (1/6,1/6), (D) (1/3+d,1/3-2d), (E) (1/3-2d,1/3+d), (F) (1/3+d,1/3+d), d = 1/10000.
+   Their convergence curves use the s-norm against a fine reference and print no deflections, so the rows use the Kirchhoff
+   coefficients 0.00406235 (simply supported) and 0.00126532 (clamped, their Fig. 7 problem) and, for the 60 degree skew plate of
+   their Fig. 9, our fine 9-node mesh (24 x 24).
 
 Rows changed after the first run (tolerances kept, meshes refined; the first-run numbers are kept in the row text):
 - BK6 thin plate (a/h = 1000) was planned at h = a/16 within 5 %: 9.48 % on the first run (a/8: 38.8 %). MITC3 is stiff on coarse

@@ -5,4 +5,5 @@ function [C,elemFn] = quadElementType(m)
 C = m.quads; elemFn = @quadElement;
 if isfield(m,'type') && strcmp(m.type,'quad9'), C = m.elems; elemFn = @q9Element; end
 if isfield(m,'type') && strcmp(m.type,'tri3'), C = m.elems; elemFn = @t3Element; end   % 3-node MITC3 (plateTriMesh, roadmap B4)
+if isequal(elemFn,@t3Element) && isfield(m,'plus') && m.plus, elemFn = @t3pElement; end   % MITC3+ (m.plus = true, roadmap X54)
 end

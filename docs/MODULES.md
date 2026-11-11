@@ -284,6 +284,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateStrainReport` | public | `lines = plateStrainReport(Rec,R,L)` | PLATESTRAINREPORT  largest ply strains of a plate result against the material strain limits (text lines for the report). |
 | `plateT3B` | private | `[B,Bs,A,N] = plateT3B(xy,r,s)` | strain-displacement matrices of the 3-node MITC3 plate element at the natural point (r,s), xy = 3 x 2 corner coordinates: B (6 x 15) |
 | `plateT3Strain` | public | `e6 = plateT3Strain(m,e,ue)` | PLATET3STRAIN  generalised strains [eps0; kappa] (6 x 1, constant) of element e of a triangle mesh (roadmap B4); ue = its 15 DOF. |
+| `plateT3pB` | private | `[B,Bs,A,N] = plateT3pB(xy,r,s)` | strain-displacement matrices of the MITC3+ plate element (Lee, Lee and Bathe 2014) at the natural point (r,s), xy = 3 x 2 corners: |
 | `plateTransient` | private | `[tr,Uf,ftp] = plateTransient(P,g,Kf,Ff,free,map)` | linear transient response (roadmap E7, Newmark average acceleration) with the w history at the probe node (default: plate centre) |
 | `plateTriMesh` | public | `m = plateTriMesh(outline,holes,hmax,pts)` | PLATETRIMESH  triangle mesh of a polygon outline with polygon holes (roadmap B4), for the 3-node MITC3 element of plateSolveQ. |
 | `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
@@ -339,6 +340,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `solveMode` | private | `[amode,isR,nlin,nlOn,trOn,secOn] = solveMode(P)` | analysis mode of a plateSolve input: amode (static, modal, buckle, transient), isR (refined zigzag theory), nlin (large deflection |
 | `t3Cov` | private | `row = t3Cov(J,r,s,k)` | covariant shear row (1 x 15) at (r,s): k = 1: gamma_r = w,r + x_r bx + y_r by; k = 2: gamma_s |
 | `t3Element` | private | `[Ke,fe] = t3Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 3-node MITC3 element (xy 3 x 2): membrane-bending part exact with one point (constant strains), |
+| `t3SurfLoad` | private | `fe = t3SurfLoad(N,xy,sl,tol)` | surface loads of a 3-node triangle at one integration point (15 x 1, per unit area): the rows of sl [qx qy qz x1 y1 x2 y2] whose |
+| `t3pCov` | private | `row = t3pCov(J,r,s,k)` | covariant shear row (1 x 17) of the MITC3+ element at (r,s): k = 1: gamma_r = w,r + x_r bx + y_r by; k = 2: gamma_s. w linear; the |
+| `t3pElement` | private | `[Ke,fe] = t3pElement(xy,PQ,NMv,sl,tol)` | stiffness and load vector (15 corner DOF) of one MITC3+ element (xy 3 x 2; Lee, Lee and Bathe 2014): 7-point rule (exact to degree 5: |
 | `triLattice` | private | `Xi = triLattice(loops,P,hmax)` | interior nodes: equilateral lattice of spacing hmax inside the outline (loops{1}) and outside the holes, kept 0.6 hmax away from the |
 | `triLoop` | private | `[P,C] = triLoop(V,hmax,off)` | boundary points of one closed polygon V (n x 2): every edge split into ceil(length / hmax) equal parts (vertices kept); C = the |
 | `triMeshData` | private | `m = triMeshData(X,T)` | mesh object of a triangle mesh (fields as plateQuadMesh, see plateTriMesh); unused points dropped, elements turned counter-clockwise |
