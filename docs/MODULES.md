@@ -58,9 +58,13 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `pfPlyRows` | private | `Mp = pfPlyRows(M,L)` | one material row per ply, so that each ply can be discounted on its own |
 | `pfRatio` | private | `[C,C0,ev,knee] = pfRatio(loads,R,C0,ev,knee,lam)` | compliance C along the load path, stiffness ratio C0/C written to the newest events, knee = first drop by more than 5 percent |
 | `pfSecant` | private | `[sr,s,R] = pfSecant(sr,s,R,c)` | nonlinear shear: event load by fixed point with the secant stiffness at the trial load (intact plies follow their law, a cracked or |
+| `pkLimit` | private | `[hit,fr,cause] = pkLimit(q0,q,st,o)` | final-failure limits of Puck and Schuermann 2002 between two load steps: fibre failure (effort q(2) = 1), ply shear strain q(3) = |
+| `pkState` | private | `[eta,st] = pkState(Mp,Lp,loads,H,lam,eta,o)` | state of the laminate at load factor lam with Puck's self-controlled degradation (Puck and Schuermann 1998, Section 7.2): a ply |
 | `plyBlock` | private | `blk = plyBlock(L,isUD)` | thickest block of adjacent plies with the same angle [mm]; 0 when no ply is unidirectional (fabric plies are not blocks) |
 | `plySecant` | public | `ratio = plySecant(T,rp,e6)` | PLYSECANT  secant / initial shear modulus of every ply of every plate element from its centroid strains (roadmap E9). |
 | `progressiveFailure` | public | `P = progressiveFailure(M,L,loads,H,F,crit,opt)` | PROGRESSIVEFAILURE  progressive damage of a laminate by ply discount: first-ply failure, knee, ultimate load (roadmap E2). |
+| `puckDamage` | public | `P = puckDamage(M,L,loads,H,opt)` | PUCKDAMAGE  progressive damage of a laminate with Puck's action-plane model and gradual degradation (roadmap X1 stage A). |
+| `puckIFF` | public | `[fE,mode,th] = puckIFF(s2,t21,Yt,Yc,S,p)` | PUCKIFF  inter-fibre failure effort of a ply under plane stress by Puck's action-plane criterion (roadmap X1). |
 | `qf` | private | `R = qf(P,p,sm,sh)` | smallest R >= 0 with  f(R*sm + sh) = 1  for  f(s) = s'Ps + p's |
 | `quadSR` | private | `R = quadSR(a,b,c)` |  |
 | `resultEvidence` | public | `ev = resultEvidence(R,L,ctx)` | RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it. |

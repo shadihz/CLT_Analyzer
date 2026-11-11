@@ -43,9 +43,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   runSmokeTest 36, runBenchmarks 39, runGuiTest 99, dependency check 401 files: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
-- Next: X1 Puck crack model, stage A planned (opt.model = 'puck' in progressiveFailure: action-plane modes A / B / C, self-controlled
-  degradation, closed cracks keep E2; target +-55 tubes 58 % -> 35 %); the plan waits for the user's go-ahead. Stage B (in-situ strengths)
-  needs the three papers of the ROADMAP list. Other open rows: X1-X55 (X27, X54 done); X51, X49, X52 as before.
+- X1 stage A done (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %; external-pressure tubes
+  worse, 21 -> 27 %; benchmarks/puck.source.txt). Next: X1 stage B, in-situ strengths (Dvorak-Laws 1987, Camanho 2006: both in sources/);
+  its plan waits for the user's go-ahead. Other open rows: X1-X57 (X27, X54 done); X51, X49, X52 as before.
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
 ## Workflow the user asked for (every roadmap step)
