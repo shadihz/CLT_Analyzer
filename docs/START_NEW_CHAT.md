@@ -39,8 +39,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - Declined by the user: none yet.
 
 ## State (2026-11-11, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (2026-11-11, after the four arrived-paper steps): runValidation 515,
-  runSmokeTest 36, runBenchmarks 39, runGuiTest 99, dependency check 401 files: all PASS.
+- Branch main, nothing pushed (the user pushes). Last full run (2026-11-11, after X1 stages A and B): runValidation 531,
+  runSmokeTest 36, runBenchmarks 39, runGuiTest 99, dependency check 407 files: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
 - X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
