@@ -13,6 +13,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `cltAnalyze` | public | `R = cltAnalyze(M,L,loads,phi,H)` | Classical laminate theory incl. hygrothermal loads. |
 | `cltSecant` | public | `R = cltSecant(M,L,loads,H,ro)` | CLTSECANT  laminate analysis with nonlinear in-plane shear: each ply takes the secant shear modulus of its own strain (roadmap E3). |
 | `defaultEnv` | public | `H = defaultEnv()` | DEFAULTENV  environment struct: dry, room temperature, no thermal/moisture effects. |
+| `edgeDelamOnset` | public | `O = edgeDelamOnset(M,L,ifc,Gc)` | EDGEDELAMONSET  onset of edge delamination of a laminate strip in tension by the strain energy release rate (roadmap X15). |
 | `elB` | private | `B = elB(a,b,hy,hz)` | strain-displacement matrix (6 x 12) of a rectangular 4-node element at (a,b) in [-1,1]^2; DOF [U V W] per node, strains |
 | `fickSolve` | public | `S = fickSolve(t,D,Mm,rho,Mi,faces,times,nz)` | FICKSOLVE  transient moisture diffusion through the thickness of a laminate (Fick, one dimensional; roadmap E5 stage B). |
 | `fitShearLaw` | public | `[ro,info] = fitShearLaw(data,G,opt)` | FITSHEARLAW  Ramberg-Osgood in-plane shear law gamma = tau/G + (tau/K)^n from test data (roadmap E8). |

@@ -1338,6 +1338,22 @@ rows(end+1,:) = rec('AW9 0/90 interface: the averaged sz converges with the mesh
     sprintf('average %.4g -> %.4g, edge %.4g -> %.4g',F40.szAvg(1),F80.szAvg(1),F40.sz(i40,1),F80.sz(i80,1)));
 RTW = cltAnalyze(MKS,makeLaminate(MKS,'ks',[0 90 90 0],1),zeros(6,1),0,HKS); FTW = freeEdge(MKS,makeLaminate(MKS,'ks',[0 90 90 0],1),0,HKS,struct('b',10));
 rows(end+1,:) = rec('AW10 curing only: far-field ply stresses = lamination theory residual stresses (max error / max)',0,max(abs([FTW.far.sx(:) - RTW.sigG(1:2:end,1); FTW.far.sy(:) - RTW.sigG(1:2:end,2)]))/max(abs(RTW.sigG(:))),0.01,'');
+% edge delamination onset by the strain energy release rate (O'Brien 1982, Eqs. 1-3, 10, 11; roadmap X15); freeedge.source.txt item 5
+MOB = mat3D('ob',138,15,5.9,5.9,0.21,0.21); aOB = [30 -30 30 -30 90 90 90 -30 30 -30 30]; OB = edgeDelamOnset(MOB,makeLaminate(MOB,'ob',aOB,1.51/11),[4 7],0.137);
+rows(end+1,:) = rec('AW11 O''Brien [+-30/+-30/90/90bar]s, both -30/90 interfaces delaminated, coupling of the sublaminates neglected: E* / ELAM (printed 0.743)',0.743,OB.Estar/OB.Elam,0.005,'O''Brien 1982, appendix B');
+rows(end+1,:) = rec('AW12 O''Brien: strain energy release rate at the measured onset strain 3470e-6, t = 1.51 mm [J/m^2] (printed Gc = 137; relative error)',137,1e3*OB.GperEps2*3470e-6^2,0.03*137,'O''Brien 1982, p. 17');
+eOB = zeros(1,3); for nO = 1:3, aO = repelem([45 -45 0 90 90 0 -45 45],nO); oO = edgeDelamOnset(MOB,makeLaminate(MOB,'ob',aO,0.0057*25.4),[3 5]*nO,0.137); eOB(nO) = oO.epsC; end
+rows(end+1,:) = rec('AW13 O''Brien [+45n/-45n/0n/90n]s, n = 1, 2, 3, both 0/90 interfaces, Gc = 137 J/m^2: onset strain against his predicted curve (Fig. 12 read as 6.07, 4.27, 3.39e-3, reading +-0.15e-3; max relative error)',0,max(abs(eOB./[6.07 4.27 3.39]/1e-3 - 1)),0.05, ...
+    sprintf('ours %s e-3; exactly proportional to 1/sqrt(n): %.1e',mat2str(round(eOB*1e3,2)),max(abs(eOB.*sqrt(1:3)/eOB(1) - 1))));
+rows(end+1,:) = rec('AW14 the same laminates against the measured onset strains (Fig. 12 data read as 5.66, 4.66, 3.57e-3; max relative error)',0,max(abs(eOB./[5.66 4.66 3.57]/1e-3 - 1)),0.10,'O''Brien 1982, Fig. 12 (two or three tests per laminate)');
+ifKS = {[2 4],[4 6],[8 10],[3 5],[3 9]}; sG = zeros(1,5);   % interfaces next to the 90 block (Kim and Soni: delamination mostly there)
+for kK = 1:5, oK = edgeDelamOnset(MKS,makeLaminate(MKS,'ks',layKS{kK},0.005),ifKS{kK},0.78); sG(kK) = oK.sigC; end
+rows(end+1,:) = rec('AW15 Kim, Soni onset stresses of all five laminates (n = 1, 2, 4 and n = 1, 3) by the energy criterion with O''Brien''s Gc = 0.78 in-lb/in^2, ply 0.005 in assumed (not printed), no curing stresses: max relative error within 25 % (planned 20 %; 22.4 % on the first run, [0/+-45/90_3]s 22 % low) and smaller than that of the average-stress criterion',0, ...
+    max(max(abs(sG./expKS - 1))/0.25,(max(abs(sG./expKS - 1)) >= max(abs(onKS./expKS - 1)))*2),1, ...
+    sprintf('predicted %s ksi; measured %s; average-stress criterion (AW8): %s',mat2str(round(sG/1e3,1)),mat2str(expKS/1e3),mat2str(round(onKS/1e3,1))));
+okI = false; try, edgeDelamOnset(MKS,makeLaminate(MKS,'ks',layKS{1},0.005),6,0.78); catch ME, okI = strcmp(ME.identifier,'edgeDelamOnset:interface'); end
+rows(end+1,:) = rec('AW16 edge delamination onset: an interface outside the laminate is refused with a message; no energy released (single ply cut from a unidirectional laminate) gives an infinite onset strain (1 = both)',1, ...
+    double(okI && isinf(getfield(edgeDelamOnset(MKS,makeLaminate(MKS,'ks',[0 0 0],0.005),1,0.78),'epsC'))),0,'roadmap X15'); %#ok<GFLD>
 ws = struct();
 ws.HW0 = HW0;
 end

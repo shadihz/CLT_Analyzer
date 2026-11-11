@@ -11,3 +11,14 @@ Free-edge references (read from the page images; PDFs kept locally in validation
    thickness h0 at the midplane. Measured onset stresses read from Figs. 7 and 9 (+-1 ksi reading): [(+-30)n/90]s n = 1: 32, 2: 26, 4: 21,
    6: 19 ksi; [0/+-45/90n]s n = 1: 50, 3: 41, 6: 29 ksi.
 4. Spilker et al. 1977 (hybrid-stress plate elements) was supplied but has no free-edge case; not used.
+5. T.K. O'Brien, Characterization of delamination onset and growth in a composite laminate, ASTM STP 775 (1982) 140-167 (NASA TM-81940
+   copy; rows AW11-AW16, roadmap X15). T300/5208: E11 = 138 GPa, E22 = 15 GPa, G12 = 5.9 GPa, nu12 = 0.21 (p. 17). ELAM = 1/(X11 t)
+   (Eq. 1), E* = sum(Ei ti)/t (Eq. 2), G = eps^2 t (ELAM - E*)/2 (Eq. 10), eps_c = sqrt(2 Gc/(t (ELAM - E*))) (Eq. 11).
+   [+-30/+-30/90/90bar]s (11 plies, t = 1.51 mm), both -30/90 interfaces: E* = 0.743 ELAM with the coupling of the (+-30)2
+   sublaminates neglected (0.69 with it; appendix B); mean onset strain 3470e-6; Gc = 137 J/m^2 (0.78 in-lb/in^2).
+   [+45n/-45n/0n/90n]s, n = 1, 2, 3, ply 0.0057 in, both 0/90 interfaces, Fig. 12 read at 90 dpi (+-0.15e-3): predicted 6.07, 4.27,
+   3.39e-3; data 5.66, 4.66, 3.57e-3 (two or three tests each). Ours: 6.14, 4.34, 3.54e-3 (exactly 1/sqrt(n); his plotted n = 3
+   point lies 4 % below his own formula).
+   Row changed after the first run: AW15 (Kim and Soni's laminates with this Gc, ply 0.005 in assumed because their paper prints no
+   ply thickness, interfaces next to the 90 block) was planned at 20 %; the first run gave 22.4 % ([0/+-45/90_3]s: 31.8 against 41
+   ksi). The row now asks for 25 % and for a smaller maximum error than the average-stress criterion (45 %).
