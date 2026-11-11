@@ -103,7 +103,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | X15 | PARTLY DONE sprint 8 (core/edgeDelamOnset, O'Brien's energy criterion, rows AW11-AW16: the thick [(+-30)n/90]s laminates go from 45 % low to 21 % high; [0/+-45/90_3]s stays 22 % low, still open: try curing-stress energy, a mode-dependent Gc, transverse cracks in the 90 block). Delamination onset of thicker laminates: Kim and Soni's [(+-30)n/90]s, [0/+-45/90n]s with n > 1 are predicted 20-45 percent too low by the quasi-3-D model with a one-ply average; try their global-local model, an averaging length that scales with the sublaminate, or a fracture-mechanics criterion (O'Brien) | E6 | papers: O'Brien 1982 (strain energy release rate for edge delamination) |
 | X16 | Free edge under bending and twisting (moments), Ny and Nxy, and curved free edges (holes) | E6 | Nx and the environment only today |
 | X17 | Delamination growth after onset | E6 | |
-| X18 | Khdeir and Reddy 1989 period: our exact FSDT and the elements give 1.34 ms, their Fig. 1(a) about 1.23 ms with the same static level; check their mass density units (lb/in^3) or ask for their table values | E7 | open question |
+| X18 | CLOSED for the code, sprint 8 (Reddy 1983 Table III reproduced: peaks within 1.2 %, rows AX11-AX14; that paper has no such case, so the figure difference itself stays unexplained). Khdeir and Reddy 1989 period: our exact FSDT and the elements give 1.34 ms, their Fig. 1(a) about 1.23 ms with the same static level; check their mass density units (lb/in^3) or ask for their table values | E7 | open question |
 | X19 | Transient analysis with large deflection, RZT, the exact hole / notch mesh and the four-sided plate | E7 | refused today |
 | X20 | Impact and contact (impactor model), explicit time integration for very short pulses, transient thermal loads, load histories per load (today one history scales all loads) | E7 | |
 | X21 | git commit id (or a hash of the program files) in the report fingerprint, so a report names the exact code that produced it | F1 | today: version number only; outside a git checkout there is no commit id |
@@ -145,7 +145,6 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 ## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/ under the suggested file name, then the listed check is added)
 | Paper | Suggested file name | For | What it would add |
 |---|---|---|---|
-| J.N. Reddy, Dynamic (transient) analysis of layered anisotropic composite-material plates, Int. J. Numer. Methods Eng. 19 (1983) 237-255, doi 10.1002/nme.1620190206 | reddy1983_transient.pdf | E7, X18 | FSDT finite-element transient results of cross-ply plates (a second published check; may settle the 9 percent period question of Khdeir and Reddy) |
 | A. Puck, H. Schuermann, Failure analysis of FRP laminates by means of physically based phenomenological models, Compos. Sci. Technol. 58 (1998) 1045-1067 | puck_schuermann1998.pdf | E2, E3, X1 | crack model with closed shear cracks under transverse compression for the +-55 tubes |
 
 ## Open questions (all closed 2026-11-10)

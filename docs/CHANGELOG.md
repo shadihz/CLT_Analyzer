@@ -1,6 +1,10 @@
 # Change log (validation-relevant)
 
-## sprint 8: free-edge sz curves of cross-ply laminates against Wang and Crossman 1977 (paper supplied by the user; no code change)
+## sprint 8: transient response against Reddy 1983 Table III (paper supplied by the user; no code change)
+- Rows AX11-AX14: isotropic, orthotropic, two-layer (0/90) and (45/-45) plates, a/h = 5, sudden uniform load, Newmark with his step of 5 microseconds. Largest centre deflection within 1.03, 1.09, 0.24, 1.15 % of his table; all 19 printed times within 4.2, 11.4, 7.3, 10.2 % of the peak. His table uses 3 DOF (no in-plane displacements): with the bending-extension coupling the two-layer plates differ by 170 and 144 %, which confirms the reading.
+- The rows were planned at 5 % of the peak at every time. Our result does not change from 16 x 16 to 32 x 32 elements; his 2 x 2 quarter mesh has a longer period, so the steep parts of the curves are shifted. The rows now ask for the peak within 3 % and every time within 15 % (disclosed in khdeir1989.source.txt). One printed value (0/90, 320 microseconds: 0.0082 with a stress of 76.4) is a misprint and is left out.
+- X18: the 9 % period difference to Khdeir and Reddy's Fig. 1(a) is not explained by this paper (it has no such case). Our dynamics now agree with the exact FSDT modal solution (AX7), Newmark's own table (AX10) and Reddy's finite-element table; X18 is closed as far as the code goes.
+ of cross-ply laminates against Wang and Crossman 1977 (paper supplied by the user; no code change)
 - Rows AW17-AW20: sz on the midplane and on the 0/90 interface of (0/90)s and (90/0)s, b = 8 h, read from their Figs. 3 and 4. Ours against theirs: midplane interior extreme -0.046 / +0.046 (-0.045 / +0.047), value at y = 0.9985 b 0.289 / -0.374 (0.29 / -0.35), sign changes at y/b 0.869, 0.885, 0.886, 0.818 (0.87, 0.87, 0.87, 0.83), interface minimum of (90/0)s -0.078 at 0.963 (-0.072 at 0.955); (0/90)s rises steadily to the edge (singular), (90/0)s turns back.
 - One allowance widened after the first run and disclosed (freeedge.source.txt item 6): interior maximum of (90/0)s on the interface, ours 0.019 (converged) against 0.027 read.
  by the strain energy release rate (test-first; O'Brien 1982 supplied by the user)

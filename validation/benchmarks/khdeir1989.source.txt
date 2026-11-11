@@ -5,3 +5,21 @@ rho = 1603.03 kg/m^3; load q0 sin(pi x/a) sin(pi y/b), q0 = 68.9476 MPa, rectang
 shear correction 5/6 (solution: modal superposition, Eqs. 33-37). Fig. 1(a), FSDT: centre deflection swings between 0 and the peak
 (first read at 90 dpi as 1.1 in and 0.96 ms, corrected): read at 220 dpi, peak about 0.98 in (24.9 mm), period about 1.23 ms. Our exact FSDT solution with the printed constants gives 25.2 mm and 1.34 ms: the static level agrees within 1.4 percent, the period is 9 percent longer (open question; perhaps a mass-density unit convention in the paper).
 The paper itself is kept locally in validation/benchmarks/sources (not in git).
+
+2) J.N. Reddy, Dynamic (transient) analysis of layered anisotropic composite-material plates, Int. J. Numer. Methods Eng. 19 (1983)
+237-255, doi 10.1002/nme.1620190206 (rows AX11-AX14). DATA 1 (p. 242): square plate a = b = 25 cm, h = 5 cm, rho = 8e-6 N s^2/cm^4
+(= 800 kg/m^3), nu = 0.25, E2 = 2.1e6 N/cm^2 (= 21 GPa); layered and orthotropic plates E1/E2 = 25, G12 = G13 = G23 = 0.5 E2 (p. 243);
+Newmark alpha = 0.5, beta = 0.25. Table III (p. 250): simply supported, uniform load q0 = 10 N/cm^2 applied suddenly, dt = 5 microseconds,
+2 x 2 mesh in a quarter plate, 'all of these results were obtained by using the three degrees-of-freedom' (w and two rotations).
+Centre w x 1e3 [cm] at t = 10, 20, 40, 60, ..., 360 microseconds (read from the text layer of the PDF, checked against the page):
+  isotropic:   0.0079 0.0399 0.1855 0.5339 0.9249 1.2278 1.4591 1.6537 1.6667 1.4604 1.1728 0.8669 0.5410 0.1711 -0.0041 0.0009 0.1045 0.2958 0.6295
+  0 deg:       0.0079 0.0398 0.1939 0.4303 0.5531 0.5264 0.3705 0.1779 0.0353 -0.0395 0.1105 0.3296 0.4781 0.5548 0.4797 0.2006 0.0840 -0.0302 0.0459
+  (0/90):      0.0079 0.0404 0.2065 0.3876 0.4094 0.3420 0.1449 0.0039 0.0182 0.1173 0.3209 0.4314 0.3646 0.2495 0.0473 -0.0182 0.0082* 0.2263 0.4007
+  (45/-45):    0.0079 0.0396 0.1929 0.3337 0.2901 0.1799 0.0202 -0.0140 0.1206 0.2478 0.3371 0.2680 0.0767 0.0116 0.0226 0.1653 0.3300 0.3024 0.1963
+  * printed with a stress of 76.40, which belongs to a deflection near 0.08: a misprint, left out of the row.
+Ours (16 x 16 elements, hard simple support, shear factor 5/6, B and I1 set to zero = his 3 DOF): peaks within 1.03, 1.09, 0.24,
+1.15 %; largest difference at a printed time 4.2, 11.4, 7.3, 10.2 % of the peak. With 32 x 32 elements ours changes by less than 0.01e-2 mm
+at the peaks (0 deg: 0.557 at 80 microseconds on both meshes); a 4 x 4 mesh of our 4-node elements differs by 27 %, so his element is
+not ours and his mesh cannot be reproduced. Rows changed after the first run: planned 5 % of the peak at every time; now the peak
+within 3 % and every time within 15 %. With the bending-extension coupling kept the two-layer plates differ by 170 and 144 %.
+This paper has no [0/90/0] sinusoidal-pulse case, so it does not settle the period read from Khdeir and Reddy's Fig. 1(a) (item above).

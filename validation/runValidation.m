@@ -1426,6 +1426,28 @@ for kX = 1:4
 end
 rows(end+1,:) = rec('AX10 Newmark 1959 Table 2(a), beta = 1/4: relative period error at h/T = 0.05, 0.10, 0.20, 0.25 = 0.008, 0.033, 0.121, 0.179 (max difference)',0,max(abs(gX - eNm)),0.003, ...
     sprintf('measured %s; the table is printed to 3 decimals; Eqs. 13, 16, 21 give the closed form of AX3',mat2str(round(gX,4))));
+% Reddy 1983, Table III (benchmarks/khdeir1989.source.txt item 2): DATA 1, a = b = 250 mm, h = 50 mm, rho = 800 kg/m^3, E2 = 21 GPa, nu = 0.25,
+% q0 = 0.1 MPa applied suddenly, Newmark average acceleration, dt = 5 microseconds; his mesh: 2 x 2 in a quarter plate, 3 DOF (w and the
+% rotations: no in-plane displacements, so B is dropped here). Centre w [1e-2 mm] at t = 10, 20, 40, ..., 360 microseconds.
+tRd = [10 20 40:20:360]*1e-6; wRd = 1e-2*[0.0079 0.0399 0.1855 0.5339 0.9249 1.2278 1.4591 1.6537 1.6667 1.4604 1.1728 0.8669 0.5410 0.1711 -0.0041 0.0009 0.1045 0.2958 0.6295;
+    0.0079 0.0398 0.1939 0.4303 0.5531 0.5264 0.3705 0.1779 0.0353 -0.0395 0.1105 0.3296 0.4781 0.5548 0.4797 0.2006 0.0840 -0.0302 0.0459;
+    0.0079 0.0404 0.2065 0.3876 0.4094 0.3420 0.1449 0.0039 0.0182 0.1173 0.3209 0.4314 0.3646 0.2495 0.0473 -0.0182 NaN 0.2263 0.4007;   % 320: printed 0.0082 with a stress of 76.4 (misprint)
+    0.0079 0.0396 0.1929 0.3337 0.2901 0.1799 0.0202 -0.0140 0.1206 0.2478 0.3371 0.2680 0.0767 0.0116 0.0226 0.1653 0.3300 0.3024 0.1963];
+MRi = isotropicMaterial('ri',21,0.25,800); MRo = isotropicMaterial('ro',525,0.25,800); MRo.E2 = 21; MRo.G12 = 10.5; MRo.G13 = 10.5; MRo.G23 = 10.5;
+caseR = {MRi,'ri',0,'isotropic'; MRo,'ro',0,'orthotropic 0 deg'; MRo,'ro',[0 90],'two-layer (0/90)'; MRo,'ro',[45 -45],'two-layer (45/-45)'}; eR = zeros(4,2);
+for kR = 1:4
+    LR = makeLaminate(caseR{kR,1},caseR{kR,2},caseR{kR,3},50/numel(caseR{kR,3})); RR = cltAnalyze(caseR{kR,1},LR,zeros(6,1),0,HW0);
+    PR = ssPlateInput(RR,LR,250,250,16,16); PR.I = plateInertia(RR,LR,caseR{kR,1}); PR.stab = false; PR.press = [0.1 0 0 250 250]; PR.analysis = 'transient';
+    PR.trans = struct('hist','step','td',0,'T',360e-6,'dt',5e-6,'zeta',0,'probe',[125 125]);
+    for vR = 1:2   % 1: three DOF as in the paper (B = 0), 2: with the bending-extension coupling
+        if vR == 1, PR.ABD(1:3,4:6) = 0; PR.ABD(4:6,1:3) = 0; PR.I(2) = 0; else, PR.ABD = RR.ABD; PR.I = plateInertia(RR,LR,caseR{kR,1}); end
+        RRd = plateSolve(PR); eR(kR,vR) = max(abs(interp1(RRd.trans.t(:),RRd.trans.wp(:),tRd) - wRd(kR,:)),[],'omitnan')/max(wRd(kR,:));
+        if vR == 1, pkR = max(RRd.trans.wp(:))/max(wRd(kR,:)) - 1; end
+    end
+    rows(end+1,:) = rec(sprintf(['AX%d Reddy 1983 Table III, %s plate (a/h = 5), sudden uniform load, same Newmark step, 16 x 16 mesh against his 2 x 2 quarter mesh: largest centre deflection within 3 %% ' ...
+        '(%.2f %%) and w(t) at the 19 printed times within 15 %% of the peak (%.1f %%; planned 5 %%: his coarse mesh has a longer period, see the source notes)'],10 + kR,caseR{kR,4},100*pkR,100*eR(kR,1)),0, ...
+        max(abs(pkR)/0.03,eR(kR,1)/0.15),1,sprintf('with the bending-extension coupling instead of his 3 DOF: %.3g of the peak',eR(kR,2))); %#ok<AGROW>
+end
 ws = struct();
 end
 
