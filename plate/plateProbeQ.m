@@ -11,6 +11,7 @@ if nargin < 6, n = 1; end
 m = Res.mesh; X = m.X; q = m.quads; tol = 1e-9*max(Res.a,Res.b);
 xmin = min(reshape(X(q,1),[],4),[],2); xmax = max(reshape(X(q,1),[],4),[],2); ymin = min(reshape(X(q,2),[],4),[],2); ymax = max(reshape(X(q,2),[],4),[],2);
 if ~any(strcmp(kind,{'node','elem'})), error('plateProbeQ:kind','kind must be ''node'' or ''elem''.'); end
+if isfield(m,'type') && strcmp(m.type,'tri3'), out = probeTri(out,m,v,kind,x,y,tol); return; end   % triangles: barycentric (roadmap X51)
 for k = 1:numel(x)
     cand = find(x(k) >= xmin - tol & x(k) <= xmax + tol & y(k) >= ymin - tol & y(k) <= ymax + tol);
     best = 0; bxi = 0; bet = 0; bd = Inf;

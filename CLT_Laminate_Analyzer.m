@@ -412,7 +412,7 @@ uibutton(gFoot,'Text','SOLVE PLATE','FontWeight','bold','ButtonPushedFcn',@(~,~)
 plStatus = uilabel(gFoot,'Text','Define supports and loads, then solve.','WordWrap','on');
 
 % ---- sub-tab 1: geometry & mesh (size, mesh, grading, cutouts)
-gG = uigridlayout(tGeoP,[10 1]); gG.RowHeight = {'fit','fit',36,'fit',120,'fit','fit','fit','fit','fit'};
+gG = uigridlayout(tGeoP,[12 1]); gG.RowHeight = {'fit','fit',36,'fit',120,'fit','fit','fit','fit','fit','fit','fit'};
 gG.Padding = [4 4 4 4]; gG.RowSpacing = 4; gG.Scrollable = 'on';
 uilabel(gG,'Text','Plate and mesh (uses the current laminate and environment)','FontWeight','bold');
 gGeo = uigridlayout(gG,[5 4]); gGeo.Padding = [0 0 0 0]; gGeo.RowHeight = {'fit','fit','fit','fit','fit'};
@@ -486,6 +486,21 @@ uilabel(gQd,'Text','corner 3 x [mm]'); edQ3x = uieditfield(gQd,'numeric','Value'
 uilabel(gQd,'Text','corner 3 y [mm]'); edQ3y = uieditfield(gQd,'numeric','Value',200,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gQd,'Text','corner 4 x [mm]'); edQ4x = uieditfield(gQd,'numeric','Value',60,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gQd,'Text','corner 4 y [mm]'); edQ4y = uieditfield(gQd,'numeric','Value',200,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gG,'Text','Free outline (any polygon, holes from the cutout table; triangle mesh)','FontWeight','bold');
+gFo = uigridlayout(gG,[3 4]); gFo.Padding = [0 0 0 0]; gFo.RowHeight = {'fit','fit',110}; gFo.ColumnWidth = {'fit','1x','fit','1x'};
+cbTri = uicheckbox(gFo,'Text','Free outline: vertices below (straight edges); circles and rectangles of the cutout table become holes','Value',false, ...
+    'Tooltip','Triangle mesh of the polygon (roadmap X51). Supports: the edge rows act on the lines x = 0, x = a, y = 0, y = b of the bounding box, a Segment / point row on any segment (an inclined segment uses the edge frame). Not available yet: V-notches, large deflection, frequencies, buckling, transient, the convergence study.', ...
+    'ValueChangedFcn',@(~,~)onTriToggle());
+cbTri.Layout.Column = [1 4];
+uilabel(gFo,'Text','element size h [mm]'); edTriH = uieditfield(gFo,'numeric','Value',12,'Limits',[0.01 Inf],'Tooltip','Target edge length of the triangles; long outline edges are split at h, circles get vertices spaced at most h','ValueChangedFcn',@(~,~)onGeoChange());
+uilabel(gFo,'Text','element'); ddTri = uidropdown(gFo,'Items',{'MITC3+ (bubble, recommended)','MITC3'},'ItemsData',[1 0],'Value',1, ...
+    'Tooltip','MITC3+ (Lee, Lee and Bathe 2014) is far more accurate on thin plates; MITC3 is stiff on coarse meshes','ValueChangedFcn',@(~,~)onGeoChange());
+tblOut = uitable(gFo,'Data',{0 0; 300 0; 300 120; 180 200; 0 200},'ColumnName',{'x [mm]','y [mm]'},'ColumnEditable',[true true], ...
+    'Tooltip','Outline vertices in order (first vertex not repeated); add or delete rows with the buttons','CellEditCallback',@(~,~)onGeoChange());
+tblOut.Layout.Column = [1 2];
+gFoB = uigridlayout(gFo,[2 1]); gFoB.Padding = [0 0 0 0]; gFoB.RowHeight = {'fit','fit'}; gFoB.Layout.Column = [3 4];
+uibutton(gFoB,'Text','Add vertex','ButtonPushedFcn',@(~,~)triVertex(1));
+uibutton(gFoB,'Text','Delete last vertex','ButtonPushedFcn',@(~,~)triVertex(-1));
 
 % ---- sub-tab 2: supports (presets, constraint table, buttons)
 gS = uigridlayout(tSupP,[5 1]); gS.RowHeight = {'fit','fit','fit','1x','fit'}; gS.Padding = [4 4 4 4]; gS.RowSpacing = 4;
@@ -1650,7 +1665,7 @@ applyScale();
     function o = orientG(xy)
         % edge orientation for the support flags: inclined edges of a quadrilateral use the edge frame (flags of a horizontal edge)
         o = orientOf(xy);
-        if o == 'p' && cbQuad.Value && hypot(xy(3) - xy(1),xy(4) - xy(2)) > 1e-9, o = 'h'; end
+        if o == 'p' && (cbQuad.Value || cbTri.Value) && hypot(xy(3) - xy(1),xy(4) - xy(2)) > 1e-9, o = 'h'; end
     end
 
     function ri = matchEdgeG(xy,A,B)
@@ -1706,11 +1721,42 @@ applyScale();
         tblC.Data = dc; S.selC = []; invalidatePlate();
     end
 
+    function onTriToggle()
+        % the free outline (roadmap X51) excludes the four-sided plate and the exact hole mesh
+        if cbTri.Value, cbQuad.Value = false; cbMap.Value = false; end
+        onGeoChange();
+    end
+
+    function triVertex(k)
+        % add a vertex (midway on the closing edge, to be edited: no zero-length edge) or delete the last vertex (at least three stay)
+        d_ = tblOut.Data;
+        if k > 0, d_(end+1,:) = num2cell((cell2mat(d_(end,:)) + cell2mat(d_(1,:)))/2); elseif size(d_,1) > 3, d_(end,:) = []; end
+        tblOut.Data = d_; onGeoChange();
+    end
+
+    function m_ = triPreviewMesh()
+        % triangle mesh of the free outline as SOLVE PLATE will build it (preview, snapping point constraints to a node)
+        g_ = readGeometry(); m_ = plateTriOutlineMesh(g_.outline,g_.cut,g_.tri);
+    end
+
+    function A_ = triArea()
+        % area of the free outline polygon [mm^2] (for the element count of the mesh summary; holes not subtracted)
+        A_ = 0; try, C_ = cell2mat(tblOut.Data); A_ = polyarea(C_(:,1),C_(:,2)); catch, end
+    end
+
+    function C = triOutline()
+        % vertices of the free outline [x y] (a negative coordinate is an error: the plate lies in x, y >= 0)
+        C = cell2mat(tblOut.Data);
+        if any(~isfinite(C(:))) || any(C(:) < 0), error('Free outline: the vertices need x, y >= 0 (finite numbers).'); end
+    end
+
     function onGeoChange()
-        if cbQuad.Value                                              % four-sided outline: a, b = bounding box; the mapped hole mesh is off
+        if cbQuad.Value || cbMap.Value, cbTri.Value = false; end    % the four-sided plate or the exact mesh was switched on
+        if cbQuad.Value || cbTri.Value                               % four-sided or free outline: a, b = bounding box; the mapped hole mesh is off
             if cbMap.Value, cbMap.Value = false; end
             if isempty(S.rectAB), S.rectAB = [edA.Value edB.Value]; end   % remember the rectangle, restored when the outline is switched off
-            C_ = quadCorners(); edA.Value = max(1,max(C_(:,1))); edB.Value = max(1,max(C_(:,2))); edA.Enable = 'off'; edB.Enable = 'off';
+            if cbQuad.Value, C_ = quadCorners(); else, C_ = cell2mat(tblOut.Data); end
+            edA.Value = max(1,max(C_(:,1))); edB.Value = max(1,max(C_(:,2))); edA.Enable = 'off'; edB.Enable = 'off';
         else
             edA.Enable = 'on'; edB.Enable = 'on';
             if ~isempty(S.rectAB), edA.Value = S.rectAB(1); edB.Value = S.rectAB(2); S.rectAB = []; end
@@ -1949,6 +1995,8 @@ applyScale();
         g.mapOn = logical(cbMap.Value); g.map = [round(edMn1.Value) round(edMn2.Value) round(edMnr.Value) edMgr.Value];   % mapped hole mesh (roadmap B3)
         g.quadOn = logical(cbQuad.Value);                          % four-sided outline (roadmap B2): mapOn also true, so the quadrilateral-result paths are used
         if g.quadOn, g.mapOn = true; g.corners = quadCorners(); g.map = [g.nx g.ny]; end
+        g.triOn = logical(cbTri.Value);                            % free outline on a triangle mesh (roadmap X51): also mapOn, for the same reason
+        if g.triOn, g.mapOn = true; g.outline = triOutline(); g.tri = [edTriH.Value ddTri.Value]; end
     end
 
     function s = readSupports()
@@ -1960,7 +2008,7 @@ applyScale();
             if ~any(fl), continue; end
             xy = cell2mat(dc(r,4:7));
             cr_ = struct('x1',xy(1),'y1',xy(2),'x2',xy(3),'y2',xy(4),'dof',fl,'row',r);
-            if cbQuad.Value                                        % inclined edge: flags are in the edge frame (see plateSolveQ)
+            if cbQuad.Value || cbTri.Value                         % inclined edge: flags are in the edge frame (see plateSolveQ)
                 tg_ = [];
                 if strcmp(orientOf(xy),'p') && hypot(xy(3) - xy(1),xy(4) - xy(2)) > 1e-9, tg_ = [xy(3) - xy(1) xy(4) - xy(2)]/hypot(xy(3) - xy(1),xy(4) - xy(2)); end
                 cr_.tang = tg_;
@@ -2003,11 +2051,15 @@ applyScale();
 
     function updateMeshInfo()
         % one-line mesh summary under the mesh controls (element count, DOF, element sizes, aspect ratio)
-        auto_ = ~strcmp(ddMesh.Value,'manual'); grid_ = ~cbQuad.Value && ~cbMap.Value;
+        auto_ = ~strcmp(ddMesh.Value,'manual'); grid_ = ~cbQuad.Value && ~cbMap.Value && ~cbTri.Value;
         ddMesh.Enable = grid_; edTarget.Enable = grid_ && strcmp(ddMesh.Value,'error');
         ddGx.Enable = ~(auto_ && grid_); ddGy.Enable = ddGx.Enable;
         if auto_ && grid_
             lblMesh.Text = sprintf('Auto mesh (%s): the node lines are placed at SOLVE PLATE, starting from %d x %d elements; the report lists them.',ddMesh.Value,round(edNx.Value),round(edNy.Value));
+            lblMesh.FontColor = [0.25 0.25 0.25]; return;
+        end
+        if cbTri.Value                                           % free outline (roadmap X51): the triangle count follows from h at SOLVE PLATE
+            lblMesh.Text = sprintf('Free outline: triangle mesh, element size %g mm, %s (about %d elements; the grid above is not used).',edTriH.Value,ternary(ddTri.Value == 1,'MITC3+','MITC3'),round(2.3*triArea()/edTriH.Value^2));
             lblMesh.FontColor = [0.25 0.25 0.25]; return;
         end
         if cbQuad.Value
@@ -2037,11 +2089,11 @@ applyScale();
         try
             Pin = buildPlateInput();
             plStatus.Text = 'Solving...'; drawnow;
-            tic; if Pin.quadOn, Res = plateSolveSkew(Pin); elseif Pin.mapOn, Res = plateSolveHole(Pin); else, Res = plateSolve(Pin); end; Res.tt = toc;
+            tic; if Pin.triOn, Res = plateSolveTri(Pin); elseif Pin.quadOn, Res = plateSolveSkew(Pin); elseif Pin.mapOn, Res = plateSolveHole(Pin); else, Res = plateSolve(Pin); end; Res.tt = toc;
             Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
             S.plt = Res; S.Pin = Pin; recoverPlate(); restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),Pin.cons)); S.resLin = [];
             if Pin.nlin.on                                      % large deflection: also solve linearly to show how wrong the linear result would be
-                Pl = Pin; Pl.nlin.on = false; if Pin.quadOn, S.resLin = plateSolveSkew(Pl); elseif Pin.mapOn, S.resLin = plateSolveHole(Pl); else, S.resLin = plateSolve(Pl); end; S.lin = plateLinearityCheck(S.resLin,S.R.h,restr);
+                Pl = Pin; Pl.nlin.on = false; if Pin.triOn, S.resLin = plateSolveTri(Pl); elseif Pin.quadOn, S.resLin = plateSolveSkew(Pl); elseif Pin.mapOn, S.resLin = plateSolveHole(Pl); else, S.resLin = plateSolve(Pl); end; S.lin = plateLinearityCheck(S.resLin,S.R.h,restr);
                 S.lin.overActual = 100*(max(abs(S.resLin.w(:)))/max(abs(Res.w(:))) - 1);
             else
                 S.lin = plateLinearityCheck(Res,S.R.h,restr);
@@ -2194,7 +2246,8 @@ applyScale();
             tt_ = ppTitle(f,v,Res);
             title(ax,tt_,'Interpreter','none');
         end
-        if cbQuad.Value, C_ = quadCorners(); plot(ax,C_([1:4 1],1),C_([1:4 1],2),'k-','LineWidth',1.5); else, plot(ax,[0 A A 0 0],[0 0 B B 0],'k-','LineWidth',1.5); end
+        if cbTri.Value, C_ = cell2mat(tblOut.Data); plot(ax,C_([1:end 1],1),C_([1:end 1],2),'k-','LineWidth',1.5);
+        elseif cbQuad.Value, C_ = quadCorners(); plot(ax,C_([1:4 1],1),C_([1:4 1],2),'k-','LineWidth',1.5); else, plot(ax,[0 A A 0 0],[0 0 B B 0],'k-','LineWidth',1.5); end
         ppCutouts(ax,A,B);
         % distributed loads
         ppDistLoads(ax,A,B);
@@ -2235,6 +2288,7 @@ applyScale();
             if isempty(S.R), error('Run the laminate analysis first (Analyze).'); end
             Pin = buildPlateInput(); PinCmp = Pin; Pin.analysis = 'static';
             plStatus.Text = 'Convergence study running (three meshes)...'; plStatus.FontColor = [0 0 0]; drawnow;
+            if Pin.triOn, error('The convergence study is not available on the free outline yet: halve the element size h by hand and compare.'); end
             if Pin.mapOn, cv = plateHoleConvergence(Pin,[1 2 4],S.R,S.L,S.F); else, cv = plateConvergence(Pin,[1 2 4],S.R,S.L,S.F); end
             S.cv = cv; S.cvPin = PinCmp; showConvergence(cv);
             plStatus.Text = sprintf('Convergence study done in %.1f s.',cv.tt); plStatus.FontColor = [0 0.5 0];
@@ -2376,7 +2430,7 @@ in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTr
         in.plate = struct('a',edA.Value,'b',edB.Value,'nx',edNx.Value,'ny',edNy.Value,'p',edP.Value, ...
             'notched',[edNs0.Value edNd0.Value edNa0.Value],'contact',edCW.Value,'eqShear',cbEqShear.Value,'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
             'map',[cbMap.Value edMn1.Value edMn2.Value edMnr.Value edMgr.Value], ...
-            'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value],'mesh',ddMesh.Value,'target',edTarget.Value,'theory',ddTheory.Value,'order',ddOrder.Value);
+            'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value],'tri',[cbTri.Value edTriH.Value ddTri.Value],'outline',{tblOut.Data},'mesh',ddMesh.Value,'target',edTarget.Value,'theory',ddTheory.Value,'order',ddOrder.Value);
         in.constraints = tblC.Data; in.pointLoads = tblP.Data; in.distLoads = tblQ.Data; in.cutouts = tblCut.Data;
         in.view = struct('colour',ddCS.Value,'envView',ddEnv.Value);
         m = struct('inputs',in,'results',collectResults(),'notes','');
@@ -2638,6 +2692,7 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         ok = false;
         if x < 0 || x > A || y < 0 || y > B, return; end
         if cbQuad.Value, C_ = quadCorners(); if ~inpolygon(x,y,C_(:,1),C_(:,2)), return; end, end
+        if cbTri.Value, C_ = cell2mat(tblOut.Data); if ~inpolygon(x,y,C_(:,1),C_(:,2)), return; end, end
         ok = true;
     end
 
@@ -2646,7 +2701,9 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         if cbQuad.Value && mode == 2                                  % point constraints must lie on a mesh node
             mq_ = plateSkewMesh(quadCorners(),linspace(0,1,round(edNx.Value) + 1),linspace(0,1,round(edNy.Value) + 1));
             [~,iq_] = min(hypot(mq_.X(:,1) - x,mq_.X(:,2) - y)); x = mq_.X(iq_,1); y = mq_.X(iq_,2);
-        elseif mode ~= 3 && cbSnap.Value && ~cbQuad.Value
+        elseif cbTri.Value && mode == 2                              % free outline: point constraints on a node of the triangle mesh
+            try, mt_ = triPreviewMesh(); [~,iq_] = min(hypot(mt_.X(:,1) - x,mt_.X(:,2) - y)); x = mt_.X(iq_,1); y = mt_.X(iq_,2); catch, end
+        elseif mode ~= 3 && cbSnap.Value && ~cbQuad.Value && ~cbTri.Value
             [gxs,gys] = gridLines(); [~,ixs] = min(abs(gxs-x)); [~,iys] = min(abs(gys-y)); x = gxs(ixs); y = gys(iys);
         end
     end
@@ -2676,6 +2733,9 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         if isfield(Res,'notch')
             o{end+1} = sprintf('Plate %g x %g mm with a V-notch (root at %g, %g; opening %g deg; root radius %g), MAPPED mesh: %d quadrilateral elements, %d DOF, minimum element angle %.1f deg, FSDT/MITC4, solve %.2f s', ...
                 Res.a,Res.b,Res.notch,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.tt);
+        elseif isfield(Res,'tri') && Res.tri
+            o{end+1} = sprintf('Free outline (bounding box %g x %g mm), TRIANGLE mesh: %d elements (%s), %d DOF, element angles %.1f..%.1f deg, FSDT, solve %.2f s', ...
+                Res.a,Res.b,Res.mesh.E,ternary(isfield(Res.mesh,'plus') && Res.mesh.plus,'MITC3+','MITC3'),Res.nd,Res.quality.minAngle,Res.quality.maxAngle,Res.tt);
         elseif isempty(Res.hole)
             o{end+1} = sprintf('Quadrilateral plate (bounding box %g x %g mm): %d quadrilateral elements, %d DOF, element angles %.1f..%.1f deg, FSDT/MITC4, solve %.2f s', ...
                 Res.a,Res.b,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.quality.maxAngle,Res.tt);
@@ -2839,7 +2899,9 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
 
     function ppPreview(ax,A,B)
         % model preview before a solve: mesh lines and title (refreshPlatePlots)
-        if cbQuad.Value
+        if cbTri.Value
+            try, mt_ = triPreviewMesh(); patch(ax,'Faces',mt_.elems,'Vertices',mt_.X,'FaceColor','none','EdgeColor',[.8 .8 .8]); catch, end
+        elseif cbQuad.Value
             try
                 mq_ = plateSkewMesh(quadCorners(),linspace(0,1,round(edNx.Value) + 1),linspace(0,1,round(edNy.Value) + 1));
                 patch(ax,'Faces',mq_.quads,'Vertices',mq_.X,'FaceColor','none','EdgeColor',[.8 .8 .8]);
@@ -3028,7 +3090,8 @@ end
             if isfield(in.plate,'gx'), ddGx.Value = in.plate.gx; ddGy.Value = in.plate.gy; edGr.Value = in.plate.gr; else, ddGx.Value = 'uniform'; ddGy.Value = 'uniform'; end   % old models: uniform mesh
             if isfield(in.plate,'map'), cbMap.Value = logical(in.plate.map(1)); edMn1.Value = in.plate.map(2); edMn2.Value = in.plate.map(3); edMnr.Value = in.plate.map(4); edMgr.Value = in.plate.map(5); else, cbMap.Value = false; end   % old models: standard mesh
             if isfield(in.plate,'quad'), q_ = in.plate.quad; cbQuad.Value = logical(q_(1)); edQ2x.Value = q_(2); edQ2y.Value = q_(3); edQ3x.Value = q_(4); edQ3y.Value = q_(5); edQ4x.Value = q_(6); edQ4y.Value = q_(7); else, cbQuad.Value = false; end
-            S.rectAB = []; if cbQuad.Value, edA.Enable = 'off'; edB.Enable = 'off'; else, edA.Enable = 'on'; edB.Enable = 'on'; end   % a loaded model brings its own a, b
+            if isfield(in.plate,'tri'), cbTri.Value = logical(in.plate.tri(1)); edTriH.Value = in.plate.tri(2); ddTri.Value = in.plate.tri(3); tblOut.Data = in.plate.outline; else, cbTri.Value = false; end   % models before X51: no free outline
+            S.rectAB = []; if cbQuad.Value || cbTri.Value, edA.Enable = 'off'; edB.Enable = 'off'; else, edA.Enable = 'on'; edB.Enable = 'on'; end   % a loaded model brings its own a, b
     end
 
     function apReproduce(m)

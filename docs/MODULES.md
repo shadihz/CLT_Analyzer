@@ -285,6 +285,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateSolveHole` | public | `Res = plateSolveHole(P)` | PLATESOLVEHOLE  static plate analysis on a mapped mesh that follows one circular hole (roadmap B3) or one V-notch (B7) exactly. |
 | `plateSolveQ` | public | `Res = plateSolveQ(PQ)` | PLATESOLVEQ  static analysis of a plate on a general quadrilateral mesh (roadmap B2 / B3); separate from plateSolve. |
 | `plateSolveSkew` | public | `Res = plateSolveSkew(P)` | PLATESOLVESKEW  static plate analysis on a four-sided plate with straight edges (parallelogram, trapezoid, rotated rectangle), roadmap B2. |
+| `plateSolveTri` | public | `Res = plateSolveTri(P)` | PLATESOLVETRI  static plate analysis on a free polygon outline with a triangle mesh (roadmap X51), as the GUI uses it. |
 | `plateSprings` | private | `springF = plateSprings(P,U,F,uv,ks)` | in-plane loads must be carried by constraints, not by the weak stabilisation springs (uv spring DOF, ks spring stiffness): |
 | `plateStab` | private | `[Kf,uv,ks] = plateStab(P,amode,fixed,dK,g,map,Kf)` | weak in-plane stabilisation springs (P.stab, not for free vibration): stiffness ks = 1e-9 x mean u diagonal of the used nodes |
 | `plateStaticResult` | private | `Res = plateStaticResult(P,g,s)` | result of a static (or transient) solve; s holds U, F, rea, fixed, free, nmpc, warn, springF, isR, nlOn, trOn, nlinfo, tr. |
@@ -297,10 +298,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateT3pB` | private | `[B,Bs,A,N] = plateT3pB(xy,r,s)` | strain-displacement matrices of the MITC3+ plate element (Lee, Lee and Bathe 2014) at the natural point (r,s), xy = 3 x 2 corners: |
 | `plateTransient` | private | `[tr,Uf,ftp] = plateTransient(P,g,Kf,Ff,free,map)` | linear transient response (roadmap E7, Newmark average acceleration) with the w history at the probe node (default: plate centre) |
 | `plateTriMesh` | public | `m = plateTriMesh(outline,holes,hmax,pts)` | PLATETRIMESH  triangle mesh of a polygon outline with polygon holes (roadmap B4), for the 3-node MITC3 element of plateSolveQ. |
+| `plateTriOutlineMesh` | public | `m = plateTriOutlineMesh(outline,cut,tri,pts)` | PLATETRIOUTLINEMESH  triangle mesh of a free polygon outline with the holes of the GUI cutout table (roadmap X51). |
 | `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
 | `pointForces` | private | `F = pointForces(F,pts,g)` | point loads [x y Fx Fy Fz Mbx Mby] through the shape functions of the active element that holds the point |
 | `pressureLoads` | private | `F = pressureLoads(F,press,g)` | pressure rows [p x1 y1 x2 y2]: the whole plate exactly (lumped quarters), a patch by 2 x 2 Gauss points inside it |
 | `probePoints` | private | `[out,x,y] = probePoints(p1,p2,n)` | n equally spaced points on the line p1 -> p2 (one point p1 when n = 1): out.s distance along the line, out.x, out.y, out.v = NaN, |
+| `probeTri` | private | `out = probeTri(out,m,v,kind,x,y,tol)` | probe on a triangle mesh: the element that contains each point (barycentric coordinates >= 0), linear interpolation of a nodal |
 | `ptSegDist` | public | `d = ptSegDist(p,xy)` | distance from point p to segment xy = [x1 y1 x2 y2] |
 | `q9Cov` | private | `r = q9Cov(xy,xp,ep,which)` | covariant transverse shear strain row (1 x 45) of the 9-node element at the natural point (xp,ep): which = 1: gamma_xi = |
 | `q9Element` | private | `[Ke,fe] = q9Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 9-node MITC9 element (xy 9 x 2), 3 x 3 Gauss points: bending-membrane and transverse shear |

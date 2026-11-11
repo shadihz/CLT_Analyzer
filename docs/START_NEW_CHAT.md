@@ -41,8 +41,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-11, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X52; GUI test run separately after X56): runValidation 552,
-  runSmokeTest 36, runBenchmarks 39, runGuiTest 100, dependency check 415 files: all PASS.
+- Branch main, nothing pushed (the user pushes). Last full run (after X51, runAll with the GUI test): runValidation 557,
+  runSmokeTest 36, runBenchmarks 39, runGuiTest 105, dependency check 418 files: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
 - X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
@@ -53,8 +53,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X49 done at solver level: plate/plateEigQ (frequencies and buckling on 4-node, 9-node and triangle meshes, rows BM1-BM10); the GUI
   still offers static analysis only on these meshes.
 - X52 done at solver level: plate/plateSPR and plate/plateErrorQ (patch recovery and error estimate on general meshes, rows BN1-BN6).
-- Open rows: X2-X57 (X1, X27, X49, X52, X54 done; X15, X56 partly). Natural next steps: X51 (triangle meshes in the GUI, with MITC3+, the
-  frequency / buckling analyses and the smoothed stresses), X50 (large deflection on 9-node meshes), X7 / X53 (mesh advisor on general
+- X51 done: free outline on a triangle mesh in the GUI (plateSolveTri, plateTriOutlineMesh; rows BO1-BO5, G101-G105).
+- Open rows: X2-X58 (X1, X27, X49, X51, X52, X54 done; X15, X56 partly). Natural next steps: X58 (frequencies, buckling and
+  smoothed stresses of the general meshes in the GUI), X50 (large deflection on 9-node meshes), X7 / X53 (mesh advisor on general
   meshes from plateErrorQ). No paper is missing.
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
