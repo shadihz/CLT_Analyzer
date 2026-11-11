@@ -145,7 +145,10 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 ## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/ under the suggested file name, then the listed check is added)
 | Paper | Suggested file name | For | What it would add |
 |---|---|---|---|
-| A. Puck, H. Schuermann, Failure analysis of FRP laminates by means of physically based phenomenological models, Compos. Sci. Technol. 58 (1998) 1045-1067 | puck_schuermann1998.pdf | E2, E3, X1 | crack model with closed shear cracks under transverse compression for the +-55 tubes |
+| ARRIVED 2026-11-10, stays here until X1 uses it: A. Puck, H. Schuermann, Failure analysis of FRP laminates by means of physically based phenomenological models, Compos. Sci. Technol. 58 (1998) 1045-1067 (file puck_schuermann1998-2.pdf) and its sequel 62 (2002) 1633-1662 with the comparison against the WWFE tests (file puck_schuermann1998-1.pdf) | puck_schuermann1998-1.pdf, -2.pdf | E2, E3, X1 | crack model with closed shear cracks under transverse compression for the +-55 tubes |
+| A. Puck, J. Kopp, M. Knops, Guidelines for the determination of the parameters in Puck's action plane strength criterion, Compos. Sci. Technol. 62 (2002) 371-378, doi 10.1016/S0266-3538(01)00202-0 | puck_kopp_knops2002.pdf | X1 | recommended inclination parameters and their measurement |
+| G.J. Dvorak, N. Laws, Analysis of progressive matrix cracking in composite laminates II. First ply failure, J. Compos. Mater. 21 (1987) 309-329, doi 10.1177/002199838702100402 | dvorak_laws1987.pdf | X1 | in-situ transverse and shear strength of a ply embedded in a laminate (thin and thick ply) |
+| P.P. Camanho, C.G. Davila, S.T. Pinho, L. Iannucci, P. Robinson, Prediction of in situ strengths and matrix cracking in composites under transverse tension and in-plane shear, Composites Part A 37 (2006) 165-176, doi 10.1016/j.compositesa.2005.04.023 | camanho2006_insitu.pdf | X1 | closed-form in-situ strengths with nonlinear shear, checks against tests |
 
 ## Open questions (all closed 2026-11-10)
 1. ANSYS-like interpretation (including time-history playback): settled by building it (phases A-F; transient playback in E7).

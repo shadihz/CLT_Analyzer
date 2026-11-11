@@ -38,12 +38,14 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   (ponytail:ponytail-audit, ponytail:ponytail-debt, ponytail:ponytail-gain; ponytail ultra level for pushing back on scope).
 - Declined by the user: none yet.
 
-## State (2026-11-10, end of sprint 7)
-- Branch main, nothing pushed (the user pushes). Last full run (2026-11-10, after B4 / B5): runValidation 491, runSmokeTest 36,
-  runBenchmarks 39, runGuiTest 99, dependency check 396 files: all PASS.
-- Roadmap (docs/ROADMAP.md): every main row A-F done (B4 at solver level, B6 levels 1-2); open questions closed. Only "Future
-  possibilities" remain (X1-X54, X27 done); natural next steps: X51 (GUI free outline on triangles), X49
-  (frequencies / buckling on the quadrilateral and triangle meshes, Ochoa and Reddy Tables 3.7-3 / 3.7-4) and X52 (SPR).
+## State (2026-11-11, sprint 8 under way)
+- Branch main, nothing pushed (the user pushes). Last full run (2026-11-11, after the four arrived-paper steps): runValidation 515,
+  runSmokeTest 36, runBenchmarks 39, runGuiTest 99, dependency check 401 files: all PASS.
+- Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
+  energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
+- Next: X1 Puck crack model, stage A planned (opt.model = 'puck' in progressiveFailure: action-plane modes A / B / C, self-controlled
+  degradation, closed cracks keep E2; target +-55 tubes 58 % -> 35 %); the plan waits for the user's go-ahead. Stage B (in-situ strengths)
+  needs the three papers of the ROADMAP list. Other open rows: X1-X55 (X27, X54 done); X51, X49, X52 as before.
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
 ## Workflow the user asked for (every roadmap step)
