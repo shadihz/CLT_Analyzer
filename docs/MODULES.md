@@ -231,6 +231,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateElemStiff` | private | `Ke = plateElemStiff(dx,dy,ABD,As)` |  |
 | `plateElemStrain` | private | `e6 = plateElemStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centroids; Ue = element DOF vectors (E x 20), m = plateMesh output. |
 | `plateErrorIndicator` | public | `[eta,etaG,skip] = plateErrorIndicator(P,Res)` | PLATEERRORINDICATOR  recovery-based (Zienkiewicz-Zhu) discretisation error estimate of a plate result on a grid mesh (roadmap B6 level 2). |
+| `plateErrorQ` | public | `[eta,etaG,S] = plateErrorQ(PQ,Res)` | PLATEERRORQ  recovery-based (Zienkiewicz-Zhu) discretisation error estimate of a plate result on a general mesh (roadmap X52). |
 | `plateFailureLoad` | public | `ff = plateFailureLoad(Res,Rec,R,L,Fs,NM)` | PLATEFAILURELOAD  first-ply failure load of a plate result: the fraction of the applied load at which the failure index reaches 1. |
 | `plateFieldAtZ` | public | `v = plateFieldAtZ(Rec,R,code,z,k)` | PLATEFIELDATZ  element value of a ply field at depth z (roadmap C2). |
 | `plateGeom` | private | `g = plateGeom(P)` | mesh-level data of a plateSolve input: sizes, grids, element DOF map, sparse triplet indices, active elements and orphan nodes |
@@ -274,6 +275,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateReactions` | private | `rea = plateReactions(Rf,U,nc,fixed,owner,mpc)` | reactions per constraint [Rx Ry Rz Mbx Mby]: residual Rf at the fixed DOF it owns plus its multi-point penalty forces |
 | `plateRecover` | public | `Rec = plateRecover(Res,R,L,F,NM)` | Element-centroid resultants, ply stresses, interlaminar stresses and failure indices. |
 | `plateRimStress` | public | `[Nt,xr,yr] = plateRimStress(Res,Rec)` | PLATERIMSTRESS  tangential membrane resultant along the hole or notch edge of a mapped mesh (roadmap A3). |
+| `plateSPR` | public | `N = plateSPR(m,V)` | PLATESPR  nodal values from element-centre values by superconvergent patch recovery on a general mesh (roadmap X52). |
 | `plateSandwich` | public | `sf = plateSandwich(Rec,R,L,press,Fpt,cw,span)` | PLATESANDWICH  sandwich failure modes of a plate result (roadmap D3): failSandwich over all elements, core shear from the interlaminar shear at each core's interfaces. |
 | `plateSecant` | private | `[st,sec] = plateSecant(P,g,md,F,fixed,free,map,mpc,amode)` | nonlinear in-plane shear (roadmap E9): P.sec = struct R, L (cltAnalyze / makeLaminate), ro ([K n] per material row), steps |
 | `plateSingularities` | public | `sg = plateSingularities(P,Res)` | PLATESINGULARITIES  locations where local results depend on the mesh (roadmap A6, accuracy policy item 2). |
