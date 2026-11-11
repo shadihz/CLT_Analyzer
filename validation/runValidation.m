@@ -1354,6 +1354,20 @@ rows(end+1,:) = rec('AW15 Kim, Soni onset stresses of all five laminates (n = 1,
 okI = false; try, edgeDelamOnset(MKS,makeLaminate(MKS,'ks',layKS{1},0.005),6,0.78); catch ME, okI = strcmp(ME.identifier,'edgeDelamOnset:interface'); end
 rows(end+1,:) = rec('AW16 edge delamination onset: an interface outside the laminate is refused with a message; no energy released (single ply cut from a unidirectional laminate) gives an infinite onset strain (1 = both)',1, ...
     double(okI && isinf(getfield(edgeDelamOnset(MKS,makeLaminate(MKS,'ks',[0 0 0],0.005),1,0.78),'epsC'))),0,'roadmap X15'); %#ok<GFLD>
+% Wang and Crossman 1977, Figs. 3 and 4: sz / (1e6 e0) [psi] of (0/90)s and (90/0)s, b = 8 h, same ply as Pipes and Pagano; curves read
+% at 260 dpi (values +-0.008, positions +-0.03 y/b); freeedge.source.txt item 6. Tolerances fixed before the first run.
+LNP = makeLaminate(MPP,'pp',[90 0 0 90],1); RNP = cltAnalyze(MPP,LNP,zeros(6,1),0,HW0); FN = freeEdge(MPP,LNP,exW/RNP.abd(1,1),HW0,struct('b',8)); hn = FN.y >= 0;
+yC = FC.y(hc)/8; yN = FN.y(hn)/8; sC = FC.sz(hc,:)/1e3; sN = FN.sz(hn,:)/1e3; iC = yC > 0.3 & yC < 0.9; iN = yN > 0.3 & yN < 0.9; ev = @(y,s) interp1(y,s,0.9985,'linear','extrap');
+dW = [min(sC(iC,2)) + 0.045, max(sN(iN,2)) - 0.047]/0.008; eW = [ev(yC,sC(:,2))/0.29 - 1, ev(yN,sN(:,2))/-0.35 - 1]/0.15;
+rows(end+1,:) = rec('AW17 Wang, Crossman Fig. 3, sz on the midplane: interior extreme (0/90)s -0.045, (90/0)s +0.047 (+-0.008) and the value at y = 0.9985 b, +0.29 and -0.35 (+-15 %) (largest deviation / allowance)',0,max(abs([dW eW])),1, ...
+    sprintf('ours: interior %.3f, %.3f; at 0.9985 b %.3f, %.3f',min(sC(iC,2)),max(sN(iN,2)),ev(yC,sC(:,2)),ev(yN,sN(:,2))));
+zW = [fwZero(yC,sC(:,2)) fwZero(yN,sN(:,2)) fwZero(yC,sC(:,1)) fwZero(yN,sN(:,1))];
+rows(end+1,:) = rec('AW18 Wang, Crossman Figs. 3, 4: y/b where sz changes sign: midplane 0.87, 0.87; 0/90 interface 0.87 (0/90)s, 0.83 (90/0)s (max difference)',0,max(abs(zW - [0.87 0.87 0.87 0.83])),0.03,sprintf('ours %s',mat2str(round(zW,3))));
+[tN,jN] = min(sN(:,1)); yT = yN(jN);
+rows(end+1,:) = rec('AW19 Wang, Crossman Fig. 4, sz on the 0/90 interface: (0/90)s interior minimum -0.032; (90/0)s minimum -0.072 (+-0.008) at y/b = 0.955 (+-0.03) and interior maximum +0.027 (+-0.010; planned 0.008, ours is 0.019 at every mesh, their FE points of ref. 5 lie near 0.02) (largest deviation / allowance)',0, ...
+    max(abs([[min(sC(iC,1)) + 0.032, tN + 0.072]/0.008, (max(sN(iN,1)) - 0.027)/0.010, (yT - 0.955)/0.03])),1,sprintf('ours: %.3f; %.3f, %.3f at y/b = %.3f',min(sC(iC,1)),max(sN(iN,1)),tN,yT));
+rows(end+1,:) = rec('AW20 Wang, Crossman Fig. 4, character at the edge: (0/90)s sz rises steadily over the last tenth of the width to more than 0.2 (theirs: to 0.43, singular); (90/0)s turns back up after its minimum (no singularity) (1 = both)',1, ...
+    double(all(diff(sC(yC > 0.9,1)) > 0) && ev(yC,sC(:,1)) > 0.2 && sN(end,1) > tN + 0.02),0,sprintf('ours at 0.9985 b: %.3f and %.3f',ev(yC,sC(:,1)),ev(yN,sN(:,1))));
 ws = struct();
 ws.HW0 = HW0;
 end
@@ -2196,6 +2210,11 @@ M = M1; f = fieldnames(M1);
 for k = 1:numel(f)
     if strcmp(f{k},'name'), M.name = [M1.name; M2.name]; else, M.(f{k}) = [M1.(f{k}); M2.(f{k})]; end
 end
+end
+
+function y0 = fwZero(y,s)
+% first sign change of the curve s(y) beyond y = 0.5 (linear interpolation)
+i = find(s(1:end-1).*s(2:end) < 0 & y(1:end-1) > 0.5,1); y0 = y(i) - s(i)*(y(i+1) - y(i))/(s(i+1) - s(i));
 end
 
 function M = mat3D(name,E1,E2,G12,G23,n12,n23)

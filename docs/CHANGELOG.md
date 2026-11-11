@@ -1,6 +1,9 @@
 # Change log (validation-relevant)
 
-## sprint 8: X15 edge delamination onset by the strain energy release rate (test-first; O'Brien 1982 supplied by the user)
+## sprint 8: free-edge sz curves of cross-ply laminates against Wang and Crossman 1977 (paper supplied by the user; no code change)
+- Rows AW17-AW20: sz on the midplane and on the 0/90 interface of (0/90)s and (90/0)s, b = 8 h, read from their Figs. 3 and 4. Ours against theirs: midplane interior extreme -0.046 / +0.046 (-0.045 / +0.047), value at y = 0.9985 b 0.289 / -0.374 (0.29 / -0.35), sign changes at y/b 0.869, 0.885, 0.886, 0.818 (0.87, 0.87, 0.87, 0.83), interface minimum of (90/0)s -0.078 at 0.963 (-0.072 at 0.955); (0/90)s rises steadily to the edge (singular), (90/0)s turns back.
+- One allowance widened after the first run and disclosed (freeedge.source.txt item 6): interior maximum of (90/0)s on the interface, ours 0.019 (converged) against 0.027 read.
+ by the strain energy release rate (test-first; O'Brien 1982 supplied by the user)
 - core/edgeDelamOnset: G = eps^2 t (ELAM - E*) / 2 and the onset strain sqrt(2 Gc / (t (ELAM - E*))) for chosen delaminated interfaces (O'Brien Eqs. 1-3, 10, 11; sublaminate coupling neglected as in his appendix B). Solver level; an estimate (no curing stresses, one Gc for every mode mix).
 - Checks AW11-AW16: E*/ELAM 0.7446 (printed 0.743); G at the measured onset strain 135 J/m^2 (printed 137); [+45n/-45n/0n/90n]s onset strains 6.14, 4.34, 3.54e-3 against his curve read from Fig. 12 (max 4.5 %; exactly 1/sqrt(n)) and against his data (8.4 %); input check.
 - Kim and Soni's five laminates (AW15, Gc of O'Brien, ply 0.005 in assumed): 35.8, 30.6, 25.5, 49.3, 31.8 ksi against the measured 32, 26, 21, 50, 41; the average-stress criterion gave 33.3, 20.5, 11.6, 42.7, 31.7. The thick [(+-30)n/90]s laminates go from 45 % low to 21 % high; [0/+-45/90_3]s stays 22 % low with both criteria. The row was planned at 20 % and is 22.4 %: it now asks for 25 % and for a smaller error than the average-stress criterion (disclosed in freeedge.source.txt). X15 stays open for that laminate.

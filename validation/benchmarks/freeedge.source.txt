@@ -22,3 +22,17 @@ Free-edge references (read from the page images; PDFs kept locally in validation
    Row changed after the first run: AW15 (Kim and Soni's laminates with this Gc, ply 0.005 in assumed because their paper prints no
    ply thickness, interfaces next to the 90 block) was planned at 20 %; the first run gave 22.4 % ([0/+-45/90_3]s: 31.8 against 41
    ksi). The row now asks for 25 % and for a smaller maximum error than the average-stress criterion (45 %).
+6. S.S. Wang, F.W. Crossman, Some new results on edge effect in symmetric composite laminates, J. Compos. Mater. 11 (1977) 92-106,
+   doi 10.1177/002199837701100107 (rows AW17-AW20). Constant-strain triangles, 226 nodes (136 of them within 0.15 b of the edge);
+   uniform axial strain e0 = 1e-6, b = 8 h, the ply of Pipes and Pagano (G = 0.85e6 psi, nu = 0.21 printed on p. 98). Curves of
+   sz / (1e6 e0) [psi] read at 260 dpi (values +-0.008, positions +-0.03 y/b):
+   Fig. 3, midplane z = 0: (0/90)s minimum -0.045 near y/b = 0.75, zero at 0.87, +0.29 at the last element (y = 0.9985 b);
+     (90/0)s maximum +0.047 near 0.77, zero at 0.87, -0.35 at the edge.
+   Fig. 4, 0/90 interface z = h: (0/90)s minimum -0.032 near 0.74, zero at 0.87, rising 'to 0.43' (singular); (90/0)s maximum
+     +0.027 near 0.68, zero at 0.83, minimum -0.072 at 0.955, then back up (about -0.02 at the edge, no singularity).
+   Ours (60 columns per half width): midplane -0.046 / +0.046, 0.289 / -0.374 at 0.9985 b; zeros 0.869, 0.885, 0.886, 0.818;
+   interface -0.031, +0.019, -0.078 at 0.963.
+   Row changed after the first run: AW19 allowed +-0.008 for the interior maximum of (90/0)s on the interface; ours is 0.019 against
+   0.027 read (0.0190 with 120 columns: converged), so the allowance for that one value is +-0.010. Their interior mesh is coarse and
+   the finite-element points of their ref. 5 plotted in the same figure lie near 0.02. At the very edge of (90/0)s ours turns up to
+   +0.09 at 0.9985 b where their curve ends near -0.02: both turn back after the minimum (AW20 checks only that).

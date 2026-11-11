@@ -146,7 +146,6 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | Paper | Suggested file name | For | What it would add |
 |---|---|---|---|
 | J.N. Reddy, Dynamic (transient) analysis of layered anisotropic composite-material plates, Int. J. Numer. Methods Eng. 19 (1983) 237-255, doi 10.1002/nme.1620190206 | reddy1983_transient.pdf | E7, X18 | FSDT finite-element transient results of cross-ply plates (a second published check; may settle the 9 percent period question of Khdeir and Reddy) |
-| S.S. Wang, F.W. Crossman, Some new results on edge effect in symmetric composite laminates, J. Compos. Mater. 11 (1977) 92-106, doi 10.1177/002199837701100107 | wang_crossman1977_edge.pdf | E6 | published sigma_z curves for [0/90]s (supplied instead: Spilker et al. 1977, which has no free-edge case) |
 | A. Puck, H. Schuermann, Failure analysis of FRP laminates by means of physically based phenomenological models, Compos. Sci. Technol. 58 (1998) 1045-1067 | puck_schuermann1998.pdf | E2, E3, X1 | crack model with closed shear cracks under transverse compression for the +-55 tubes |
 
 ## Open questions (all closed 2026-11-10)
