@@ -6,13 +6,14 @@ function P = progressiveFailure(M,L,loads,H,F,crit,opt)
 %   Ultimate: every ply is broken, or no fibre path is left: the load path is a mechanism held only by discounted plies, seen when softening them by 10 makes the path more than 3 times softer.
 %   Defaults dm = df = 0.01. Cracks do not close under compression. opt.ro = [K n] per material row (shearLaw, roadmap E3): intact plies
 %   follow the nonlinear shear law, each event load is then found with the secant stiffness at that load (fixed point); without it, linear.
+%   opt.insitu = true: the plies use the in-situ Yt and S of inSituStrength (opt.beta: its shear nonlinearity); default off.
 %   P.fpf, P.knee, P.ult load factors on loads (knee: first drop of the stiffness along the path by more than 5 percent, NaN if none);
 %   P.events rows [factor ply state stiffness_ratio] with state 1 cracked, 2 broken.
 % Module: failure (public)  |  used by: buildReport, validation
 %   Steps (failure/private): pfOptions, pfPlyRows, then per load level pfRatio, pfMechanism, pfSecant, pfDiscount.
 if nargin < 7, opt = struct(); end
 [opt,roP] = pfOptions(opt,crit,L);
-Mp = pfPlyRows(M,L);
+Mp = pfInSitu(M,L,pfPlyRows(M,L),opt);                                % opt.insitu: in-situ Yt and S (inSituStrength)
 n = numel(L.t); Lp = L; Lp.mat = (1:n)'; state = zeros(n,1); big = 1e12;
 loads = loads(:); lam = 0; ev = zeros(0,4); P.knee = NaN; P.ult = NaN; C0 = [];
 Mi = Mp; nlS = any(all(isfinite(roP),2));

@@ -48,11 +48,13 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `failMech` | public | `[FI,SR,mode,FIm] = failMech(sM,sH,eM,eH,mrow,Me,F)` | mechanism-based first-ply assessment (in-plane mechanisms 1-5 and 7) |
 | `failSandwich` | public | `sf = failSandwich(R,L,sgx,sgy,tau,press,sgxy)` | FAILSANDWICH  sandwich failure modes that ply criteria cannot see (roadmap D3). Formulas: Hexcel, HexWeb Honeycomb Sandwich Design Technology. |
 | `geomLe` | public | `le = geomLe(x,y,a,b,thdeg)` | embedded fibre length: distance from (x,y) along the fibre to the nearest plate edge (cut fibre end) |
+| `inSituStrength` | public | `O = inSituStrength(M,L,beta)` | INSITUSTRENGTH  transverse tensile and in-plane shear strength of each ply as it sits in the laminate (roadmap X1 stage B). |
 | `maxLimit` | private | `[FI,SR,mode] = maxLimit(xm,xh,At,Ac)` | limit criteria on 3 components (1, 2, 12) with tensile (At) / compressive (Ac) allowables |
 | `mechFI` | private | `FIm = mechFI(s,e,mrow,Me,F)` | linearised failure index of every mechanism for stresses s and strains e (ply axes), nr x 7 |
 | `mechNames` | public | `names = mechNames()` |  |
 | `notchedStrength` | public | `ns = notchedStrength(R,s0,d,W,d0,a0)` | NOTCHEDSTRENGTH  open-hole tensile strength along x by the Whitney-Nuismer point-stress and average-stress criteria (roadmap E1). |
 | `pfDiscount` | private | `[Mi,state,ev] = pfDiscount(Mi,Mp,R,SR,state,ev,lam,hit,opt,big)` | the plies hit at load factor lam crack (E2, G12 x dm; only the fibre strength is checked afterwards) or, where the fibre term |
+| `pfInSitu` | private | `Mp = pfInSitu(M,L,Mp,opt)` | with opt.insitu = true the per-ply rows Mp get the in-situ Yt and S of inSituStrength (opt.beta: its shear nonlinearity, default 0) |
 | `pfMechanism` | private | `tf = pfMechanism(Mi,Lp,loads,H,state,C)` | ultimate: every ply broken, or no fibre path left (softening the discounted plies by 10 makes the path more than 3 times softer) |
 | `pfOptions` | private | `[opt,roP] = pfOptions(opt,crit,L)` | defaults dm = df = 0.01, ply criterion 1 to 5 only, nonlinear shear law [K n] per ply (NaN rows: linear) |
 | `pfPlyRows` | private | `Mp = pfPlyRows(M,L)` | one material row per ply, so that each ply can be discounted on its own |

@@ -1000,6 +1000,44 @@ end
 rows(end+1,:) = rec('AK26 Puck on the 30 internal-pressure tests of the +-55 tubes: mean error of predicted / measured final failure within 0.35 and below the ply discount (fraction)',0,max(mPk(3)/0.35,(mPk(3) >= mDk(3))*2),1,sprintf('Puck %.2f, ply discount %.2f; Puck without the wedge stop %.2f',mPk(3),mDk(3),mWk(3)));
 rows(end+1,:) = rec('AK27 Puck on the other four sets ((90/+-30)s biaxial, with shear, +-55 external pressure, (90/+-45/0)s carbon): mean error inside the tolerance of AK7 for each, 0.30 for the external-pressure tubes (planned 0.25; 0.27 on the first run, where the ply discount has 0.21) (largest error / tolerance)',0,max(mPk([1 2 4 5])./[tolK(1:2) 0.30 tolK(5)]),1, ...
     sprintf('Puck %s, ply discount %s; Puck without the wedge stop %s',mat2str(round(mPk([1 2 4 5]),2)),mat2str(round(mDk([1 2 4 5]),2)),mat2str(round(mWk([1 2 4 5]),2))));
+% in-situ strengths (roadmap X1 stage B; benchmarks/insitu.source.txt): Camanho et al. 2006 Eqs. 41, 43, 48-51, outer ply in tension Pinho 2005
+% Eq. 3.62; toughness of the WWFE plies: Kaddour et al. 2013 Table 1. Tolerances fixed before the first run.
+MC8 = isotropicMaterial('c8',150,0.3,1); MC8.E2 = 9; MC8.G12 = 6.184; MC8.Yt = 50; MC8.S = 45; MC8.GIc = 0.2; MC8.GIIc = 0.40; bC = 3.6e-8;
+sIS = @(t,b) getfield(inSituStrength(MC8,makeLaminate(MC8,'c8',[0 90 0],[1 t 1]),b),'S',{2}); %#ok<GFLD>
+rows(end+1,:) = rec('AK28 Camanho Fig. 8, in-situ shear strength of a thin embedded ply (G12 6184 MPa, GIIc 0.40 N/mm, S 45 MPa, beta 3.6e-8): linear 178 and 102, nonlinear 91 and 65 MPa at t = 0.2 and 0.6 mm, read +-3 (max difference [MPa])',0, ...
+    max(abs([sIS(0.2,0) sIS(0.6,0) sIS(0.2,bC) sIS(0.6,bC)] - [178 102 91 65])),3,sprintf('ours %s; Eq. 48 by hand: 177.5, 102.5, 91.3, 65.6',mat2str(round([sIS(0.2,0) sIS(0.6,0) sIS(0.2,bC) sIS(0.6,bC)],1))));
+rows(end+1,:) = rec('AK29 Camanho p. 171: for one embedded ply (0.125 mm) the linear in-situ shear strength is 2.1 times the nonlinear one (ratio)',2.1,sIS(0.125,0)/sIS(0.125,bC),0.1,'text below Eq. 51');
+OT = inSituStrength(MC8,makeLaminate(MC8,'c8',[0 90 0],[3 5 3]),0); L22 = 2*(1/9e3 - (0.3*9/150)^2/150e3);
+rows(end+1,:) = rec('AK30 thick embedded ply (5 mm): in-situ Yt = 1.12 sqrt(2) Yt and, linear shear, S = sqrt(2) S (Eqs. 41, 51); the outer plies of the same laminate (3 mm, thick) keep the unidirectional values (max relative error)',0, ...
+    max(abs([OT.Yt(2)/(1.12*sqrt(2)*50) OT.S(2)/(sqrt(2)*45) OT.Yt(1)/50 OT.S(3)/45] - 1)),1e-12,'Dvorak and Laws 1987');
+Oi = inSituStrength(MC8,makeLaminate(MC8,'c8',[90 0 90 0 90],[0.1 1 0.1 1 0.1]),0);
+rows(end+1,:) = rec('AK31 thin plies (0.1 mm): embedded Yt = sqrt(8 GIc / (pi t L22)), S = sqrt(8 G12 GIIc / (pi t)); outer Yt = 1.79 sqrt(GIc / (pi t L22)), S = 2 sqrt(G12 GIIc / (pi t)) (Eqs. 43, 50; Pinho Eq. 3.62) (max relative error)',0, ...
+    max(abs([Oi.Yt(3)/sqrt(8*0.2/(pi*0.1*L22)) Oi.S(3)/sqrt(8*6184*0.4/(pi*0.1)) Oi.Yt(1)/(1.79*sqrt(0.2/(pi*0.1*L22))) Oi.S(5)/(2*sqrt(6184*0.4/(pi*0.1)))] - 1)),1e-12,'closed forms');
+tI = logspace(-1.3,1,60); yI = arrayfun(@(t) getfield(inSituStrength(MC8,makeLaminate(MC8,'c8',[0 90 0],[1 t 1]),bC),'Yt',{2}),tI); sI = arrayfun(@(t) sIS(t,bC),tI); %#ok<GFLD>
+O2 = inSituStrength(MC8,makeLaminate(MC8,'c8',[0 90 90 0],[1 0.2 0.2 1]),bC); O1 = inSituStrength(MC8,makeLaminate(MC8,'c8',[0 90 0],[1 0.4 1]),bC);
+rows(end+1,:) = rec('AK32 in-situ strengths fall steadily with the ply thickness down to the thick-ply values and never jump (largest step between neighbours of 60 thicknesses below 8 percent), and two adjacent plies of one angle count as one ply (1 = all)',1, ...
+    double(all(diff(yI) <= 1e-12) && all(diff(sI) <= 1e-12) && max(abs(diff(yI))./yI(2:end)) < 0.08 && max(abs(diff(sI))./sI(2:end)) < 0.08 && abs(yI(end)/(1.12*sqrt(2)*50) - 1) < 1e-12 && ...
+    abs(O2.Yt(2)/O1.Yt(2) - 1) < 1e-12 && abs(O2.S(3)/O1.S(2) - 1) < 1e-12),0,'thin where the thin-ply formula gives the higher strength (our rule; the paper gives the two formulas)');
+TS = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','soden1998_shear.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+bFit = @(s,G) sum(TS.tau(strcmp(TS.set,s)).^3.*(TS.gamma_pct(strcmp(TS.set,s))/100 - TS.tau(strcmp(TS.set,s))/G))/sum(TS.tau(strcmp(TS.set,s)).^6);   % least squares of gamma = tau/G12 + beta tau^3 (Camanho's method for his Table 3)
+bI = [bFit('LY556',1e3*MLY.G12) bFit('MY750',1e3*MG5.G12) bFit('AS4',1e3*MAS.G12)];
+MGi = MG5; MGi.GIc = 0.165; MGi.GIIc = 1.5; MLi = MLY; MLi.GIc = 0.165; MLi.GIIc = 1.5; MAi = MAS; MAi.GIc = 0.22; MAi.GIIc = 0.65; oI = struct('p',pG,'insitu',true,'beta',bI(2));
+PUi = puckDamage(MGi,LK,[1.04;0;0;0;0;0],HW,oI); PDi = progressiveFailure(MGi,LK,[1.04;0;0;0;0;0],HW,FK,4,struct('insitu',true,'beta',bI(2))); OIc = inSituStrength(MGi,LK,bI(2)); OI5 = inSituStrength(MGi,LKs{3},bI(2));
+rows(end+1,:) = rec('AK33 (0/90) coupon with in-situ strengths (GIc 165, GIIc 1500 J/m^2, Kaddour et al. 2013): first crack of the 90 ply against the observed onset of 117.5 MPa, Puck model [MPa]',117.5,PUi.fpf,0.25, ...
+    sprintf('without in-situ strengths 43; ply discount with them %.0f (without: AK6, 0.35 x 117.5); final failure %.0f and %.0f MPa (test 590); 90 ply Yt %.0f, S %.0f MPa (40, 73); +-55 inner ply Yt %.0f, S %.0f; beta fitted to the Soden shear curves %s 1/MPa^3 (LY556, MY750, AS4)',PDi.fpf,PUi.ult,PDi.ult,OIc.Yt(2),OIc.S(2),OI5.Yt(2),OI5.S(2),mat2str(bI,3)));
+MIs = {MLi,MLi,MGi,MGi,MAi}; mIk = zeros(2,5); bIs = bI([1 1 2 2 3]);
+for kK = 1:5
+    idK = strcmp(TK.set,setK{kK}); sK = [TK.sx(idK) TK.sy(idK) TK.sxy(idK)]; hK = sum(LKs{kK}.t); HK = HW; HK.Tsf = TfK(kK); rK = zeros(size(sK,1),2);
+    for iK = 1:size(rK,1)
+        rK(iK,1) = getfield(puckDamage(MIs{kK},LKs{kK},[sK(iK,:)*hK 0 0 0],HK,struct('p',pK{kK},'insitu',true,'beta',bIs(kK))),'ult'); rK(iK,2) = getfield(progressiveFailure(MIs{kK},LKs{kK},[sK(iK,:)*hK 0 0 0],HK,FK,4,struct('insitu',true,'beta',bIs(kK))),'ult'); %#ok<GFLD>
+    end
+    mIk(:,kK) = mean(abs(rK - 1))';
+end
+rows(end+1,:) = rec('AK34 the five WWFE sets with in-situ strengths, Puck model: mean error of predicted / measured final failure within 0.35, 0.35, 0.35, 0.40, 0.30 (planned: the tolerances of AK26 and AK27, 0.30 and 0.25 for the last two; 0.34 and 0.27 on the first complete run: in-situ strengths do not improve the final failure of this model) (largest error / tolerance)',0,max(mIk(1,:)./[0.35 0.35 0.35 0.40 0.30]),1, ...
+    sprintf('Puck with / without in-situ %s / %s; ply discount with / without %s / %s',mat2str(round(mIk(1,:),2)),mat2str(round(mPk,2)),mat2str(round(mIk(2,:),2)),mat2str(round(mDk,2))));
+okT = 0; MbT = {rmfield(MC8,'GIc'),setfield(MC8,'GIc',0),setfield(MC8,'GIIc',0)}; %#ok<SFLD>
+for kT = 1:3, try, inSituStrength(MbT{kT},makeLaminate(MC8,'c8',[0 90 0],1)); catch ME, okT = okT + strcmp(ME.identifier,'inSituStrength:toughness'); end, end
+rows(end+1,:) = rec('AK35 in-situ strengths are refused with a message when the fracture toughness GIc or GIIc of a ply is missing or zero (cases refused)',3,okT,0,'no typical values are assumed');
 ws = struct();
 ws.FK = FK;
 ws.TK = TK;

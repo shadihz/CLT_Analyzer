@@ -9,16 +9,17 @@ function P = puckDamage(M,L,loads,H,opt)
 %   delamination and local buckling; they state that it is a warning, not the real failure load). P.wedge = the load factor of its
 %   first appearance; opt.wedgeStop = false lets the run continue to the other two limits (fits the tube tests worse: AK26, AK27).
 %   opt.nstep (50) steps up to the smaller of the elastic fibre-failure load and 5 times the first inter-fibre failure load;
-%   opt.maxStep (400); opt.etaMin (1e-3) lowest stiffness factor.
+%   opt.maxStep (400); opt.etaMin (1e-3) lowest stiffness factor; opt.insitu = true uses the in-situ Yt and S of inSituStrength
+%   (opt.beta: its shear nonlinearity).
 %   P.fpf first inter-fibre failure, P.ult final failure, P.wedge (load factors on loads), P.cause, per step: P.fE (steps x plies, effort
 %   after the degradation), P.eta (steps x plies x 2: factor on E2 and nu12, factor on G12), P.curve [factor ex ey gxy].
 %   Not included: the weakening of the fracture resistance by the fibre stress, the fibre-stress magnification of Puck's fibre
-%   criterion, nonlinear shear before cracking, in-situ strengths. Compared with tests in runValidation AK23-AK27.
+%   criterion, nonlinear shear before cracking. Compared with tests in runValidation AK23-AK27.
 % Module: failure (public)  |  used by: validation
 if ~isfield(opt,'p') || numel(opt.p) ~= 2, error('puckDamage:p','Give opt.p = [p+ p-], the inclination parameters of the ply (see puckIFF).'); end
 o = struct('gmax',0.2,'etaMin',1e-3,'nstep',50,'maxStep',400,'wedgeStop',true); f = fieldnames(opt);
 for k = 1:numel(f), o.(f{k}) = opt.(f{k}); end
-n = numel(L.t); Mp = pfPlyRows(M,L); Lp = L; Lp.mat = (1:n)'; loads = loads(:); eta = ones(n,2);
+n = numel(L.t); Mp = pfInSitu(M,L,pfPlyRows(M,L),opt); Lp = L; Lp.mat = (1:n)'; loads = loads(:); eta = ones(n,2);
 big = 1e9; [~,s0] = pkState(Mp,Lp,loads,H,big,eta,setfield(o,'etaMin',2)); %#ok<SFLD> elastic state far above the residual stresses: nothing is softened
 dl = big*min(1/s0.ff,5/s0.f0)/o.nstep; q0 = [0 0 0]; lin = @(a,b) min(max((1 - a)/(b - a),0),1);
 P = struct('fpf',NaN,'ult',o.maxStep*dl,'wedge',NaN,'cause','no failure found','fE',zeros(0,n),'eta',zeros(0,n,2),'curve',zeros(0,4));

@@ -43,9 +43,10 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   runSmokeTest 36, runBenchmarks 39, runGuiTest 99, dependency check 401 files: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
-- X1 stage A done (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %; external-pressure tubes
-  worse, 21 -> 27 %; benchmarks/puck.source.txt). Next: X1 stage B, in-situ strengths (Dvorak-Laws 1987, Camanho 2006: both in sources/);
-  its plan waits for the user's go-ahead. Other open rows: X1-X57 (X27, X54 done); X51, X49, X52 as before.
+- X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
+  external-pressure tubes worse, 21 -> 27 %) and stage B (failure/inSituStrength, opt.insitu, rows AK28-AK35: first crack of the (0/90)
+  coupon 43 -> 123 MPa against 117.5; final failure not improved with Puck). Open rows: X2-X57 (X27, X54 done; X15 partly); natural
+  next steps: X56 (Puck and in-situ strengths in the GUI and report), X51, X49, X52. No paper is missing.
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
 ## Workflow the user asked for (every roadmap step)
