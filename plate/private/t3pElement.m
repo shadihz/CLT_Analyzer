@@ -1,4 +1,4 @@
-function [Ke,fe] = t3pElement(xy,PQ,NMv,sl,tol)
+function [Ke,fe,Tb] = t3pElement(xy,PQ,NMv,sl,tol)
 % Module: plate (private)  |  used by: quadElementType
 % stiffness and load vector (15 corner DOF) of one MITC3+ element (xy 3 x 2; Lee, Lee and Bathe 2014): 7-point rule (exact to degree 5:
 % the bubble curvature terms are of degree 4), then the two bubble rotations are condensed out at element level; loads as t3Element
@@ -10,5 +10,5 @@ for g = 1:7
     K = K + w(g)*A*(B'*PQ.ABD*B + Bs'*PQ.As*Bs);
     fe = fe + w(g)*A*(B(:,i)'*NMv + t3SurfLoad(N,xy,sl,tol));   % the bubble carries no load: its gradient integrates to zero
 end
-Ke = K(i,i) - K(i,b)*(K(b,b)\K(b,i));
+Tb = -(K(b,b)\K(b,i)); Ke = K(i,i) + K(i,b)*Tb;      % Tb: bubble rotations from the corner DOF (shear recovery, roadmap X61)
 end

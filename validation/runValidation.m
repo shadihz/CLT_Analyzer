@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -2427,14 +2427,14 @@ end
 rows(end+1,:) = rec('BN2 quadratic field on a uniform 4-node mesh: the error of the recovered interior nodal values falls with the square of the element size (ratio from 8 x 8 to 16 x 16)',4,eQ(1)/eQ(2),0.05,sprintf('errors %.3g and %.3g',eQ(1),eQ(2)));
 % thin simply supported plate under uniform load: recovered moment at the centre, effectivity of the error estimate against the Navier series
 E = 1e4; nu = 0.3; h = 1; q0 = 1e-3; [ABD,As] = blIso(E,nu,h); D = E*h^3/(12*(1 - nu^2)); Db = ABD(4:6,4:6); cons = blSS(a,a,'Simply supported (hard)');
-[kx,ky,kxy] = blNavierKappa(a,q0,D,61); kex = @(x,y) [kx(x,y) ky(x,y) kxy(x,y)]; Mex = 0.0479*q0*a^2; res = zeros(4,3); nm = {'4-node 8 x 8','4-node 16 x 16','triangles a/8','triangles a/16'};
+[kx,ky,kxy] = blNavierKappa(a,q0,D,61); kex = @(x,y) [kx(x,y) ky(x,y) kxy(x,y)]; [qxN,qyN] = blNavierQ(a,q0,D,61); dq = cell(1,4); Mex = 0.0479*q0*a^2; res = zeros(4,3); nm = {'4-node 8 x 8','4-node 16 x 16','triangles a/8','triangles a/16'};
 [X8,Q8] = blGrid(a,a,8,8); [X16,Q16] = blGrid(a,a,16,16); ms = {plateQuadMesh(X8,Q8),plateQuadMesh(X16,Q16),plateTriMesh(sq,{},a/8,[a/2 a/2]),plateTriMesh(sq,{},a/16,[a/2 a/2])};
 for k = 1:4
     PQ = struct('mesh',ms{k},'ABD',ABD,'As',As,'cons',cons,'press',[q0 0 0 a a]); R = plateSolveQ(PQ); [eta,etaG,S] = plateErrorQ(PQ,R);
     [~,ic] = min(hypot(ms{k}.X(:,1) - a/2,ms{k}.X(:,2) - a/2)); Ck = ms{k}.quads; if k > 2, Ck = ms{k}.elems; end, tr = 0;
     ne = size(Ck,2); W = toeplitz([4 2 1 2])/36; if ne == 3, W = (ones(3) + eye(3))/12; end; dk = cell(1,ne);   % true error at the element nodes, integrated as the estimate (X53)
-    for i = 1:ne, dk{i} = S.e6(:,4:6) - kex(ms{k}.X(Ck(:,i),1),ms{k}.X(Ck(:,i),2)); end
-    for i = 1:ne, for j = 1:ne, tr = tr + W(i,j)*sum(ms{k}.area.*sum((dk{i}*Db).*dk{j},2)); end, end
+    for i = 1:ne, xk = ms{k}.X(Ck(:,i),:); dk{i} = S.e6(:,4:6) - kex(xk(:,1),xk(:,2)); dq{i} = S.r(:,7:8) - [qxN(xk(:,1),xk(:,2)) qyN(xk(:,1),xk(:,2))]; end   % shear too (X61)
+    for i = 1:ne, for j = 1:ne, tr = tr + W(i,j)*sum(ms{k}.area.*(sum((dk{i}*Db).*dk{j},2) + sum((dq{i}/As).*dq{j},2))); end, end
     res(k,:) = [abs(S.rN(ic,4))/Mex - 1, sqrt(sum(eta.^2))/sqrt(tr), etaG];
 end
 rows(end+1,:) = rec('BN3 thin simply supported plate, uniform load: recovered bending moment at the centre node within 2 % of 0.0479 q a^2 on the 16 x 16 four-node mesh and on the triangle mesh a/16 (max relative error)',0,max(abs(res([2 4],1))),0.02, ...
@@ -2456,6 +2456,13 @@ function [kx,ky,kxy] = blNavierKappa(a,q,D,mmax)
 % kx = -w,xx, ky = -w,yy, kxy = -2 w,xy as functions of x, y (column vectors)
 [mm,nn] = ndgrid(1:2:mmax,1:2:mmax); mm = mm(:)'; nn = nn(:)'; al = mm*pi/a; be = nn*pi/a; w = 16*q./(pi^2*mm.*nn.*D.*(al.^2 + be.^2).^2);
 kx = @(x,y) (sin(x*al).*sin(y*be))*(w.*al.^2)'; ky = @(x,y) (sin(x*al).*sin(y*be))*(w.*be.^2)'; kxy = @(x,y) -2*(cos(x*al).*cos(y*be))*(w.*al.*be)';
+end
+
+function [qx,qy] = blNavierQ(a,q,D,mmax)
+% shear forces Qx = Mx,x + Mxy,y, Qy = Mxy,x + My,y of the simply supported square plate under uniform load q (Navier series, odd
+% terms up to mmax); for an isotropic plate with hard simple supports they are also the exact shear forces of the thick-plate (FSDT) theory
+[mm,nn] = ndgrid(1:2:mmax,1:2:mmax); mm = mm(:)'; nn = nn(:)'; al = mm*pi/a; be = nn*pi/a; k2 = al.^2 + be.^2; w = 16*q./(pi^2*mm.*nn.*D.*k2.^2);
+qx = @(x,y) D*(cos(x*al).*sin(y*be))*(w.*al.*k2)'; qy = @(x,y) D*(sin(x*al).*cos(y*be))*(w.*be.*k2)';
 end
 
 function [rows,ws] = v_BO(rows)
@@ -2617,6 +2624,36 @@ for k = 1:3, try, plateMeshAdaptQ(bad{k}{:}); catch ME, okR = okR + strcmp(ME.id
 [Q8h,a8h] = plateMeshAdaptQ(P7,0.01,struct('maxEl',120)); okR = okR + (contains(a8h.msg,'element limit') && isequal(Q8h.map,[5 5 5 1]));
 rows(end+1,:) = rec('BR8 plateMeshAdaptQ refuses a target <= 0, a target NaN and an input without a general mesh (triOn, quadOn or mapOn), each with its message; an element limit is reported as not met after the largest mesh below it: free outline (300: at least one refined round), four-sided plate (100 from 8 x 8: 10 x 10), hole mesh (120 from [4 4 4]: [5 5 5]) (cases)',6,okR,0, ...
     sprintf('%s; four-sided %s, hole %s',a8.msg,mat2str(Q8s.map),mat2str(Q8h.map)));
+ws = struct();
+end
+
+function [rows,ws] = v_BS(rows)
+% BS. X7 / X53 leftovers (roadmap X61): transverse shear in the error estimate, the plate-bending checks of Zienkiewicz and Zhu 1989
+% (IJNME 28, 2839-2853; supplied), the boundary layer of Arnold and Falk 1990 (SIAM J. Math. Anal. 21, 281-312; supplied).
+% Tolerances fixed before the first run (docs/plans/X61.md).
+a = 100; [ABD,As] = blIso(1e4,0.3,1); z = zeros(0,6); sq = [0 0; a 0; a a; 0 a]; ss = blSS(a,a,'Simply supported (hard)');
+mT = plateTriMesh(sq,{},25); mP = mT; mP.plus = true; [X4,Q4] = blGrid(a,a,4,4); m4 = plateQuadMesh(X4,Q4); m9 = plateQuad9(plateQuadMesh(X4,Q4));
+ms = {mT,m4,m9}; c = 1e-3; eB = 0; eQ = 0;   % MITC3+ not here: its condensed bubble takes up the shear of a tilt (first written with it)
+for k = 1:3
+    R = plateSolveQ(struct('mesh',ms{k},'ABD',ABD,'As',As,'cons',ss,'press',[1e-3 0 0 a a])); U = zeros(size(R.U)); U(3:5:end) = c*ms{k}.X(:,1);   % tilt w = c x, no rotation
+    R.U = U; [eta,~,S] = plateErrorQ(struct('ABD',ABD,'As',As),R); eB = max(eB,max(eta)); eQ = max(eQ,max(max(abs(S.r(:,7:8) - [As(1,1)*c 0]))));
+end
+rows(end+1,:) = rec('BS1 transverse shear in plateErrorQ: a tilt w = c x without rotation (constant shear strain c, no curvature) gives the element shear forces As [c; 0] on MITC3, 4-node and 9-node meshes and an estimated error of zero (largest shear-force difference + largest element error)',0, ...
+    eQ + eB,1e-9,sprintf('shear %.3g, error %.3g',eQ,eB));
+[ABD,As] = blIso(1e4,0.3,10); D = 1e4*1000/(12*0.91); [qx,~] = blNavierQ(a,1e-3,D,99); mQ = plateTriMesh(sq,{},a/16); eR = [0 0];
+for k = 1:2
+    mQ.plus = k == 2; R = plateSolveQ(struct('mesh',mQ,'ABD',ABD,'As',As,'cons',ss,'press',[1e-3 0 0 a a],'stab',true)); [~,~,S] = plateErrorQ(struct('ABD',ABD,'As',As),R);
+    qe = qx(mQ.xc,mQ.yc); eR(k) = sqrt(mean((S.r(:,7) - qe).^2))/max(abs(qe));
+end
+rows(end+1,:) = rec('BS1b element shear forces of MITC3 and MITC3+ (condensed bubble recovered) on a thick simply supported plate (a/t = 10, hard, triangles a/16) against the exact Qx (Navier; equal to Kirchhoff for hard simple supports): RMS error / max |Qx| at the element centres below 10 % (larger of the two)',0, ...
+    max(eR),0.1,sprintf('MITC3 %.4f, MITC3+ %.4f',eR(1),eR(2)));
+[ABD,As] = blIso(1e4,0.3,10); PT = struct('a',a,'b',a,'ABD',ABD,'As',As,'cons',ss,'press',[1e-3 0 0 a a],'pts',zeros(0,7),'NM',zeros(6,1),'lines',z,'ipatch',z,'stab',true,'outline',sq,'cut',z);
+eS = [0 0]; eN = eS;
+for k = 1:2
+    R = plateSolveTri(setfield(PT,'tri',[a/(8*k) 1])); [~,eS(k)] = plateErrorQ(PT,R); [~,eN(k)] = plateErrorQ(rmfield(PT,'As'),R); %#ok<SFLD>
+end
+rows(end+1,:) = rec('BS2 thick simply supported plate (a/t = 10, hard), triangles a/8 and a/16: the estimate with transverse shear is larger than without on both meshes, and it falls about with the element size (ratio between 1.6 and 2.4) (ratio; 0 if a check fails)',2, ...
+    (eS(1)/eS(2))*all(eS > eN),0.4,sprintf('with shear %s, bending only %s',mat2str(round(100*eS,2)),mat2str(round(100*eN,2))));
 ws = struct();
 end
 
