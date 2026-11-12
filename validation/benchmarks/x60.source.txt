@@ -1,0 +1,33 @@
+Sources for rows BU4, BU9, BU10, BU11 (roadmap X60). All supplied by the user (validation/benchmarks/sources/, kept locally, not in git).
+
+1) H.U. Akay, Dynamic large deflection analysis of plates using mixed finite elements, Comput. Struct. 11 (1980) 1-11,
+   DOI 10.1016/0045-7949(80)90142-X (akay1980.pdf). Simply supported square, a = 243.8 cm, h = 0.635 cm, nu = 0.25, E = 7.031e5,
+   rho = 2.547e-6 (kg, cm, s), step load q = 4.882e-4, Case E (unyielding supports), Table 2, 2 x 2 mixed quarter mesh: largest
+   centre deflection 0.5914 / 0.6014 / 0.6004 / 0.5567 cm for dt = 0.0025 / 0.005 / 0.01 / 0.02 s. Ours (BU4): 0.5795 cm (12 x 12),
+   0.5774 (20 x 20), 0.5775 (dt / 2): converged, inside his range (the row first asked for 3 % of 0.600: -3.4 %). Our linear peak
+   0.876 cm is twice the Navier static deflection; his Table 1 'linear 1.36' could not be matched to this load.
+
+2) C.-H. Huang, C.-C. Ma, Experimental measurement of mode shapes and frequencies for vibration of plates by optical interferometry
+   method, J. Vib. Acoust. 123 (2001) 276-280, DOI 10.1115/1.1352018 (supplied as huang1995_rhombic.pdf). Square aluminium plates
+   1 mm thick, E = 70 GPa, nu = 0.33, rho = 2700 kg/m^3, read from the page images (Tables 1 and 2):
+     FCFF 80 x 80 mm (one edge clamped), modes 1-10: ESPI 128 314 791 1004 1152 2014 2319 2415 2676 3497 Hz,
+                                                    ABAQUS 134 324 821 1051 1187 2078 2403 2491 2769 3594 Hz
+     CCFF 86 x 86 mm (two adjacent edges clamped):  ESPI 224 763 854 1518 2022 2134 2745 2846 3891 3975 Hz,
+                                                    ABAQUS 229 790 888 1579 2084 2190 2844 2937 4036 4136 Hz
+   Ours (BU9, grid 24 x 24): within 2.3 % of ABAQUS and 6.4 % of the measurement; FCFF mode 1 134.0 Hz.
+
+3) C.S. Huang, O.G. McGee, A.W. Leissa, J.W. Kim, Accurate vibration analysis of simply supported rhombic plates by considering
+   stress singularities, J. Vib. Acoust. 117 (1995) 245-251, DOI 10.1115/1.2874442 (huang1995_rhombic_plates.pdf), Table 5,
+   w c^2 sqrt(rho h / D): skew 30 deg 24.899 52.638 71.711 83.829; 45 deg 34.749 66.277 100.25 107.04.
+   K.M. Liew, K.Y. Lam, J. Sound Vib. 139 (1990) 241-252 (liewlam1990-1.pdf; -2 is the same paper), Table 3, (w a^2 / pi^2)
+   sqrt(rho h / D): 30 deg 2.54 5.36 7.33 8.59; 45 deg 3.54 6.73 10.22 10.92 (upper bounds, up to 1 % above Huang 1995).
+   Ours (BU10, nine-node 24 x 24): 30 deg 24.95 52.64 71.82 83.85; 45 deg 35.21 66.28 100.39 108.03 (mode 1 converges slowly at
+   the obtuse corners: 1.75 / 1.32 / 1.08 % above Huang at 16 / 24 / 32).
+
+4) K.Y. Lam, K.M. Liew, S.T. Chow, Free vibration analysis of isotropic and orthotropic triangular plates, Int. J. Mech. Sci. 32
+   (1990) 455-464 (liewlam1990-3.pdf), Table 3, isosceles right triangle, (w a^2 / 2 pi) sqrt(rho h / D): S-S-S 7.85 15.66 20.46
+   27.38 (exact: 7.854 15.708 20.420 26.704, the square modes antisymmetric about the diagonal); F-C-F 0.98 3.73 5.21 9.41 (Ritz,
+   the last column still falling). Ours (BU11, MITC3+ a/32): S-S-S 7.885 15.832 20.63 27.064; F-C-F 0.981 3.735 5.203 8.954
+   (8.939 at a/64).
+
+Not used yet (ROADMAP X64): Lam, Hung, Chow 1989 Table 5 (cutout positions), Nagaya 1981 (the opening conditions of Lam 1989 Table 3).

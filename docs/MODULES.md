@@ -224,9 +224,14 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `meshOrder` | private | `m = meshOrder(m,P)` | element order of a quadrilateral mesh: P.order = 9 gives the 9-node MITC9 mesh (plateQuad9, roadmap B5); 4 or absent keeps 4 nodes |
 | `nearDist` | private | `d = nearDist(A,B)` | distance of every point of A (n x 2) to the nearest point of B (k x 2): a distance matrix when small, else the Delaunay |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
+| `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
+| `nlPrepQ` | private | `m = nlPrepQ(PQ,m,useT)` | large deflection on a general mesh (static and transient): refusals (triangles, inclined constraints, hygrothermal loads) and the |
+| `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
+| `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |
 | `notchIntoOutline` | private | `out = notchIntoOutline(out,c)` | the outline with a V-notch cut into it (roadmap X59): plateNotchOutline on the bounding box [0 a] x [0 b] of the outline (cutout row |
 | `orientOf` | public | `o = orientOf(xy)` |  |
+| `outlineCrossing` | private | `ij = outlineCrossing(V)` | first pair [i j] of non-adjacent edges of the closed polygon V (n x 2; edge k from vertex k to k + 1) that cross or touch, [] when |
 | `patchLoad` | private | `F = patchLoad(F,g,box,dof,q)` | force per area q on DOF dof (1 u, 2 v, 3 w) over the rectangle box = [x1 y1 x2 y2]: 2 x 2 Gauss points of each active element inside it |
 | `plateAccuracy` | public | `acc = plateAccuracy(P,Res,h,lin,cv,locs)` | PLATEACCURACY  accuracy report of a static plate result: model-form limits, discretisation error, singular locations (roadmap A6). |
 | `plateAccuracyQ` | public | `acc = plateAccuracyQ(P,Res,h,lin,cv,locs)` | PLATEACCURACYQ  accuracy report of a static result on the mapped hole mesh (roadmap B3, accuracy policy). |
@@ -269,7 +274,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateNLSolve` | private | `[Uf,info,fintFull] = plateNLSolve(Kc,Ff,free,nd,mesh,ABD,As,act,edof,opt)` | Geometrically nonlinear static solution: load stepping (lambda = 0 ... 1 of the full load) with Newton-Raphson iterations |
 | `plateNLStrain` | private | `e6 = plateNLStrain(Ue,mesh)` | generalised strains [eps0 kappa] at the element centroids INCLUDING the von Karman membrane term |
 | `plateNLStrainQ` | private | `e6 = plateNLStrainQ(Ue,mesh)` | generalised strains [eps0 kappa] at the element centres of a quadrilateral mesh INCLUDING the von Karman membrane term |
-| `plateNewmark` | private | `[tr,Up,fp] = plateNewmark(K,M,F,U0,ip,o)` | linear transient response M a + C v + K u = F f(t), Newmark average acceleration (beta = 1/4, gamma = 1/2): stable for any step, |
+| `plateNewmark` | private | `[tr,Up,fp] = plateNewmark(K,M,F,U0,ip,o,nl)` | linear transient response M a + C v + K u = F f(t), Newmark average acceleration (beta = 1/4, gamma = 1/2): stable for any step, |
 | `plateNotchMesh` | public | `m = plateNotchMesh(a,b,xt,yt,alpha,rho,nf,na,nr,grade,edge)` | PLATENOTCHMESH  quadrilateral mesh of the rectangle a x b with a symmetric V-notch that follows flanks and root exactly (roadmap B7 step 2). |
 | `plateNotchOutline` | public | `g = plateNotchOutline(a,b,xt,yt,alpha,rho,edge)` | PLATENOTCHOUTLINE  geometry of a symmetric V-notch in the rectangle a x b (roadmap B7): axis normal to the notched plate edge. |
 | `plateProbe` | public | `out = plateProbe(Res,v,kind,p1,p2,n)` | PLATEPROBE  value of a plate result field at a point or along a line (probe / path plot, roadmap C4). |
@@ -311,7 +316,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateT3B` | private | `[B,Bs,A,N] = plateT3B(xy,r,s)` | strain-displacement matrices of the 3-node MITC3 plate element at the natural point (r,s), xy = 3 x 2 corner coordinates: B (6 x 15) |
 | `plateT3Strain` | public | `e6 = plateT3Strain(m,e,ue)` | PLATET3STRAIN  generalised strains [eps0; kappa] (6 x 1, constant) of element e of a triangle mesh (roadmap B4); ue = its 15 DOF. |
 | `plateT3pB` | private | `[B,Bs,A,N] = plateT3pB(xy,r,s)` | strain-displacement matrices of the MITC3+ plate element (Lee, Lee and Bathe 2014) at the natural point (r,s), xy = 3 x 2 corners: |
-| `plateTransient` | private | `[tr,Uf,ftp] = plateTransient(P,g,Kf,Ff,free,map)` | linear transient response (roadmap E7, Newmark average acceleration) with the w history at the probe node (default: plate centre) |
+| `plateTransient` | private | `[tr,Uf,ftp] = plateTransient(P,g,Kf,Ff,free,map,varargin)` | linear transient response (roadmap E7, Newmark average acceleration) with the w history at the probe node (default: plate centre) |
 | `plateTriMesh` | public | `m = plateTriMesh(outline,holes,hmax,pts,hf)` | PLATETRIMESH  triangle mesh of a polygon outline with polygon holes (roadmap B4), for the 3-node MITC3 element of plateSolveQ. |
 | `plateTriOutlineMesh` | public | `m = plateTriOutlineMesh(outline,cut,tri,varargin)` | PLATETRIOUTLINEMESH  triangle mesh of a free polygon outline with the holes of the GUI cutout table (roadmap X51). |
 | `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
@@ -348,7 +353,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadSprings` | private | `springF = quadSprings(F,T,Up,free,inpl,ks,nd)` | in-plane loads must be carried by constraints, not by the weak springs: springF = their global force; an error when they carry |
 | `quadStab` | private | `[Kf,ks,inpl] = quadStab(PQ,K,Kf,free,nn)` | weak in-plane springs (PQ.stab, default on) on the free u, v DOF inpl (positions in free), stiffness ks = 1e-9 x mean u diagonal |
 | `quadSurfaceLoads` | private | `[sl,NMv] = quadSurfaceLoads(PQ)` | surface loads as rows [qx qy qz x1 y1 x2 y2] (pressure and in-plane patches) and the hygrothermal resultants NMv (6 x 1) |
-| `quadTransient` | private | `[Uf,tr] = quadTransient(PQ,m,Kf,Fp,free,T,nlOn)` | linear transient response on a general mesh (roadmap X59), as plateTransient on the grid: Newmark on the free DOF (edge frames), |
+| `quadTransient` | private | `[Uf,tr] = quadTransient(PQ,m,Kf,Fp,free,T,varargin)` | linear transient response on a general mesh (roadmap X59), as plateTransient on the grid: Newmark on the free DOF (edge frames), |
 | `rayleighC` | private | `[C,ray,z] = rayleighC(o,w,M,K)` | Rayleigh damping C = ray(1) M + ray(2) K with ratio z = o.zeta matched at the first two frequencies w (stiffness-proportional with one) |
 | `recoverMech` | private | `Rec = recoverMech(Rec,F,MG,rowmax,n)` | governing mechanism of the mechanism-based criterion (crit 6); delamination (mechanism 6) governs where its index is larger |
 | `recoverMesh` | private | `[quad,mesh,E,nx,ny,Gqx,Gqy] = recoverMesh(Res)` | mesh of a plate result: quadrilateral (plateSolveQ, with centroid gradient operators Gqx, Gqy) or structured grid (nx x ny) |
