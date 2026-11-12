@@ -489,7 +489,7 @@ uilabel(gQd,'Text','corner 4 y [mm]'); edQ4y = uieditfield(gQd,'numeric','Value'
 uilabel(gG,'Text','Free outline (any polygon, holes from the cutout table; triangle mesh)','FontWeight','bold');
 gFo = uigridlayout(gG,[3 4]); gFo.Padding = [0 0 0 0]; gFo.RowHeight = {'fit','fit',110}; gFo.ColumnWidth = {'fit','1x','fit','1x'};
 cbTri = uicheckbox(gFo,'Text','Free outline: vertices below (straight edges); circles and rectangles of the cutout table become holes','Value',false, ...
-    'Tooltip','Triangle mesh of the polygon (roadmap X51). Supports: the edge rows act on the lines x = 0, x = a, y = 0, y = b of the bounding box, a Segment / point row on any segment (an inclined segment uses the edge frame). Not available yet: V-notches, large deflection, frequencies, buckling, transient, the convergence study.', ...
+    'Tooltip','Triangle mesh of the polygon (roadmap X51). Supports: the edge rows act on the lines x = 0, x = a, y = 0, y = b of the bounding box, a Segment / point row on any segment (an inclined segment uses the edge frame). V-notches of the cutout table are cut into the outline edge they open on. Vertices can also be added by clicking (click mode on the plate view). Not available yet: large deflection.', ...
     'ValueChangedFcn',@(~,~)onTriToggle());
 cbTri.Layout.Column = [1 4];
 uilabel(gFo,'Text','element size h [mm]'); edTriH = uieditfield(gFo,'numeric','Value',12,'Limits',[0.01 Inf],'Tooltip','Target edge length of the triangles; long outline edges are split at h, circles get vertices spaced at most h','ValueChangedFcn',@(~,~)onGeoChange());
@@ -623,8 +623,8 @@ ddEig = uidropdown(gFld2,'Items',{'(run Natural frequencies or Buckling first)'}
     'ValueChangedFcn',@(~,~)onEigMode());
 gClk = uigridlayout(gpr,[1 3]); gClk.Padding = [0 0 0 0]; gClk.ColumnWidth = {'1.7x','1.2x','fit'};
 ddMode = uidropdown(gClk,'Items',{'Click on plate: read value (probe)','Click on plate: place point constraint', ...
-    'Click on plate: delete nearest constraint','Click on plate: add point load','Click on plate: query node and element'}, ...
-    'ItemsData',1:5,'Value',1,'Tag','clickMode');
+    'Click on plate: delete nearest constraint','Click on plate: add point load','Click on plate: query node and element', ...
+    'Click on plate: add outline vertex (free outline)'},'ItemsData',1:6,'Value',1,'Tag','clickMode');
 ddPlace = uidropdown(gClk,'Items',ctypes([2 3 4 7]),'Value',ctypes{2});
 cbSnap = uicheckbox(gClk,'Text','snap to node','Value',true);
 axPl  = uiaxes(gpr);
@@ -1734,6 +1734,14 @@ applyScale();
         tblOut.Data = d_; onGeoChange();
     end
 
+    function triClickVertex(x,y)
+        % click-to-draw (roadmap X59): the click becomes the next vertex of the free outline, after the last row (Delete last vertex undoes it)
+        if ~cbTri.Value, plStatus.Text = 'Add outline vertex: switch the free outline on first (Geometry & mesh).'; plStatus.FontColor = [0.75 0 0]; return; end
+        d_ = tblOut.Data; p_ = max([x y],0);                       % the outline lies in x, y >= 0 (its bounding box is a, b)
+        if any(all(abs(cell2mat(d_([1 end],:)) - p_) < 1e-9,2)), return; end   % no zero-length edge
+        tblOut.Data = [d_; num2cell(p_)]; onGeoChange();
+    end
+
     function m_ = triPreviewMesh()
         % triangle mesh of the free outline as SOLVE PLATE will build it (preview, snapping point constraints to a node)
         g_ = readGeometry(); m_ = plateTriOutlineMesh(g_.outline,g_.cut,g_.tri);
@@ -1891,9 +1899,9 @@ applyScale();
 
     function onPlateClick(evt)
         cp = axPl.CurrentPoint; if nargin > 0 && isstruct(evt) && isfield(evt,'IntersectionPoint'), cp = evt.IntersectionPoint; end   % a struct: scripted click (runGuiTest)
-        x = cp(1,1); y = cp(1,2); A = edA.Value; B = edB.Value;
+        x = cp(1,1); y = cp(1,2); A = edA.Value; B = edB.Value; mode = ddMode.Value;
+        if mode == 6, triClickVertex(x,y); return; end              % also outside the outline: the outline grows
         if ~clickOnPlate(x,y,A,B), return; end
-        mode = ddMode.Value;
         if mode == 1, probeAt(x,y); return; end
         if mode == 5, queryAt(x,y); return; end
         [x,y] = clickSnap(x,y,mode);
@@ -2093,6 +2101,11 @@ applyScale();
         if Pin.triOn, Res = plateSolveTri(Pin); elseif Pin.quadOn, Res = plateSolveSkew(Pin); elseif Pin.mapOn, Res = plateSolveHole(Pin); else, Res = plateSolve(Pin); end
     end
 
+    function tf = isGenMesh(Res)
+        % a result on a general mesh (four-sided plate, exact hole / notch mesh, free outline): plateSolveQ fields, nodal vectors
+        tf = isfield(Res,'quad') && Res.quad;
+    end
+
     function t = nodalNote(Res)
         % how the element values of a 3D field map reach the nodes: averaged on the rectangular grid, patch recovery (plateSPR) on a general mesh
         nm = {' (nodal average)',' (smoothed: patch recovery)'}; t = nm{1 + (isfield(Res,'quad') && Res.quad)};
@@ -2144,10 +2157,9 @@ applyScale();
     end
 
     function runTransient()
-        % transient response (roadmap E7): the plate loads scaled by the chosen history, Newmark average acceleration
+        % transient response (roadmap E7; general meshes X59): the plate loads scaled by the chosen history, Newmark average acceleration
         try
             Pin = buildPlateInput(); Pin.analysis = 'transient';
-            if Pin.mapOn, error('The transient analysis works on the rectangular grid only: switch the exact mesh / four-sided plate off.'); end
             Pin.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value/100,'probe',[]);
             plStatus.Text = 'Transient response: solving...'; drawnow;
             tic; Res = plateRun(Pin); Res.tt = toc; Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
@@ -2779,7 +2791,7 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
     end
 
     function o = ptGridHeader(Res)
-        % model line of a grid result: mesh advisor, adaptive refinement, transient response (showPlateText)
+        % model line of a grid result: mesh advisor, adaptive refinement (showPlateText)
         o = {};
         o{end+1} = sprintf('Plate %g x %g mm, mesh %d x %d, %d DOF, %s/MITC4, solve %.2f s', ...
             Res.a,Res.b,Res.nx,Res.ny,Res.nd,ternary(isfield(Res,'psx'),'RZT (refined zigzag)','FSDT'),Res.tt);
@@ -2789,12 +2801,12 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         elseif strcmp(ddMesh.Value,'scenario'), o{end+1} = 'Mesh advisor (scenario rules): nothing to grade toward, uniform mesh.';
         end
         if ~isempty(S.adapt), o = [o S.adapt.lines]; end
-if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE (Newmark average acceleration, linear): history %s, duration %.4g s, end %.4g s, step %.3g s (T1/%.0f), first period T1 = %.4g s, damping %.3g %% (Rayleigh)', tr.hist,S.Pin.trans.td,tr.t(end),tr.dt,tr.T1/tr.dt,tr.T1,100*tr.zeta); o{end+1} = sprintf('  centre w: peak %.5g mm at t = %.4g s; static %.5g mm; dynamic amplification %.3g. The stresses and failure indices below are at the time of the peak.',tr.wpeak,tr.tpeak,tr.wst,abs(tr.wpeak/tr.wst)); end
     end
 
     function o = ptResponse(Res)
-        % constrained DOFs, displacements, large-deflection or linearity note (showPlateText)
+        % transient response block (every mesh, roadmap X59), constrained DOFs, displacements, large-deflection or linearity note (showPlateText)
         o = {};
+if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE (Newmark average acceleration, linear): history %s, duration %.4g s, end %.4g s, step %.3g s (T1/%.0f), first period T1 = %.4g s, damping %.3g %% (Rayleigh)', tr.hist,S.Pin.trans.td,tr.t(end),tr.dt,tr.T1/tr.dt,tr.T1,100*tr.zeta); o{end+1} = sprintf('  centre w: peak %.5g mm at t = %.4g s; static %.5g mm; dynamic amplification %.3g. The stresses and failure indices below are at the time of the peak.',tr.wpeak,tr.tpeak,tr.wst,abs(tr.wpeak/tr.wst)); end
         o{end+1} = sprintf('Constrained DOFs: %d direct + %d interpolated (off-node) constraint rows',Res.nfixed,Res.nmpc);
         [~,iw] = max(abs(Res.w(:))); [ia,ja] = ind2sub(size(Res.w),iw);
         o{end+1} = sprintf('max |w| = %.5g mm at x = %.1f, y = %.1f   (w range %.4g ... %.4g)', ...
@@ -2950,14 +2962,14 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
         if f <= 5
             flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; v = flds{f};
         else
-            v = elemField(f);
+            v = elemField(f); if isGenMesh(Res), v = reshape(plateSPR(Res.mesh,v(:)),[],1); end   % general mesh: smoothed nodal values (patch recovery, roadmap X59), as the 3D map
         end
+        quadRes = isGenMesh(Res);
         lim = fieldLimits(f,v);
-        quadRes = isfield(Res,'quad') && Res.quad;
         if f <= 5 && ~quadRes
             contourf(ax,Res.X,Res.Y,v,linspace(lim(1),lim(2),21),'LineStyle','none');
         else
-            fcol = 'flat'; if f <= 5, fcol = 'interp'; end                   % nodal fields on a quadrilateral mesh: smooth colours
+            fc_ = {'flat','interp'}; fcol = fc_{1 + quadRes};             % general meshes: nodal values of every field, smooth colours
             patch(ax,'Faces',Res.nodes,'Vertices',[Res.X(:) Res.Y(:)],'FaceVertexCData',v(:), ...
                 'FaceColor',fcol,'EdgeColor','none');
         end
@@ -2967,7 +2979,7 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
 
     function tt_ = ppTitle(f,v,Res)
         % title of the shown field: layer and surface, numerical-noise note (refreshPlatePlots)
-        tt_ = ddField.Items{f};
+        nt_ = {'',' (smoothed: patch recovery)'}; tt_ = [ddField.Items{f} nt_{1 + (f > 5 & isGenMesh(Res))}];
         if f >= 12 && f <= 17
             if ddPly.Value == 0, tt_ = [tt_ ' - critical ply']; else, tt_ = [tt_ sprintf(' - layer %d',ddPly.Value)]; end
             tt_ = [tt_ ', ' lower(ddSurf.Items{ddSurf.Value})];

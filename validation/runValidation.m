@@ -2505,7 +2505,7 @@ okF = isfield(Rk,'trans') && numel(Rk.trans.Uhist) == numel(Rk.trans.ts) && nume
 eT = 2; if okF && numel(Rk.trans.wp) == numel(Rs.trans.wp), eT = max(abs(Rk.trans.wp - Rs.trans.wp))/max(abs(Rs.trans.wp))/1e-9; end
 rows(end+1,:) = rec('BQ2 transient response on the four-sided plate (a rectangle given by its corners, 8 x 8, 4-node, step load): the history of the centre deflection equals that of plateSolve, the result keeps the saved states for playback and the force reactions (largest difference / 1e-9 of the peak; 2 if a field is missing)',0, ...
     eT,1,sprintf('peak %.5g mm on the grid',max(abs(Rs.trans.wp))));
-PT = P; PT.outline = sq; PT.tri = [a/16 1]; PT.cut = z; PM = PT; PM.analysis = 'modal'; PM.nmodes = 1; f1 = plateSolveTri(PM).modal.f(1);
+PT = P; PT.outline = sq; PT.tri = [a/16 1]; PT.cut = z; PT.trans.probe = []; PM = PT; PM.analysis = 'modal'; PM.nmodes = 1; f1 = plateSolveTri(PM).modal.f(1);   % empty probe: the default point, as the GUI sends it
 eB = 3; tB = 'no transient result';
 try
     RT = plateSolveTri(PT); t = RT.trans;
@@ -2513,7 +2513,7 @@ try
     tB = sprintf('peak %.5g mm, static %.5g mm (ratio %.4f), t peak %.4g s, T1 %.4g s (modal %.4g s)',t.wpeak,t.wst,t.wpeak/t.wst,t.tpeak,t.T1,1/f1);
 catch ME, tB = ME.identifier;
 end
-rows(end+1,:) = rec('BQ3 free outline (square, h = a/16, MITC3+), undamped step load: the peak centre deflection is twice the static one within 3 %, reached at an odd multiple of half the first period within 10 % (undamped: the maximum repeats, higher modes decide which), and that period is the one of the natural frequency analysis (largest error / allowance; 3 if no transient result)',0,eB,1,tB);
+rows(end+1,:) = rec('BQ3 free outline (square, h = a/16, MITC3+), undamped step load, probe left empty (the default centre, as the GUI sends it): the peak centre deflection is twice the static one within 3 %, reached at an odd multiple of half the first period within 10 % (undamped: the maximum repeats, higher modes decide which), and that period is the one of the natural frequency analysis (largest error / allowance; 3 if no transient result)',0,eB,1,tB);
 PH = P; PH.a = 200; PH.b = 200; PH.cons = blSS(200,200,'Simply supported (hard)'); PH.press = [q0 0 0 200 200]; PH.cut = [2 100 100 25 0 0]; PH.map = [8 8 6 1]; PH.order = 9;
 PH.trans = struct('hist','halfsine','td',2e-3,'T',6e-3,'dt',0,'zeta',0.02,'probe',[50 100]); eH = 2;
 try

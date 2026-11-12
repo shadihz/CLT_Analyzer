@@ -107,6 +107,16 @@ rows(end+1,:) = check('G108 free outline: the convergence study runs (element si
 delete(findall(0,'Type','figure','Name','Mesh convergence')); solve(fig); pick(dF_,15); cmT_ = tg('clickMode'); cmT_.Value = 1; a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[40 40 0])); drawnow;
 okSp_ = labelHas(fig,'Probe at') && labelHas(fig,'patch recovery'); v3_ = tg('view3'); v30_ = v3_.Value; pick(v3_,2); okSp_ = okSp_ && contains(strjoin(cellstr(get(get(tg('plate3d'),'Title'),'String')),' '),'patch recovery'); pick(v3_,v30_); pick(dF_,1);
 rows(end+1,:) = check('G109 free outline: the probe of a stress field and the 3D field map show smoothed values (patch recovery) and say so',okSp_,'roadmap X58');
+tH_ = findall(fig,'Tag','trHist'); tH_.Value = 'step'; push(fig,'Transient response'); okTr_ = labelHas(fig,'Transient response: peak') && hasText(fig,'TRANSIENT RESPONSE') && ~isempty(findall(findall(fig,'Tag','trAx'),'Type','line'));
+bP_ = tg('animPlay'); bP_.ButtonPushedFcn(bP_,[]); drawnow;
+rows(end+1,:) = check('G111 free outline (roadmap X59): the transient response runs on the triangle mesh (w(t) plotted, report block) and Play shows its history',okTr_ && labelHas(fig,'Animation: 24 frames'),'roadmap X59');
+pick(dF_,15); okM2_ = contains(strjoin(cellstr(get(get(a2_,'Title'),'String')),' '),'patch recovery') && any(strcmp(get(findall(a2_,'Type','patch'),'FaceColor'),'interp')); pick(dF_,1);
+rows(end+1,:) = check('G112 free outline (roadmap X59): the 2D colour map of a stress field shows smoothed nodal values (patch recovery, interpolated colours) and says so',okM2_,'roadmap X59');
+tcM_.Data = {true,'V-notch bottom',150,40,60,5}; solve(fig);
+rows(end+1,:) = check('G113 free outline (roadmap X59): a V-notch on an outline edge solves on the triangle mesh',startsWithLabel(fig,'Solved') && hasText(fig,'TRIANGLE mesh'),'roadmap X59');
+tcM_.Data = {true,'Circle',100,100,30,0}; cmD_ = tg('clickMode'); nO_ = size(tOu_.Data,1); okD_ = false; try, cmD_.Value = 6; a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[310 100 0])); drawnow;
+okD_ = size(tOu_.Data,1) == nO_ + 1 && isequal(cell2mat(tOu_.Data(end,:)),[310 100]) && eA_.Value == 310; push(fig,'Delete last vertex'); okD_ = okD_ && size(tOu_.Data,1) == nO_ && eA_.Value == 300; catch, end; cmD_.Value = 1;
+rows(end+1,:) = check('G114 free outline (roadmap X59): the click mode add outline vertex appends the clicked point to the vertex table (also outside the outline: the bounding box grows), Delete last vertex undoes it',okD_,'roadmap X59');
 pick(dTr_,1); editCell(tS_,1,2,ty0_); setBox(ctr_,false); tcM_.Data = cell(0,6);
 okT2_ = ~ctr_.Value && strcmp(eA_.Enable,'on') && isequal([eA_.Value eB_.Value],ab0_);
 rows(end+1,:) = check('G104 switching the free outline off restores the rectangle a, b',okT2_,'roadmap X51');
