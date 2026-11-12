@@ -2771,8 +2771,9 @@ PG = @(a,ABD,As,I,q) struct('a',a,'b',a,'nx',12,'ny',12,'xs',[],'ys',[],'ABD',AB
 I = 2e-9*[1 0 1/12]; Pm = PG(a,ABD,As,I,1); Pm.analysis = 'modal'; Pm.nmodes = 1; T1 = 1/plateSolve(Pm).modal.f(1);
 tr = @(h,td,T,dt) struct('hist',h,'td',td,'T',T,'dt',dt,'zeta',0,'probe',[a/2 a/2]); nl = struct('on',true,'tol',1e-10,'maxit',30);
 q1 = 1e-4/(0.00406*a^4/D); P1 = PG(a,ABD,As,I,q1); P1.trans = tr('step',0,2*T1,T1/40); RL = plateSolve(P1); P1.nlin = nl; RN = plateSolve(P1);
-rows(end+1,:) = rec('BU1 tiny step load (w about 1e-4 h): the large-deflection history equals the linear one (largest difference / largest |w|)',0, ...
-    max(abs(RN.trans.wp - RL.trans.wp))/max(abs(RL.trans.wp)),1e-6,'limit of vanishing load');
+P1.trans.zeta = 0.05; RNd = plateSolve(P1); P1.nlin.on = false; RLd = plateSolve(P1);   % damped too (mutation: the damping terms of the Newton step)
+rows(end+1,:) = rec('BU1 tiny step load (w about 1e-4 h): the large-deflection history equals the linear one, undamped and with 5 % Rayleigh damping (largest difference / largest |w|)',0, ...
+    max(max(abs(RN.trans.wp - RL.trans.wp))/max(abs(RL.trans.wp)),max(abs(RNd.trans.wp - RLd.trans.wp))/max(abs(RLd.trans.wp))),1e-6,'limit of vanishing load');
 q2 = 132*1e4/a^4; Ps = PG(a,ABD,As,I,q2); Ps.analysis = 'static'; Ps.nlin = struct('on',true,'steps',10,'tol',1e-8,'maxit',30); RS = plateSolve(Ps); wS = RS.w(7,7);
 P2 = PG(a,ABD,As,I,q2); P2.trans = tr('ramp',20*T1,20*T1,T1/20); P2.nlin = struct('on',true,'tol',1e-8,'maxit',30); R2 = plateSolve(P2);
 rows(end+1,:) = rec('BU2 slow ramp over 20 linear periods to p a^4 / E h^4 = 132: the end deflection equals the large-deflection static solution within 0.5 % (relative difference)',0, ...
