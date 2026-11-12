@@ -168,11 +168,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 |---|---|---|---|
 | `accuracyConvergence` | private | `L = accuracyConvergence(L,cv)` | report lines of the convergence study cv (plateConvergence): per quantity the deviation of the current mesh from the extrapolated |
 | `accuracyModelForm` | private | `L = accuracyModelForm(Res,P,h,lin,sl)` | report lines on the model-form limits, which a mesh study cannot detect; sl = largest surface slope [rad], used for large-deflection results |
-| `adaptCount` | private | `n = adaptCount(n,nelF,eta,target,maxEl)` | new element counts per direction of a structured mesh: growth eta / target (error ~ size), 1.2 to 2 per direction; when the element |
+| `adaptCount` | private | `n = adaptCount(n,nelF,r,maxEl)` | new element counts per direction of a structured mesh: growth r = (eta / target)^(1/p) (error ~ size^p), 1.2 to 2 per direction; when the element |
 | `adaptKind` | private | `kind = adaptKind(P)` | mesh family of a GUI plate input: 1 free outline (triOn), 2 four-sided plate (quadOn), 3 exact hole / notch mesh (mapOn), 0 grid |
 | `adaptLines` | private | `t = adaptLines(t,e2,n,ratio)` | node lines t = {xs, ys} of a structured mesh regraded so that every column (row) of elements gets the same share of the error; |
 | `adaptLoop` | private | `[P,ad,Res] = adaptLoop(P,target,opt,roundFn,stepFn)` | rounds of an adaptive mesh: [Res,eta,etaG,nx,ny] = roundFn(Pk) solves linear static and estimates the error (nx * ny = elements), |
 | `adaptMeshQ` | private | `[P,grew] = adaptMeshQ(kind,P,m,eta,etaG,target,o)` | next mesh of an adaptive round on a general mesh (kind 1 free outline, 2 four-sided plate, 3 exact hole / notch mesh) from the |
+| `adaptPointCheck` | private | `adaptPointCheck(P,kind)` | the adapted four-sided plate (kind 2) and hole mesh (kind 3) move their nodes, so a point support must sit at a corner of the |
 | `adaptReport` | private | `L = adaptReport(ad,how,note)` | report lines of an adaptive mesh run: heading with the target and the outcome, one line per round, then the note |
 | `aqClamps` | private | `clampSeg = aqClamps(P)` | clamped or fixed edge segments [x1 y1 x2 y2] (w, bx, by held along a line) |
 | `aqFeature` | private | `L = aqFeature(L,Res,hole,isNotch)` | singular-location line of the mesh feature: V-notch root, circular hole, or acute outline corners |
@@ -203,6 +204,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `edgeShares` | private | `[nodes,sh] = edgeShares(m,i1,i2,t1,t2,p_,q_)` | consistent nodal shares of a unit line load on the part [p_, q_] of the straight boundary edge i1 (at t1) - i2 (at t2): linear shape |
 | `eigPairs` | private | `[V,d] = eigPairs(A,B,k,which)` | k eigenpairs of A v = d B v (A, B symmetric, B positive definite): which = 'largest' (descending) or 'smallest' (ascending); |
 | `equiLines` | private | `t = equiLines(t0,rho,n)` | n+1 node lines that give every new element the same share of the integral of the density rho (piecewise constant on the |
+| `errNorm` | private | `[q,us] = errNorm(rN,rh,C,W,Cm)` | per unit area: q = integral of (recovered - finite element) in the norm with compliance Cm, us = the same for the recovered |
 | `freeStrain` | private | `eHTp = freeStrain(R,NM)` | hygrothermal free strain per ply surface (a temperature gradient varies within a ply); zero when the hygrothermal load is not |
 | `gradedLines` | public | `t = gradedLines(L,n,ratio,where)` | GRADEDLINES  node coordinates (1 x n+1, from 0 to L) of n elements with geometric grading (roadmap B1). |
 | `gridRound` | private | `[Res,eta,etaG,nx,ny] = gridRound(P)` | one adaptive round on the rectangular grid: linear static solve and the nodal-averaging error estimate (plateErrorIndicator) |
@@ -320,6 +322,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `ptSegDist` | public | `d = ptSegDist(p,xy)` | distance from point p to segment xy = [x1 y1 x2 y2] |
 | `q9Cov` | private | `r = q9Cov(xy,xp,ep,which)` | covariant transverse shear strain row (1 x 45) of the 9-node element at the natural point (xp,ep): which = 1: gamma_xi = |
 | `q9Element` | private | `[Ke,fe] = q9Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 9-node MITC9 element (xy 9 x 2), 3 x 3 Gauss points: bending-membrane and transverse shear |
+| `q9PointRes` | private | `[rh,xp] = q9PointRes(m,Ue,PQ,xi,et)` | finite element resultants of a 9-node mesh at the natural points (xi(i), et(i)) of every element: rh{i} E x 6 (E x 8 with the |
+| `q9SPR` | private | `N = q9SPR(m,rg,xg,Nc)` | patch recovery for 9-node meshes (Zienkiewicz and Zhu 1992 Part 1: sampling at the 2 x 2 Gauss points, quadratic fit): around |
+| `q9Weights` | private | `W = q9Weights()` | 9 x 9 weights of the integral of a product of two biquadratic interpolations over a parallelogram, divided by its area |
 | `quadBuckle` | private | `Res = quadBuckle(PQ,m,T,free,Kf,nk,edof)` | linear buckling on a general mesh with the static load case of PQ as reference (as plateBuckling): load factors lambda (ascending), |
 | `quadConflicts` | private | `st = quadConflicts(st)` | conflicting frames at a node: lock both global components (owner of a component not yet owned = the conflicting constraint) |
 | `quadConsNodes` | private | `[idx,w_] = quadConsNodes(s,m,tol,edgesM)` | mesh nodes on constraint s (a point must coincide with a node, a line must touch two or more); w_ warns when the touched nodes |
@@ -338,6 +343,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |
 | `quadRound` | private | `[Res,eta,etaG,nx,ny] = quadRound(P)` | one adaptive round on a general mesh: linear static solve (the solver of the convergence study, factor 1) and the patch-recovery |
 | `quadRun` | private | `Res = quadRun(PQ,P)` | the run of a general-mesh wrapper (roadmap X58): P.analysis 'modal' or 'buckle' goes to plateEigQ (linear: P.nlin is not used, as |
+| `quadShear` | private | `g = quadShear(m,Ue,PQ)` | assumed (MITC) transverse shear strains [w,x + bx, w,y + by] at the element centres of a general mesh (E x 2); Ue = element DOF |
 | `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T)` | solution in the edge frames Up: linear, transient (PQ.analysis = 'transient', PQ.trans as plateSolve; tr = plateNewmark history, Up at |
 | `quadSprings` | private | `springF = quadSprings(F,T,Up,free,inpl,ks,nd)` | in-plane loads must be carried by constraints, not by the weak springs: springF = their global force; an error when they carry |
 | `quadStab` | private | `[Kf,ks,inpl] = quadStab(PQ,K,Kf,free,nn)` | weak in-plane springs (PQ.stab, default on) on the free u, v DOF inpl (positions in free), stiffness ks = 1e-9 x mean u diagonal |
@@ -376,7 +382,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `t3Element` | private | `[Ke,fe] = t3Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 3-node MITC3 element (xy 3 x 2): membrane-bending part exact with one point (constant strains), |
 | `t3SurfLoad` | private | `fe = t3SurfLoad(N,xy,sl,tol)` | surface loads of a 3-node triangle at one integration point (15 x 1, per unit area): the rows of sl [qx qy qz x1 y1 x2 y2] whose |
 | `t3pCov` | private | `row = t3pCov(J,r,s,k)` | covariant shear row (1 x 17) of the MITC3+ element at (r,s): k = 1: gamma_r = w,r + x_r bx + y_r by; k = 2: gamma_s. w linear; the |
-| `t3pElement` | private | `[Ke,fe] = t3pElement(xy,PQ,NMv,sl,tol)` | stiffness and load vector (15 corner DOF) of one MITC3+ element (xy 3 x 2; Lee, Lee and Bathe 2014): 7-point rule (exact to degree 5: |
+| `t3pElement` | private | `[Ke,fe,Tb] = t3pElement(xy,PQ,NMv,sl,tol)` | stiffness and load vector (15 corner DOF) of one MITC3+ element (xy 3 x 2; Lee, Lee and Bathe 2014): 7-point rule (exact to degree 5: |
 | `triGraded` | private | `Xi = triGraded(loops,P,hfun,hmin,hmx)` | interior nodes for a size function hfun (roadmap X53): one equilateral lattice per size level hmin*sqrt(2)^l, each kept where the |
 | `triLattice` | private | `Xi = triLattice(loops,P,hmax,keep)` | interior nodes: equilateral lattice of spacing hmax inside the outline (loops{1}) and outside the holes, kept 0.6 hmax away from the |
 | `triLoop` | private | `[P,C] = triLoop(V,hmax,off,hfun)` | boundary points of one closed polygon V (n x 2): every edge split into ceil(length / hmax) equal parts (vertices kept); with a size |
