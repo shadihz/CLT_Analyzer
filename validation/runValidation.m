@@ -2299,11 +2299,16 @@ N = exp(fzero(g,[log(1e-6) log(1e7)])); k = sqrt(N/D);
 w = q*L^2/(8*N) + q/(N*k^2)*(1/cosh(k*L/2) - 1);
 end
 
+function pts = blEdgeForces(m,q)
+% consistent nodal forces of the in-plane tension q [N/mm] on the edge x = a of a mesh with straight edges (point-load rows of plateSolveQ)
+a = max(m.X(:,1)); idn = find(abs(m.X(:,1) - a) < 1e-9); [ys,o] = sort(m.X(idn,2)); idn = idn(o); dy = diff(ys);
+pts = [m.X(idn,:) q*([dy;0] + [0;dy])/2 zeros(numel(idn),4)];
+end
+
 function [P,q] = edgeTensionInput(R,L,a,b,m)
 % in-plane tension q [N/mm] on the edge x = a of a mapped mesh by consistent nodal forces; edge x = 0 held in x, w and rotations locked on both
 q = 10; c = struct('x1',{0,0,a},'y1',{0,0,0},'x2',{0,0,a},'y2',{b,0,b},'dof',{[1 0 1 1 1],[1 1 1 1 1],[0 0 1 1 1]},'row',{1,2,3});
-idn = find(abs(m.X(:,1) - a) < 1e-9); [ys,o] = sort(m.X(idn,2)); idn = idn(o); dy = diff(ys); tr = ([dy;0] + [0;dy])/2;
-P = struct('a',a,'b',b,'ABD',R.ABD,'As',shearStiffness(R,L,5/6),'cons',c,'press',zeros(0,5),'pts',[m.X(idn,:) q*tr zeros(numel(idn),4)],'lines',zeros(0,6),'ipatch',zeros(0,6),'NM',zeros(6,1),'stab',false);
+P = struct('a',a,'b',b,'ABD',R.ABD,'As',shearStiffness(R,L,5/6),'cons',c,'press',zeros(0,5),'pts',blEdgeForces(m,q),'lines',zeros(0,6),'ipatch',zeros(0,6),'NM',zeros(6,1),'stab',false);
 end
 
 function K = holeKt(R,L,a,b,r,map)
@@ -2473,10 +2478,10 @@ rows(end+1,:) = rec('BO3 probe on a triangle mesh: a linear nodal field is inter
 acc = plateAccuracyQ(P,R,2,plateLinearityCheck(R,2,false),[],{});
 rows(end+1,:) = rec('BO4 accuracy report of a triangle result: names the triangle mesh with a finite aspect ratio (edge lengths of the triangles, not the repeated corner) and the minimum angle (1 = yes)',1, ...
     double(any(contains(acc.lines,'triangle mesh')) && ~any(contains(acc.lines,'Inf')) && ~any(contains(acc.lines,'NaN'))),0,strtrim(acc.lines{find(contains(acc.lines,'triangle mesh'),1)}));
-okR = 0; idR = {'plateSolveTri:cut','plateSolveTri:outline','plateSolveTri:size'}; bad = {setfield(P,'cut',[3 0 100 60 2 1]),setfield(P,'outline',[0 0; 10 0]),setfield(P,'tri',[0 1])}; %#ok<SFLD>
+okR = 0; idR = {'plateSolveTri:cut','plateSolveTri:outline','plateSolveTri:size'}; bad = {setfield(P,'cut',[4 0 100 60 2 1]),setfield(P,'outline',[0 0; 10 0]),setfield(P,'tri',[0 1])}; %#ok<SFLD>
 for k = 1:3, try, plateSolveTri(bad{k}); catch ME, okR = okR + strcmp(ME.identifier,idR{k}); end, end
 try, plateSolveTri(setfield(P,'nlin',struct('on',true))); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:order'); end %#ok<SFLD>
-rows(end+1,:) = rec('BO5 plateSolveTri refuses a V-notch cutout, an outline of fewer than three vertices, a zero element size and large deflection, each with its message (cases refused)',4,okR,0,'roadmap X51');
+rows(end+1,:) = rec('BO5 plateSolveTri refuses an unknown cutout type, an outline of fewer than three vertices, a zero element size and large deflection, each with its message (cases refused)',4,okR,0,'roadmap X51');
 ws = struct();
 end
 
@@ -2520,6 +2525,35 @@ rows(end+1,:) = rec('BQ4 exact hole mesh (9-node O-grid), damped half-sine pulse
 okR = 0; bad = {setfield(PS,'nlin',struct('on',true,'steps',2,'tol',1e-6,'maxit',30)),rmfield(PT,'I')}; fR = {@plateSolveSkew,@plateSolveTri}; idR = {'plateSolveQ:transient','plateEigQ:inertia'}; %#ok<SFLD>
 for k = 1:2, try, fR{k}(bad{k}); catch ME, okR = okR + strcmp(ME.identifier,idR{k}); end, end
 rows(end+1,:) = rec('BQ5 the transient analysis on a general mesh refuses large deflection and a missing mass per area, each with its message (cases refused)',2,okR,0,'roadmap X59');
+% V-notches on the free outline. Pilkey and Pilkey, Peterson's Stress Concentration Factors, 3rd ed. 2008 (supplied): Chart 2.4 (opposite
+% U notches in tension, Ktn on the net section: the semicircular notch, Isida 1953 / Ling 1968) and Chart 2.7 (opposite V notches, Appl and
+% Koerner 1969): half model of the bar H = 100, symmetry at y = H/2, 2t/H = 0.398, root radius 0.995 t (benchmarks/peterson.source.txt)
+a = 200; b = 50; t = 19.9; r = 0.995*t; q = 10; xH = 2*t/(2*b);
+Ktu = [3.065 -3.472 1.009 0.405]*xH.^(0:3)'; al = 120; Kt120 = (5.294 - 0.1225*al + 0.000523*al^2) + (-5.0002 + 0.1171*al - 0.000434*al^2)*sqrt(Ktu) + (1.423 - 0.01197*al - 0.000004*al^2)*Ktu;
+cN = struct('x1',{0,0,a},'y1',{0,b,0},'x2',{0,a,a},'y2',{b,b,b},'dof',{[1 0 1 1 1],[0 1 1 1 1],[0 0 1 1 1]},'row',{1,2,3});
+out = [0 0; a 0; a b; 0 b]; gotK = NaN(1,3); exK = [Ktu Ktu Kt120]; als = [0 60 120];
+for k = 1:3
+    try
+        mN = plateTriOutlineMesh(out,[3 a/2 t als(k) r 1],[r/10 1]);
+        RN = plateSolveQ(struct('mesh',mN,'ABD',ABD,'As',As,'cons',cN,'press',zeros(0,5),'pts',blEdgeForces(mN,q),'lines',z,'ipatch',z,'NM',zeros(6,1),'stab',false));
+        [~,~,SN] = plateErrorQ(struct('ABD',ABD),RN); [~,it] = min(hypot(mN.X(:,1) - a/2,mN.X(:,2) - t)); gotK(k) = SN.rN(it,1)/(q*b/(b - t));
+    catch ME, disp(ME.message)
+    end
+end
+mQ = plateNotchMesh(a,b,a/2,t,60,r,24,32,48,5); RQ = plateSolveQ(struct('mesh',mQ,'ABD',ABD,'As',As,'cons',cN,'press',zeros(0,5),'pts',blEdgeForces(mQ,q),'lines',z,'ipatch',z,'NM',zeros(6,1),'stab',false));
+[~,~,SQ] = plateErrorQ(struct('ABD',ABD),RQ); KQ = max(plateRimStress(RQ,struct('Nx',SQ.r(:,1),'Ny',SQ.r(:,2),'Nxy',SQ.r(:,3))))/(q*b/(b - t));
+rows(end+1,:) = rec('BQ6 Peterson Charts 2.4 and 2.7: bar in tension with opposite notches (2t/H = 0.398, root radius 0.995 t), free outline with a V-notch (half model, MITC3+, h = r/10): Kt on the net section from the smoothed (patch recovery) Nx at the notch root within 5 % for 0 deg (semicircular notch, Isida / Ling), 60 deg (Kta = Ktu) and 120 deg (Chart 2.7); and at 60 deg within 2 % of the exact notch mesh (rim stress) (largest error / allowance; NaN if refused)',0, ...
+    max(max(abs(gotK./exK - 1))/0.05,abs(gotK(2)/KQ - 1)/0.02),1,sprintf('ours %s against %s; exact notch mesh %.4f',mat2str(round(gotK,3)),mat2str(round(exK,3)),KQ));
+okG = 0; eA = NaN;
+try
+    g1 = plateNotchOutline(a,2*b,a/3,t,60,r,1); g2 = plateNotchOutline(a,2*b,2*a/3,2*b - t,90,0,3); mG = plateTriOutlineMesh([0 0; a 0; a 2*b; 0 2*b],[3 a/3 t 60 r 1; 3 2*a/3 2*b - t 90 0 3],[5 1]);
+    eA = abs(sum(mG.area)/(2*a*b - polyarea(g1.poly(:,1),g1.poly(:,2)) - polyarea(g2.poly(:,1),g2.poly(:,2))) - 1);
+    okG = any(all(abs(mG.X - g1.tip) < 1e-9,2)) && any(all(abs(mG.X - g2.tip) < 1e-9,2));
+catch ME, disp(ME.message)
+end
+okL = false; try, plateTriOutlineMesh([0 0; a 0; a b; a/2 b; a/2 2*b; 0 2*b],[3 3*a/4 2*b - 10 60 2 3],[5 1]); catch ME, okL = strcmp(ME.identifier,'plateSolveTri:notch'); end
+rows(end+1,:) = rec('BQ7 two V-notches on opposite edges of a free outline (one rounded, one sharp): the mesh area is the plate area less the two notch areas, both notch roots are nodes, and a notch on an edge of the bounding box that is not an edge of the outline is refused (relative area error; 1 if a check fails)',0, ...
+    eA + ~(okG && okL),1e-9,'roadmap X59');
 ws = struct();
 end
 

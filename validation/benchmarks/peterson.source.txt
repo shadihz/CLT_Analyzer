@@ -1,0 +1,24 @@
+Sources for rows BQ6 and BQ7 (roadmap X59: V-notches on the free outline, plateTriOutlineMesh with plate/private/notchIntoOutline).
+
+1) W.D. Pilkey, D.F. Pilkey, Peterson's Stress Concentration Factors, 3rd ed., Wiley 2008, ISBN 978-0-470-04824-5. Supplied by the
+   user in parts (validation/benchmarks/sources/Walter D. Pilkey. Peterson's stress concentration factors/, kept locally, not in git);
+   Chapter 2 charts read from the page images of 38493_02B.pdf (pages 84 and 87 of the book) at 80 and 220 dpi.
+   Flat bar of width H in tension with opposite notches of depth t, root radius r, net width d = H - 2t, Ktn = sigma_max / (P / (h d)).
+   - Chart 2.4 (opposite U notches; Flynn and Roll 1966, Appl and Koerner 1969, Isida 1953, Ling 1968):
+       general fit Ktn = C1 + C2 (2t/H) + C3 (2t/H)^2 + C4 (2t/H)^3, 0.1 <= t/r <= 2.0:
+         C1 = 0.955 + 2.169 sqrt(t/r) - 0.081 t/r,  C2 = -1.557 - 4.046 sqrt(t/r) + 1.032 t/r,
+         C3 = 4.013 + 0.424 sqrt(t/r) - 0.748 t/r,  C4 = -2.461 + 1.538 sqrt(t/r) - 0.236 t/r
+       semicircular notch (t/r = 1.0; Isida 1953, Ling 1968): Kt = 3.065 - 3.472 (2t/H) + 1.009 (2t/H)^2 + 0.405 (2t/H)^3
+   - Chart 2.7 (opposite V notches, angle alpha; Appl and Koerner 1969):
+       2t/H = 0.398 and alpha < 90 deg: Kta = Ktu;
+       2t/H = 0.398, 90 <= alpha <= 150 deg, 1.6 <= Ktu <= 3.5: Kta = C1 + C2 sqrt(Ktu) + C3 Ktu with
+         C1 = 5.294 - 0.1225 alpha + 0.000523 alpha^2, C2 = -5.0002 + 0.1171 alpha - 0.000434 alpha^2,
+         C3 = 1.423 - 0.01197 alpha - 0.000004 alpha^2.
+   Row BQ6: half model (symmetry at y = H/2), H = 100, 2t/H = 0.398, r = 0.995 t (the semicircular fit applies), alpha = 0, 60, 120:
+   Kt = 1.869, 1.869, 1.823 from the charts; ours 1.877, 1.886, 1.854 (MITC3+, h = r/10, smoothed Nx at the root node), the exact
+   notch mesh (plateNotchMesh, rim stress) 1.872 at 60 deg.
+   Not used, recorded: the general fit of Chart 2.4 is 7 % below the semicircular fit of the same chart at t/r = 1, 2t/H = 0.398
+   (1.735 against 1.868). The first version of BQ6 used the general fit at r/d = 0.25 (t/r = 1.32): 1.907, while the free outline
+   gave 2.086 (h = r/10) and 2.087 (h = r/20) and the independent exact notch mesh 2.070 (rim) / 2.082 (smoothed): the reference was
+   replaced by the semicircular fit before the final run; the chart curves themselves are read near 2.0 at that point.
+2) Row BQ7: geometry only (mesh area = plate area less the notch areas of plateNotchOutline; roots are nodes; refusal).
