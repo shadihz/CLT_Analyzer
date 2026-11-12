@@ -10,6 +10,7 @@ switch kind
         if lim, hn = hn*sqrt(nP/o.maxEl); end
         grew = ~lim || o.maxEl > 1.1*m.E; P.triField = [m.xc m.yc hn]; P.tri(1) = max(hn);
     case 2      % each column / row of the parameter grid gets an equal share of the error, as on the rectangular grid
+        if ~isfield(P,'st') || isempty(P.st), P.st = {linspace(0,1,P.map(1) + 1),linspace(0,1,P.map(2) + 1)}; end
         n0 = P.map(1:2); n = adaptCount(n0,@prod,etaG,target,o.maxEl); grew = prod(n) > prod(n0);
         P.st = adaptLines(P.st,reshape(eta.^2,n0(1),n0(2)),n,o.ratio); P.map = n;
     otherwise   % element counts per sector and radial layers scaled, the radial grading kept

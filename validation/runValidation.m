@@ -2612,8 +2612,11 @@ rows(end+1,:) = rec('BR7 exact hole mesh (O-grid, d/W = 0.2, start [4 4 4 1]) in
     abs(Kt/KtH - 1) + ~(a7.met && Q7.map(4) == 1),0.03,sprintf('%d rounds, map %s, estimate %.2f %%, Kt %.4f (Heywood %.4f)',numel(a7.eta),mat2str(Q7.map),100*a7.eta(end),Kt,KtH));
 okR = 0; bad = {{PL,0},{PL,NaN},{rmfield(PL,'triOn'),0.05}}; idR = {'plateMeshAdaptQ:target','plateMeshAdaptQ:target','plateMeshAdaptQ:mesh'};
 for k = 1:3, try, plateMeshAdaptQ(bad{k}{:}); catch ME, okR = okR + strcmp(ME.identifier,idR{k}); end, end
-[~,a8] = plateMeshAdaptQ(PL,0.01,struct('maxEl',300)); okR = okR + (~a8.met && contains(a8.msg,'element limit'));
-rows(end+1,:) = rec('BR8 plateMeshAdaptQ refuses a target <= 0, a target NaN and an input without a general mesh (triOn, quadOn or mapOn), each with its message, and reports an element limit as not met (cases)',4,okR,0,a8.msg);
+[~,a8] = plateMeshAdaptQ(PL,0.01,struct('maxEl',300)); okR = okR + (~a8.met && contains(a8.msg,'element limit') && numel(a8.eta) >= 2);
+[Q8s,a8s] = plateMeshAdaptQ(P6,0.01,struct('maxEl',100)); okR = okR + (contains(a8s.msg,'element limit') && isequal(Q8s.map,[10 10]));
+[Q8h,a8h] = plateMeshAdaptQ(P7,0.01,struct('maxEl',120)); okR = okR + (contains(a8h.msg,'element limit') && isequal(Q8h.map,[5 5 5 1]));
+rows(end+1,:) = rec('BR8 plateMeshAdaptQ refuses a target <= 0, a target NaN and an input without a general mesh (triOn, quadOn or mapOn), each with its message; an element limit is reported as not met after the largest mesh below it: free outline (300: at least one refined round), four-sided plate (100 from 8 x 8: 10 x 10), hole mesh (120 from [4 4 4]: [5 5 5]) (cases)',6,okR,0, ...
+    sprintf('%s; four-sided %s, hole %s',a8.msg,mat2str(Q8s.map),mat2str(Q8h.map)));
 ws = struct();
 end
 
