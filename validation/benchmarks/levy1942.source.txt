@@ -1,0 +1,14 @@
+Source for row BT3 (roadmap X50: large deflection on nine-node meshes).
+
+S. Levy, Bending of rectangular plates with large deflections, NACA Technical Note 846 (1942) (also NACA Report 737). Supplied by the
+user (validation/benchmarks/sources/levy1942.pdf, kept locally, not in git; scanned typescript, read from the page images).
+- Simply supported square plate, Poisson's ratio 0.316, edges held so that they stay straight; Table IX (p. 31 of the note, PDF
+  page 33): uniform normal pressure p, edge displacement = 0 (the edges do not move in the plane of the plate). Centre deflection:
+      p a^4 / (E h^4):   14.78   51.4    132.0   278.5
+      w_center / h:      0.485   0.952   1.402   1.846
+  (Tables III and IV are the edge-compression (post-buckling) case, not used.)
+- Ours (BT3): hard simple support with the normal in-plane displacement held, the tangential one free; a = 100, h = 1, E = 1e4;
+  nine-node 8 x 8 four-sided plate: 0.9515 / 1.4007 / 1.8387 at 51.4 / 132 / 278.5; rectangular grid 24 x 24 (own assembly):
+  0.9522 / 1.4025 / 1.8416.
+
+Exact strip (BT2): stripImmovable in runValidation (closed form, as rows R2-R5), written without overflow for thin strips (X50).

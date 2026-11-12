@@ -283,7 +283,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateQuadCov` | private | `r = plateQuadCov(xy,xp,ep,which)` | covariant transverse shear strain row (1 x 20) at the natural point (xp,ep): which = 1: gamma_xi = w,xi + x_xi bx + y_xi by, |
 | `plateQuadGradient` | private | `[Gx,Gy] = plateQuadGradient(m)` | sparse operators (E x E) that give the x and y gradient of an element-centre field on a quadrilateral mesh: weighted least-squares fit of a |
 | `plateQuadMesh` | public | `m = plateQuadMesh(X,quads)` | PLATEQUADMESH  mesh object of a general quadrilateral plate mesh (roadmap B2): coordinates, connectivity and quality data. |
-| `plateQuadPre` | private | `pre = plateQuadPre(m)` | geometry data of a quadrilateral mesh that the nonlinear assembly needs at every iteration, computed once: for each of the four Gauss |
+| `plateQuadPre` | private | `pre = plateQuadPre(m)` | geometry data of a quadrilateral mesh that the nonlinear assembly needs at every iteration, computed once: for each Gauss point k |
 | `plateQuadShape` | private | `[N,Nxi,Net] = plateQuadShape(xi,et)` | bilinear shape functions of the 4-node quadrilateral and their derivatives with respect to the natural coordinates (1 x 4 each); |
 | `plateQuadStrain` | private | `e6 = plateQuadStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centres (natural point 0,0) of a quadrilateral mesh; Ue = element DOF vectors (E x 20), |
 | `plateQuery` | public | `q = plateQuery(Res,Rec,x,y)` | PLATEQUERY  everything at a point of a plate result (roadmap C5): the nearest node and the element that holds the point. |
