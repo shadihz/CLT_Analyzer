@@ -121,6 +121,13 @@ rows(end+1,:) = check('G120 free outline (roadmap X60): a V-notch on the incline
 tcM_.Data = {true,'Circle',100,100,30,0}; cmD_ = tg('clickMode'); nO_ = size(tOu_.Data,1); okD_ = false; try, cmD_.Value = 6; a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[310 100 0])); drawnow;
 okD_ = size(tOu_.Data,1) == nO_ + 1 && isequal(cell2mat(tOu_.Data(end,:)),[310 100]) && eA_.Value == 310; push(fig,'Delete last vertex'); okD_ = okD_ && size(tOu_.Data,1) == nO_ && eA_.Value == 300; catch, end; cmD_.Value = 1;
 rows(end+1,:) = check('G114 free outline (roadmap X59): the click mode add outline vertex appends the clicked point to the vertex table (also outside the outline: the bounding box grows), Delete last vertex undoes it',okD_,'roadmap X59');
+oO_ = tOu_.Data; push(fig,'New outline'); okN_ = isempty(tOu_.Data) && tg('clickMode').Value == 6;
+for p_ = [0 0; 200 0; 200 150; 0 150]', a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[p_' 0])); drawnow; end
+okN_ = okN_ && size(tOu_.Data,1) == 4; solve(fig);
+rows(end+1,:) = check('G121 free outline (roadmap X60): New outline empties the vertex table and switches to adding vertices; four clicks give a rectangle that solves on the triangle mesh',okN_ && startsWithLabel(fig,'Solved') && hasText(fig,'TRIANGLE mesh'),'roadmap X60');
+cmM_ = tg('clickMode'); cmM_.Value = 7; a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[199 151 0])); drawnow; fig.WindowButtonUpFcn(fig,struct('IntersectionPoint',[220 160 0])); drawnow;
+rows(end+1,:) = check('G122 free outline (roadmap X60): click mode move outline vertex: the press picks the nearest vertex, the release moves it (table and bounding box follow)',isequal(cell2mat(tOu_.Data(3,:)),[220 160]) && eA_.Value == 220,'roadmap X60');
+cmM_.Value = 1; tOu_.Data = oO_; tOu_.CellEditCallback(tOu_,[]); drawnow;
 pick(tg('meshMode'),'error'); setEd(tg('meshTarget'),10); solve(fig);
 rows(end+1,:) = check('G116 free outline (roadmap X7 / X53): Auto error target adapts the triangle mesh at SOLVE PLATE (size field of the Zienkiewicz-Zhu rule) and the report lists the rounds',startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && hasText(fig,'Zienkiewicz-Zhu') && hasText(fig,'TRIANGLE mesh'),'roadmap X53');
 editCell(tS_,1,2,'Pinned / soft SS (w only)'); solve(fig);

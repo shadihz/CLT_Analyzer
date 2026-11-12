@@ -498,9 +498,10 @@ uilabel(gFo,'Text','element'); ddTri = uidropdown(gFo,'Items',{'MITC3+ (bubble, 
 tblOut = uitable(gFo,'Data',{0 0; 300 0; 300 120; 180 200; 0 200},'ColumnName',{'x [mm]','y [mm]'},'ColumnEditable',[true true], ...
     'Tooltip','Outline vertices in order (first vertex not repeated); add or delete rows with the buttons','CellEditCallback',@(~,~)onGeoChange());
 tblOut.Layout.Column = [1 2];
-gFoB = uigridlayout(gFo,[2 1]); gFoB.Padding = [0 0 0 0]; gFoB.RowHeight = {'fit','fit'}; gFoB.Layout.Column = [3 4];
+gFoB = uigridlayout(gFo,[3 1]); gFoB.Padding = [0 0 0 0]; gFoB.RowHeight = {'fit','fit','fit'}; gFoB.Layout.Column = [3 4];
 uibutton(gFoB,'Text','Add vertex','ButtonPushedFcn',@(~,~)triVertex(1));
 uibutton(gFoB,'Text','Delete last vertex','ButtonPushedFcn',@(~,~)triVertex(-1));
+uibutton(gFoB,'Text','New outline','Tooltip','Empty the vertex table and click the vertices on the plate view in order (roadmap X60)','ButtonPushedFcn',@(~,~)triNewOutline());
 
 % ---- sub-tab 2: supports (presets, constraint table, buttons)
 gS = uigridlayout(tSupP,[5 1]); gS.RowHeight = {'fit','fit','fit','1x','fit'}; gS.Padding = [4 4 4 4]; gS.RowSpacing = 4;
@@ -624,7 +625,7 @@ ddEig = uidropdown(gFld2,'Items',{'(run Natural frequencies or Buckling first)'}
 gClk = uigridlayout(gpr,[1 3]); gClk.Padding = [0 0 0 0]; gClk.ColumnWidth = {'1.7x','1.2x','fit'};
 ddMode = uidropdown(gClk,'Items',{'Click on plate: read value (probe)','Click on plate: place point constraint', ...
     'Click on plate: delete nearest constraint','Click on plate: add point load','Click on plate: query node and element', ...
-    'Click on plate: add outline vertex (free outline)'},'ItemsData',1:6,'Value',1,'Tag','clickMode');
+    'Click on plate: add outline vertex (free outline)','Click on plate: move outline vertex (press, drag, release)'},'ItemsData',1:7,'Value',1,'Tag','clickMode');
 ddPlace = uidropdown(gClk,'Items',ctypes([2 3 4 7]),'Value',ctypes{2});
 cbSnap = uicheckbox(gClk,'Text','snap to node','Value',true);
 axPl  = uiaxes(gpr);
@@ -1730,15 +1731,35 @@ applyScale();
     function triVertex(k)
         % add a vertex (midway on the closing edge, to be edited: no zero-length edge) or delete the last vertex (at least three stay)
         d_ = tblOut.Data;
-        if k > 0, d_(end+1,:) = num2cell((cell2mat(d_(end,:)) + cell2mat(d_(1,:)))/2); elseif size(d_,1) > 3, d_(end,:) = []; end
+        if k > 0 && ~isempty(d_), d_(end+1,:) = num2cell((cell2mat(d_(end,:)) + cell2mat(d_(1,:)))/2); elseif size(d_,1) > 3, d_(end,:) = []; end
         tblOut.Data = d_; onGeoChange();
+    end
+
+    function triNewOutline()
+        % start a free outline from scratch (roadmap X60): empty table, click mode 'add outline vertex'; at least three vertices before SOLVE PLATE
+        cbTri.Value = true; cbQuad.Value = false;                   % the free outline is on (onGeoChange switches the other meshes off)
+        tblOut.Data = cell(0,2); ddMode.Value = 6; onGeoChange();
+        plStatus.Text = 'New outline: click the vertices on the plate view in order (at least three; the outline closes by itself).'; plStatus.FontColor = [0.25 0.25 0.25];
+    end
+
+    function triDragStart(x,y)
+        % move an outline vertex (roadmap X60): the nearest vertex is picked at the press and placed where the mouse is released
+        if ~cbTri.Value || isempty(tblOut.Data), return; end
+        C_ = cell2mat(tblOut.Data); [~,S.dragV] = min(hypot(C_(:,1) - x,C_(:,2) - y)); fig.WindowButtonUpFcn = @(~,evt) triDragEnd(evt);
+    end
+
+    function triDragEnd(evt)
+        % release after triDragStart: the picked vertex moves to the release point (a struct event: scripted release, runGuiTest)
+        cp = axPl.CurrentPoint; if isstruct(evt) && isfield(evt,'IntersectionPoint'), cp = evt.IntersectionPoint; end
+        fig.WindowButtonUpFcn = ''; if ~isfield(S,'dragV') || isempty(S.dragV), return; end
+        d_ = tblOut.Data; d_(S.dragV,:) = num2cell(max(cp(1,1:2),0)); S.dragV = []; tblOut.Data = d_; onGeoChange();
     end
 
     function triClickVertex(x,y)
         % click-to-draw (roadmap X59): the click becomes the next vertex of the free outline, after the last row (Delete last vertex undoes it)
         if ~cbTri.Value, plStatus.Text = 'Add outline vertex: switch the free outline on first (Geometry & mesh).'; plStatus.FontColor = [0.75 0 0]; return; end
         d_ = tblOut.Data; p_ = max([x y],0);                       % the outline lies in x, y >= 0 (its bounding box is a, b)
-        if any(all(abs(cell2mat(d_([1 end],:)) - p_) < 1e-9,2)), return; end   % no zero-length edge
+        if ~isempty(d_) && any(all(abs(cell2mat(d_([1 end],:)) - p_) < 1e-9,2)), return; end   % no zero-length edge (an emptied outline: the first click)
         tblOut.Data = [d_; num2cell(p_)]; onGeoChange();
     end
 
@@ -1763,8 +1784,8 @@ applyScale();
         if cbQuad.Value || cbTri.Value                               % four-sided or free outline: a, b = bounding box; the mapped hole mesh is off
             if cbMap.Value, cbMap.Value = false; end
             if isempty(S.rectAB), S.rectAB = [edA.Value edB.Value]; end   % remember the rectangle, restored when the outline is switched off
-            if cbQuad.Value, C_ = quadCorners(); else, C_ = cell2mat(tblOut.Data); end
-            edA.Value = max(1,max(C_(:,1))); edB.Value = max(1,max(C_(:,2))); edA.Enable = 'off'; edB.Enable = 'off';
+            if cbQuad.Value, C_ = quadCorners(); else, C_ = reshape(cell2mat(tblOut.Data),[],2); end   % 0 x 2 when emptied (New outline, X60)
+            edA.Value = max([1; C_(:,1)]); edB.Value = max([1; C_(:,2)]); edA.Enable = 'off'; edB.Enable = 'off';   % an emptied outline (New outline) keeps 1 x 1
         else
             edA.Enable = 'on'; edB.Enable = 'on';
             if ~isempty(S.rectAB), edA.Value = S.rectAB(1); edB.Value = S.rectAB(2); S.rectAB = []; end
@@ -1901,6 +1922,7 @@ applyScale();
         cp = axPl.CurrentPoint; if nargin > 0 && isstruct(evt) && isfield(evt,'IntersectionPoint'), cp = evt.IntersectionPoint; end   % a struct: scripted click (runGuiTest)
         x = cp(1,1); y = cp(1,2); A = edA.Value; B = edB.Value; mode = ddMode.Value;
         if mode == 6, triClickVertex(x,y); return; end              % also outside the outline: the outline grows
+        if mode == 7, triDragStart(x,y); return; end                % move a vertex: picked here, placed at the release (X60)
         if ~clickOnPlate(x,y,A,B), return; end
         if mode == 1, probeAt(x,y); return; end
         if mode == 5, queryAt(x,y); return; end
@@ -2297,7 +2319,7 @@ applyScale();
             tt_ = ppTitle(f,v,Res);
             title(ax,tt_,'Interpreter','none');
         end
-        if cbTri.Value, C_ = cell2mat(tblOut.Data); plot(ax,C_([1:end 1],1),C_([1:end 1],2),'k-','LineWidth',1.5);
+        if cbTri.Value, C_ = reshape(cell2mat(tblOut.Data),[],2); plot(ax,C_([1:end 1:min(1,end)],1),C_([1:end 1:min(1,end)],2),'k-','LineWidth',1.5);
         elseif cbQuad.Value, C_ = quadCorners(); plot(ax,C_([1:4 1],1),C_([1:4 1],2),'k-','LineWidth',1.5); else, plot(ax,[0 A A 0 0],[0 0 B B 0],'k-','LineWidth',1.5); end
         ppCutouts(ax,A,B);
         % distributed loads
@@ -2741,7 +2763,7 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         ok = false;
         if x < 0 || x > A || y < 0 || y > B, return; end
         if cbQuad.Value, C_ = quadCorners(); if ~inpolygon(x,y,C_(:,1),C_(:,2)), return; end, end
-        if cbTri.Value, C_ = cell2mat(tblOut.Data); if ~inpolygon(x,y,C_(:,1),C_(:,2)), return; end, end
+        if cbTri.Value, C_ = reshape(cell2mat(tblOut.Data),[],2); if ~inpolygon(x,y,C_(:,1),C_(:,2)), return; end, end
         ok = true;
     end
 

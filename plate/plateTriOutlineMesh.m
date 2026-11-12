@@ -8,6 +8,7 @@ function m = plateTriOutlineMesh(outline,cut,tri,varargin)
 %   the smallest local size of its rim). m = plateTriMesh result with m.plus set.
 % Module: plate (public)  |  used by: plateSolveTri, <GUI>
 if size(outline,1) < 3 || size(outline,2) ~= 2, error('plateSolveTri:outline','Give the outline as at least three vertices [x y].'); end
+ij = outlineCrossing(outline); if ~isempty(ij), error('plateSolveTri:outline','The outline crosses itself (edges %d and %d): move a vertex or change the order of the vertices.',ij(1),ij(2)); end   % X60
 h = tri(1); if ~(h > 0), error('plateSolveTri:size','The element size must be positive.'); end
 op = {zeros(0,2),zeros(0,3)}; op(1:numel(varargin)) = varargin; [pts,hf] = op{:};   % optional pts and size field hf
 fz = triSizeFun(hf,h); u = 2*pi*(0:15)'/16; hz = @(c) min(fz(c(2:3) + c(4)*[cos(u) sin(u)]));   % smallest size on a circle rim

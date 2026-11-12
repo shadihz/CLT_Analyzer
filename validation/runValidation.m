@@ -2812,6 +2812,10 @@ for k = 1:2
 end
 rows(end+1,:) = rec('BU7 the same notched square in bending (pressure, w held on the four sides), turned 30 deg with the notch on edge -1 against unturned with the notch on the bottom edge (the bounding-box path): max |w| within 1 % and the principal moment at the notch root within 3 % (largest error / allowance)',0, ...
     max(abs(out(1,1)/out(2,1) - 1)/0.01,abs(out(1,2)/out(2,2) - 1)/0.03),1,sprintf('max |w| %.5f / %.5f mm, root moment %.4f / %.4f N.mm/mm',out(1,1),out(2,1),out(1,2),out(2,2)));
+okX = 0; bad = {[0 0; 100 100; 100 0; 0 100],[0 0; 100 0; 100 100; 50 -20; 0 100]};   % bowtie; a vertex that folds an edge back across the first
+for k = 1:2, try, plateTriOutlineMesh(bad{k},z,[10 1]); catch ME, okX = okX + (strcmp(ME.identifier,'plateSolveTri:outline') && contains(ME.message,'crosses')); end, end
+try, mL = plateTriOutlineMesh([0 0; 100 0; 100 50; 50 50; 50 100; 0 100],z,[10 1]); okX = okX + (mL.E > 0); catch, end
+rows(end+1,:) = rec('BU8 an outline that crosses itself (a bowtie; a vertex folding an edge back across another) is refused with the edges named, a concave L-shaped outline is meshed (cases)',3,okX,0,'roadmap X60');
 ws = struct();
 end
 
