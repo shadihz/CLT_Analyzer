@@ -2729,20 +2729,21 @@ rows(end+1,:) = rec('BT1 nine-node four-sided plate, tiny load: the large-deflec
     max(abs(RN.w - RL.w))/max(abs(RL.w)),1e-6,'limit of vanishing load');
 L = 100; b = 10; D = ABD(4,4); fS = typeFlags('Simply supported (hard)','v'); fS(1) = true; qS = 4*384*D/(5*L^4);   % w_lin = 4 h
 cS = struct('x1',{0,L,0,0},'y1',{0,0,0,b},'x2',{0,L,L,L},'y2',{b,b,0,b},'dof',{fS,fS,typeFlags('Symmetry plane','h'),typeFlags('Symmetry plane','h')},'row',{1,2,3,4});
-PS = P; PS.a = L; PS.b = b; PS.corners = [0 0; L 0; L b; 0 b]; PS.map = [8 2]; PS.cons = cS; PS.press = [qS 0 0 L b]; PS.nlin = struct('on',true,'steps',8,'tol',1e-8,'maxit',30);
-RS = plateSolveSkew(PS); wex = stripImmovable(qS,L,D,ABD(1,1));
-rows(end+1,:) = rec('BT2 strip with immovable ends on a nine-node four-sided plate (8 x 2), w_lin = 4 h: centre deflection within 0.5 % of the exact strip solution; at most 8 Newton iterations per step and vertical equilibrium (relative error; 1 if a check fails)',0, ...
-    abs(max(abs(RS.w))/wex - 1) + ~(RS.nl.maxIter <= 8 && abs(RS.sumLoad(3) + RS.sumReact(3)) < 1e-6*abs(RS.sumLoad(3))),0.005,sprintf('w %.5f against %.5f mm, %d iterations',max(abs(RS.w)),wex,RS.nl.maxIter));
+PS = P; PS.a = L; PS.b = b; PS.corners = [0 0; L 0; L b; 0 b]; PS.map = [16 2]; PS.cons = cS; PS.press = [qS 0 0 L b]; PS.nlin = struct('on',true,'steps',8,'tol',1e-8,'maxit',30);
+% PS.map 16 x 2: first 8 x 2, where Nx was 1.3 % off (it converges as h^2, like the 4-node mesh)
+RS = plateSolveSkew(PS); [wex,Nex] = stripImmovable(qS,L,D,ABD(1,1)); NxS = mean(RS.e6c*ABD(1,:)');   % membrane force from the centre strains (mutation)
+rows(end+1,:) = rec('BT2 strip with immovable ends on a nine-node four-sided plate (16 x 2), w_lin = 4 h: centre deflection and mean membrane force Nx within 0.5 % of the exact strip solution; at most 8 Newton iterations per step and vertical equilibrium (largest relative error; 1 if a check fails)',0, ...
+    max(abs(max(abs(RS.w))/wex - 1),abs(NxS/Nex - 1)) + ~(RS.nl.maxIter <= 8 && abs(RS.sumLoad(3) + RS.sumReact(3)) < 1e-6*abs(RS.sumLoad(3))),0.005,sprintf('w %.5f against %.5f mm, Nx %.4f against %.4f N/mm, %d iterations',max(abs(RS.w)),wex,NxS,Nex,RS.nl.maxIter));
 [ABD,As] = blIso(1e4,0.316,1); fv = logical([1 0 1 0 1]); fh = logical([0 1 1 1 0]);   % hard simple support, edges held in their plane (normal), free along
 cL = struct('x1',{0,a,0,0},'y1',{0,0,0,a},'x2',{0,a,a,a},'y2',{a,a,0,a},'dof',{fv,fv,fh,fh},'row',{1,2,3,4});
 PL = P; PL.ABD = ABD; PL.As = As; PL.cons = cL; PL.stab = false; PL.nlin = struct('on',true,'steps',10,'tol',1e-8,'maxit',30);
-kL = [51.4 132.0]; wL = [0.952 1.402]; w9 = [0 0]; w4 = w9;
-for k = 1:2
-    PL.press = [kL(k)*1e4/a^4 0 0 a a]; PL.order = 9; PL.map = [8 8]; w9(k) = max(abs(plateSolveSkew(PL).w));
-    PL.order = 4; PL.map = [24 24]; w4(k) = max(abs(plateSolveSkew(PL).w));
+kL = [51.4 132.0 278.5]; wL = [0.952 1.402 1.846]; w9 = [0 0 0]; w4 = w9;   % reference: the grid solver (own assembly; first the 4-node four-sided plate)
+PG = rmfield(PL,{'corners','map','order'}); PG.nx = 24; PG.ny = 24; PG.xs = []; PG.ys = [];
+for k = 1:3
+    PL.press = [kL(k)*1e4/a^4 0 0 a a]; PG.press = PL.press; w9(k) = max(abs(plateSolveSkew(PL).w)); w4(k) = max(abs(plateSolve(PG).w(:)));
 end
-rows(end+1,:) = rec('BT3 Levy 1942 Table IX (simply supported square, edges held in their plane, nu = 0.316, p a^4 / E h^4 = 51.4 and 132): nine-node 8 x 8 centre w / h within 2 % of 0.952 and 1.402, and within 1 % of the four-node 24 x 24 mesh (largest error / allowance)',0, ...
-    max([abs(w9./wL - 1)/0.02, abs(w9./w4 - 1)/0.01]),1,sprintf('nine-node %s, four-node %s, Levy %s',mat2str(round(w9,4)),mat2str(round(w4,4)),mat2str(wL)));
+rows(end+1,:) = rec('BT3 Levy 1942 Table IX (simply supported square, edges held in their plane, nu = 0.316, p a^4 / E h^4 = 51.4, 132 and 278.5): nine-node 8 x 8 centre w / h within 2 % of 0.952, 1.402 and 1.846, and within 1 % of the rectangular grid 24 x 24 (largest error / allowance)',0, ...
+    max([abs(w9./wL - 1)/0.02, abs(w9./w4 - 1)/0.01]),1,sprintf('nine-node %s, grid %s, Levy %s',mat2str(round(w9,4)),mat2str(round(w4,4)),mat2str(wL)));
 [ABD,As] = blIso(1e4,0.3,1); fi = logical([1 1 1 0 1]); fj = logical([1 1 1 1 0]); b = 200;
 cH = struct('x1',{0,b,0,0},'y1',{0,0,0,b},'x2',{0,b,b,b},'y2',{b,b,0,b},'dof',{fi,fi,fj,fj},'row',{1,2,3,4});
 PH = struct('a',b,'b',b,'ABD',ABD,'As',As,'cons',cH,'press',[2e-3 0 0 b b],'pts',zeros(0,7),'NM',zeros(6,1),'lines',z,'ipatch',z,'stab',false, ...

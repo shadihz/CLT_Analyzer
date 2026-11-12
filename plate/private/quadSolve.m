@@ -5,7 +5,7 @@ function [Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,n
 % m gains the precomputed geometry m.pre on the large-deflection path
 lastwarn(''); Up = zeros(nd,1); nlOn = nlinRequested(PQ); nlinfo = []; fintNL = []; tr = [];
 trOn = isfield(PQ,'analysis') && strcmp(PQ.analysis,'transient');
-if nlOn && isfield(m,'type') && strcmp(m.type,'tri3'), error('plateSolveQ:order','Large deflection is available with the 4-node and 9-node quadrilateral elements only: choose a quadrilateral mesh.'); end   % triangles (X63)
+if nlOn && size(quadElementType(m),2) == 3, error('plateSolveQ:order','Large deflection is available with the 4-node and 9-node quadrilateral elements only: choose a quadrilateral mesh.'); end   % triangles (X63)
 if trOn
     [Up(free),tr] = quadTransient(PQ,m,Kf,Fp,free,T,nlOn);
 elseif nlOn

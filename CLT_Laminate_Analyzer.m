@@ -459,7 +459,7 @@ cbMap = uicheckbox(gMap,'Text','Exact mesh (one hole or one V-notch, no other cu
     'ValueChangedFcn',@(~,~)onGeoChange());
 cbMap.Layout.Column = [1 4];
 uilabel(gMap,'Text','element order'); ddOrder = uidropdown(gMap,'Items',{'4-node (MITC4)','9-node (MITC9)'},'ItemsData',[4 9],'Value',4, ...
-    'Tooltip','Element of the exact hole / notch mesh and the four-sided plate: 9-node MITC9 (roadmap B5) is more accurate per node; large deflection needs 4-node elements','ValueChangedFcn',@(~,~)onGeoChange());
+    'Tooltip','Element of the exact hole / notch mesh and the four-sided plate: 9-node MITC9 (roadmap B5) is more accurate per node, also with large deflection (roadmap X50)','ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gMap,'Text','elements per x-side');
 edMn1 = uieditfield(gMap,'numeric','Value',24,'Limits',[4 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)onGeoChange());
 uilabel(gMap,'Text','elements per y-side');

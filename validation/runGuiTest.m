@@ -131,7 +131,9 @@ rows(end+1,:) = check('G110 exact hole mesh (roadmap X58): natural frequencies r
 pick(tg('meshMode'),'error'); setEd(tg('meshTarget'),10); solve(fig); okH_ = startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && hasText(fig,'circular hole');
 pick(tg('meshMode'),'scenario'); solve(fig); okH_ = okH_ && startsWithLabel(fig,'Solved') && hasText(fig,'rectangular grid only'); pick(tg('meshMode'),'manual');
 rows(end+1,:) = check('G117 exact hole mesh (roadmap X7): Auto error target adapts the counts of the mapped mesh and lists the rounds; Auto scenario says it works on the rectangular grid only',okH_,'roadmap X7');
-setBox(cMp_,false); tcM_.Data = cell(0,6);
+dO_ = findall(fig,'Type','uidropdown'); dO_ = dO_(arrayfun(@(x) any(strcmp(x.Items,'9-node (MITC9)')),dO_)); pick(dO_,9); setBox(cbNL_(fig),true); solve(fig);
+rows(end+1,:) = check('G119 exact hole mesh with 9-node elements and large deflection solves (roadmap X50; first refused)',startsWithLabel(fig,'Solved') && hasText(fig,'circular hole'),'roadmap X50');
+setBox(cbNL_(fig),false); pick(dO_,4); setBox(cMp_,false); tcM_.Data = cell(0,6);
 pick(tg('view3preset'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
 dd = findall(fig,'Type','uidropdown'); pre =dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
 cbs = findall(fig,'Type','uicheckbox'); cbMap = cbs(arrayfun(@(x) contains(x.Text,'Exact mesh'),cbs));
