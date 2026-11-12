@@ -2816,6 +2816,32 @@ okX = 0; bad = {[0 0; 100 100; 100 0; 0 100],[0 0; 100 0; 100 100; 50 -20; 0 100
 for k = 1:2, try, plateTriOutlineMesh(bad{k},z,[10 1]); catch ME, okX = okX + (strcmp(ME.identifier,'plateSolveTri:outline') && contains(ME.message,'crosses')); end, end
 try, mL = plateTriOutlineMesh([0 0; 100 0; 100 50; 50 50; 50 100; 0 100],z,[10 1]); okX = okX + (mL.E > 0); catch, end
 rows(end+1,:) = rec('BU8 an outline that crosses itself (a bowtie; a vertex folding an edge back across another) is refused with the edges named, a concave L-shaped outline is meshed (cases)',3,okX,0,'roadmap X60');
+% measured frequencies (X60 stage D): Huang and Ma 2001 (J. Vib. Acoust. 123, 276-280; supplied as sources/huang1995_rhombic.pdf),
+% ESPI on square aluminium plates 1 mm thick (E = 70 GPa, nu = 0.33, rho = 2700 kg/m^3), their FEM = ABAQUS; benchmarks/huangma2001.source.txt
+[ABD,As] = blIso(7e4,0.33,1); I = 2.7e-9*[1 0 1/12]; cF = @(x1,y1,x2,y2) struct('x1',x1,'y1',y1,'x2',x2,'y2',y2,'dof',true(1,5),'row',1);
+PM = @(a,c) struct('a',a,'b',a,'nx',24,'ny',24,'xs',[],'ys',[],'ABD',ABD,'As',As,'cons',c,'press',zeros(0,5),'pts',zeros(0,7),'ipatch',z,'lines',z, ...
+    'NM',zeros(6,1),'stab',false,'analysis','modal','nmodes',10,'I',I);
+cc = [cF(0,0,86,0) cF(0,0,0,86)]; cc(2).row = 2;
+fF = plateSolve(PM(80,cF(0,0,80,0))).modal.f(1:10); fC = plateSolve(PM(86,cc)).modal.f(1:10);
+eF = [128 314 791 1004 1152 2014 2319 2415 2676 3497]; aF = [134 324 821 1051 1187 2078 2403 2491 2769 3594];
+eC = [224 763 854 1518 2022 2134 2745 2846 3891 3975]; aC = [229 790 888 1579 2084 2190 2844 2937 4036 4136];
+dA = max(abs([fF(:)'./aF fC(:)'./aC] - 1)); dE = max(abs([fF(:)'./eF fC(:)'./eC] - 1));
+rows(end+1,:) = rec('BU9 measured frequencies (Huang and Ma 2001, ESPI): square aluminium plates FCFF 80 mm and CCFF 86 mm, 1 mm, first ten modes each: within 3 % of their FEM (same idealisation) and within 8 % of the measurement (their FEM is 2-5 % above it) (largest error / allowance)',0, ...
+    max(dA/0.03,dE/0.08),1,sprintf('largest deviation from their FEM %.1f %%, from the measurement %.1f %%; FCFF mode 1: ours %.1f, FEM 134, ESPI 128 Hz',100*dA,100*dE,fF(1)));
+% skew plates: Huang, McGee, Leissa, Kim 1995 (J. Vib. Acoust. 117, 245-251; supplied) Table 5, simply supported rhombic plates, w c^2 sqrt(rho h / D)
+% with the corner singularities; Liew and Lam 1990 (J. Sound Vib. 139, 241-252) Table 3 gives upper bounds up to 1 % higher (benchmarks/skew.source.txt)
+c = 100; [ABD,As] = blIso(1e4,0.3,0.1); D = ABD(4,4); I = 2e-9*[0.1 0 0.1^3/12]; hS = logical([0 0 1 1 0]); refS = {[24.899 52.638 71.711 83.829],[34.749 66.277 100.25 107.04]}; eS = 0; gS = {};
+for k = 1:2
+    b = 30 + 15*(k - 1); C = [0 0; c 0; c + c*sind(b) c*cosd(b); c*sind(b) c*cosd(b)]; tl = [sind(b) cosd(b)];   % rhombus, skew angle b
+    cs = struct('x1',{0,0,C(2,1),C(4,1)},'y1',{0,0,0,C(4,2)},'x2',{C(4,1),c,C(3,1),C(3,1)},'y2',{C(4,2),0,C(3,2),C(3,2)}, ...
+        'dof',{hS,typeFlags('Simply supported (hard)','h'),hS,typeFlags('Simply supported (hard)','h')},'row',{1,2,3,4});
+    cs(1).tang = tl; cs(3).tang = tl;                       % inclined sides: w and the rotation along the edge held (hard support)
+    PS = struct('a',max(C(:,1)),'b',C(3,2),'ABD',ABD,'As',As,'cons',cs,'press',zeros(0,5),'pts',zeros(0,7),'NM',zeros(6,1),'lines',z,'ipatch',z, ...
+        'stab',false,'analysis','modal','nmodes',4,'I',I,'corners',C,'map',[24 24],'order',9);
+    Om = 2*pi*plateSolveSkew(PS).modal.f(1:4)'*c^2*sqrt(I(1)/D); eS = max(eS,max(abs(Om./refS{k} - 1))); gS{k} = mat2str(round(Om,2)); %#ok<AGROW>
+end
+rows(end+1,:) = rec('BU10 simply supported rhombic plates (skew 30 and 45 deg, four-sided plate 24 x 24 nine-node, thin; first 16 x 16: 45 deg mode 1 1.75 % high, converging slowly as the obtuse-corner singularity allows: 1.32 % at 24, 1.08 % at 32): first four frequency parameters within 1.5 % of Huang et al. 1995 (largest relative error)',0, ...
+    eS,0.015,sprintf('30 deg %s (Huang %s), 45 deg %s (Huang %s)',gS{1},mat2str(refS{1}),gS{2},mat2str(refS{2})));
 ws = struct();
 end
 
