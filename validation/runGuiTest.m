@@ -121,6 +121,8 @@ okD_ = size(tOu_.Data,1) == nO_ + 1 && isequal(cell2mat(tOu_.Data(end,:)),[310 1
 rows(end+1,:) = check('G114 free outline (roadmap X59): the click mode add outline vertex appends the clicked point to the vertex table (also outside the outline: the bounding box grows), Delete last vertex undoes it',okD_,'roadmap X59');
 pick(tg('meshMode'),'error'); setEd(tg('meshTarget'),10); solve(fig);
 rows(end+1,:) = check('G116 free outline (roadmap X7 / X53): Auto error target adapts the triangle mesh at SOLVE PLATE (size field of the Zienkiewicz-Zhu rule) and the report lists the rounds',startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && hasText(fig,'Zienkiewicz-Zhu') && hasText(fig,'TRIANGLE mesh'),'roadmap X53');
+editCell(tS_,1,2,'Pinned / soft SS (w only)'); solve(fig);
+rows(end+1,:) = check('G118 free outline (roadmap X61): a soft simple support with Auto error target solves; the estimate includes the transverse shear (the report lists the rounds)',startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && hasText(fig,'TRIANGLE mesh'),'roadmap X61');
 pick(tg('meshMode'),'manual'); pick(dTr_,1); editCell(tS_,1,2,ty0_); setBox(ctr_,false); tcM_.Data = cell(0,6);
 okT2_ = ~ctr_.Value && strcmp(eA_.Enable,'on') && isequal([eA_.Value eB_.Value],ab0_);
 rows(end+1,:) = check('G104 switching the free outline off restores the rectangle a, b',okT2_,'roadmap X51');

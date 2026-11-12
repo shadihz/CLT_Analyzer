@@ -1,0 +1,37 @@
+Sources for rows BS1-BS8 (roadmap X61: transverse shear and nine-node elements in the error estimate plateErrorQ, plate-bending
+checks of the error-target mesh plateMeshAdaptQ).
+
+1) O.C. Zienkiewicz, J.Z. Zhu, Error estimates and adaptive refinement for plate bending problems, IJNME 28 (1989) 2839-2853.
+   Supplied by the user (validation/benchmarks/sources/zz1989_plates.pdf, kept locally, not in git; scanned, OCR text layer read
+   with pdftotext -layout; the numbers below read from the page images of pp. 2844-2845 at 80-110 dpi).
+   - Size rule eqs. 18-20 as in 1987; q = p may be used except next to singularities (eq. 22). The energy norm includes the shear
+     energy; the exact error ||e||^2 = ||u||^2 - ||u_h||^2 (eq. 29) holds for compatible elements only (not for the Arnold-Falk
+     triangle; our MITC elements are not purely compatible either, so the rows integrate the exact fields instead).
+   - Symmetric quadrant of a uniformly loaded square plate, a/t = 100, nu = 0.3, six-node triangle (Zienkiewicz-Lefebvre 1988),
+     adaptive to 3 % (eta exact, theta = estimate / exact):
+       Fig. 2(a) clamped (smoothing by averaging): 18 / 198 / 348 elements, eta 32.21 / 5.78 / 2.92 %, theta 0.95 / 0.97 / 1.08
+       Fig. 2(b) clamped (least squares): 18 / 80 / 234 / 339 elements, eta 32.27 / 14.7 / 4.03 / 3.04 %
+       Fig. 3 hard simple support SS2: 18 / 124 / 148 elements, eta 24.39 / 3.14 / 2.99 %, theta 0.80 / 1.02 / 0.97
+       Fig. 4(a) soft simple support SS1: 18 / 150 / 435 / 710 elements, eta 25.86 / 3.36 / 2.94 / 2.23 %, theta 1.07 / 3.32 /
+         1.37 / 1.20; "for the soft simple support (SS1) high accuracy demands extreme refinement in the boundary layer close to
+         the supports. This boundary layer does not exist with a hard simple support"; the estimate overstates the error on meshes
+         coarser than the layer.
+   - Figs. 5-9 (a/t = 10, free edges, 30 deg skew plate, hexagon with a hole, Arnold-Falk triangle): not used.
+   Ours (full plate, a/t = 100, MITC3+, free outline from h = a/4, the exact moments and shear forces from the Navier series;
+   for hard simple supports the FSDT moments and shear forces equal the Kirchhoff ones):
+     BS3 hard: 3 rounds, 4165 elements, estimate 2.71 %, true 2.67 %, effectivity 1.014.
+     BS4 soft: 20562 elements against 4165 hard (4.9 times; ZZ 710 / 148 = 4.8); elements within t of the supports: median size
+         0.236 of the median of all.
+     BS5 clamped: 4 rounds, max |w| / (0.0012653 q a^4 / D) = 1.0010.
+
+2) D.N. Arnold, R.S. Falk, The boundary layer for the Reissner-Mindlin plate model, SIAM J. Math. Anal. 21 (1990) 281-312,
+   DOI 10.1137/0521016. Supplied by the user (sources/arnold_falk1990.pdf, born-digital text).
+   - p. 282: the boundary correctors depend on rho / t (rho = distance from the boundary) and decay like exp(-sqrt(12 k) rho / t):
+     "a boundary layer function, which essentially lives in a strip of width t" (used in BS4: elements within t of the supports).
+   - The shear stress has a stronger layer than the rotations; Section 7: the hard simple support behaves like the clamped plate,
+     "the soft simply-supported plate has a significantly stronger boundary layer" (studied in a later paper, not supplied).
+
+3) Nine-node recovery (BS7a, BS7b): Zienkiewicz-Zhu 1992 Part 1 (sources/zz1992_part1.pdf): sampling at the 2 x 2 Gauss points
+   and a quadratic patch fit for the nine-node element. Ours on the thin hard-supported square: effectivity 0.971 (8 x 8) and
+   0.958 (16 x 16) against the exact fields at 3 x 3 Gauss points; with the element-centre recovery it was 4.07 / 3.44, with the
+   centre value compared and the nodal average 1.31 / 1.38.
