@@ -168,6 +168,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 |---|---|---|---|
 | `accuracyConvergence` | private | `L = accuracyConvergence(L,cv)` | report lines of the convergence study cv (plateConvergence): per quantity the deviation of the current mesh from the extrapolated |
 | `accuracyModelForm` | private | `L = accuracyModelForm(Res,P,h,lin,sl)` | report lines on the model-form limits, which a mesh study cannot detect; sl = largest surface slope [rad], used for large-deflection results |
+| `adaptCount` | private | `n = adaptCount(n,nelF,eta,target,maxEl)` | new element counts per direction of a structured mesh: growth eta / target (error ~ size), 1.2 to 2 per direction; when the element |
+| `adaptKind` | private | `kind = adaptKind(P)` | mesh family of a GUI plate input: 1 free outline (triOn), 2 four-sided plate (quadOn), 3 exact hole / notch mesh (mapOn), 0 grid |
+| `adaptLines` | private | `t = adaptLines(t,e2,n,ratio)` | node lines t = {xs, ys} of a structured mesh regraded so that every column (row) of elements gets the same share of the error; |
+| `adaptLoop` | private | `[P,ad,Res] = adaptLoop(P,target,opt,roundFn,stepFn)` | rounds of an adaptive mesh: [Res,eta,etaG,nx,ny] = roundFn(Pk) solves linear static and estimates the error (nx * ny = elements), |
+| `adaptMeshQ` | private | `[P,grew] = adaptMeshQ(kind,P,m,eta,etaG,target,o)` | next mesh of an adaptive round on a general mesh (kind 1 free outline, 2 four-sided plate, 3 exact hole / notch mesh) from the |
+| `adaptReport` | private | `L = adaptReport(ad,how,note)` | report lines of an adaptive mesh run: heading with the target and the outcome, one line per round, then the note |
 | `aqClamps` | private | `clampSeg = aqClamps(P)` | clamped or fixed edge segments [x1 y1 x2 y2] (w, bx, by held along a line) |
 | `aqFeature` | private | `L = aqFeature(L,Res,hole,isNotch)` | singular-location line of the mesh feature: V-notch root, circular hole, or acute outline corners |
 | `aqHole` | private | `[hole,isNotch] = aqHole(Res)` | reference feature of a mapped-mesh result: hole [xc yc r] ([Inf Inf 0] = outline without a hole) or the V-notch root [x y 0] |
@@ -199,6 +205,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `equiLines` | private | `t = equiLines(t0,rho,n)` | n+1 node lines that give every new element the same share of the integral of the density rho (piecewise constant on the |
 | `freeStrain` | private | `eHTp = freeStrain(R,NM)` | hygrothermal free strain per ply surface (a temperature gradient varies within a ply); zero when the hygrothermal load is not |
 | `gradedLines` | public | `t = gradedLines(L,n,ratio,where)` | GRADEDLINES  node coordinates (1 x n+1, from 0 to L) of n elements with geometric grading (roadmap B1). |
+| `gridRound` | private | `[Res,eta,etaG,nx,ny] = gridRound(P)` | one adaptive round on the rectangular grid: linear static solve and the nodal-averaging error estimate (plateErrorIndicator) |
+| `gridStep` | private | `[P,grew] = gridStep(P,eta,etaG,target,o)` | next grid of an adaptive round: element counts from the global error, every column / row of elements an equal share of the error |
 | `historyCrossing` | private | `[lambda,exact] = historyCrossing(lam,FI)` | load factor where the maximum failure index of a load history reaches 1: power law FI ~ lambda^p between the neighbouring steps, |
 | `holeCutCheck` | private | `holeCutCheck(P)` | exactly one circular hole or V-notch; a hole inside the plate with a clear margin to every edge |
 | `holeMesh` | private | `m = holeMesh(P,c)` | mapped mesh around the hole (plateHoleMesh) or the V-notch (plateNotchMesh) of cut row c, P.map = [n1 n2 nr grade] |
@@ -212,6 +220,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `meshAttractPts` | private | `[ax,ay,why] = meshAttractPts(P)` | grading attractors of the point loads with a non-zero force or moment, and of the constraints (consAttract) |
 | `meshGrade` | private | `xs = meshGrade(att,L,n,ratio)` | n + 1 node lines on 0..L graded toward the attractor intervals att (size grows linearly with the distance, ratio x the smallest a |
 | `meshOrder` | private | `m = meshOrder(m,P)` | element order of a quadrilateral mesh: P.order = 9 gives the 9-node MITC9 mesh (plateQuad9, roadmap B5); 4 or absent keeps 4 nodes |
+| `nearDist` | private | `d = nearDist(A,B)` | distance of every point of A (n x 2) to the nearest point of B (k x 2): a distance matrix when small, else the Delaunay |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `notchIntoOutline` | private | `out = notchIntoOutline(out,c)` | the outline with a V-notch cut into it (roadmap X59): plateNotchOutline on the bounding box [0 a] x [0 b] of the outline (cutout row |
@@ -249,6 +258,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateMass` | private | `Mm = plateMass(P,g)` | global consistent mass matrix (inertias P.I); removed elements carry none |
 | `plateMesh` | public | `m = plateMesh(P)` | PLATEMESH  structured quadrilateral mesh of the plate: node lines, element sizes, centroids, connectivity (roadmap B0 / B1). |
 | `plateMeshAdapt` | public | `[P,ad,Res] = plateMeshAdapt(P,target,opt)` | PLATEMESHADAPT  error-driven grid mesh (roadmap B6 level 2): solve, estimate the error, regrade and refine the node lines, repeat. |
+| `plateMeshAdaptQ` | public | `[P,ad,Res] = plateMeshAdaptQ(P,target,opt)` | PLATEMESHADAPTQ  error-target mesh on the general meshes (roadmap X7 / X53): solve, estimate the error, new mesh, repeat. |
 | `plateMeshAdvice` | public | `[xs,ys,why] = plateMeshAdvice(P,ratio)` | PLATEMESHADVICE  node lines graded toward the places where the stresses change fast (roadmap B6 level 1, scenario rules). |
 | `plateModal` | private | `Res = plateModal(P,g,Kf,free)` | free vibration: the lowest P.nmodes natural frequencies above 0.01 Hz (shifted eigenproblem), normalised mode shapes (bending |
 | `plateMpc` | private | `[Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf)` | penalty stiffness of the multi-point constraints on the free DOF (weight 1e8 x mean diagonal); mpc gains act (constraints that |
@@ -300,8 +310,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateT3Strain` | public | `e6 = plateT3Strain(m,e,ue)` | PLATET3STRAIN  generalised strains [eps0; kappa] (6 x 1, constant) of element e of a triangle mesh (roadmap B4); ue = its 15 DOF. |
 | `plateT3pB` | private | `[B,Bs,A,N] = plateT3pB(xy,r,s)` | strain-displacement matrices of the MITC3+ plate element (Lee, Lee and Bathe 2014) at the natural point (r,s), xy = 3 x 2 corners: |
 | `plateTransient` | private | `[tr,Uf,ftp] = plateTransient(P,g,Kf,Ff,free,map)` | linear transient response (roadmap E7, Newmark average acceleration) with the w history at the probe node (default: plate centre) |
-| `plateTriMesh` | public | `m = plateTriMesh(outline,holes,hmax,pts)` | PLATETRIMESH  triangle mesh of a polygon outline with polygon holes (roadmap B4), for the 3-node MITC3 element of plateSolveQ. |
-| `plateTriOutlineMesh` | public | `m = plateTriOutlineMesh(outline,cut,tri,pts)` | PLATETRIOUTLINEMESH  triangle mesh of a free polygon outline with the holes of the GUI cutout table (roadmap X51). |
+| `plateTriMesh` | public | `m = plateTriMesh(outline,holes,hmax,pts,hf)` | PLATETRIMESH  triangle mesh of a polygon outline with polygon holes (roadmap B4), for the 3-node MITC3 element of plateSolveQ. |
+| `plateTriOutlineMesh` | public | `m = plateTriOutlineMesh(outline,cut,tri,varargin)` | PLATETRIOUTLINEMESH  triangle mesh of a free polygon outline with the holes of the GUI cutout table (roadmap X51). |
 | `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
 | `pointForces` | private | `F = pointForces(F,pts,g)` | point loads [x y Fx Fy Fz Mbx Mby] through the shape functions of the active element that holds the point |
 | `pressureLoads` | private | `F = pressureLoads(F,press,g)` | pressure rows [p x1 y1 x2 y2]: the whole plate exactly (lumped quarters), a patch by 2 x 2 Gauss points inside it |
@@ -326,6 +336,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
 | `quadPoints` | private | `[N,Gx,Gy,w] = quadPoints(xy)` | integration points of one element of a general mesh for the mass and geometric matrices: N shape functions (points x nodes), |
 | `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |
+| `quadRound` | private | `[Res,eta,etaG,nx,ny] = quadRound(P)` | one adaptive round on a general mesh: linear static solve (the solver of the convergence study, factor 1) and the patch-recovery |
 | `quadRun` | private | `Res = quadRun(PQ,P)` | the run of a general-mesh wrapper (roadmap X58): P.analysis 'modal' or 'buckle' goes to plateEigQ (linear: P.nlin is not used, as |
 | `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T)` | solution in the edge frames Up: linear, transient (PQ.analysis = 'transient', PQ.trans as plateSolve; tr = plateNewmark history, Up at |
 | `quadSprings` | private | `springF = quadSprings(F,T,Up,free,inpl,ks,nd)` | in-plane loads must be carried by constraints, not by the weak springs: springF = their global force; an error when they carry |
@@ -366,9 +377,11 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `t3SurfLoad` | private | `fe = t3SurfLoad(N,xy,sl,tol)` | surface loads of a 3-node triangle at one integration point (15 x 1, per unit area): the rows of sl [qx qy qz x1 y1 x2 y2] whose |
 | `t3pCov` | private | `row = t3pCov(J,r,s,k)` | covariant shear row (1 x 17) of the MITC3+ element at (r,s): k = 1: gamma_r = w,r + x_r bx + y_r by; k = 2: gamma_s. w linear; the |
 | `t3pElement` | private | `[Ke,fe] = t3pElement(xy,PQ,NMv,sl,tol)` | stiffness and load vector (15 corner DOF) of one MITC3+ element (xy 3 x 2; Lee, Lee and Bathe 2014): 7-point rule (exact to degree 5: |
-| `triLattice` | private | `Xi = triLattice(loops,P,hmax)` | interior nodes: equilateral lattice of spacing hmax inside the outline (loops{1}) and outside the holes, kept 0.6 hmax away from the |
-| `triLoop` | private | `[P,C] = triLoop(V,hmax,off)` | boundary points of one closed polygon V (n x 2): every edge split into ceil(length / hmax) equal parts (vertices kept); C = the |
+| `triGraded` | private | `Xi = triGraded(loops,P,hfun,hmin,hmx)` | interior nodes for a size function hfun (roadmap X53): one equilateral lattice per size level hmin*sqrt(2)^l, each kept where the |
+| `triLattice` | private | `Xi = triLattice(loops,P,hmax,keep)` | interior nodes: equilateral lattice of spacing hmax inside the outline (loops{1}) and outside the holes, kept 0.6 hmax away from the |
+| `triLoop` | private | `[P,C] = triLoop(V,hmax,off,hfun)` | boundary points of one closed polygon V (n x 2): every edge split into ceil(length / hmax) equal parts (vertices kept); with a size |
 | `triMeshData` | private | `m = triMeshData(X,T)` | mesh object of a triangle mesh (fields as plateQuadMesh, see plateTriMesh); unused points dropped, elements turned counter-clockwise |
+| `triSizeFun` | private | `[f,hmin,hmx] = triSizeFun(hf,hmax)` | element size function of a size field hf (k x 3 rows [x y h]): linear interpolation, nearest value outside the points, capped at |
 | `triSmooth` | private | `[X,T] = triSmooth(P,Xi,Cn,nf)` | constrained Delaunay triangulation of the fixed points P (first nf nodes, boundary and required points) and the interior nodes Xi, |
 | `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point |
 

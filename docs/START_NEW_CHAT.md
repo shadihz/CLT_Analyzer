@@ -41,8 +41,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X59, 2026-11-12): runAll with the GUI test, then runAll(false)
-  after a fixed test-row slip: runValidation 572, runSmokeTest 36, runBenchmarks 39, dependency check 424 files, runGuiTest 114: all PASS.
+- Branch main, nothing pushed (the user pushes). Last full run (after X7 / X53, 2026-11-12): runAll with the GUI test:
+  runValidation 580, runSmokeTest 36, runBenchmarks 39, dependency check 437 files, runGuiTest 117: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
 - X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
@@ -60,11 +60,14 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X59 done: transient response on the general meshes (plate/private/quadTransient), V-notches on the free outline
   (plate/private/notchIntoOutline), smoothed values in the 2D map of general meshes, click-to-draw vertices (click mode 6); rows
   BQ1-BQ7 (Lam, Hung, Chow 1989 Table 4; Peterson Charts 2.4 / 2.7), G111-G114.
-- NEXT: X7 / X53, planned in docs/plans/X7_X53.md (not started; the user approves it at the start of the chat, after the papers
-  of the plan arrive). Context: use the billion-context plugin (enabled on the account 2026-11-12) for context compression.
-- Open rows: X2-X60 (X1, X27, X49, X51, X52, X54, X58, X59 done; X15, X56 partly). Natural next steps: X7 / X53 (mesh advisor on
-  general meshes from plateErrorQ; chosen by the user as the next row), X50 (large deflection on 9-node meshes), X60 (leftovers of
-  X59). Asked for and not obtained: Liew and Lam 1990, Nagaya 1981 (ROADMAP 'Papers to obtain').
+- X7 / X53 done: error-target mesh on the free outline (size field of plateTriMesh, Zienkiewicz-Zhu 1987 rule), the four-sided
+  plate (graded parameter lines) and the exact hole mesh (plate/plateMeshAdaptQ, one loop with plateMeshAdapt: private adaptLoop);
+  plateErrorQ integrates the error exactly; rows BR1-BR8 (ZZ 1992 L-shape: effectivity 0.987), G115-G117.
+- NEXT: choose from ROADMAP 'Future possibilities' (X50, X60, X61). The billion-context plugin is not active here: its only part
+  in the session is the setup skill billion-context:bili-setup (routes Claude Code through a local proxy; changes settings: ask first).
+- Open rows: X2-X61 (X1, X7, X27, X49, X51, X52, X53, X54, X58, X59 done; X15, X56 partly). Natural next steps: X50 (large
+  deflection on 9-node meshes), X60 (leftovers of X59), X61 (leftovers of X7 / X53). Asked for and not obtained: Liew and Lam 1990,
+  Nagaya 1981, Williams 1952, Zienkiewicz-Zhu 1989 plates (ROADMAP 'Papers to obtain').
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
 ## Workflow the user asked for (every roadmap step)
@@ -97,6 +100,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - PDF text: pdftotext -layout; scanned books: "/c/Program Files/Calibre2/app/bin/pdftoppm.exe" -r 75 -gray -f P -l P -png, then read
   the image.
 - Never put a % comment into the middle of a MATLAB line with sed: everything after it is commented out (X59, row BQ3).
+- pkgtool reads a transpose (P.map(:)') followed by a quoted string on the same line as one string: keep them on separate lines (X53).
+- GateGuard may refuse one edit of a parallel batch while the others go through: check every result before running the tests (X53).
 - mutateRun: a survivor can be an equivalent mutant (a term multiplied by zero in every test geometry); check one by hand before
   blaming the tool.
 - Calibre's Python (calibre-debug) runs with asserts switched off: a patch script must check with `if ...: raise SystemExit(...)`,

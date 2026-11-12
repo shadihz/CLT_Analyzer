@@ -1,0 +1,41 @@
+Sources for rows BR3-BR5 and the error estimate of plateErrorQ (roadmap X7 / X53: error-target mesh on the general meshes,
+plate/plateMeshAdaptQ).
+
+1) O.C. Zienkiewicz, J.Z. Zhu, A simple error estimator and adaptive procedure for practical engineering analysis, IJNME 24
+   (1987) 337-357, DOI 10.1002/nme.1620240206. Supplied by the user (validation/benchmarks/sources/zz1987.pdf, kept locally, not
+   in git; scanned, OCR text layer read with pdftotext -layout; figures read from page images).
+   - Refinement strategy (pp. 342-343, eqs. 23-26): target eta_bar on the relative energy-norm error eta = ||e|| / ||u||;
+     permissible element error e_m = eta_bar * sqrt((||u||^2 + ||e||^2) / m) (m = number of elements, error equally shared);
+     ratio xi_i = ||e||_i / e_m; new element size h_i / xi_i^(1/p) with p = the polynomial order (rule "not valid near
+     singularities"); xi_i < 1 allows coarsening. Used in plate/private/adaptMeshQ (free outline, p = 1, change per round
+     limited to [1/4, 2]; repeated rounds because one step only approximates the target: Figs. 10-16 aim at 5 % in one step and
+     reach it "reasonably").
+   - Empirical correction factors (pp. 341-342: 1.1 bilinear, 1.3 linear triangle, 1.6 nine-node, 1.4 quadratic triangle): NOT
+     used; they belong to the 1987 averaging recovery (see 2).
+   - The L-shaped region in plane stress appears in Fig. 4 (bilinear), Fig. 6 (nine-node), Figs. 14-15 (triangles, 5 %; Fig. 14
+     linear triangles: original mesh 98 DOF, predicted mesh 1359 DOF). Same problem as 2), Example 9.
+
+2) O.C. Zienkiewicz, J.Z. Zhu, The superconvergent patch recovery and a posteriori error estimates. Part 2: Error estimates and
+   adaptivity, IJNME 33 (1992) 1365-1382, DOI 10.1002/nme.1620330703. Supplied by the user (sources/zz1992_part2.pdf, scanned
+   with an OCR text layer).
+   - Effectivity index theta = estimated / exact error; with recovered values more accurate than the finite element ones, theta
+     lies in about 0.8-1.2 (p. 1368) and tends to 1 with refinement. The estimate integrates the norm of (recovered - finite
+     element) over each element; plateErrorQ first used the nodal average of the squared difference, which overstated the error
+     by 20 % (uniform) to 42 % (graded) on the L-shape below; it now integrates exactly (linear triangle, bilinear
+     parallelogram; nine-node elements keep the nodal average).
+   - Section 4: the old recovery alternatives "should now be abandoned" (reason for 1)'s correction factors not being used).
+   - Example 9 (p. 1380, Fig. 10 on PDF page 24, read from the page image at 220 dpi): L-shaped domain in plane stress, E = 1e5,
+     nu = 0.3, legs 100 (x from 0 to 100 for y from 0 to 50, x from 0 to 50 for y from 50 to 100), uniform traction p = 1.0 on
+     the edge x = 0 pointing in -x, rollers holding v on the top edge (y = 100, 0 <= x <= 50) and u on the right edge (x = 100,
+     0 <= y <= 50). Exact energy norm ||u||^2 = 0.31132399 (extrapolated by an h-p algorithm). 9-node adaptive meshes to 1 %:
+     27 / 101 / 229 elements, eta 8.258 / 3.118 / 0.634 %, theta* 1.110 / 1.057 / 1.048.
+   Ours (BR3, BR4): one isotropic layer t = 1, in-plane load only, bending DOF locked on the held edges; MITC3+ triangles (the
+   in-plane part is the plain linear triangle, so eta_true^2 = 1 - ||u_h||^2 / ||u||^2 with ||u_h||^2 = F' U).
+     uniform h = 10, 5, 2.5: ||u_h||^2 = 0.296926 0.306331 0.309569, true error 21.5 12.7 7.5 %; effectivity (exact integration)
+     0.89 on all three.
+     adapted to 5 % from h = 12.5: 4 rounds, 4042 elements, 10560 DOF (5 per node), estimate 4.48 %, true 4.55 %, effectivity
+     0.987; uniform meshes would need about 24751 DOF for the same true error (power fit of the three uniform meshes).
+
+3) Not obtained: M.L. Williams 1952 (stress singularities at angular corners of plates in bending; the planned check of the
+   singular exponent at a re-entrant corner, roadmap X61). Suggested, not yet supplied: Zienkiewicz, Zhu, Error estimates and
+   adaptive refinement for plate bending problems, IJNME 28 (1989) 2839-2853 (adaptive plate-bending examples for BR5 / BR6).
