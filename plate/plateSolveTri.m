@@ -10,7 +10,8 @@ function Res = plateSolveTri(P)
 refuseSecantQ(P);
 if ~isfield(P,'outline'), error('plateSolveTri:outline','Give the outline as at least three vertices [x y].'); end
 pts = zeros(0,2); if isfield(P,'pts') && ~isempty(P.pts), pts = P.pts(:,1:2); end
-m = plateTriOutlineMesh(P.outline,P.cut,P.tri,pts);
+hf = zeros(0,3); if isfield(P,'triField'), hf = P.triField; end         % size field of plateMeshAdaptQ (roadmap X53)
+m = plateTriOutlineMesh(P.outline,P.cut,P.tri,pts,hf);
 PQ = struct('mesh',m,'ABD',P.ABD,'As',P.As,'cons',P.cons,'press',P.press,'pts',P.pts,'NM',P.NM,'lines',P.lines,'ipatch',P.ipatch,'stab',P.stab);
 Res = quadRun(PQ,P); Res.tri = true;
 end

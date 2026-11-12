@@ -12,8 +12,15 @@ function [eta,etaG,S] = plateErrorQ(PQ,Res)
 m = Res.mesh; S.e6 = plateQuadStrain(Res.U(Res.edof),m); S.r = S.e6*PQ.ABD';
 if isfield(PQ,'NM') && ~isempty(PQ.NM), S.r = S.r - PQ.NM(:)'; end
 S.rN = plateSPR(m,S.r); C = quadElementType(m); ne = size(C,2); q = zeros(m.E,1); us = q;
+% exact integral of the squared nodal interpolation (Zienkiewicz-Zhu integrate the norm; a nodal average overstated the error
+% by 20 % on uniform and 40 % on graded triangle meshes, roadmap X53): linear triangle, bilinear parallelogram
+% shortcut: 9-node elements keep the nodal average; use the 3 x 3 Gauss rule if their estimate is needed accurately
+W = eye(ne)/ne; if ne == 3, W = (ones(3) + eye(3))/12; elseif ne == 4, W = toeplitz([4 2 1 2])/36; end
+d = cell(1,ne); g = d; for i = 1:ne, g{i} = S.rN(C(:,i),:); d{i} = g{i} - S.r; end
 for i = 1:ne
-    Rn = S.rN(C(:,i),:); d = Rn - S.r; q = q + sum((d/PQ.ABD).*d,2)/ne; us = us + sum((Rn/PQ.ABD).*Rn,2)/ne;
+    for j = find(W(i,:))
+        q = q + W(i,j)*sum((d{i}/PQ.ABD).*d{j},2); us = us + W(i,j)*sum((g{i}/PQ.ABD).*g{j},2);
+    end
 end
 eta = sqrt(m.area.*q); etaG = sqrt(sum(eta.^2)/(sum(eta.^2) + sum(m.area.*us)));
 end

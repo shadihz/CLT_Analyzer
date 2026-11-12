@@ -16,7 +16,7 @@ g = {}; if nargin > 4 && ~isempty(hf), [hfun,hmin,hmx] = triSizeFun(hf,hmax); g 
 loops = [{outline} holes(:)']; P = zeros(0,2); Cn = zeros(0,2);
 for k = 1:numel(loops), [Pk,Ck] = triLoop(loops{k},hmax,size(P,1),g{:}); P = [P; Pk]; Cn = [Cn; Ck]; end %#ok<AGROW>
 nb = size(P,1); P = [P; pts];
-if isempty(g), Xi = triLattice(loops,P,hmax); else, Xi = triGraded(loops,P,hfun,hmin,hmx); end
+if isempty(g), Xi = triLattice(loops,P,hmax); else, Xi = triGraded(loops,[P; (P(Cn(:,1),:) + P(Cn(:,2),:))/2],hfun,hmin,hmx); end   % edge midpoints: boundary spacing may reach sqrt(2) lattice spacings
 [X,T] = triSmooth(P,Xi,Cn,nb + size(pts,1));
 m = triMeshData(X,T);
 end

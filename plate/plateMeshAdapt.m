@@ -26,21 +26,11 @@ for it = 1:o.maxIter
     ad.W(it) = 0.5*(Res.F(:)'*Res.U(:)); ad.eta(it) = etaG; ad.time(it) = toc(t0);
     if etaG <= target, ad.met = true; ad.msg = sprintf('target met in round %d',it); break; end
     if it == o.maxIter, ad.msg = sprintf('target NOT met: round limit (%d) reached',o.maxIter); break; end
-    g = min(max(etaG/target,1.2),2); nx = ceil(P.nx*g); ny = ceil(P.ny*g);
-    if nx*ny > o.maxEl, s = sqrt(o.maxEl/(P.nx*P.ny)); nx = floor(P.nx*s); ny = floor(P.ny*s); end
-    if nx*ny <= P.nx*P.ny, ad.msg = sprintf('target NOT met: element limit (%d) reached',o.maxEl); break; end
-    e2 = reshape(eta.^2,P.nx,P.ny); t = {P.xs,P.ys}; ce = {sum(e2,2),sum(e2,1)}; n = [nx ny];
-    for k = 1:2
-        rho = ce{k}(:)'.^(1/3)./diff(t{k});              % equal error per element: size ~ (error density)^(-1/3)
-        if max(rho) > 0, rho = max(rho,max(rho)/o.ratio); else, rho = ones(size(rho)); end
-        t{k} = equiLines(t{k},rho,n(k));
-    end
-    P.nx = nx; P.ny = ny; P.xs = t{1}; P.ys = t{2};
+    n = adaptCount([P.nx P.ny],@prod,etaG,target,o.maxEl);
+    if prod(n) <= P.nx*P.ny, ad.msg = sprintf('target NOT met: element limit (%d) reached',o.maxEl); break; end
+    t = adaptLines({P.xs,P.ys},reshape(eta.^2,P.nx,P.ny),n,o.ratio);
+    P.nx = n(1); P.ny = n(2); P.xs = t{1}; P.ys = t{2};
 end
-ad.lines = {sprintf('ADAPTIVE MESH (error target %g %% in the energy norm, recovery estimate; linear static rounds): %s',100*target,ad.msg)};
-for k = 1:numel(ad.eta)
-    ad.lines{end+1} = sprintf('  round %d: %d x %d = %d elements, %d DOF, max |w| = %.5g mm, strain energy %.5g N.mm, estimated error %.2f %%', ...
-        k,ad.nx(k),ad.ny(k),ad.nel(k),ad.dof(k),ad.wmax(k),ad.W(k),100*ad.eta(k));
-end
-ad.lines{end+1} = '  Elements next to point loads, point supports, cutout corners and notch roots are left out of the estimate (singular, accuracy policy item 2).';
+ad.lines = adaptReport(ad,'recovery estimate', ...
+    '  Elements next to point loads, point supports, cutout corners and notch roots are left out of the estimate (singular, accuracy policy item 2).');
 end
