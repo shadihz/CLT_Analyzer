@@ -2512,5 +2512,12 @@ rows(end+1,:) = rec('BP4 exact hole mesh (9-node O-grid, central hole): plateSol
 okI = 0; PN = {rmfield(PS,'I'),rmfield(PT,'I'),rmfield(PH,'I')}; fN = {@plateSolveSkew,@plateSolveTri,@plateSolveHole};
 for k = 1:3, try, fN{k}(PN{k}); catch ME, okI = okI + strcmp(ME.identifier,'plateEigQ:inertia'); end, end
 rows(end+1,:) = rec('BP5 natural frequencies without the mass per area are refused on the four-sided plate, the free outline and the exact hole mesh with the message of plateEigQ (cases refused)',3,okI,0,'roadmap X58');
+q0 = 1e-3; PC = PT; PC.analysis = 'static'; PC.stab = true; PC.press = [q0 0 0 a a]; PC.tri = [a/8 1]; PC.triOn = true; cv = plateHoleConvergence(PC,[1 2 4]); wK = 0.00406235*q0*a^4/D; gr = cv.nel(2:3)./cv.nel(1:2);
+rows(end+1,:) = rec('BP6 convergence study on the free outline (plateHoleConvergence with P.triOn; h = a/8, a/16, a/32, MITC3+): the element count grows 3 to 5 times per level, max |w| on the finest mesh within 1 % of 0.004062 q a^4 / D, and the note names the triangle mesh (relative error; 2 if a check fails)',0, ...
+    abs(cv.val(1,3)/wK - 1) + 2*~(all(gr > 3 & gr < 5) && contains(cv.note,'triangle') && all(cv.ny == 1) && isequal(cv.nx,cv.nel)),0.01,sprintf('elements %s, max |w| %s mm (thin plate %.5f)',mat2str(cv.nel),mat2str(cv.val(1,:),5),wK));
+RS = plateSolveTri(setfield(PC,'tri',[a/16 1])); [~,~,SS] = plateErrorQ(struct('ABD',ABD),RS); Mex = 0.0479*q0*a^2; %#ok<SFLD>
+pn = plateProbeQ(RS,SS.rN(:,4),'node',[a/2 a/2]); pe = plateProbeQ(RS,SS.r(:,4),'elem',[a/2 a/2]); pl = plateProbeQ(RS,SS.rN(:,4),'node',[0 a/2],[a a/2],21);
+rows(end+1,:) = rec('BP7 smoothed stresses in the probe, as the GUI does it (plateSPR values interpolated inside the element; passed at once: no new solver code): bending moment Mx at the centre of the simply supported plate (triangles a/16) within 2 % of 0.0479 q a^2, and a line probe from edge to edge has a value at every point, the edges included (relative error; 2 if a point is missing)',0, ...
+    abs(abs(pn.v)/Mex - 1) + 2*any(isnan(pl.v)),0.02,sprintf('smoothed %.4f, element value %.4f, thin plate %.4f N.mm/mm',abs(pn.v),abs(pe.v),Mex));
 ws = struct();
 end
