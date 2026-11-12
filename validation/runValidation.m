@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -2554,6 +2554,24 @@ end
 okL = false; try, plateTriOutlineMesh([0 0; a 0; a b; a/2 b; a/2 2*b; 0 2*b],[3 3*a/4 2*b - 10 60 2 3],[5 1]); catch ME, okL = strcmp(ME.identifier,'plateSolveTri:notch'); end
 rows(end+1,:) = rec('BQ7 two V-notches on opposite edges of a free outline (one rounded, one sharp): the mesh area is the plate area less the two notch areas, both notch roots are nodes, and a notch on an edge of the bounding box that is not an edge of the outline is refused (relative area error; 1 if a check fails)',0, ...
     eA + ~(okG && okL),1e-9,'roadmap X59');
+ws = struct();
+end
+
+function [rows,ws] = v_BR(rows)
+% BR. error-target mesh advisor on the general meshes (roadmap X7 / X53): size field of the triangle mesher (stage A).
+% Tolerances fixed before the first run (docs/plans/X7_X53.md).
+ol = [0 0; 120 0; 120 90; 0 90]; hl = {[60 40; 75 40; 75 55; 60 55]}; pt = [30 70];
+m0 = plateTriMesh(ol,hl,8,pt); m1 = plateTriMesh(ol,hl,8,pt,zeros(0,3)); mc = plateTriMesh(ol,hl,100,pt,[0 0 8; 120 0 8; 60 90 8]);
+sz = @(m) sqrt(4*m.area/sqrt(3));
+rows(end+1,:) = rec('BR1 size field of the triangle mesher: an empty field gives the mesh of today (identical nodes and elements); a constant field of 8 (with a larger hmax) gives a node count within 10 % of the uniform mesh of size 8 and a minimum angle of at least 20 deg (relative node-count difference; 1 if a check fails)',0, ...
+    abs(mc.nn/m0.nn - 1)*(abs(mc.nn/m0.nn - 1) <= 0.1) + ~(isequal(m0.X,m1.X) && isequal(m0.elems,m1.elems) && mc.minAngle >= 20 && abs(mc.nn/m0.nn - 1) <= 0.1),0.1, ...
+    sprintf('nodes %d (uniform) and %d (constant field), minimum angle %.1f deg',m0.nn,mc.nn,mc.minAngle));
+[gx,gy] = ndgrid(0:30:120,0:22.5:90); hg = 2 + 10*hypot(gx(:),gy(:))/150; mg = plateTriMesh(ol,hl,100,pt,[gx(:) gy(:) hg]);
+Fh = scatteredInterpolant(gx(:),gy(:),hg,'linear','nearest'); rr = sz(mg)./Fh(mg.xc,mg.yc); okF = 0;
+for f = {[0 0 0; 1 1 1; 2 0 1],[0 0; 1 1]}, try, plateTriMesh(ol,{},8,zeros(0,2),f{1}); catch ME, okF = okF + strcmp(ME.identifier,'plateTriMesh:field'); end, end
+rows(end+1,:) = rec('BR2 graded size field (2 mm at the corner (0,0) to 12 mm at the far corner): median of element size / asked size in [0.8, 1.25], 95 % of the elements in [0.6, 1.6], minimum angle at least 20 deg, the smallest elements at the corner; a field with a size <= 0 or without three columns is refused (1 if a check fails)',0, ...
+    ~(median(rr) >= 0.8 && median(rr) <= 1.25 && mean(rr >= 0.6 & rr <= 1.6) >= 0.95 && mg.minAngle >= 20 && hypot(mg.xc(sz(mg) == min(sz(mg))),mg.yc(sz(mg) == min(sz(mg)))) < 15 && okF == 2),0, ...
+    sprintf('%d elements, size ratio median %.3f, %.1f %% in [0.6 1.6], minimum angle %.1f deg, %d of 2 refused',mg.E,median(rr),100*mean(rr >= 0.6 & rr <= 1.6),mg.minAngle,okF));
 ws = struct();
 end
 
