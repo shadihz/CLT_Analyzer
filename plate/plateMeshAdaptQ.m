@@ -16,6 +16,7 @@ function [P,ad,Res] = plateMeshAdaptQ(P,target,opt)
 if ~(isscalar(target) && target > 0), error('plateMeshAdaptQ:target','The error target must be a positive number (e.g. 0.05 for 5 %%).'); end
 kind = adaptKind(P);
 if kind == 0, error('plateMeshAdaptQ:mesh','No general mesh (free outline, four-sided plate, exact hole mesh): use plateMeshAdapt on the rectangular grid.'); end
+adaptPointCheck(P,kind);
 if nargin < 3, opt = struct(); end
 [P,ad,Res] = adaptLoop(P,target,opt,@quadRound,@(P,Res,eta,etaG,o) adaptMeshQ(kind,P,Res.mesh,eta,etaG,target,o));
 ad.lines = adaptReport(ad,'Zienkiewicz-Zhu patch recovery', ...

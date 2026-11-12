@@ -10,10 +10,8 @@ function Res = plateSolveTri(P)
 refuseSecantQ(P);
 if ~isfield(P,'outline'), error('plateSolveTri:outline','Give the outline as at least three vertices [x y].'); end
 pts = zeros(0,2); if isfield(P,'pts') && ~isempty(P.pts), pts = P.pts(:,1:2); end
-hf = zeros(0,3);
-if isfield(P,'triField') && ~isempty(P.triField)  % size field of plateMeshAdaptQ (roadmap X53): the mesh changes, so point constraints become nodes
-    hf = P.triField; c = P.cons; c = c([c.x1] == [c.x2] & [c.y1] == [c.y2]); pts = [pts; [c.x1]' [c.y1]'];
-end
+c = P.cons; c = c([c.x1] == [c.x2] & [c.y1] == [c.y2]); pts = [pts; [c.x1]' [c.y1]'];   % point constraints are nodes (X61: every adapted round)
+hf = zeros(0,3); if isfield(P,'triField'), hf = P.triField; end         % size field of plateMeshAdaptQ (roadmap X53)
 m = plateTriOutlineMesh(P.outline,P.cut,P.tri,pts,hf);
 PQ = struct('mesh',m,'ABD',P.ABD,'As',P.As,'cons',P.cons,'press',P.press,'pts',P.pts,'NM',P.NM,'lines',P.lines,'ipatch',P.ipatch,'stab',P.stab);
 Res = quadRun(PQ,P); Res.tri = true;

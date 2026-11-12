@@ -2675,6 +2675,42 @@ rows(end+1,:) = rec('BS4 ZZ 1989 Fig. 4 / Arnold-Falk 1990: soft simple support 
 [~,a5,R5] = plateMeshAdaptQ(setfield(P3,'cons',blSS(a,a,'Clamped')),0.03); w5 = max(abs(R5.w))/(0.0012653*q0*a^4/D); %#ok<SFLD>
 rows(end+1,:) = rec('BS5 ZZ 1989 Fig. 2: clamped square (a/t = 100) adapted to 3 %: target met and max |w| within 1 % of the thin-plate value 0.0012653 q a^4 / D (effectivity not checked: no closed-form field) (relative w error; 1 if not met)',0, ...
     abs(w5 - 1) + ~a5.met,0.01,sprintf('%d rounds, %d elements, estimate %.2f %%, w / thin plate %.4f (ZZ: 348 six-node elements, 2.92 %%)',numel(a5.eta),R5.mesh.E,100*a5.eta(end),w5));
+pc = @(x,y) struct('x1',x,'y1',y,'x2',x,'y2',y,'dof',logical([0 0 1 0 0]),'row',9);
+P6 = rmfield(P3,{'outline','tri','triOn'}); P6.corners = sq; P6.map = [8 8]; P6.quadOn = true;
+cH = struct('x1',{0,0,200},'y1',{0,0,0},'x2',{0,0,200},'y2',{200,0,200},'dof',{[1 0 1 1 1],[1 1 1 1 1],[0 0 1 1 1]},'row',{1,2,3});
+P7 = struct('a',200,'b',200,'ABD',ABD,'As',As,'cons',cH,'press',zeros(0,5),'pts',zeros(0,7),'NM',zeros(6,1),'lines',[2 0 0 10 0 0],'ipatch',z,'stab',false, ...
+    'cut',[2 100 100 20 0 0],'map',[4 4 4 1],'mapOn',true);
+okP = 0; bad = {setfield(P6,'cons',[P6.cons pc(50,50)]),setfield(P7,'cons',[P7.cons pc(50,150)])}; %#ok<SFLD>
+for k = 1:2, try, plateMeshAdaptQ(bad{k},0.05); catch ME, okP = okP + strcmp(ME.identifier,'plateMeshAdaptQ:point'); end, end
+[~,a6c] = plateMeshAdaptQ(setfield(P6,'cons',[P6.cons pc(a,a)]),0.05); %#ok<SFLD>
+[~,~,R6t] = plateMeshAdaptQ(setfield(P3,'cons',[P3.cons pc(30,40)]),0.05); okP = okP + a6c.met + (min(hypot(R6t.X - 30,R6t.Y - 40)) < 1e-9); %#ok<SFLD>
+rows(end+1,:) = rec('BS6 point supports and the adapted mesh: plateMeshAdaptQ refuses a point support inside the four-sided plate and the hole mesh (their nodes move) with its message, takes one at a corner (always a node), and on the free outline keeps the point a node of every round (cases)',4,okP,0,'roadmap X61');
+gq = [-sqrt(3/5) 0 sqrt(3/5)]; wq = [5 8 5]/9; [ABD,As] = blIso(1e4,0.3,1); eff = [0 0];
+for k = 1:2
+    [Xg,Qg] = blGrid(a,a,8*k,8*k); m9 = plateQuad9(plateQuadMesh(Xg,Qg)); R = plateSolveQ(struct('mesh',m9,'ABD',ABD,'As',As,'cons',ss,'press',[q0 0 0 a a],'stab',true));
+    [~,eG,S] = plateErrorQ(struct('ABD',ABD,'As',As),R); e2 = 0; u2 = 0; Xc = m9.X(m9.quads',:);
+    for i = 1:3
+        for j = 1:3                               % 3 x 3 Gauss points of each (rectangular) element
+            N4 = [(1 - gq(i))*(1 - gq(j)), (1 + gq(i))*(1 - gq(j)), (1 + gq(i))*(1 + gq(j)), (1 - gq(i))*(1 + gq(j))]/4;
+            xg = [reshape(Xc(:,1),4,[])'*N4' reshape(Xc(:,2),4,[])'*N4'];
+            L3 = @(t) [t*(t - 1)/2, 1 - t^2, t*(t + 1)/2]; Lx = L3(gq(i)); Le = L3(gq(j)); N9 = Lx([1 3 3 1 2 3 2 1 2]).*Le([1 1 3 3 1 2 3 2 2]);
+            rG = 0; for n9 = 1:9, rG = rG + N9(n9)*S.rE{n9}; end   % the element field (first written with its centre value: it hid the order of the element)
+            Me = [kx(xg(:,1),xg(:,2)) ky(xg(:,1),xg(:,2)) kxy(xg(:,1),xg(:,2))]*Db; Qe = [qx(xg(:,1),xg(:,2)) qy(xg(:,1),xg(:,2))]; dM = rG(:,4:6) - Me; dQ = rG(:,7:8) - Qe;
+            e2 = e2 + wq(i)*wq(j)/4*sum(m9.area.*(sum((dM/Db).*dM,2) + sum((dQ/As).*dQ,2))); u2 = u2 + wq(i)*wq(j)/4*sum(m9.area.*(sum((Me/Db).*Me,2) + sum((Qe/As).*Qe,2)));
+        end
+    end
+    eff(k) = eG/sqrt(e2/u2);
+end
+rows(end+1,:) = rec('BS7a nine-node meshes 8 x 8 and 16 x 16, thin simply supported square: effectivity of the estimate (exact integral of the biquadratic interpolation) in [0.8, 1.2] against the exact Navier moments and shear forces at 3 x 3 Gauss points, the element field interpolated from its nine nodes (largest deviation from 1 / 0.2)',0, ...
+    max(abs(eff - 1))/0.2,1,sprintf('effectivity %s',mat2str(round(eff,3))));
+[Q4a,a4n] = plateMeshAdaptQ(P6,0.02); [Q9a,a9n] = plateMeshAdaptQ(setfield(P6,'order',9),0.02); %#ok<SFLD>
+rows(end+1,:) = rec('BS7b four-sided plate (thin simply supported square) adapted to 2 %: the nine-node mesh meets the target with fewer elements than the four-node mesh (1 if a check fails)',0, ...
+    ~(a4n.met && a9n.met && prod(Q9a.map) < prod(Q4a.map)),0,sprintf('4-node %d x %d (%d rounds), 9-node %d x %d (%d rounds)',Q4a.map,numel(a4n.eta),Q9a.map,numel(a9n.eta)));
+NM = [1 1 0 0 0 0]'; m8 = plateSkewMesh(sq,linspace(0,1,9),linspace(0,1,9));   % statically determinate hold (first written with the weak springs: they carried 3e-7)
+c0 = struct('x1',{0,a},'y1',{0,0},'x2',{0,a},'y2',{0,0},'dof',{true(1,5),logical([0 1 0 0 0])},'row',{1,2});
+R = plateSolveQ(struct('mesh',m8,'ABD',ABD,'As',As,'cons',c0,'press',zeros(0,5),'NM',NM,'stab',false)); [eta,~,S] = plateErrorQ(struct('ABD',ABD,'As',As,'NM',NM),R);
+rows(end+1,:) = rec('BS8 free thermal expansion (thermal resultants N_T = [1 1 0], held at one corner and in v at the next): the resultants of plateErrorQ (mechanical part) are zero and so is the estimated error (largest |resultant| / |N_T| + largest element error)',0, ...
+    max(abs(S.r(:)))/max(abs(NM)) + max(eta),1e-8,sprintf('resultant %.3g, error %.3g',max(abs(S.r(:))),max(eta)));
 ws = struct();
 end
 
