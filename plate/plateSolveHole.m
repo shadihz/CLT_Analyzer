@@ -11,9 +11,5 @@ holeModeCheck(P); holeCutCheck(P);
 c = P.cut(1,:); cx = c(2); cy = c(3); r = c(4); isNotch = c(1) == 3;
 m = meshOrder(holeMesh(P,c),P);
 PQ = struct('mesh',m,'ABD',P.ABD,'As',P.As,'cons',P.cons,'press',P.press,'pts',P.pts,'NM',P.NM,'lines',P.lines,'ipatch',P.ipatch,'stab',P.stab);
-if isfield(P,'nlin'), PQ.nlin = P.nlin; end                  % large deflection (von Karman) when P.nlin.on
-Res = plateSolveQ(PQ);
-Res.sumReact = Res.sumReact(1:3);                         % force reactions only, like plateSolve (the moment sums stay in Res.react)
-Res.nx = m.E; Res.ny = 1; Res.springF = [0 0]; Res.hole = [cx cy r]; if isNotch, Res.hole = []; Res.notch = c(2:5); end
-Res.quality = struct('minAngle',m.minAngle,'maxAngle',m.maxAngle,'minJ',m.minJ);
+Res = quadRun(PQ,P); Res.hole = [cx cy r]; if isNotch, Res.hole = []; Res.notch = c(2:5); end
 end

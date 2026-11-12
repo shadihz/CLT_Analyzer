@@ -12,8 +12,5 @@ if ~isfield(P,'outline'), error('plateSolveTri:outline','Give the outline as at 
 pts = zeros(0,2); if isfield(P,'pts') && ~isempty(P.pts), pts = P.pts(:,1:2); end
 m = plateTriOutlineMesh(P.outline,P.cut,P.tri,pts);
 PQ = struct('mesh',m,'ABD',P.ABD,'As',P.As,'cons',P.cons,'press',P.press,'pts',P.pts,'NM',P.NM,'lines',P.lines,'ipatch',P.ipatch,'stab',P.stab);
-if isfield(P,'nlin'), PQ.nlin = P.nlin; end
-Res = plateSolveQ(PQ);
-Res.sumReact = Res.sumReact(1:3); Res.nx = m.E; Res.ny = 1; Res.springF = [0 0]; Res.hole = []; Res.tri = true;
-Res.quality = struct('minAngle',m.minAngle,'maxAngle',m.maxAngle,'minJ',m.minJ);
+Res = quadRun(PQ,P); Res.tri = true;
 end

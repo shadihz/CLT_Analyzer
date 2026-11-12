@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -2477,5 +2477,40 @@ okR = 0; idR = {'plateSolveTri:cut','plateSolveTri:outline','plateSolveTri:size'
 for k = 1:3, try, plateSolveTri(bad{k}); catch ME, okR = okR + strcmp(ME.identifier,idR{k}); end, end
 try, plateSolveTri(setfield(P,'nlin',struct('on',true))); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:order'); end %#ok<SFLD>
 rows(end+1,:) = rec('BO5 plateSolveTri refuses a V-notch cutout, an outline of fewer than three vertices, a zero element size and large deflection, each with its message (cases refused)',4,okR,0,'roadmap X51');
+ws = struct();
+end
+
+function [rows,ws] = v_BP(rows)
+% BP. the general meshes beyond the static analysis, as the GUI uses them (roadmap X58): natural frequencies and buckling through
+% plateSolveSkew, plateSolveHole and plateSolveTri. Leissa 1973 (J. Sound Vib. 31, 257-293; supplied): lambda = omega a^2 sqrt(rho h / D)
+% of square plates, nu = 0.3. Tolerances fixed before the first run.
+a = 100; E = 1e4; nu = 0.3; rho = 2e-9; [ABD,As] = blIso(E,nu,1); D = E/(12*(1 - nu^2)); I = rho*[1 0 1/12]; z = zeros(0,6);
+ss = blSS(a,a,'Simply supported (hard)'); ln = [1 0 0 1 0 0; 2 0 0 -1 0 0]; sq = [0 0; a 0; a a; 0 a];
+P = struct('a',a,'b',a,'nx',8,'ny',8,'ABD',ABD,'As',As,'cons',ss,'press',zeros(0,5),'pts',zeros(0,7),'ipatch',z,'lines',z,'NM',zeros(6,1),'stab',false,'analysis','modal','nmodes',6,'I',I);
+PS = P; PS.corners = sq; PS.map = [8 8]; B = {P,PS}; for k = 1:2, B{k}.analysis = 'buckle'; B{k}.stab = true; B{k}.lines = ln; B{k}.nmodes = 3; end
+Rs = plateSolve(P); Rk = plateSolveSkew(PS); Rsb = plateSolve(B{1}); Rkb = plateSolveSkew(B{2});
+rows(end+1,:) = rec('BP1 four-sided plate (a rectangle given by its corners, 8 x 8, 4-node): the six lowest natural frequencies and the three lowest buckling factors of plateSolveSkew equal those of plateSolve; the result carries the fields of the static path (largest difference / allowance 1e-9 and 1e-6; 2 if a field is missing)',0, ...
+    max(max(abs(Rk.modal.f(:)./Rs.modal.f(:) - 1))/1e-9,max(abs(Rkb.buck.lambda(:)./Rsb.buck.lambda(:) - 1))/1e-6) + 2*~(Rk.quad && Rk.nx == 64 && isfield(Rk,'quality') && isfield(Rkb,'w') && numel(Rkb.sumReact) == 3),1, ...
+    sprintf('f1 = %.2f Hz, lambda1 = %.4f N/mm',Rk.modal.f(1),Rkb.buck.lambda(1)));
+cl = typeFlags('Clamped','h'); cC = ss; cC(3).dof = cl; cA = ss; for k = 1:2, cA(k).dof = typeFlags('Clamped','v'); cA(k+2).dof = cl; end
+cs = {cC,ss(1:2),cA}; exL = [23.6463 9.6314 35.986]; gotL = zeros(1,3); P9 = PS; P9.order = 9; P9.map = [12 12]; P9.nmodes = 2;
+for k = 1:3, P9.cons = cs{k}; Rl = plateSolveSkew(P9); gotL(k) = 2*pi*Rl.modal.f(1)*a^2*sqrt(rho/D); end
+rows(end+1,:) = rec('BP2 Leissa 1973, thin square plate (a/h = 100, nu = 0.3), four-sided plate 12 x 12 nine-node: fundamental frequency parameter of SS-C-SS-SS (23.6463, exact), SS-F-SS-F (9.6314, exact) and C-C-C-C (35.986, upper bound) within 1 % (largest relative error)',0, ...
+    max(abs(gotL./exL - 1)),0.01,sprintf('ours %s against %s',mat2str(round(gotL,3)),mat2str(exL)));
+PT = P; PT.outline = sq; PT.tri = [a/16 1]; PT.cut = z; PT.nmodes = 3; RT = plateSolveTri(PT); mT = plateTriOutlineMesh(sq,z,PT.tri,zeros(0,2));
+RD = plateEigQ(struct('mesh',mT,'ABD',ABD,'As',As,'cons',ss,'stab',false,'analysis','modal','I',I,'nmodes',3));
+PTb = PT; PTb.analysis = 'buckle'; PTb.stab = true; PTb.lines = ln; RTb = plateSolveTri(PTb); fK = pi*sqrt(D/rho)/a^2; NK = 4*pi^2*D/a^2;
+rows(end+1,:) = rec('BP3 free outline (square, h = a/16, MITC3+): plateSolveTri gives the frequencies of plateEigQ on the same mesh (1e-12), the fundamental frequency within 2 % of 2 pi^2 sqrt(D / rho h) / a^2 and the uniaxial buckling load within 3 % of 4 pi^2 D / a^2 (largest error / allowance; 2 if a field is missing)',0, ...
+    max([max(abs(RT.modal.f(:)./RD.modal.f(:) - 1))/1e-12, abs(RT.modal.f(1)/fK - 1)/0.02, abs(RTb.buck.lambda(1)/NK - 1)/0.03]) + 2*~(RT.quad && RT.tri && RT.nx == mT.E && isfield(RTb,'w')),1, ...
+    sprintf('f1 = %.2f Hz (classical %.2f), lambda1 = %.4f N/mm (classical %.4f)',RT.modal.f(1),fK,RTb.buck.lambda(1),NK));
+PH = P; PH.a = 200; PH.b = 200; PH.cons = blSS(200,200,'Simply supported (hard)'); PH.cut = [2 100 100 25 0 0]; PH.map = [8 8 6 1]; PH.order = 9; PH.nmodes = 3;
+RH = plateSolveHole(PH); RHd = plateEigQ(struct('mesh',plateQuad9(plateHoleMesh(200,200,100,100,25,8,8,6,1)),'ABD',ABD,'As',As,'cons',PH.cons,'stab',false,'analysis','modal','I',I,'nmodes',3));
+PHb = PH; PHb.analysis = 'buckle'; PHb.stab = true; PHb.lines = ln; RHb = plateSolveHole(PHb);
+rows(end+1,:) = rec('BP4 exact hole mesh (9-node O-grid, central hole): plateSolveHole gives the frequencies of plateEigQ on the same mesh, keeps the hole in the result, and returns a positive buckling factor with the static reference result (largest relative difference; 2 if a check fails)',0, ...
+    max(abs(RH.modal.f(:)./RHd.modal.f(:) - 1)) + 2*~(isequal(RH.hole,[100 100 25]) && RHb.buck.lambda(1) > 0 && isfield(RHb,'w') && isequal(RHb.hole,[100 100 25])),1e-12, ...
+    sprintf('f1 = %.2f Hz, lambda1 = %.4f N/mm',RH.modal.f(1),RHb.buck.lambda(1)));
+okI = 0; PN = {rmfield(PS,'I'),rmfield(PT,'I'),rmfield(PH,'I')}; fN = {@plateSolveSkew,@plateSolveTri,@plateSolveHole};
+for k = 1:3, try, fN{k}(PN{k}); catch ME, okI = okI + strcmp(ME.identifier,'plateEigQ:inertia'); end, end
+rows(end+1,:) = rec('BP5 natural frequencies without the mass per area are refused on the four-sided plate, the free outline and the exact hole mesh with the message of plateEigQ (cases refused)',3,okI,0,'roadmap X58');
 ws = struct();
 end
