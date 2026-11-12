@@ -153,7 +153,7 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 ## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/ under the suggested file name, then the listed check is added)
 | Paper | Suggested file name | For | What it would add |
 |---|---|---|---|
-| M.L. Williams, Surface stress singularities resulting from various boundary conditions in angular corners of plates under bending, Proc. 1st US National Congress of Applied Mechanics (1952) 325-329 (no DOI) | williams1952_plates.pdf | X62 | the singular exponent at a re-entrant plate corner (could not be obtained, 2026-11-12) |
+| C.S. Huang, O.G. McGee, A.W. Leissa, J.W. Kim, Accurate vibration analysis of simply supported rhombic plates by considering stress singularities, J. Vib. Acoust. 117 (1995) 245-251, DOI 10.1115/1.2874442 (the file supplied first was another paper: Huang and Ma 2001, used in X60) | huang1995_rhombic_plates.pdf | X62 | frequencies of simply supported rhombic plates with corner singularities |
 
 ## Open questions (all closed 2026-11-10)
 1. ANSYS-like interpretation (including time-history playback): settled by building it (phases A-F; transient playback in E7).
