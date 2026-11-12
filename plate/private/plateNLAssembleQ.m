@@ -3,16 +3,16 @@ function [fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof)
 % Internal force vector and tangent stiffness of a plate on a quadrilateral mesh (roadmap B3, von Karman geometric nonlinearity); same
 % formulation as plateNLAssemble with the element geometry taken from mesh.pre (plateQuadPre): membrane strain = B_m d + 1/2 [w,x^2; w,y^2; 2 w,x w,y],
 % fint = sum int (Bbar' [N;M] + Bs' Q) dA, KT = sum int (Bbar' ABD Bbar + Bs' As Bs + G' [Nx Nxy; Nxy Ny] G) dA.
-E = mesh.E; nd = numel(U); pre = mesh.pre; d = U(edof); dc = reshape(d.',20,1,E);
-fe = zeros(E,20); Kall = zeros(20,20,E);
-for k = 1:4
+E = mesh.E; nd = numel(U); pre = mesh.pre; ne = size(pre.B,2); d = U(edof); dc = reshape(d.',ne,1,E);   % ne = 20 (4-node) or 45 (9-node, X50)
+fe = zeros(E,ne); Kall = zeros(ne,ne,E);
+for k = 1:size(pre.w,2)
     Bmb = pre.B(:,:,:,k); Bs = pre.Bs(:,:,:,k); Gm = pre.Gm(:,:,:,k); w = pre.w(:,k);
-    G1 = permute(Gm(1,:,:),[3 2 1]); G2 = permute(Gm(2,:,:),[3 2 1]);      % E x 20
+    G1 = permute(Gm(1,:,:),[3 2 1]); G2 = permute(Gm(2,:,:),[3 2 1]);      % E x ne
     tx = sum(d.*G1,2); ty = sum(d.*G2,2);
     e6 = reshape(pagemtimes(Bmb,dc),6,E).'; e6(:,1:3) = e6(:,1:3) + 0.5*[tx.^2, ty.^2, 2*tx.*ty];
     s = e6*ABD'; Q = reshape(pagemtimes(Bs,dc),2,E).'*As';
     Nxx = s(:,1); Nyy = s(:,2); Nxy = s(:,3);
-    f1 = reshape(pagemtimes(Bmb,'transpose',reshape(s.',6,1,E),'none'),20,E).' + reshape(pagemtimes(Bs,'transpose',reshape(Q.',2,1,E),'none'),20,E).' ...
+    f1 = reshape(pagemtimes(Bmb,'transpose',reshape(s.',6,1,E),'none'),ne,E).' + reshape(pagemtimes(Bs,'transpose',reshape(Q.',2,1,E),'none'),ne,E).' ...
         + (tx.*Nxx + ty.*Nxy).*G1 + (ty.*Nyy + tx.*Nxy).*G2;
     fe = fe + w.*f1;
     Bbar = Bmb;
@@ -26,7 +26,7 @@ for k = 1:4
 end
 fe = fe.*act; Kall = Kall.*reshape(act,1,1,E);
 fint = zeros(nd,1);
-for i = 1:20, fint = fint + accumarray(edof(:,i),fe(:,i),[nd 1]); end
-I = repmat(permute(edof,[2 3 1]),1,20,1); J = repmat(permute(edof,[3 2 1]),20,1,1);
+for i = 1:ne, fint = fint + accumarray(edof(:,i),fe(:,i),[nd 1]); end
+I = repmat(permute(edof,[2 3 1]),1,ne,1); J = repmat(permute(edof,[3 2 1]),ne,1,1);
 KT = sparse(I(:),J(:),Kall(:),nd,nd);
 end
