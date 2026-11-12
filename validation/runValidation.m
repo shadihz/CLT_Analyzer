@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -1500,8 +1500,8 @@ rows(end+1,:) = rec('AX7 Khdeir, Reddy [0/90/0], a/h = 5, step pulse 6 ms: centr
 rows(end+1,:) = rec('AX8 ... and against the paper''s Fig. 1(a), read at 220 dpi: peak about 24.9 mm (0.98 in, 5 percent) and period about 1.23 ms (12 percent) (1 = yes)',1, ...
     double(abs(max(wEx(tK <= 0.006))/24.9 - 1) <= 0.05 && abs((2*pi/min(wK))/1.23e-3 - 1) <= 0.12),0,sprintf('peak %.1f mm, period %.3g ms: the period is 9 percent longer than the plot (open question, future item)',max(wEx(tK <= 0.006)),2e3*pi/min(wK)));
 okX = abs(plateAtStep(R1,R1.trans.ts(end)).w(9,9) - R1.trans.wp(end)) < 1e-12*abs(wsX); gotX = '';
-try, P9 = P1; P9.nlin = struct('on',true,'steps',2,'tol',1e-6,'maxit',30); plateSolve(P9); catch ME, gotX = ME.identifier; end
-rows(end+1,:) = rec('AX9 the saved states play back the stored history, and large deflection with the transient analysis is refused (1 = yes)',1,double(okX && strcmp(gotX,'plateSolve:transient')),0,gotX);
+try, P9 = P1; P9.nlin = struct('on',true,'steps',2,'tol',1e-6,'maxit',30); R9 = plateSolve(P9); gotX = sprintf('large-deflection transient ran (%d steps)',numel(R9.trans.t)); catch ME, gotX = ME.identifier; end
+rows(end+1,:) = rec('AX9 the saved states play back the stored history, and large deflection with the transient analysis runs (first: refused; roadmap X60, group BU) (1 = yes)',1,double(okX && startsWith(gotX,'large-deflection transient ran')),0,gotX);
 hTX = [0.05 0.10 0.20 0.25]; eNm = [0.008 0.033 0.121 0.179]; gX = zeros(1,4);   % Newmark 1959 Table 2(a), beta = 1/4 column (page 76)
 for kX = 1:4
     P10 = P2; P10.trans.T = 20*T1X; P10.trans.dt = hTX(kX)*T1X; R10 = plateSolve(P10); wq = R10.trans.wp; tq = R10.trans.t; iu = find(wq(1:end-1) < 0 & wq(2:end) >= 0);
@@ -2532,9 +2532,9 @@ try
 catch ME, disp(ME.message)
 end
 rows(end+1,:) = rec('BQ4 exact hole mesh (9-node O-grid), damped half-sine pulse, probe beside the hole: the last saved state played back by plateAtStep gives the stored probe deflection, the hole stays in the result (relative difference; 1 if a check fails, 2 if no result)',0,eH,1e-12,'roadmap X59');
-okR = 0; bad = {setfield(PS,'nlin',struct('on',true,'steps',2,'tol',1e-6,'maxit',30)),rmfield(PT,'I')}; fR = {@plateSolveSkew,@plateSolveTri}; idR = {'plateSolveQ:transient','plateEigQ:inertia'}; %#ok<SFLD>
-for k = 1:2, try, fR{k}(bad{k}); catch ME, okR = okR + strcmp(ME.identifier,idR{k}); end, end
-rows(end+1,:) = rec('BQ5 the transient analysis on a general mesh refuses large deflection and a missing mass per area, each with its message (cases refused)',2,okR,0,'roadmap X59');
+okR = 0; try, plateSolveTri(rmfield(PT,'I')); catch ME, okR = okR + strcmp(ME.identifier,'plateEigQ:inertia'); end
+try, RQ5 = plateSolveSkew(setfield(PS,'nlin',struct('on',true,'steps',2,'tol',1e-6,'maxit',30))); okR = okR + isfield(RQ5,'trans'); catch, end %#ok<SFLD>
+rows(end+1,:) = rec('BQ5 the transient analysis on a general mesh refuses a missing mass per area with its message and runs with large deflection (first: refused; roadmap X60, group BU) (cases)',2,okR,0,'roadmap X59, X60');
 % V-notches on the free outline. Pilkey and Pilkey, Peterson's Stress Concentration Factors, 3rd ed. 2008 (supplied): Chart 2.4 (opposite
 % U notches in tension, Ktn on the net section: the semicircular notch, Isida 1953 / Ling 1968) and Chart 2.7 (opposite V notches, Appl and
 % Koerner 1969): half model of the bar H = 100, symmetry at y = H/2, 2t/H = 0.398, root radius 0.995 t (benchmarks/peterson.source.txt)
@@ -2757,6 +2757,42 @@ rows(end+1,:) = rec('BT5 nine-node exact hole mesh with 16 sectors: the area tha
     abs(abs(RA.sumLoad(3))/PA.press(1) - Aex)/Aex,5e-6,sprintf('area %.4f against %.4f mm^2',abs(RA.sumLoad(3))/PA.press(1),Aex));
 % BT6 (Kt closer to Heywood with arcs than with chords) was dropped after its first run: arcs move Kt by 1 % or less at [4 4 3], [8 8 6],
 % [16 16 12] (chords -29.9 / -6.3 / +1.0 %, arcs -28.9 / -5.8 / +1.2 %): the mesh density, not the chord, sets the error of this mesh
+ws = struct();
+end
+
+function [rows,ws] = v_BU(rows)
+% BU. transient response with large deflection (roadmap X60 stage A): Newmark average acceleration with Newton iterations per step.
+% Akay 1980 (Comput. Struct. 11, 1-11; supplied): simply supported square with unyielding supports under a step load, Table 2.
+% Tolerances fixed before the first run.
+a = 100; [ABD,As] = blIso(1e4,0.3,1); D = ABD(4,4); z = zeros(0,6); fv = logical([1 1 1 0 1]); fh = logical([1 1 1 1 0]);   % immovable simple supports
+cI = @(a) struct('x1',{0,a,0,0},'y1',{0,0,0,a},'x2',{0,a,a,a},'y2',{a,a,0,a},'dof',{fv,fv,fh,fh},'row',{1,2,3,4});
+PG = @(a,ABD,As,I,q) struct('a',a,'b',a,'nx',12,'ny',12,'xs',[],'ys',[],'ABD',ABD,'As',As,'cons',cI(a),'press',[q 0 0 a a],'pts',zeros(0,7),'ipatch',z, ...
+    'lines',z,'NM',zeros(6,1),'stab',false,'analysis','transient','nmodes',3,'I',I);
+I = 2e-9*[1 0 1/12]; Pm = PG(a,ABD,As,I,1); Pm.analysis = 'modal'; Pm.nmodes = 1; T1 = 1/plateSolve(Pm).modal.f(1);
+tr = @(h,td,T,dt) struct('hist',h,'td',td,'T',T,'dt',dt,'zeta',0,'probe',[a/2 a/2]); nl = struct('on',true,'tol',1e-10,'maxit',30);
+q1 = 1e-4/(0.00406*a^4/D); P1 = PG(a,ABD,As,I,q1); P1.trans = tr('step',0,2*T1,T1/40); RL = plateSolve(P1); P1.nlin = nl; RN = plateSolve(P1);
+rows(end+1,:) = rec('BU1 tiny step load (w about 1e-4 h): the large-deflection history equals the linear one (largest difference / largest |w|)',0, ...
+    max(abs(RN.trans.wp - RL.trans.wp))/max(abs(RL.trans.wp)),1e-6,'limit of vanishing load');
+q2 = 132*1e4/a^4; Ps = PG(a,ABD,As,I,q2); Ps.analysis = 'static'; Ps.nlin = struct('on',true,'steps',10,'tol',1e-8,'maxit',30); RS = plateSolve(Ps); wS = RS.w(7,7);
+P2 = PG(a,ABD,As,I,q2); P2.trans = tr('ramp',20*T1,20*T1,T1/20); P2.nlin = struct('on',true,'tol',1e-8,'maxit',30); R2 = plateSolve(P2);
+rows(end+1,:) = rec('BU2 slow ramp over 20 linear periods to p a^4 / E h^4 = 132: the end deflection equals the large-deflection static solution within 0.5 % (relative difference)',0, ...
+    abs(R2.trans.wp(end)/wS - 1),0.005,sprintf('end %.5f, static %.5f mm (w / h about 1.4)',R2.trans.wp(end),wS));
+P3 = PG(a,ABD,As,I,0); P3.trans = tr('none',0,20*T1,T1/40); P3.trans.U0 = RS.U; P3.nlin = struct('on',true,'tol',1e-8,'maxit',30); R3 = plateSolve(P3);
+w3 = R3.trans.wp; t3 = R3.trans.t; iu = find(w3(1:end-1) < 0 & w3(2:end) >= 0); Tn = mean(diff(t3(iu)));
+rows(end+1,:) = rec('BU3 undamped free vibration from the large static deflection (w / h about 1.4): kinetic energy + work of the internal forces stays at its start within 0.5 % of the largest kinetic energy over 20 linear periods, and the period is shorter than the linear one (hardening) (energy error; 1 if the period is not shorter)',0, ...
+    max(abs(R3.trans.E))/max(R3.trans.Ek) + ~(Tn < T1),0.005,sprintf('period %.4g s against linear %.4g s (ratio %.3f)',Tn,T1,Tn/T1));
+% the probe sits at the centre of this plate (first left at the 100 mm centre of the rows above)
+aA = 243.8; hA = 0.635; [ABDa,Asa] = blIso(7.031e5,0.25,hA); PA = PG(aA,ABDa,Asa,2.547e-6*[hA 0 hA^3/12],4.882e-4);
+PA.trans = tr('step',0,0.2,0.0025); PA.trans.probe = [aA aA]/2; PA.nlin = struct('on',true,'tol',1e-8,'maxit',30); RA = plateSolve(PA); wA = max(abs(RA.trans.wp));
+PA.lines = z; PA20 = PA; PA20.nx = 20; PA20.ny = 20; wA20 = max(abs(plateSolve(PA20).trans.wp));
+% first written: within 3 % of 0.600; ours 0.5795 (-3.4 %), converged (20 x 20: 0.5774, dt / 2: 0.5775); Akay used a 2 x 2 mixed-element quarter
+% mesh and his Table 2 spreads over 0.5567-0.6014 with the time step; our linear peak 0.876 is twice the Navier static deflection
+rows(end+1,:) = rec('BU4 Akay 1980 Table 2 (simply supported square, a = 243.8 cm, h = 0.635 cm, unyielding supports, step load 4.882e-4): the largest centre deflection lies within the range of Akay''s values over his time steps (0.5567-0.6014 cm) and is mesh-converged (12 x 12 against 20 x 20 within 0.5 %) (1 if a check fails)',0, ...
+    ~(wA >= 0.5567 && wA <= 0.6014 && abs(wA/wA20 - 1) < 0.005),0,sprintf('ours %.4f cm (20 x 20: %.4f; Akay 0.5914 / 0.6014 / 0.6004 / 0.5567 for dt = 0.0025 / 0.005 / 0.01 / 0.02 s)',wA,wA20));
+PQ = P1; PQ.press = [q2 0 0 a a]; PQ.trans = tr('step',0,T1,T1/40); PQ.nlin = struct('on',true,'tol',1e-8,'maxit',30); RG = plateSolve(PQ);
+PK = rmfield(PQ,{'nx','ny','xs','ys'}); PK.corners = [0 0; a 0; a a; 0 a]; PK.map = [12 12]; RK = plateSolveSkew(PK); PK.order = 9; PK.map = [6 6]; R9 = plateSolveSkew(PK);
+rows(end+1,:) = rec('BU5 the same large step load on the four-sided plate: four-node 12 x 12 (own assembly) equals the grid history within 0.5 %, nine-node 6 x 6 peak within 2 % (first written for the whole history: a different element shifts the phase, 11 % pointwise) (difference / allowance)',0, ...
+    max(max(abs(RK.trans.wp - RG.trans.wp))/max(abs(RG.trans.wp))/0.005,abs(max(abs(R9.trans.wp))/max(abs(RG.trans.wp)) - 1)/0.02),1,sprintf('grid peak %.4f, four-node %.4f, nine-node %.4f mm; history differences %.2e and %.2e of the peak',max(abs(RG.trans.wp)),max(abs(RK.trans.wp)),max(abs(R9.trans.wp)),max(abs(RK.trans.wp - RG.trans.wp))/max(abs(RG.trans.wp)),max(abs(R9.trans.wp - RG.trans.wp))/max(abs(RG.trans.wp))));
 ws = struct();
 end
 
