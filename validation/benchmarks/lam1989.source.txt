@@ -1,0 +1,28 @@
+Sources for rows BQ1-BQ5 (roadmap X59: published frequencies of a plate with a cutout on the free outline; transient response on the
+general meshes: plateSolveSkew, plateSolveTri, plateSolveHole through plateSolveQ).
+
+1) K.Y. Lam, K.C. Hung, S.T. Chow, Vibration analysis of plates with cutouts by the modified Rayleigh-Ritz method, Applied Acoustics
+   28, 49-60 (1989), DOI 10.1016/0003-682X(89)90030-3. Supplied by the user (validation/benchmarks/sources/Lam, Hung & Chow 1989.pdf,
+   kept locally, not in git); read from the text layer and the page image of Fig. 2 (page 55).
+   Frequency parameter Omega = omega a^2 sqrt(rho h / D), isotropic, nu = 0.3.
+   - Table 4 (row BQ1): rectangular plate a = 9 in, b = 8 in (Fig. 2, top), one central free cutout a/3 x b/3, edges x = 0 and x = a
+     clamped (hatched in Fig. 2), edges y = 0 and y = b simply supported (C-SS-C-SS). Modes 1-4:
+       Aksu and Ali 1976 (finite differences): 33.22 53.01 61.91 91.87
+       Lam et al. (modified Rayleigh-Ritz):    34.04 54.57 65.05 95.38
+     The two published columns differ by up to 5 %, so BQ1 takes the nearer one with 3 %. Ours (a/h = 90, MITC3+, h = a/48):
+     34.18 54.53 64.31 95.90 (at h = a/24: 34.34 55.08 64.97 97.29).
+   - Table 3 (square plate, central square opening 0.2a, opening held; Nagaya 1981: 60.93 simply supported, 117.98 clamped) is NOT
+     used: no single reading of the figure reproduces both values. Checked on 2026-11-12 with the free outline (h = a/48):
+       opening side 0.2a, held as the outer edges: 78.45 (hard SS), 73.95 (soft SS), 124.09 (clamped)
+       opening side 0.1a: 63.14 (hard SS), 60.02 (soft SS), 96.44 (clamped)
+       opening free (0.2a): 19.15 (SS), 36.71 (clamped)
+     The simply supported value fits an opening of 0.1a, the clamped one an opening near 0.2a; the paper's text does not give the
+     edge conditions of the opening beyond the symbols of Table 3, and Nagaya's paper (J. Sound Vib. 74 (1981) 553-564) was not
+     supplied. Lam's own 2x2 ... 5x5 column rises with the number of terms (continuity enforced at points only), so it is no bound.
+   - Table 5 (two cutouts in a 13 x 7 in plate) is not used: the positions of the cutouts in Fig. 2 are not given to a usable
+     accuracy.
+2) Rows BQ2-BQ5 (transient response): agreement with plateSolve on the same rectangle (BQ2, Newmark of roadmap E7, rows AX), the
+   single-mode results of an undamped step (BQ3: dynamic amplification 2, peak at an odd multiple of T1/2, T1 from the natural
+   frequency analysis of the same mesh), playback of the saved states (BQ4) and the refusals (BQ5). No published value.
+
+Not found: published frequencies of skew plates (Liew and Lam 1990 was asked for and did not arrive).

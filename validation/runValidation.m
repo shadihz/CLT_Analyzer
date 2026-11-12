@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -2477,6 +2477,49 @@ okR = 0; idR = {'plateSolveTri:cut','plateSolveTri:outline','plateSolveTri:size'
 for k = 1:3, try, plateSolveTri(bad{k}); catch ME, okR = okR + strcmp(ME.identifier,idR{k}); end, end
 try, plateSolveTri(setfield(P,'nlin',struct('on',true))); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:order'); end %#ok<SFLD>
 rows(end+1,:) = rec('BO5 plateSolveTri refuses a V-notch cutout, an outline of fewer than three vertices, a zero element size and large deflection, each with its message (cases refused)',4,okR,0,'roadmap X51');
+ws = struct();
+end
+
+function [rows,ws] = v_BQ(rows)
+% BQ. general meshes, left over from X58 (roadmap X59): published frequencies of a plate with a cutout on the free outline and the
+% transient response on the general meshes. Lam, Hung, Chow 1989 (Applied Acoustics 28, 49-60; supplied): Omega = omega a^2 sqrt(rho h / D),
+% Table 4 (Aksu and Ali 1976 finite differences, Lam modified Rayleigh-Ritz). Table 3 is not used (benchmarks/lam1989.source.txt).
+% Tolerances fixed before the first run.
+E = 1e4; nu = 0.3; rho = 2e-9; [ABD,As] = blIso(E,nu,1); D = E/(12*(1 - nu^2)); I = rho*[1 0 1/12]; z = zeros(0,6); a = 90; b = 80;
+cL = blSS(a,b,'Simply supported (hard)'); cl = typeFlags('Clamped','v'); cL(1).dof = cl; cL(2).dof = cl;
+PL = struct('a',a,'b',b,'ABD',ABD,'As',As,'cons',cL,'press',zeros(0,5),'pts',zeros(0,7),'ipatch',z,'lines',z,'NM',zeros(6,1),'stab',false, ...
+    'analysis','modal','nmodes',4,'I',I,'outline',[0 0; a 0; a b; 0 b],'tri',[a/48 1],'cut',[1 a/3 b/3 2*a/3 2*b/3 0]);
+gotO = 2*pi*plateSolveTri(PL).modal.f(:)'*a^2*sqrt(rho/D); aks = [33.22 53.01 61.91 91.87]; lam = [34.04 54.57 65.05 95.38];
+rows(end+1,:) = rec('BQ1 Lam, Hung, Chow 1989 Table 4: C-SS-C-SS plate 9 x 8 with a free central cutout a/3 x b/3 (nu = 0.3), free outline with the cutout as a rectangle hole (MITC3+, h = a/48): the four lowest frequency parameters within 3 % of the nearer of Aksu and Lam (largest relative error; passed at once: no new solver code)',0, ...
+    max(min(abs(gotO./aks - 1),abs(gotO./lam - 1))),0.03,sprintf('ours %s, Aksu %s, Lam %s',mat2str(round(gotO,2)),mat2str(aks),mat2str(lam)));
+a = 100; q0 = 1e-3; ss = blSS(a,a,'Simply supported (hard)'); sq = [0 0; a 0; a a; 0 a];
+tr0 = struct('hist','step','td',0,'T',0,'dt',0,'zeta',0,'probe',[a/2 a/2]);
+P = struct('a',a,'b',a,'nx',8,'ny',8,'ABD',ABD,'As',As,'cons',ss,'press',[q0 0 0 a a],'pts',zeros(0,7),'ipatch',z,'lines',z,'NM',zeros(6,1),'stab',false,'analysis','transient','trans',tr0,'I',I);
+PS = P; PS.corners = sq; PS.map = [8 8]; Rs = plateSolve(P); Rk = plateSolveSkew(PS);
+okF = isfield(Rk,'trans') && numel(Rk.trans.Uhist) == numel(Rk.trans.ts) && numel(Rk.sumReact) == 3 && Rk.quad;
+eT = 2; if okF && numel(Rk.trans.wp) == numel(Rs.trans.wp), eT = max(abs(Rk.trans.wp - Rs.trans.wp))/max(abs(Rs.trans.wp))/1e-9; end
+rows(end+1,:) = rec('BQ2 transient response on the four-sided plate (a rectangle given by its corners, 8 x 8, 4-node, step load): the history of the centre deflection equals that of plateSolve, the result keeps the saved states for playback and the force reactions (largest difference / 1e-9 of the peak; 2 if a field is missing)',0, ...
+    eT,1,sprintf('peak %.5g mm on the grid',max(abs(Rs.trans.wp))));
+PT = P; PT.outline = sq; PT.tri = [a/16 1]; PT.cut = z; PM = PT; PM.analysis = 'modal'; PM.nmodes = 1; f1 = plateSolveTri(PM).modal.f(1);
+eB = 3; tB = 'no transient result';
+try
+    RT = plateSolveTri(PT); t = RT.trans;
+    eB = max([abs(t.wpeak/(2*t.wst) - 1)/0.03, abs(t.tpeak/(t.T1/2) - (2*round((t.tpeak/(t.T1/2) - 1)/2) + 1))/0.10, abs(t.T1*f1 - 1)/1e-6]);
+    tB = sprintf('peak %.5g mm, static %.5g mm (ratio %.4f), t peak %.4g s, T1 %.4g s (modal %.4g s)',t.wpeak,t.wst,t.wpeak/t.wst,t.tpeak,t.T1,1/f1);
+catch ME, tB = ME.identifier;
+end
+rows(end+1,:) = rec('BQ3 free outline (square, h = a/16, MITC3+), undamped step load: the peak centre deflection is twice the static one within 3 %, reached at an odd multiple of half the first period within 10 % (undamped: the maximum repeats, higher modes decide which), and that period is the one of the natural frequency analysis (largest error / allowance; 3 if no transient result)',0,eB,1,tB);
+PH = P; PH.a = 200; PH.b = 200; PH.cons = blSS(200,200,'Simply supported (hard)'); PH.press = [q0 0 0 200 200]; PH.cut = [2 100 100 25 0 0]; PH.map = [8 8 6 1]; PH.order = 9;
+PH.trans = struct('hist','halfsine','td',2e-3,'T',6e-3,'dt',0,'zeta',0.02,'probe',[50 100]); eH = 2;
+try
+    RH = plateSolveHole(PH); [~,np] = min((RH.X - 50).^2 + (RH.Y - 100).^2); wE = plateAtStep(RH,RH.trans.ts(end)).w(np);
+    eH = abs(wE - RH.trans.wp(end))/max(abs(RH.trans.wp)) + ~(isequal(RH.hole,[100 100 25]) && all(isfinite(RH.trans.wp)));
+catch ME, disp(ME.message)
+end
+rows(end+1,:) = rec('BQ4 exact hole mesh (9-node O-grid), damped half-sine pulse, probe beside the hole: the last saved state played back by plateAtStep gives the stored probe deflection, the hole stays in the result (relative difference; 1 if a check fails, 2 if no result)',0,eH,1e-12,'roadmap X59');
+okR = 0; bad = {setfield(PS,'nlin',struct('on',true,'steps',2,'tol',1e-6,'maxit',30)),rmfield(PT,'I')}; fR = {@plateSolveSkew,@plateSolveTri}; idR = {'plateSolveQ:transient','plateEigQ:inertia'}; %#ok<SFLD>
+for k = 1:2, try, fR{k}(bad{k}); catch ME, okR = okR + strcmp(ME.identifier,idR{k}); end, end
+rows(end+1,:) = rec('BQ5 the transient analysis on a general mesh refuses large deflection and a missing mass per area, each with its message (cases refused)',2,okR,0,'roadmap X59');
 ws = struct();
 end
 

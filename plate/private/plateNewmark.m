@@ -1,5 +1,5 @@
 function [tr,Up,fp] = plateNewmark(K,M,F,U0,ip,o)
-% Module: plate (private)  |  used by: plateSolve
+% Module: plate (private)  |  used by: plateTransient, quadTransient
 % linear transient response M a + C v + K u = F f(t), Newmark average acceleration (beta = 1/4, gamma = 1/2): stable for any step,
 % no numerical damping (roadmap E7). K, M, F on the free DOFs; U0 initial displacement (at rest); ip = probe w among the free DOFs.
 % o (P.trans): hist 'none' | 'step' | 'pulse' | 'ramp' | 'halfsine' | 'sine' | 'triangle' | 'table' (o.table = [t f]); td duration

@@ -7,7 +7,7 @@ if isfield(P,'analysis') && any(strcmp(P.analysis,{'modal','buckle'}))
     PQ.analysis = P.analysis; for f = {'I','nmodes'}, if isfield(P,f{1}), PQ.(f{1}) = P.(f{1}); end, end
     Res = plateEigQ(PQ);
 else
-    if isfield(P,'nlin'), PQ.nlin = P.nlin; end           % large deflection (von Karman) when P.nlin.on
+    for f = {'nlin','analysis','trans','I'}, if isfield(P,f{1}), PQ.(f{1}) = P.(f{1}); end, end   % large deflection (P.nlin.on) or transient response
     Res = plateSolveQ(PQ);
 end
 if isfield(Res,'sumReact'), Res.sumReact = Res.sumReact(1:3); end   % force reactions only, like plateSolve (a modal result has none)

@@ -1,5 +1,5 @@
 function [M,Kg] = quadMG(m,I,N0)
-% Module: plate (private)  |  used by: quadModal, quadBuckle
+% Module: plate (private)  |  used by: quadMass, quadBuckle
 % global consistent mass matrix M (inertias I = [I0 I1 I2] of plateInertia; [] = not wanted) and geometric stiffness matrix Kg (N0 =
 % E x 3 membrane forces [Nx Ny Nxy] per element; [] = not wanted) of a general mesh: 4-node, 9-node or triangle (quadPoints).
 % DOF per node [u v w bx by]; Kg acts on w only, as in plateGeomUnit of the rectangular grid
