@@ -455,7 +455,7 @@ ddCutPre = uidropdown(gCut,'Items',{'Cutout presets...','L-shaped plate','Plate 
 uilabel(gG,'Text','Mapped mesh around a circular hole or V-notch','FontWeight','bold');
 gMap = uigridlayout(gG,[6 4]); gMap.Padding = [0 0 0 0]; gMap.RowHeight = {'fit','fit','fit','fit','fit','fit'}; gMap.ColumnWidth = {'fit','1x','fit','1x'};
 cbMap = uicheckbox(gMap,'Text','Exact mesh (one hole or one V-notch, no other cutout)','Value',false, ...
-    'Tooltip','Quadrilateral mesh that follows the circle or the notch exactly. A V-notch needs a root radius > 0. V-notch: the first two numbers below mean elements per flank and around the root. Results are plotted, probed and checked like the standard mesh. Not available yet: natural frequencies, buckling, edge line loads, in-plane patch loads.', ...
+    'Tooltip','Quadrilateral mesh that follows the circle or the notch exactly. A V-notch needs a root radius > 0. V-notch: the first two numbers below mean elements per flank and around the root. Results are plotted, probed and checked like the standard mesh. Natural frequencies and buckling run on this mesh too. Not available yet: edge line loads, in-plane patch loads.', ...
     'ValueChangedFcn',@(~,~)onGeoChange());
 cbMap.Layout.Column = [1 4];
 uilabel(gMap,'Text','element order'); ddOrder = uidropdown(gMap,'Items',{'4-node (MITC4)','9-node (MITC9)'},'ItemsData',[4 9],'Value',4, ...
@@ -477,7 +477,7 @@ edNa0 = uieditfield(gMap,'numeric','Value',4,'Limits',[1e-3 Inf],'Tooltip','Aver
 uilabel(gG,'Text','Quadrilateral outline (parallelogram, trapezoid, any four straight edges)','FontWeight','bold');
 gQd = uigridlayout(gG,[4 4]); gQd.Padding = [0 0 0 0]; gQd.RowHeight = {'fit','fit','fit','fit'}; gQd.ColumnWidth = {'fit','1x','fit','1x'};
 cbQuad = uicheckbox(gQd,'Text','Four-sided plate: corner 1 = (0,0); corners counter-clockwise (uses nx, ny above, uniform)','Value',false, ...
-    'Tooltip','Structured quadrilateral mesh of the outline. Inclined edges: the support flags of that row refer to the edge frame [u_t u_n w b_t b_n] (t along the edge, n normal). Not available yet: cutouts, edge line loads, in-plane patch loads, natural frequencies, buckling, large deflection with inclined supports.', ...
+    'Tooltip','Structured quadrilateral mesh of the outline. Inclined edges: the support flags of that row refer to the edge frame [u_t u_n w b_t b_n] (t along the edge, n normal). Not available yet: cutouts, edge line loads, in-plane patch loads, large deflection with inclined supports. Natural frequencies and buckling run on this mesh too.', ...
     'ValueChangedFcn',@(~,~)onGeoChange());
 cbQuad.Layout.Column = [1 4];
 uilabel(gQd,'Text','corner 2 x [mm]'); edQ2x = uieditfield(gQd,'numeric','Value',300,'Limits',[0 Inf],'ValueChangedFcn',@(~,~)onGeoChange());
@@ -1845,17 +1845,18 @@ applyScale();
         tblP.Data = dp; invalidatePlate();
     end
 
-    function [v,kind] = probeField()
+    function [v,kind,sm] = probeField()
         % displayed static field as numbers for plateProbe ([] for eigen mode shapes or before a solve)
-        v = []; kind = ''; f = ddField.Value;
+        v = []; kind = ''; sm = false; f = ddField.Value;
         if isempty(S.plt) || f == 22, return; end
         Res = S.plt;
         if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; v = flds{f}; kind = 'node';
-        else, v = elemField(f); kind = 'elem'; end
+        else, v = elemField(f); kind = 'elem'; sm = isfield(Res,'quad') && Res.quad; end
+        if sm, v = plateSPR(Res.mesh,reshape(v,[],1)); kind = 'node'; end   % general mesh: smoothed nodal values (patch recovery, roadmap X58)
     end
 
     function probeAt(x,y)
-        [v,kind] = probeField();
+        [v,kind,sm] = probeField();
         if isempty(v), return; end
         if isfield(S.plt,'quad') && S.plt.quad, o = plateProbeQ(S.plt,v,kind,[x y]); else, o = plateProbe(S.plt,v,kind,[x y]); end
         info = plateFieldInfo(ddField.Value);
@@ -1863,6 +1864,7 @@ applyScale();
             plStatus.Text = sprintf('Probe at (%.4g, %.4g): no value (cutout, outside, or not defined there).',x,y);
         else
             how = 'interpolated nodal value'; if strcmp(kind,'elem'), how = sprintf('value of element %d (centroid value)',o.elem); end
+            if sm, how = 'smoothed value: patch recovery of the element values, interpolated'; end
             plStatus.Text = sprintf('Probe at (%.4g, %.4g): %s = %.5g %s  [%s]',x,y,info.name,o.v,info.unit,how);
         end
         if isfield(S,'probeH') && ~isempty(S.probeH) && isgraphics(S.probeH), delete(S.probeH); end
@@ -1870,7 +1872,7 @@ applyScale();
     end
 
     function plotAlongPath()
-        [v,kind] = probeField();
+        [v,kind,sm] = probeField();
         if isempty(v), uialert(fig,'Solve the plate first (static result field; eigen mode shapes are not supported).','Path plot'); return; end
         p1 = [edPx1.Value edPy1.Value]; p2 = [edPx2.Value edPy2.Value];
         if norm(p2 - p1) == 0, uialert(fig,'The two path points are identical.','Path plot'); return; end
@@ -1881,6 +1883,7 @@ applyScale();
         xlabel(ax,sprintf('distance along the path from (%.4g, %.4g) to (%.4g, %.4g) [mm]',p1,p2));
         ylabel(ax,sprintf('%s [%s]',info.name,info.unit));
         tt_ = fieldTitle(ddField.Value); if strcmp(kind,'elem'), tt_ = [tt_ '  (element centroid values: staircase)']; end
+        if sm, tt_ = [tt_ '  (smoothed: patch recovery)']; end
         title(ax,tt_,'Interpreter','none');
         if all(isnan(o.v)), text(ax,0.5,0.5,'path outside the plate or inside a cutout','Units','normalized','HorizontalAlignment','center'); end
         fh.UserData = o;
@@ -2085,15 +2088,38 @@ applyScale();
         lblMesh.Text = t;
     end
 
+    function Res = plateRun(Pin)
+        % the solver of the chosen mesh (static, natural frequencies, buckling): free outline, four-sided plate, exact hole / notch mesh, rectangular grid
+        if Pin.triOn, Res = plateSolveTri(Pin); elseif Pin.quadOn, Res = plateSolveSkew(Pin); elseif Pin.mapOn, Res = plateSolveHole(Pin); else, Res = plateSolve(Pin); end
+    end
+
+    function F = eigFaces(Res)
+        % faces of a general mesh for the mode-shape plots ([] on the rectangular grid, where the shapes are grid arrays)
+        F = []; if isfield(Res,'quad') && Res.quad, F = Res.mesh.quads; end
+    end
+
+    function eigDraw(ax,sc,flat)
+        % shape of the chosen eigen mode times sc: filled contours (flat) or a surface on the rectangular grid, a patch on a general mesh
+        Eg = S.eig; k = ddEig.Value;
+        if ~isempty(Eg.F)
+            W = sc*Eg.W(:,k); V = [Eg.X(:) Eg.Y(:) W]; ea = 0.3; if flat, V = V(:,1:2); ea = 0; end
+            patch(ax,'Faces',Eg.F,'Vertices',V,'FaceVertexCData',W,'FaceColor','interp','EdgeColor',[.5 .5 .5],'EdgeAlpha',ea);
+        elseif flat
+            contourf(ax,Eg.X,Eg.Y,Eg.W(:,:,k),20,'LineStyle','none');
+        else
+            W = sc*Eg.W(:,:,k); surf(ax,Eg.X,Eg.Y,W,W,'EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
+        end
+    end
+
     function solvePlate()
         try
             Pin = buildPlateInput();
             plStatus.Text = 'Solving...'; drawnow;
-            tic; if Pin.triOn, Res = plateSolveTri(Pin); elseif Pin.quadOn, Res = plateSolveSkew(Pin); elseif Pin.mapOn, Res = plateSolveHole(Pin); else, Res = plateSolve(Pin); end; Res.tt = toc;
+            tic; Res = plateRun(Pin); Res.tt = toc;
             Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
             S.plt = Res; S.Pin = Pin; recoverPlate(); restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),Pin.cons)); S.resLin = [];
             if Pin.nlin.on                                      % large deflection: also solve linearly to show how wrong the linear result would be
-                Pl = Pin; Pl.nlin.on = false; if Pin.triOn, S.resLin = plateSolveTri(Pl); elseif Pin.quadOn, S.resLin = plateSolveSkew(Pl); elseif Pin.mapOn, S.resLin = plateSolveHole(Pl); else, S.resLin = plateSolve(Pl); end; S.lin = plateLinearityCheck(S.resLin,S.R.h,restr);
+                Pl = Pin; Pl.nlin.on = false; S.resLin = plateRun(Pl); S.lin = plateLinearityCheck(S.resLin,S.R.h,restr);
                 S.lin.overActual = 100*(max(abs(S.resLin.w(:)))/max(abs(Res.w(:))) - 1);
             else
                 S.lin = plateLinearityCheck(Res,S.R.h,restr);
@@ -2119,7 +2145,7 @@ applyScale();
             if Pin.mapOn, error('The transient analysis works on the rectangular grid only: switch the exact mesh / four-sided plate off.'); end
             Pin.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTrDt.Value,'zeta',edTrZ.Value/100,'probe',[]);
             plStatus.Text = 'Transient response: solving...'; drawnow;
-            tic; Res = plateSolve(Pin); Res.tt = toc; Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
+            tic; Res = plateRun(Pin); Res.tt = toc; Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
             S.plt = Res; S.Pin = Pin; recoverPlate(); S.resLin = []; restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),Pin.cons));
             S.lin = plateLinearityCheck(Res,S.R.h,restr); S.ff = plateFailureLoad(Res,S.rec,S.R,S.L,S.F,hygroNM()); S.ffKey = {S.F,S.R.Me,hygroNM()};
             tr = Res.trans; cla(axTr); plot(axTr,tr.t,tr.wp,'LineWidth',1.4); yline(axTr,tr.wst,'k--','static','LabelHorizontalAlignment','left');
@@ -2237,7 +2263,7 @@ applyScale();
         ax = axPl; cla(ax); try, colorbar(ax,'off'); catch, end %#ok<NOCOMMA>
         A = edA.Value; B = edB.Value; hold(ax,'on');
         if ddField.Value == 22 && ~isempty(S.eig)
-            Eg = S.eig; contourf(ax,Eg.X,Eg.Y,Eg.W(:,:,ddEig.Value),20,'LineStyle','none');
+            Eg = S.eig; eigDraw(ax,1,true);
             colormap(ax,'jet'); colorbar(ax); title(ax,Eg.titles{ddEig.Value},'Interpreter','none');
         elseif isempty(S.plt)
             ppPreview(ax,A,B);
@@ -2268,14 +2294,13 @@ applyScale();
     function runModal()
         try
             Pin = buildPlateInput(); Pin.analysis = 'modal'; Pin.nmodes = max(1,round(edNm.Value));
-            if Pin.mapOn, error('Natural frequencies are not available on the mapped hole mesh or the quadrilateral plate yet: switch it off (Geometry & mesh).'); end
             if Pin.I(1) <= 0, error('Densities are missing (rho = 0): set rho [kg/m3] in the materials table.'); end
             plStatus.Text = 'Computing natural frequencies...'; drawnow;
-            tic; Res = plateSolve(Pin); tt = toc; Mo = Res.modal;
+            tic; Res = plateRun(Pin); tt = toc; Mo = Res.modal;
             if isempty(Mo.f), error('No elastic modes found (check constraints).'); end
             titles = arrayfun(@(k) sprintf('Mode %d: f = %.2f Hz (%s)',k,Mo.f(k),Mo.type{k}),1:numel(Mo.f),'UniformOutput',false);
             S.eig = struct('kind','modal','X',Res.X,'Y',Res.Y,'W',Mo.W,'titles',{titles},'val',Mo.f, ...
-                'nrigid',Mo.nrigid,'tt',tt,'ref',[]);
+                'nrigid',Mo.nrigid,'tt',tt,'ref',[],'F',eigFaces(Res));
             afterEigen();
         catch ME
             plStatus.Text = ['Warning: ' ME.message]; plStatus.FontColor = [0.75 0 0];
@@ -2288,7 +2313,6 @@ applyScale();
             if isempty(S.R), error('Run the laminate analysis first (Analyze).'); end
             Pin = buildPlateInput(); PinCmp = Pin; Pin.analysis = 'static';
             plStatus.Text = 'Convergence study running (three meshes)...'; plStatus.FontColor = [0 0 0]; drawnow;
-            if Pin.triOn, error('The convergence study is not available on the free outline yet: halve the element size h by hand and compare.'); end
             if Pin.mapOn, cv = plateHoleConvergence(Pin,[1 2 4],S.R,S.L,S.F); else, cv = plateConvergence(Pin,[1 2 4],S.R,S.L,S.F); end
             S.cv = cv; S.cvPin = PinCmp; showConvergence(cv);
             plStatus.Text = sprintf('Convergence study done in %.1f s.',cv.tt); plStatus.FontColor = [0 0.5 0];
@@ -2350,9 +2374,8 @@ applyScale();
     function runBuckling()
         try
             Pin = buildPlateInput(); Pin.analysis = 'buckle'; Pin.nmodes = max(1,round(edNm.Value));
-            if Pin.mapOn, error('Buckling is not available on the mapped hole mesh or the quadrilateral plate yet: switch it off (Geometry & mesh).'); end
             plStatus.Text = 'Computing buckling modes...'; drawnow;
-            tic; Res = plateSolve(Pin); Res.tt = toc;
+            tic; Res = plateRun(Pin); Res.tt = toc;
             Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
             S.plt = Res; recoverPlate(); S.ff = [];                % a buckling result has no failure load
             Bk = Res.buck;
@@ -2362,7 +2385,7 @@ applyScale();
             end
             titles = arrayfun(@(k) sprintf('Buckling mode %d: load factor = %.4g',k,Bk.lambda(k)),1:numel(Bk.lambda),'UniformOutput',false);
             S.eig = struct('kind','buckle','X',Res.X,'Y',Res.Y,'W',Bk.W,'titles',{titles},'val',Bk.lambda, ...
-                'nrigid',0,'tt',Res.tt,'ref',Bk.N0ext);
+                'nrigid',0,'tt',Res.tt,'ref',Bk.N0ext,'F',eigFaces(Res));
             afterEigen();
         catch ME
             plStatus.Text = ['Warning: ' ME.message]; plStatus.FontColor = [0.75 0 0];
@@ -2379,8 +2402,9 @@ applyScale();
 
     function showEigenText()
         Eg = S.eig; o = {};
+        ms = sprintf('mesh %d x %d',round(edNx.Value),round(edNy.Value)); if ~isempty(Eg.F), ms = sprintf('general mesh, %d elements',size(Eg.F,1)); end
         if strcmp(Eg.kind,'modal')
-            o{end+1} = sprintf('NATURAL FREQUENCIES (plate %g x %g mm, mesh %d x %d, %.2f s)',edA.Value,edB.Value,round(edNx.Value),round(edNy.Value),Eg.tt);
+            o{end+1} = sprintf('NATURAL FREQUENCIES (plate %g x %g mm, %s, %.2f s)',edA.Value,edB.Value,ms,Eg.tt);
             o{end+1} = '  mode   f [Hz]      omega [rad/s]   type';
             for q = 1:numel(Eg.val)
                 tp = strtok(Eg.titles{q}(strfind(Eg.titles{q},'(')+1:end),')');
@@ -2392,7 +2416,7 @@ applyScale();
             o{end+1} = '  Mode shapes: choose "Eigen mode shape" in the Show list; pick the mode in the Mode list.';
             o{end+1} = '  Mass includes rotary inertia; hygrothermal loading and prestress are not included.';
         else
-            o{end+1} = sprintf('BUCKLING (linear eigenvalue, reference = applied plate loads, %.2f s)',Eg.tt);
+            o{end+1} = sprintf('BUCKLING (linear eigenvalue, reference = applied plate loads, %s, %.2f s)',ms,Eg.tt);
             o{end+1} = sprintf('  reference prestress extremes: Nx min = %.4g, Ny min = %.4g N/mm, |Nxy| max = %.4g N/mm', ...
                 Eg.ref(1),Eg.ref(2),Eg.ref(3));
             o{end+1} = '  mode   load factor (critical load = factor x reference load)';
@@ -3227,7 +3251,7 @@ end
         % true deformed shape: nodes moved by scale*(u,v,w), colour = selected field, undeformed outline dashed, z vertical
         ax = drawAxes(); Res = S.plt; info = plateFieldInfo(f);
         if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Cn = flds{f};
-        elseif isfield(Res,'quad') && Res.quad, Cn = elem2nodeQ(elemField(f),Res.nodes,numel(Res.X));
+        elseif isfield(Res,'quad') && Res.quad, Cn = plateSPR(Res.mesh,reshape(elemField(f),[],1));
         else, Cn = elem2node(elemField(f),Res.nx,Res.ny);
         end
         s = plateDeformScale(Res,edScale3.Value)*S.animF; Rd = Res; if ~isempty(S.animRes), Rd = S.animRes; end   % animation frame: scale from the full result, shape of the frame
@@ -3257,7 +3281,7 @@ end
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'z [mm]');
         styleLegend(ax,3);
-        tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ ' (nodal average)']; end
+        tt_ = fieldTitle(f); how_ = {' (nodal average)',' (smoothed: patch recovery)'}; if f > 5, tt_ = [tt_ how_{1 + (isfield(Res,'quad') && Res.quad)}]; end
         title(ax,sprintf('%s | deformed shape, displacements x %.4g',tt_,s),'Interpreter','none');
     end
 
@@ -3370,7 +3394,7 @@ end
         cut = cutNow();
         Rd = Res; if ~isempty(S.animRes), Rd = S.animRes; end; Sd = plateSolid(Rd,S.R,struct('scale',s*S.animF,'cut',cut,'zDraw',ex*(S.R.z(1) + [0; cumsum(td)]))); V = Sd.V; F = Sd.F;
         if ~any(~Sd.wall), text(ax,0.5,0.5,'Nothing is left after the cut: move the cut position.','Units','normalized','HorizontalAlignment','center'); title(ax,'Real thickness'); return; end
-        if isfield(Res,'quad') && Res.quad, nodal = @(v) reshape(elem2nodeQ(v,Res.nodes,N),[],1); else, nodal = @(v) reshape(elem2node(v,Res.nx,Res.ny),[],1); end
+        if isfield(Res,'quad') && Res.quad, nodal = @(v) reshape(plateSPR(Res.mesh,v(:)),[],1); else, nodal = @(v) reshape(elem2node(v,Res.nx,Res.ny),[],1); end
         ttl = sprintf('thickness x %.3g, displ. x %.3g',ex,s); if cf < 1, ttl = sprintf('%s, core drawn x %.2g',ttl,cf); end
         if ddSolidCol.Value == 1
             patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',Sd.ply,'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
@@ -3412,8 +3436,7 @@ end
         f = ddField.Value;
         if f == 22 && ~isempty(S.eig)
             Eg = S.eig; ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
-            Wm = S.animF*Eg.W(:,:,ddEig.Value);
-            surf(ax,Eg.X,Eg.Y,Wm,Wm,'EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);
+            eigDraw(ax,S.animF,false);
             colormap(ax,'jet'); clim(ax,[-1 1]); zlim(ax,[-1.1 1.1]); colorbar(ax);
             applyView(ax); grid(ax,'on'); box(ax,'on');
             xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'normalised mode shape [-]');
@@ -3430,7 +3453,7 @@ end
         if f <= 5
             flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Z = flds{f};
         elseif quadRes
-            Z = elem2nodeQ(elemField(f),Res.nodes,numel(Res.X));
+            Z = plateSPR(Res.mesh,reshape(elemField(f),[],1));        % general mesh: superconvergent patch recovery (roadmap X58)
         else
             Z = elem2node(elemField(f),Res.nx,Res.ny);        % element values averaged to the nodes
         end
@@ -3441,7 +3464,7 @@ end
         colormap(ax,fieldColormap(f)); clim(ax,lim); zlim(ax,lim); colorbar(ax);
         applyView(ax); grid(ax,'on'); box(ax,'on');
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,sprintf('%s [%s]',info.name,info.unit),'Interpreter','none');
-        tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ ' (nodal average)']; end
+        tt_ = fieldTitle(f); how_ = {' (nodal average)',' (smoothed: patch recovery)'}; if f > 5, tt_ = [tt_ how_{1 + quadRes}]; end
         title(ax,tt_,'Interpreter','none');
     end
 

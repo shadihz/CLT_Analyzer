@@ -83,7 +83,6 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `coincidenceLabels` | public | `lbl = coincidenceLabels(rad,names)` | rad: one row per criterion (radius of the failure envelope vs. load direction). |
 | `consColor` | public | `col = consColor(ty)` |  |
 | `elem2node` | public | `N = elem2node(v,nx,ny)` | average the values of the (up to 4) elements around each node; NaN (removed elements) are ignored |
-| `elem2nodeQ` | public | `N = elem2nodeQ(v,quads,nn)` | average the values of the elements around each node of a quadrilateral mesh (v: E x 1, quads: E x 4 node numbers, nn nodes); NaN ignored |
 | `fibreLines` | public | `XY = fibreLines(th,sp)` | parallel lines at angle th (deg) clipped to the square [-.5,.5]^2 |
 | `figPos` | public | `pos = figPos(w,h)` | window position of size (w,h) centred on the screen and never larger than the screen |
 | `plateColorLimits` | public | `lim = plateColorLimits(v,kind,mode,ref,nmax)` | mode 1 = consistent, 2 = full data range, 3 = symmetric about zero |
@@ -185,6 +184,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `convCheck` | private | `convCheck(mult,nx0,ny0)` | three integer subdivision factors with a constant ratio; finest mesh at most 40000 elements |
 | `convLevel` | private | `cv = convLevel(cv,k,Pk,P,fi)` | solve level k (input Pk) and record mesh size, DOF, max |w|, strain energy and (fi = {R,L,Fs}, non-empty) max failure index |
 | `convSetup` | private | `cv = convSetup(P,mult,withFI)` | empty convergence record for three levels: quantity names and kinds (load work for large deflection, failure index if asked) |
+| `convSizeQ` | private | `[nel0,mp,note] = convSizeQ(P)` | size of the coarsest mesh of the convergence study on a general mesh (elements; estimated on the free outline), its map numbers |
+| `convSolveQ` | private | `[Res,nx,ny] = convSolveQ(P,mp,m)` | one level (factor m) of the convergence study on a general mesh: free outline (element size h / m), four-sided plate |
 | `convergenceTargets` | private | `cv = convergenceTargets(cv,r)` | Richardson estimate of each quantity of a convergence study (refinement ratio r) against its target (global 2 %, local 5 %); |
 | `ddx` | private | `D = ddx(A,xc)` | derivative along dimension 1 at the element centroids xc (vector of centroid coordinates, or a scalar uniform spacing). |
 | `ddy` | private | `D = ddy(A,yc)` | derivative along dimension 2 at the centroids yc, NaN-aware (see ddx) |
@@ -200,7 +201,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `historyCrossing` | private | `[lambda,exact] = historyCrossing(lam,FI)` | load factor where the maximum failure index of a load history reaches 1: power law FI ~ lambda^p between the neighbouring steps, |
 | `holeCutCheck` | private | `holeCutCheck(P)` | exactly one circular hole or V-notch; a hole inside the plate with a clear margin to every edge |
 | `holeMesh` | private | `m = holeMesh(P,c)` | mapped mesh around the hole (plateHoleMesh) or the V-notch (plateNotchMesh) of cut row c, P.map = [n1 n2 nr grade] |
-| `holeModeCheck` | private | `holeModeCheck(P)` | the mapped hole / notch mesh: static analysis and first-order shear theory only |
+| `holeModeCheck` | private | `holeModeCheck(P)` | the mapped hole / notch mesh: first-order shear theory only |
 | `hygroLoad` | private | `F = hygroLoad(F,NM,g)` | equivalent nodal forces of the hygrothermal resultants NM (6 x 1), 2 x 2 Gauss points per element size |
 | `interlamPeel` | private | `sz = interlamPeel(txz,tyz,G,z)` | peel stress at the interfaces from the third equilibrium equation (indicative, bottom face traction-free), trapezoidal in z |
 | `interlamShear` | private | `[txz,tyz] = interlamShear(e6m,zetam,G,R,Zf)` | interlaminar shear at the n-1 interfaces by equilibrium integration tau_xz = -int(d sigma_x/dx + d tau_xy/dy) dz from the masked |
@@ -322,6 +323,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
 | `quadPoints` | private | `[N,Gx,Gy,w] = quadPoints(xy)` | integration points of one element of a general mesh for the mass and geometric matrices: N shape functions (points x nodes), |
 | `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |
+| `quadRun` | private | `Res = quadRun(PQ,P)` | the run of a general-mesh wrapper (roadmap X58): P.analysis 'modal' or 'buckle' goes to plateEigQ (linear: P.nlin is not used, as |
 | `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd)` | solution in the edge frames Up: linear, or large deflection (von Karman; not with inclined constraints or hygrothermal loads). |
 | `quadSprings` | private | `springF = quadSprings(F,T,Up,free,inpl,ks,nd)` | in-plane loads must be carried by constraints, not by the weak springs: springF = their global force; an error when they carry |
 | `quadStab` | private | `[Kf,ks,inpl] = quadStab(PQ,K,Kf,free,nn)` | weak in-plane springs (PQ.stab, default on) on the free u, v DOF inpl (positions in free), stiffness ks = 1e-9 x mean u diagonal |

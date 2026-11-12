@@ -1,0 +1,21 @@
+Sources for rows BP1-BP7 (roadmap X58: natural frequencies, buckling, the convergence study and the smoothed stresses of the general
+meshes as the GUI uses them: plateSolveSkew, plateSolveHole, plateSolveTri, plateHoleConvergence, plateSPR with plateProbeQ).
+
+1) A.W. Leissa, The free vibration of rectangular plates, Journal of Sound and Vibration 31(3), 257-293 (1973),
+   DOI 10.1016/S0022-460X(73)80371-2. Supplied by the user (validation/benchmarks/sources/leissa1973.pdf, kept locally, not in git);
+   read from the text layer of the PDF.
+   Frequency parameter lambda = omega a^2 sqrt(rho h / D) of thin (Kirchhoff) square plates, a/b = 1:
+   - SS-C-SS-SS: 23.6463 (exact; Section 3, text below Table A2: "= 23.6463 (already given in Table A3)").
+   - SS-F-SS-F, nu = 0.3, mode 11: 9.6314 (exact; Table 2, row 11, column nu = 0.3).
+   - C-C-C-C: 35.986 (Section 5.1: values extracted from the literature for comparison with Table C1; upper bound 35.9866 of
+     their reference [29]).
+   Edge order in Leissa's names: x = 0, y = 0, x = a, y = b. Row BP2 uses a/h = 100, so the shear deformation of the plate model
+   lowers the frequencies by about 0.1 % against these thin-plate values (ours: 23.633, 9.629, 35.944).
+2) Classical thin-plate values (Timoshenko and Woinowsky-Krieger, Theory of Plates and Shells; Timoshenko and Gere, Theory of
+   Elastic Stability), as in rows BM6, BM7 and BN3: simply supported square plate, fundamental frequency 2 pi^2 sqrt(D / rho h) / a^2
+   [rad/s], uniaxial buckling load 4 pi^2 D / a^2, centre deflection under uniform load 0.004062 q a^4 / D, centre moment
+   0.0479 q a^2 (nu = 0.3).
+3) Rows BP1, BP3 (first part), BP4: agreement with plateSolve and with plateEigQ on the same mesh (no published value).
+
+Not found: published frequencies of skew plates and of plates with a hole (Liew and Lam 1990 was asked for and did not arrive); the
+four-sided plate and the hole mesh are therefore checked on shapes with known solutions and against each other (BM8) only.
