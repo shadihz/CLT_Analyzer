@@ -2654,6 +2654,27 @@ for k = 1:2
 end
 rows(end+1,:) = rec('BS2 thick simply supported plate (a/t = 10, hard), triangles a/8 and a/16: the estimate with transverse shear is larger than without on both meshes, and it falls about with the element size (ratio between 1.6 and 2.4) (ratio; 0 if a check fails)',2, ...
     (eS(1)/eS(2))*all(eS > eN),0.4,sprintf('with shear %s, bending only %s',mat2str(round(100*eS,2)),mat2str(round(100*eN,2))));
+% Zienkiewicz-Zhu 1989 Figs. 2-4: uniformly loaded square plate, a/t = 100, nu = 0.3, adapted to 3 % (here the full plate, MITC3+)
+[ABD,As] = blIso(1e4,0.3,1); Db = ABD(4:6,4:6); D = Db(1,1); q0 = 1e-3; [kx,ky,kxy] = blNavierKappa(a,q0,D,99); [qx,qy] = blNavierQ(a,q0,D,99);
+P3 = struct('a',a,'b',a,'ABD',ABD,'As',As,'cons',ss,'press',[q0 0 0 a a],'pts',zeros(0,7),'NM',zeros(6,1),'lines',z,'ipatch',z,'stab',true, ...
+    'outline',sq,'tri',[a/4 1],'cut',z,'triOn',true);
+[~,a3,R3] = plateMeshAdaptQ(P3,0.03); m3 = R3.mesh; [~,~,S3] = plateErrorQ(P3,R3); gp = [1/6 1/6; 2/3 1/6; 1/6 2/3]; e2 = 0; u2 = 0;
+for g = 1:3                                       % exact fields at the 3 points of each triangle (degree 2), the element value constant
+    N = [1 - sum(gp(g,:)) gp(g,:)]; xg = N(1)*m3.X(m3.elems(:,1),:) + N(2)*m3.X(m3.elems(:,2),:) + N(3)*m3.X(m3.elems(:,3),:);
+    Me = [kx(xg(:,1),xg(:,2)) ky(xg(:,1),xg(:,2)) kxy(xg(:,1),xg(:,2))]*Db; Qe = [qx(xg(:,1),xg(:,2)) qy(xg(:,1),xg(:,2))];
+    dM = S3.r(:,4:6) - Me; dQ = S3.r(:,7:8) - Qe;
+    e2 = e2 + sum(m3.area/3.*(sum((dM/Db).*dM,2) + sum((dQ/As).*dQ,2))); u2 = u2 + sum(m3.area/3.*(sum((Me/Db).*Me,2) + sum((Qe/As).*Qe,2)));
+end
+et3 = sqrt(e2/u2); th3 = a3.eta(end)/et3;
+rows(end+1,:) = rec('BS3 ZZ 1989 Fig. 3: hard simply supported square (a/t = 100) adapted to 3 % on the free outline: target met, effectivity on the final mesh in [0.8, 1.2] (ZZ: 0.97) with the true error from the exact moments and shear forces (Navier) integrated over every triangle, true error <= 3.5 % (1 if a check fails)',0, ...
+    ~(a3.met && th3 >= 0.8 && th3 <= 1.2 && et3 <= 0.035),0,sprintf('%d rounds, %d elements, estimate %.2f %%, true %.2f %%, effectivity %.3f (ZZ: 148 six-node elements, 2.99 %%, 0.97)',numel(a3.eta),m3.E,100*a3.eta(end),100*et3,th3));
+[~,a4,R4] = plateMeshAdaptQ(setfield(P3,'cons',blSS(a,a,'Pinned / soft SS (w only)')),0.03); m4 = R4.mesh; %#ok<SFLD>
+h4 = sqrt(4*m4.area/sqrt(3)); dB = min([m4.xc a - m4.xc m4.yc a - m4.yc],[],2); rB = median(h4(dB < 1))/median(h4);   % t = 1: the layer width (Arnold-Falk)
+rows(end+1,:) = rec('BS4 ZZ 1989 Fig. 4 / Arnold-Falk 1990: soft simple support (w only), same plate and target: at least twice the elements of the hard support (ZZ: 710 against 148), and the elements within t of the supports (the boundary layer width of Arnold and Falk) have a median size at most 1/3 of the median of all (1 if a check fails)',0, ...
+    ~(m4.E >= 2*m3.E && rB <= 1/3),0,sprintf('soft %d elements (%d rounds, %s), hard %d; size within t / median %.3f',m4.E,numel(a4.eta),a4.msg,m3.E,rB));
+[~,a5,R5] = plateMeshAdaptQ(setfield(P3,'cons',blSS(a,a,'Clamped')),0.03); w5 = max(abs(R5.w))/(0.0012653*q0*a^4/D); %#ok<SFLD>
+rows(end+1,:) = rec('BS5 ZZ 1989 Fig. 2: clamped square (a/t = 100) adapted to 3 %: target met and max |w| within 1 % of the thin-plate value 0.0012653 q a^4 / D (effectivity not checked: no closed-form field) (relative w error; 1 if not met)',0, ...
+    abs(w5 - 1) + ~a5.met,0.01,sprintf('%d rounds, %d elements, estimate %.2f %%, w / thin plate %.4f (ZZ: 348 six-node elements, 2.92 %%)',numel(a5.eta),R5.mesh.E,100*a5.eta(end),w5));
 ws = struct();
 end
 
