@@ -183,6 +183,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `convBaseLines` | private | `[xs0,ys0] = convBaseLines(P)` | node lines of the base mesh: the given (graded) ones or uniform |
 | `convCheck` | private | `convCheck(mult,nx0,ny0)` | three integer subdivision factors with a constant ratio; finest mesh at most 40000 elements |
 | `convLevel` | private | `cv = convLevel(cv,k,Pk,P,fi)` | solve level k (input Pk) and record mesh size, DOF, max |w|, strain energy and (fi = {R,L,Fs}, non-empty) max failure index |
+| `convMultCheck` | private | `convMultCheck(mult,name)` | the factors of a convergence study: three integers >= 1 with a constant ratio (error identifier name:mult) |
 | `convSetup` | private | `cv = convSetup(P,mult,withFI)` | empty convergence record for three levels: quantity names and kinds (load work for large deflection, failure index if asked) |
 | `convSizeQ` | private | `[nel0,mp,note] = convSizeQ(P)` | size of the coarsest mesh of the convergence study on a general mesh (elements; estimated on the free outline), its map numbers |
 | `convSolveQ` | private | `[Res,nx,ny] = convSolveQ(P,mp,m)` | one level (factor m) of the convergence study on a general mesh: free outline (element size h / m), four-sided plate |

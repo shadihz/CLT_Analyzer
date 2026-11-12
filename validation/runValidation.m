@@ -2519,5 +2519,12 @@ RS = plateSolveTri(setfield(PC,'tri',[a/16 1])); [~,~,SS] = plateErrorQ(struct('
 pn = plateProbeQ(RS,SS.rN(:,4),'node',[a/2 a/2]); pe = plateProbeQ(RS,SS.r(:,4),'elem',[a/2 a/2]); pl = plateProbeQ(RS,SS.rN(:,4),'node',[0 a/2],[a a/2],21);
 rows(end+1,:) = rec('BP7 smoothed stresses in the probe, as the GUI does it (plateSPR values interpolated inside the element; passed at once: no new solver code): bending moment Mx at the centre of the simply supported plate (triangles a/16) within 2 % of 0.0479 q a^2, and a line probe from edge to edge has a value at every point, the edges included (relative error; 2 if a point is missing)',0, ...
     abs(abs(pn.v)/Mex - 1) + 2*any(isnan(pl.v)),0.02,sprintf('smoothed %.4f, element value %.4f, thin plate %.4f N.mm/mm',abs(pn.v),abs(pe.v),Mex));
+PV = PS; PV.analysis = 'static'; PV.stab = true; PV.press = PC.press; PV.quadOn = true; cq = plateHoleConvergence(PV,[1 2 4]); okV = 0;
+PHs = PH; PHs.analysis = 'static'; PHs.press = [q0 0 0 200 200]; PHs.order = 4;
+bad = {{PV,[1 2 3]},{PV,[1 2.5 6.25]},{PV,[0 0 0]},{setfield(PV,'map',[51 51]),[1 2 4]},{setfield(PC,'tri',[1.2 1]),[1 2 4]},{setfield(PHs,'map',[26 26 25 1]),[1 2 4]}}; %#ok<SFLD>
+idV = [repmat({'plateHoleConvergence:mult'},1,3) repmat({'plateHoleConvergence:size'},1,3)];
+for k = 1:6, try, plateHoleConvergence(bad{k}{:}); catch ME, okV = okV + strcmp(ME.identifier,idV{k}); end, end
+rows(end+1,:) = rec('BP8 convergence study on the four-sided plate (8 x 8, 16 x 16, 32 x 32): the meshes and element counts are those, max |w| on the finest mesh within 1 % of the thin-plate value; refused: factors without a constant ratio, non-integer or zero factors, and a finest mesh above 40000 elements on the four-sided plate (51 x 51 base), the free outline (h = 1.2) and the hole mesh (relative error; 1 per failed check)',0, ...
+    abs(cq.val(1,3)/wK - 1) + ~(isequal(cq.nx,[8 16 32]) && isequal(cq.ny,[8 16 32]) && isequal(cq.nel,[64 256 1024])) + (6 - okV),0.01,sprintf('max |w| %s mm, %d of 6 refused',mat2str(cq.val(1,:),5),okV));
 ws = struct();
 end

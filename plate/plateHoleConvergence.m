@@ -5,9 +5,7 @@ function cv = plateHoleConvergence(P,mult,R,L,Fs)
 % Same result fields as plateConvergence (mult, nx, ny, nel, dof, h, time, name, kind, val, est, target, pass, note, tt); nx = elements around
 % the hole, ny = radial layers. Because the geometry of the mapped mesh is exact on every level, the sequence is clean (no staircase note).
 % Module: plate (public)  |  used by: <GUI>
-if numel(mult) ~= 3 || any(mult ~= round(mult)) || any(mult < 1) || abs(mult(2)/mult(1) - mult(3)/mult(2)) > 1e-12
-    error('plateHoleConvergence:mult','mult must be three integers with a constant ratio, for example [1 2 4].');
-end
+convMultCheck(mult,'plateHoleConvergence');
 withFI = nargin >= 5; r = mult(2)/mult(1); [nel0,mp,note] = convSizeQ(P);
 if nel0*mult(3)^2 > 40000, error('plateHoleConvergence:size','The finest mesh would have %d elements (limit 40000): use a coarser base mesh.',nel0*mult(3)^2); end
 nl = 3; nq = 2 + withFI; cv.mult = mult(:)'; cv.nx = zeros(1,nl); cv.ny = cv.nx; cv.nel = cv.nx; cv.dof = cv.nx; cv.h = cv.nx; cv.time = cv.nx;

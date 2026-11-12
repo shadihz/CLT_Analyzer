@@ -40,9 +40,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   token trackers of the catalog (claude-context-optimizer does this), Deep Refactor (ecc:refactor-clean, simplify and ponytail do this),
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
-## State (2026-11-11, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X51, runAll with the GUI test): runValidation 557,
-  runSmokeTest 36, runBenchmarks 39, runGuiTest 105, dependency check 418 files: all PASS.
+## State (2026-11-12, sprint 8 under way)
+- Branch main, nothing pushed (the user pushes). Last full run (after X58, runAll with the GUI test, 2026-11-12): runValidation 565,
+  runSmokeTest 36, runBenchmarks 39, runGuiTest 110, dependency check 421 files: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
 - X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
@@ -50,13 +50,17 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   coupon 43 -> 123 MPa against 117.5; final failure not improved with Puck).
 - X56 partly: Puck p+ / p- are material properties (schema columns 29, 30) and the laminate report / GUI report tab show the Puck block
   (rows AK36-AK40, G1c); open: Puck as a selectable criterion in the failure table, envelopes and plate; in-situ strengths in the report.
-- X49 done at solver level: plate/plateEigQ (frequencies and buckling on 4-node, 9-node and triangle meshes, rows BM1-BM10); the GUI
-  still offers static analysis only on these meshes.
+- X49 done at solver level: plate/plateEigQ (frequencies and buckling on 4-node, 9-node and triangle meshes, rows BM1-BM10); in the GUI since X58.
 - X52 done at solver level: plate/plateSPR and plate/plateErrorQ (patch recovery and error estimate on general meshes, rows BN1-BN6).
 - X51 done: free outline on a triangle mesh in the GUI (plateSolveTri, plateTriOutlineMesh; rows BO1-BO5, G101-G105).
-- Open rows: X2-X58 (X1, X27, X49, X51, X52, X54 done; X15, X56 partly). Natural next steps: X58 (frequencies, buckling and
-  smoothed stresses of the general meshes in the GUI), X50 (large deflection on 9-node meshes), X7 / X53 (mesh advisor on general
-  meshes from plateErrorQ). No paper is missing.
+- X58 done: natural frequencies and buckling on the free outline, the four-sided plate and the exact hole mesh (plate/private/quadRun
+  behind plateSolveTri / plateSolveSkew / plateSolveHole; GUI: plateRun, eigFaces, eigDraw), convergence study on the free outline
+  (plateHoleConvergence with P.triOn), plateSPR values in the 3D field maps, the probe and the path plot (the 2D map keeps element
+  values); rows BP1-BP8 (Leissa 1973 within 0.12 %), G106-G110.
+- Open rows: X2-X59 (X1, X27, X49, X51, X52, X54, X58 done; X15, X56 partly). Natural next steps: X59 (leftovers of X58: V-notches,
+  mesh advisor and click-to-draw on the free outline, transient analysis on general meshes), X50 (large deflection on 9-node
+  meshes), X7 / X53 (mesh advisor on general meshes from plateErrorQ). Asked for and not obtained: Liew and Lam 1990 (skew-plate
+  frequencies).
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
 ## Workflow the user asked for (every roadmap step)
@@ -88,6 +92,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - GUI (CLT_Laminate_Analyzer.m) is one function with nested callbacks sharing one workspace: check a new top-level name with grep.
 - PDF text: pdftotext -layout; scanned books: "/c/Program Files/Calibre2/app/bin/pdftoppm.exe" -r 75 -gray -f P -l P -png, then read
   the image.
+- Calibre's Python (calibre-debug) runs with asserts switched off: a patch script must check with `if ...: raise SystemExit(...)`,
+  not with assert (found in X58: a replacement that matched twice went through).
 - The Read tool cannot render PDF pages here (pdftoppm not on PATH); text of a born-digital PDF: "/c/Program Files/Calibre2/ebook-convert.exe" in.pdf out.txt.
 - Group runners for a single group: runValidation(false,{'BK'}) in a small script run with matlab -batch (the scratch scripts of a chat are lost).
 
@@ -97,8 +103,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   Triangles (plateTriMesh): m.type 'tri3', m.elems (E x 3), m.quads = [elems elems(:,3)] (degenerate), m.edges.
 - Dispatch points: plate/private/quadElementType (element routine), plateQuadStrain (recovery), edgeShares (edge loads),
   quadConstraints (m.edges), quadSolve (large deflection: 4-node only), meshOrder (P.order = 9 in plateSolveHole / plateSolveSkew).
-- GUI: element order list (4-node / 9-node) for the exact hole / notch mesh and the four-sided outline. Triangles are not in the GUI
-  yet (X51); plateProbeQ and aqMesh assume quadrilaterals.
+- GUI: element order list (4-node / 9-node) for the exact hole / notch mesh and the four-sided outline. Triangles: the free outline (X51).
+  Every analysis of the GUI goes through its nested plateRun; element fields on general meshes are smoothed with plateSPR.
 - Rows: BL (MITC9, benchmarks/mitc9.source.txt), BK (MITC3 and the mesher, benchmarks/mitc3.source.txt), G93.
 
 ## Memory (Claude Code auto-memory, loaded each session)

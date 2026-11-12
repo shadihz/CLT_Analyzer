@@ -1863,8 +1863,8 @@ applyScale();
         if isnan(o.v)
             plStatus.Text = sprintf('Probe at (%.4g, %.4g): no value (cutout, outside, or not defined there).',x,y);
         else
-            how = 'interpolated nodal value'; if strcmp(kind,'elem'), how = sprintf('value of element %d (centroid value)',o.elem); end
-            if sm, how = 'smoothed value: patch recovery of the element values, interpolated'; end
+            hw = {'interpolated nodal value','smoothed value: patch recovery of the element values, interpolated'}; how = hw{1 + sm};
+            if strcmp(kind,'elem'), how = sprintf('value of element %d (centroid value)',o.elem); end
             plStatus.Text = sprintf('Probe at (%.4g, %.4g): %s = %.5g %s  [%s]',x,y,info.name,o.v,info.unit,how);
         end
         if isfield(S,'probeH') && ~isempty(S.probeH) && isgraphics(S.probeH), delete(S.probeH); end
@@ -2091,6 +2091,11 @@ applyScale();
     function Res = plateRun(Pin)
         % the solver of the chosen mesh (static, natural frequencies, buckling): free outline, four-sided plate, exact hole / notch mesh, rectangular grid
         if Pin.triOn, Res = plateSolveTri(Pin); elseif Pin.quadOn, Res = plateSolveSkew(Pin); elseif Pin.mapOn, Res = plateSolveHole(Pin); else, Res = plateSolve(Pin); end
+    end
+
+    function t = nodalNote(Res)
+        % how the element values of a 3D field map reach the nodes: averaged on the rectangular grid, patch recovery (plateSPR) on a general mesh
+        nm = {' (nodal average)',' (smoothed: patch recovery)'}; t = nm{1 + (isfield(Res,'quad') && Res.quad)};
     end
 
     function F = eigFaces(Res)
@@ -3281,7 +3286,7 @@ end
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'z [mm]');
         styleLegend(ax,3);
-        tt_ = fieldTitle(f); how_ = {' (nodal average)',' (smoothed: patch recovery)'}; if f > 5, tt_ = [tt_ how_{1 + (isfield(Res,'quad') && Res.quad)}]; end
+        tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ nodalNote(Res)]; end
         title(ax,sprintf('%s | deformed shape, displacements x %.4g',tt_,s),'Interpreter','none');
     end
 
@@ -3464,7 +3469,7 @@ end
         colormap(ax,fieldColormap(f)); clim(ax,lim); zlim(ax,lim); colorbar(ax);
         applyView(ax); grid(ax,'on'); box(ax,'on');
         xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,sprintf('%s [%s]',info.name,info.unit),'Interpreter','none');
-        tt_ = fieldTitle(f); how_ = {' (nodal average)',' (smoothed: patch recovery)'}; if f > 5, tt_ = [tt_ how_{1 + quadRes}]; end
+        tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ nodalNote(Res)]; end
         title(ax,tt_,'Interpreter','none');
     end
 

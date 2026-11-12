@@ -1,4 +1,4 @@
-Sources for rows BP1-BP7 (roadmap X58: natural frequencies, buckling, the convergence study and the smoothed stresses of the general
+Sources for rows BP1-BP8 (roadmap X58: natural frequencies, buckling, the convergence study and the smoothed stresses of the general
 meshes as the GUI uses them: plateSolveSkew, plateSolveHole, plateSolveTri, plateHoleConvergence, plateSPR with plateProbeQ).
 
 1) A.W. Leissa, The free vibration of rectangular plates, Journal of Sound and Vibration 31(3), 257-293 (1973),
@@ -15,7 +15,7 @@ meshes as the GUI uses them: plateSolveSkew, plateSolveHole, plateSolveTri, plat
    Elastic Stability), as in rows BM6, BM7 and BN3: simply supported square plate, fundamental frequency 2 pi^2 sqrt(D / rho h) / a^2
    [rad/s], uniaxial buckling load 4 pi^2 D / a^2, centre deflection under uniform load 0.004062 q a^4 / D, centre moment
    0.0479 q a^2 (nu = 0.3).
-3) Rows BP1, BP3 (first part), BP4: agreement with plateSolve and with plateEigQ on the same mesh (no published value).
+3) Rows BP1, BP3 (first part), BP4, BP8 (four-sided convergence study, refused inputs): agreement with plateSolve and with plateEigQ on the same mesh (no published value).
 
 Not found: published frequencies of skew plates and of plates with a hole (Liew and Lam 1990 was asked for and did not arrive); the
 four-sided plate and the hole mesh are therefore checked on shapes with known solutions and against each other (BM8) only.
