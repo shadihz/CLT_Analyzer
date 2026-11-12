@@ -2750,6 +2750,12 @@ PH = struct('a',b,'b',b,'ABD',ABD,'As',As,'cons',cH,'press',[2e-3 0 0 b b],'pts'
 RHL = plateSolveHole(PH); PH.nlin = struct('on',true,'steps',8,'tol',1e-8,'maxit',30); RHN = plateSolveHole(PH);
 rows(end+1,:) = rec('BT4 exact hole mesh (nine-node O-grid, immovable simply supported edges) with large deflection: solves with vertical equilibrium (1e-6) and is stiffer than the linear solution (max |w| ratio below 1) (1 if a check fails)',0, ...
     ~(abs(RHN.sumLoad(3) + RHN.sumReact(3)) < 1e-6*abs(RHN.sumLoad(3)) && max(abs(RHN.w))/max(abs(RHL.w)) < 1),0,sprintf('nonlinear / linear max |w| = %.3f',max(abs(RHN.w))/max(abs(RHL.w))));
+% mid-side nodes on the hole circle (X50 stage B): 16 sectors around the hole; chords miss 8e-4 of the area, a parabola per arc 1.6e-6
+PA = rmfield(PH,'nlin'); PA.map = [4 4 3 1]; PA.cons = blSS(b,b,'Simply supported (hard)'); PA.stab = true; RA = plateSolveHole(PA); Aex = b^2 - pi*20^2;
+rows(end+1,:) = rec('BT5 nine-node exact hole mesh with 16 sectors: the area that the pressure load integrates (total load / q) equals a b - pi r^2 within 5e-6 (relative error; mid-side nodes on the arc)',0, ...
+    abs(abs(RA.sumLoad(3))/PA.press(1) - Aex)/Aex,5e-6,sprintf('area %.4f against %.4f mm^2',abs(RA.sumLoad(3))/PA.press(1),Aex));
+% BT6 (Kt closer to Heywood with arcs than with chords) was dropped after its first run: arcs move Kt by 1 % or less at [4 4 3], [8 8 6],
+% [16 16 12] (chords -29.9 / -6.3 / +1.0 %, arcs -28.9 / -5.8 / +1.2 %): the mesh density, not the chord, sets the error of this mesh
 ws = struct();
 end
 
