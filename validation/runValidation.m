@@ -2842,6 +2842,18 @@ for k = 1:2
 end
 rows(end+1,:) = rec('BU10 simply supported rhombic plates (skew 30 and 45 deg, four-sided plate 24 x 24 nine-node, thin; first 16 x 16: 45 deg mode 1 1.75 % high, converging slowly as the obtuse-corner singularity allows: 1.32 % at 24, 1.08 % at 32): first four frequency parameters within 1.5 % of Huang et al. 1995 (largest relative error)',0, ...
     eS,0.015,sprintf('30 deg %s (Huang %s), 45 deg %s (Huang %s)',gS{1},mat2str(refS{1}),gS{2},mat2str(refS{2})));
+% triangular plates on the free outline: Lam, Liew, Chow 1990 (Int. J. Mech. Sci. 32, 455-464; supplied as liewlam1990-3.pdf) Table 3, isosceles
+% right triangle (legs a), lambda = (w a^2 / 2 pi) sqrt(rho h / D); S-S-S exact: the square modes antisymmetric about the diagonal, w a^2 / pi^2
+% sqrt(rho h / D) = m^2 + n^2 (1,2), (1,3), (2,3), (1,4); their mode 4 (27.38) is not converged. F-C-F: clamped leg y = 0, the others free
+a = 100; [ABD,As] = blIso(1e4,0.3,0.1); D = ABD(4,4); I = 2e-9*[0.1 0 0.1^3/12]; Vt = [0 0; a 0; a a]; tri = [0 0 a 0; a 0 a a; a a 0 0];
+lamS = [5 10 13 17]*pi/2; lamF = [0.98 3.73 5.21 9.41]; fl = {typeFlags('Simply supported (hard)','h'),typeFlags('Simply supported (hard)','v'),logical([0 0 1 1 0])};
+cT = struct('x1',num2cell(tri(:,1)'),'y1',num2cell(tri(:,2)'),'x2',num2cell(tri(:,3)'),'y2',num2cell(tri(:,4)'),'dof',fl,'row',{1,2,3}); cT(3).tang = [1 1]/sqrt(2);
+PT = struct('a',a,'b',a,'ABD',ABD,'As',As,'cons',cT,'press',zeros(0,5),'pts',zeros(0,7),'NM',zeros(6,1),'lines',z,'ipatch',z,'stab',false, ...
+    'analysis','modal','nmodes',4,'I',I,'outline',Vt,'cut',z,'tri',[a/32 1]);
+lS = 2*pi*plateSolveTri(PT).modal.f(1:4)'*a^2*sqrt(I(1)/D)/(2*pi); PT.cons = struct('x1',0,'y1',0,'x2',a,'y2',0,'dof',true(1,5),'row',1);
+lF = 2*pi*plateSolveTri(PT).modal.f(1:4)'*a^2*sqrt(I(1)/D)/(2*pi);
+rows(end+1,:) = rec('BU11 isosceles right triangular plates on the free outline (MITC3+, h = a/32, thin): S-S-S (hard, the hypotenuse with its tangent) within 1.5 % of the exact lambda = 7.854 15.708 20.420 26.704, F-C-F modes 1-3 within 2 % of Lam, Liew, Chow 1990 (0.98 3.73 5.21) and mode 4 below their upper bound 9.41 (first: all four within 2 %; ours converges to 8.94 at h = a/32, a/48, a/64, their Ritz column still falls and their S-S-S mode 4 is 2.5 % above the exact value) (largest error / allowance; +1 if mode 4 is above)',0, ...
+    max(max(abs(lS./lamS - 1))/0.015,max(abs(lF(1:3)./lamF(1:3) - 1))/0.02) + ~(lF(4) < lamF(4)),1,sprintf('S-S-S %s, F-C-F %s',mat2str(round(lS,3)),mat2str(round(lF,3))));
 ws = struct();
 end
 
