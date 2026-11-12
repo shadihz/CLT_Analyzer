@@ -442,7 +442,7 @@ uilabel(gGeo,'Text','target error [%]');
 edTarget = uieditfield(gGeo,'numeric','Value',5,'Limits',[0.5 50],'Tag','meshTarget','ValueChangedFcn',@(~,~)invalidatePlate());
 lblMesh = uilabel(gG,'Text','','FontAngle','italic','WordWrap','on','VerticalAlignment','top');
 uilabel(gG,'Text','Cutouts (elements whose centre lies inside are removed)','FontWeight','bold');
-cutShapes = {'Rectangle','Circle','V-notch','V-notch left','V-notch right','V-notch bottom','V-notch top'};   % 'V-notch' = opens to the nearest edge
+cutShapes = [{'Rectangle','Circle','V-notch','V-notch left','V-notch right','V-notch bottom','V-notch top'} compose('V-notch on outline edge %d',1:8)];   % 'V-notch' = opens to the nearest edge; outline edge k: free outline, any slope (X60)
 tblCut = uitable(gG,'Data',cell(0,6),'ColumnName',{'On','Shape','x1 | xc | root x','y1 | yc | root y','x2 | radius | angle [deg]','y2 | root rad.'}, ...
     'ColumnEditable',true(1,6),'ColumnFormat',{'logical',cutShapes,'numeric','numeric','numeric','numeric'}, ...
     'ColumnWidth',{28,108,62,62,72,62},'CellEditCallback',@onEditCut,'CellSelectionCallback',@(~,ev)setSel('selCut',ev));
@@ -1819,7 +1819,7 @@ applyScale();
             r = ev.Indices(1); dcu = tblCut.Data; A = edA.Value; B = edB.Value; ed = notchEdge(ev.NewData); depth = 0.2*A;
             if startsWith(ev.PreviousData,'V-notch')
                 dE = [dcu{r,4} A - dcu{r,3} B - dcu{r,4} dcu{r,3}]; oldEd = notchEdge(ev.PreviousData);
-                if oldEd == 0, depth = min(dE); else, depth = dE(oldEd); end
+                if oldEd <= 0, depth = min(dE); else, depth = dE(oldEd); end   % 0 nearest edge, < 0 outline edge (X60)
             else
                 dcu{r,5} = 60; dcu{r,6} = 0.01*A;
             end
@@ -1832,7 +1832,7 @@ applyScale();
 
     function ed = notchEdge(shape)
         % edge code of plateNotchOutline: 1 bottom, 2 right, 3 top, 4 left, 0 nearest
-        ed = sum((1:4).*strcmp(shape,{'V-notch bottom','V-notch right','V-notch top','V-notch left'}));
+        ed = sum((1:4).*strcmp(shape,{'V-notch bottom','V-notch right','V-notch top','V-notch left'})) - sum((1:8).*strcmp(shape,compose('V-notch on outline edge %d',1:8)));   % -k: outline edge k (X60)
     end
 
     function cutPreset()

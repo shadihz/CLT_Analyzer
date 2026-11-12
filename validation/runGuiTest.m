@@ -116,6 +116,8 @@ pick(dF_,15); okM2_ = contains(strjoin(cellstr(get(get(a2_,'Title'),'String')),'
 rows(end+1,:) = check('G112 free outline (roadmap X59): the 2D colour map of a stress field shows smoothed nodal values (patch recovery, interpolated colours) and says so',okM2_,'roadmap X59');
 tcM_.Data = {true,'V-notch bottom',150,40,60,5}; solve(fig);
 rows(end+1,:) = check('G113 free outline (roadmap X59): a V-notch on an outline edge solves on the triangle mesh',startsWithLabel(fig,'Solved') && hasText(fig,'TRIANGLE mesh'),'roadmap X59');
+tcM_.Data = {true,'V-notch on outline edge 3',228.9,143.4,60,2}; solve(fig);   % inclined edge (300,120) -> (180,200), root 20 mm inside its middle
+rows(end+1,:) = check('G120 free outline (roadmap X60): a V-notch on the inclined outline edge 3 (cutout type V-notch on outline edge k) solves on the triangle mesh',startsWithLabel(fig,'Solved') && hasText(fig,'TRIANGLE mesh'),'roadmap X60');
 tcM_.Data = {true,'Circle',100,100,30,0}; cmD_ = tg('clickMode'); nO_ = size(tOu_.Data,1); okD_ = false; try, cmD_.Value = 6; a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[310 100 0])); drawnow;
 okD_ = size(tOu_.Data,1) == nO_ + 1 && isequal(cell2mat(tOu_.Data(end,:)),[310 100]) && eA_.Value == 310; push(fig,'Delete last vertex'); okD_ = okD_ && size(tOu_.Data,1) == nO_ && eA_.Value == 300; catch, end; cmD_.Value = 1;
 rows(end+1,:) = check('G114 free outline (roadmap X59): the click mode add outline vertex appends the clicked point to the vertex table (also outside the outline: the bounding box grows), Delete last vertex undoes it',okD_,'roadmap X59');

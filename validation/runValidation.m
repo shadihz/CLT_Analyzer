@@ -2793,6 +2793,25 @@ PQ = P1; PQ.press = [q2 0 0 a a]; PQ.trans = tr('step',0,T1,T1/40); PQ.nlin = st
 PK = rmfield(PQ,{'nx','ny','xs','ys'}); PK.corners = [0 0; a 0; a a; 0 a]; PK.map = [12 12]; RK = plateSolveSkew(PK); PK.order = 9; PK.map = [6 6]; R9 = plateSolveSkew(PK);
 rows(end+1,:) = rec('BU5 the same large step load on the four-sided plate: four-node 12 x 12 (own assembly) equals the grid history within 0.5 %, nine-node 6 x 6 peak within 2 % (first written for the whole history: a different element shifts the phase, 11 % pointwise) (difference / allowance)',0, ...
     max(max(abs(RK.trans.wp - RG.trans.wp))/max(abs(RG.trans.wp))/0.005,abs(max(abs(R9.trans.wp))/max(abs(RG.trans.wp)) - 1)/0.02),1,sprintf('grid peak %.4f, four-node %.4f, nine-node %.4f mm; history differences %.2e and %.2e of the peak',max(abs(RG.trans.wp)),max(abs(RK.trans.wp)),max(abs(R9.trans.wp)),max(abs(RK.trans.wp - RG.trans.wp))/max(abs(RG.trans.wp)),max(abs(R9.trans.wp - RG.trans.wp))/max(abs(RG.trans.wp))));
+% V-notch on an inclined outline edge (X60 stage B). BU7 first used h = 2.5: the root moment is not mesh-converged there (0.726, 0.784, 0.801 at
+% h = 2.5, 1.25, 0.8) and the turned / unturned lattices differed by -4.1 % (+0.7 % at 1.25, +1.7 % at 0.8): h = 1.25
+% V-notch on an inclined outline edge (X60 stage B): cutout row [3 xroot yroot alpha rho -k], k = outline edge from vertex k to k + 1
+L = 100; d = 20; th = 30; Rt = [cosd(th) -sind(th); sind(th) cosd(th)]; sq0 = [0 0; L 0; L L; 0 L]; olr = sq0*Rt' + [60 0];
+tE = (Rt*[1; 0])'; nE = (Rt*[0; 1])'; root = (olr(1,:) + olr(2,:))/2 + d*nE; cN = [3 root 60 4 -1];
+mN = plateTriOutlineMesh(olr,cN,[5 1]); gN = plateNotchOutline(L,2*d,L/2,d,60,4,1); An = polyarea(gN.poly(:,1),gN.poly(:,2));
+okN = 0; try, plateTriOutlineMesh(olr,[3 root 60 4 -9],[5 1]); catch ME, okN = strcmp(ME.identifier,'plateSolveTri:notch'); end
+rows(end+1,:) = rec('BU6 V-notch on an inclined outline edge (square turned 30 deg, edge -1, depth 20, opening 60 deg, root radius 4): mesh area = plate area - notch area, the root is a node, an edge number outside the outline is refused (relative area error; 1 if a check fails)',0, ...
+    abs(sum(mN.area) - (L^2 - An))/L^2 + ~(min(hypot(mN.X(:,1) - root(1),mN.X(:,2) - root(2))) < 1e-9 && okN),1e-9,sprintf('notch area %.3f mm^2',An));
+[ABD,As] = blIso(1e4,0.3,1); seg = @(V) struct('x1',num2cell(V(:,1)'),'y1',num2cell(V(:,2)'),'x2',num2cell(V([2 3 4 1],1)'),'y2',num2cell(V([2 3 4 1],2)'),'dof',logical([0 0 1 0 0]),'row',{1,2,3,4});
+PB = @(V,c) struct('a',max(V(:,1)),'b',max(V(:,2)),'ABD',ABD,'As',As,'cons',seg(V),'press',[1e-3 0 0 max(V(:,1)) max(V(:,2))],'pts',zeros(0,7),'NM',zeros(6,1), ...
+    'lines',z,'ipatch',z,'stab',true,'outline',V,'cut',c,'tri',[1.25 1]);
+M1 = @(r) (r(4) + r(5))/2 + hypot((r(4) - r(5))/2,r(6)); out = zeros(2,2); cs = {{olr,cN,root},{sq0,[3 L/2 d 60 4 1],[L/2 d]}};
+for k = 1:2
+    V = cs{k}{1}; PN = PB(V,cs{k}{2}); RN = plateSolveTri(PN); [~,~,SN] = plateErrorQ(PN,RN); [~,ir] = min(hypot(RN.X - cs{k}{3}(1),RN.Y - cs{k}{3}(2)));
+    out(k,:) = [max(abs(RN.w)) M1(SN.rN(ir,:))];
+end
+rows(end+1,:) = rec('BU7 the same notched square in bending (pressure, w held on the four sides), turned 30 deg with the notch on edge -1 against unturned with the notch on the bottom edge (the bounding-box path): max |w| within 1 % and the principal moment at the notch root within 3 % (largest error / allowance)',0, ...
+    max(abs(out(1,1)/out(2,1) - 1)/0.01,abs(out(1,2)/out(2,2) - 1)/0.03),1,sprintf('max |w| %.5f / %.5f mm, root moment %.4f / %.4f N.mm/mm',out(1,1),out(2,1),out(1,2),out(2,2)));
 ws = struct();
 end
 
