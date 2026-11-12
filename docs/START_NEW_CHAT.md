@@ -60,6 +60,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X59 done: transient response on the general meshes (plate/private/quadTransient), V-notches on the free outline
   (plate/private/notchIntoOutline), smoothed values in the 2D map of general meshes, click-to-draw vertices (click mode 6); rows
   BQ1-BQ7 (Lam, Hung, Chow 1989 Table 4; Peterson Charts 2.4 / 2.7), G111-G114.
+- NEXT: X7 / X53, planned in docs/plans/X7_X53.md (not started; the user approves it at the start of the chat, after the papers
+  of the plan arrive). Context: use the billion-context plugin (enabled on the account 2026-11-12) for context compression.
 - Open rows: X2-X60 (X1, X27, X49, X51, X52, X54, X58, X59 done; X15, X56 partly). Natural next steps: X7 / X53 (mesh advisor on
   general meshes from plateErrorQ; chosen by the user as the next row), X50 (large deflection on 9-node meshes), X60 (leftovers of
   X59). Asked for and not obtained: Liew and Lam 1990, Nagaya 1981 (ROADMAP 'Papers to obtain').

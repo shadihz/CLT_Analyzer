@@ -152,6 +152,9 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 |---|---|---|---|
 | K.M. Liew, K.Y. Lam, Application of two-dimensional orthogonal plate function to flexural vibration of skew plates, J. Sound Vib. 139 (1990) 241-252 (DOI to verify) | liew_lam1990.pdf | X60 | published frequencies of skew plates for the four-sided plate |
 | K. Nagaya, Simplified method for solving problems of vibrating plates of doubly connected arbitrary shape, Part II, J. Sound Vib. 74 (1981) 553-564 | nagaya1981.pdf | X60 | the edge conditions of the opening in Lam 1989 Table 3 (square plate with a held square opening) |
+| O.C. Zienkiewicz, J.Z. Zhu, The superconvergent patch recovery and a posteriori error estimates. Part 2: Error estimates and adaptivity, IJNME 33 (1992) 1365-1382, DOI 10.1002/nme.1620330703 | zz1992_part2.pdf | X7 / X53 | refinement rule and adaptive examples (L-shape) for plateMeshAdaptQ |
+| O.C. Zienkiewicz, J.Z. Zhu, A simple error estimator and adaptive procedure for practical engineering analysis, IJNME 24 (1987) 337-357, DOI 10.1002/nme.1620240206 | zz1987.pdf | X7 / X53 | the original mesh-size rule h_new = h (target / error)^(1/p) |
+| M.L. Williams, Surface stress singularities resulting from various boundary conditions in angular corners of plates under bending, Proc. 1st US National Congress of Applied Mechanics (1952) 325-329 (no DOI) | williams1952_plates.pdf | X7 / X53 | the singular exponent at a re-entrant plate corner (row BR2) |
 
 ## Open questions (all closed 2026-11-10)
 1. ANSYS-like interpretation (including time-history playback): settled by building it (phases A-F; transient playback in E7).
