@@ -41,8 +41,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X58, runAll with the GUI test, 2026-11-12): runValidation 565,
-  runSmokeTest 36, runBenchmarks 39, runGuiTest 110, dependency check 421 files: all PASS.
+- Branch main, nothing pushed (the user pushes). Last full run (after X59, 2026-11-12): runAll with the GUI test, then runAll(false)
+  after a fixed test-row slip: runValidation 572, runSmokeTest 36, runBenchmarks 39, dependency check 424 files, runGuiTest 114: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
 - X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
@@ -57,10 +57,12 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   behind plateSolveTri / plateSolveSkew / plateSolveHole; GUI: plateRun, eigFaces, eigDraw), convergence study on the free outline
   (plateHoleConvergence with P.triOn), plateSPR values in the 3D field maps, the probe and the path plot (the 2D map keeps element
   values); rows BP1-BP8 (Leissa 1973 within 0.12 %), G106-G110.
-- Open rows: X2-X59 (X1, X27, X49, X51, X52, X54, X58 done; X15, X56 partly). Natural next steps: X59 (leftovers of X58: V-notches,
-  mesh advisor and click-to-draw on the free outline, transient analysis on general meshes), X50 (large deflection on 9-node
-  meshes), X7 / X53 (mesh advisor on general meshes from plateErrorQ). Asked for and not obtained: Liew and Lam 1990 (skew-plate
-  frequencies).
+- X59 done: transient response on the general meshes (plate/private/quadTransient), V-notches on the free outline
+  (plate/private/notchIntoOutline), smoothed values in the 2D map of general meshes, click-to-draw vertices (click mode 6); rows
+  BQ1-BQ7 (Lam, Hung, Chow 1989 Table 4; Peterson Charts 2.4 / 2.7), G111-G114.
+- Open rows: X2-X60 (X1, X27, X49, X51, X52, X54, X58, X59 done; X15, X56 partly). Natural next steps: X7 / X53 (mesh advisor on
+  general meshes from plateErrorQ; chosen by the user as the next row), X50 (large deflection on 9-node meshes), X60 (leftovers of
+  X59). Asked for and not obtained: Liew and Lam 1990, Nagaya 1981 (ROADMAP 'Papers to obtain').
 - docs/reviews/2026-11-05-ub-mode-review.md: all ten findings fixed (outcome table at the end).
 
 ## Workflow the user asked for (every roadmap step)
@@ -92,6 +94,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - GUI (CLT_Laminate_Analyzer.m) is one function with nested callbacks sharing one workspace: check a new top-level name with grep.
 - PDF text: pdftotext -layout; scanned books: "/c/Program Files/Calibre2/app/bin/pdftoppm.exe" -r 75 -gray -f P -l P -png, then read
   the image.
+- Never put a % comment into the middle of a MATLAB line with sed: everything after it is commented out (X59, row BQ3).
+- mutateRun: a survivor can be an equivalent mutant (a term multiplied by zero in every test geometry); check one by hand before
+  blaming the tool.
 - Calibre's Python (calibre-debug) runs with asserts switched off: a patch script must check with `if ...: raise SystemExit(...)`,
   not with assert (found in X58: a replacement that matched twice went through).
 - The Read tool cannot render PDF pages here (pdftoppm not on PATH); text of a born-digital PDF: "/c/Program Files/Calibre2/ebook-convert.exe" in.pdf out.txt.

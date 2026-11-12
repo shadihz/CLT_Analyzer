@@ -214,6 +214,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `meshOrder` | private | `m = meshOrder(m,P)` | element order of a quadrilateral mesh: P.order = 9 gives the 9-node MITC9 mesh (plateQuad9, roadmap B5); 4 or absent keeps 4 nodes |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
+| `notchIntoOutline` | private | `out = notchIntoOutline(out,c)` | the outline with a V-notch cut into it (roadmap X59): plateNotchOutline on the bounding box [0 a] x [0 b] of the outline (cutout row |
 | `orientOf` | public | `o = orientOf(xy)` |  |
 | `patchLoad` | private | `F = patchLoad(F,g,box,dof,q)` | force per area q on DOF dof (1 u, 2 v, 3 w) over the rectangle box = [x1 y1 x2 y2]: 2 x 2 Gauss points of each active element inside it |
 | `plateAccuracy` | public | `acc = plateAccuracy(P,Res,h,lin,cv,locs)` | PLATEACCURACY  accuracy report of a static plate result: model-form limits, discretisation error, singular locations (roadmap A6). |
@@ -320,15 +321,17 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadFrameT` | private | `[T,useT] = quadFrameT(st,nd)` | frame transformation U = T*U' to the edge frames of the constrained nodes (identity, useT false, without inclined constraints) |
 | `quadLock` | private | `[owner,fixed] = quadLock(st,owner,fixed)` | fix the requested components of each pair (in the frame of the node) and record their owners |
 | `quadMG` | private | `[M,Kg] = quadMG(m,I,N0)` | global consistent mass matrix M (inertias I = [I0 I1 I2] of plateInertia; [] = not wanted) and geometric stiffness matrix Kg (N0 = |
+| `quadMass` | private | `M = quadMass(PQ,m)` | consistent mass matrix of a general mesh (quadMG) after checking the mass per area PQ.I: it must be positive definite (rotary inertia included) |
 | `quadModal` | private | `Res = quadModal(PQ,m,T,free,Kf,nk)` | free vibration on a general mesh: the lowest nk natural frequencies above 0.01 Hz (shifted eigenproblem, as plateModal), mode |
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
 | `quadPoints` | private | `[N,Gx,Gy,w] = quadPoints(xy)` | integration points of one element of a general mesh for the mass and geometric matrices: N shape functions (points x nodes), |
 | `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |
 | `quadRun` | private | `Res = quadRun(PQ,P)` | the run of a general-mesh wrapper (roadmap X58): P.analysis 'modal' or 'buckle' goes to plateEigQ (linear: P.nlin is not used, as |
-| `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd)` | solution in the edge frames Up: linear, or large deflection (von Karman; not with inclined constraints or hygrothermal loads). |
+| `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T)` | solution in the edge frames Up: linear, transient (PQ.analysis = 'transient', PQ.trans as plateSolve; tr = plateNewmark history, Up at |
 | `quadSprings` | private | `springF = quadSprings(F,T,Up,free,inpl,ks,nd)` | in-plane loads must be carried by constraints, not by the weak springs: springF = their global force; an error when they carry |
 | `quadStab` | private | `[Kf,ks,inpl] = quadStab(PQ,K,Kf,free,nn)` | weak in-plane springs (PQ.stab, default on) on the free u, v DOF inpl (positions in free), stiffness ks = 1e-9 x mean u diagonal |
 | `quadSurfaceLoads` | private | `[sl,NMv] = quadSurfaceLoads(PQ)` | surface loads as rows [qx qy qz x1 y1 x2 y2] (pressure and in-plane patches) and the hygrothermal resultants NMv (6 x 1) |
+| `quadTransient` | private | `[Uf,tr] = quadTransient(PQ,m,Kf,Fp,free,T,nlOn)` | linear transient response on a general mesh (roadmap X59), as plateTransient on the grid: Newmark on the free DOF (edge frames), |
 | `rayleighC` | private | `[C,ray,z] = rayleighC(o,w,M,K)` | Rayleigh damping C = ray(1) M + ray(2) K with ratio z = o.zeta matched at the first two frequencies w (stiffness-proportional with one) |
 | `recoverMech` | private | `Rec = recoverMech(Rec,F,MG,rowmax,n)` | governing mechanism of the mechanism-based criterion (crit 6); delamination (mechanism 6) governs where its index is larger |
 | `recoverMesh` | private | `[quad,mesh,E,nx,ny,Gqx,Gqy] = recoverMesh(Res)` | mesh of a plate result: quadrilateral (plateSolveQ, with centroid gradient operators Gqx, Gqy) or structured grid (nx x ny) |
