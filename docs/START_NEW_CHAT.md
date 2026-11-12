@@ -65,7 +65,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   plateErrorQ integrates the error exactly; rows BR1-BR8 (ZZ 1992 L-shape: effectivity 0.987), G115-G117.
 - X61 done: transverse shear and the nine-node element in plateErrorQ, point supports on adapted meshes; rows BS1-BS8 (ZZ 1989
   plate checks, Arnold-Falk layer), G118.
-- NEXT: choose from ROADMAP 'Future possibilities' (X50, X60, X62). billion-context installed 2026-11-12 (bili CLI in ~/.local,
+- NEXT (user, 2026-11-12): X50, then X60, then X62, planned in docs/plans/X50.md, X60.md, X62.md (the user approves each plan). billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X62 (X1, X7, X27, X49, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Natural next steps: X50 (large
   deflection on 9-node meshes), X60 (leftovers of X59), X62 (leftovers of X61). Asked for and not obtained: Liew and Lam 1990,

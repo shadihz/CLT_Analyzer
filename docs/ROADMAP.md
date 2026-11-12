@@ -155,6 +155,9 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 | K.M. Liew, K.Y. Lam, Application of two-dimensional orthogonal plate function to flexural vibration of skew plates, J. Sound Vib. 139 (1990) 241-252 (DOI to verify) | liew_lam1990.pdf | X60 | published frequencies of skew plates for the four-sided plate |
 | K. Nagaya, Simplified method for solving problems of vibrating plates of doubly connected arbitrary shape, Part II, J. Sound Vib. 74 (1981) 553-564 | nagaya1981.pdf | X60 | the edge conditions of the opening in Lam 1989 Table 3 (square plate with a held square opening) |
 | M.L. Williams, Surface stress singularities resulting from various boundary conditions in angular corners of plates under bending, Proc. 1st US National Congress of Applied Mechanics (1952) 325-329 (no DOI) | williams1952_plates.pdf | X62 | the singular exponent at a re-entrant plate corner (could not be obtained, 2026-11-12) |
+| S. Levy, Bending of rectangular plates with large deflections, NACA Report 737 (1942) (NASA Technical Reports Server, no DOI) | levy1942.pdf | X50 | large-deflection centre deflection and membrane stresses of simply supported square plates (row BT3) |
+| J.N. Reddy, Geometrically nonlinear transient analysis of laminated composite plates, AIAA J. 21 (1983) 621-629, DOI 10.2514/3.8121 | reddy1983_nonlinear.pdf | X60 | large-deflection transient response (row BU4) |
+| H.U. Akay, Dynamic large deflection analysis of plates using mixed finite elements, Comput. Struct. 11 (1980) 1-11, DOI 10.1016/0045-7949(80)90142-X | akay1980.pdf | X60 | large-deflection transient response of plates (row BU4) |
 
 ## Open questions (all closed 2026-11-10)
 1. ANSYS-like interpretation (including time-history playback): settled by building it (phases A-F; transient playback in E7).
