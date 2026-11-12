@@ -1988,6 +1988,10 @@ applyScale();
         end
         ro_ = shearLaws(S.M); if ~isempty(ro_) && any(ro_(:,1) > 0), Pin.sec = struct('R',S.R,'L',S.L,'ro',ro_,'steps',10); end   % nonlinear in-plane shear in the plate (option 7, roadmap E9)
         Pin.order = ddOrder.Value;                        % element order of the quadrilateral meshes (roadmap B5)
+        if Pin.mapOn && strcmp(ddMesh.Value,'error')      % error-target mesh on the general meshes (roadmap X7 / X53): kept until the model changes
+            if isempty(S.adapt), [S.adapt.P,ad_] = plateMeshAdaptQ(Pin,edTarget.Value/100); S.adapt.lines = ad_.lines; end
+            for mk_ = {'triField','tri','st','map'}, if isfield(S.adapt.P,mk_{1}), Pin.(mk_{1}) = S.adapt.P.(mk_{1}); end, end
+        end
     end
 
     function g = readGeometry()
@@ -2063,10 +2067,14 @@ applyScale();
     function updateMeshInfo()
         % one-line mesh summary under the mesh controls (element count, DOF, element sizes, aspect ratio)
         auto_ = ~strcmp(ddMesh.Value,'manual'); grid_ = ~cbQuad.Value && ~cbMap.Value && ~cbTri.Value;
-        ddMesh.Enable = grid_; edTarget.Enable = grid_ && strcmp(ddMesh.Value,'error');
+        edTarget.Enable = strcmp(ddMesh.Value,'error');
         ddGx.Enable = ~(auto_ && grid_); ddGy.Enable = ddGx.Enable;
         if auto_ && grid_
             lblMesh.Text = sprintf('Auto mesh (%s): the node lines are placed at SOLVE PLATE, starting from %d x %d elements; the report lists them.',ddMesh.Value,round(edNx.Value),round(edNy.Value));
+            lblMesh.FontColor = [0.25 0.25 0.25]; return;
+        end
+        if ~grid_ && strcmp(ddMesh.Value,'error')               % general meshes (roadmap X7 / X53)
+            lblMesh.Text = sprintf('Auto mesh (error target %g %%): the mesh set below is the start mesh; SOLVE PLATE adapts it (the report lists the rounds).',edTarget.Value);
             lblMesh.FontColor = [0.25 0.25 0.25]; return;
         end
         if cbTri.Value                                           % free outline (roadmap X51): the triangle count follows from h at SOLVE PLATE
@@ -2788,6 +2796,9 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
             [Nt_,xr_,yr_] = plateRimStress(Res,Rec); [Ntm_,ir_] = max(abs(Nt_));
             if Ntm_ > 1e-9, o{end+1} = sprintf('Edge of the hole / notch: largest tangential membrane resultant |N_t| = %.4g N/mm (mean stress %.4g MPa) at (%.2f, %.2f), extrapolated to the edge. Divide by your nominal resultant for Kt.',Ntm_,Ntm_/S.R.h,xr_(ir_),yr_(ir_)); end   % zero in pure bending
         end
+        if ~isempty(S.adapt), o = [o S.adapt.lines];
+        elseif strcmp(ddMesh.Value,'scenario'), o{end+1} = 'Mesh advisor (scenario rules) works on the rectangular grid only: the mesh as set is used (choose auto: error target).';
+        end
     end
 
     function o = ptGridHeader(Res)
@@ -3225,7 +3236,7 @@ end
             edA,'Plate length along x [mm]'; edB,'Plate width along y [mm]'; ...
             edNx,'Elements along x (2-100)'; edNy,'Elements along y (2-100)'; ...
             ddTheory,'First-order shear theory (FSDT) is the default. Refined zigzag theory (RZT) lets the in-plane displacement kink at every ply interface: checked against 3-D elasticity, sandwich 0.7 % (FSDT 3.4 %) at side / h = 4, stresses 0.4 % (FSDT 14 %) at 10. Linear static on the rectangular grid only'; ...
-            ddMesh,'Manual: the grading above. Auto, scenario rules: small elements at holes, cutouts, notch roots, point loads and supports, clamped or fixed edges (same element count; size ratio as set). Auto, error target: also solves, estimates the error and refines until the target is met (rectangular grid only)'; ...
+            ddMesh,'Manual: the grading above. Auto, scenario rules: small elements at holes, cutouts, notch roots, point loads and supports, clamped or fixed edges (same element count; size ratio as set). Auto, error target: also solves, estimates the error and refines until the target is met (rectangular grid; free outline, four-sided plate and exact hole mesh: Zienkiewicz-Zhu estimate, roadmap X7 / X53)'; ...
             edTarget,'Target of the estimated discretisation error in the energy norm [%] (accuracy policy: 5 % for local stresses)'; ...
             ddGx,'Mesh grading along x: small elements where the stresses change fastest (edges, supports, loads, holes)'; ddGy,'Mesh grading along y'; edGr,'Ratio of the largest to the smallest element along a graded direction (1 = uniform, 3-6 is typical; more than about 10 makes elements slender)'; ...
             edP,'Uniform pressure [MPa = N/mm^2], positive along +z'; edNm,'Number of eigen modes to compute (1-20)'; ...
