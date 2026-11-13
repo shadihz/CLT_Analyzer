@@ -13,9 +13,9 @@ while (-not $p.HasExited) {
         if (-not $p.WaitForExit($GraceSeconds * 1000)) {
             Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-            Add-Content $Log "runBatch: stopped MATLAB $GraceSeconds s after the end marker (shutdown wait)"
+            Write-Output "runBatch: stopped MATLAB $GraceSeconds s after the end marker (shutdown wait)"
         }
         break
     }
 }
-Add-Content $Log ("runBatch: done " + (Get-Date -Format 'HH:mm:ss'))
+Write-Output ("runBatch: done " + (Get-Date -Format 'HH:mm:ss'))
