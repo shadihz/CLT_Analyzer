@@ -1,5 +1,14 @@
 # Change log (validation-relevant)
 
+## sprint 8: X64, leftovers of X60 (test-first)
+- Papers: Lam, Hung, Chow 1989 Table 5 (cutout positions measured on Fig. 2 at 300 dpi: a/5..2a/5 and 3a/5..4a/5). The supplied nagaya1981.pdf is Part I (derivation, ring plate); Lam's Table 3 needs Part II (J. Sound Vib. 74, 553-564: ROADMAP "Papers to obtain"). Plan: docs/plans/X64.md; sources: validation/benchmarks/lam1989.source.txt.
+- Checks BW1, BW3, BW4 (group BW). BW2 (Table 3) left out: Nagaya Part II not supplied (X65).
+- Reactions of a large-deflection transient: fint(U) - F at the state of the peak (plateStaticSolve, quadSolve; plateSolve takes fint whenever it is there). Before, K U - F missed the membrane force of immovable supports (BW3 red at 1.87 on the grid and the four-sided plate; now 5.9e-5).
+- outlineCrossing: two collinear non-adjacent edges touch only if they overlap (bounding-box test). A U-shaped outline whose top edges lie on one line was refused before.
+- Disclosed: BW1 first asked for modes 1-4 within 3 % of the nearer computed column and failed at 6.2 %: our mode 4 (142.5) is symmetric about both axes and is in neither published list (the listed 4th is our 5th, by the frequency ratio to mode 1), and our mode 3 lies between the columns (7 % apart), 3.3 % from the nearer. BW1 now checks modes 1, 2, 3, 5 against the measured frequencies within 3 % (2.4 %). BW3 in the plan was |loads + reactions| < 1e-6 at the peak of a step load: that cannot hold, loads + reactions = inertia force (measured -0.54 linear, 0.40 nonlinear); BW3 compares the reactions at the end of a slow ramp with the static large-deflection ones instead (first undamped: 3.15 %, the peak of the residual oscillation is 1.7 % above the static deflection; 5 % damping added, 2 % kept).
+- Levers: complexity outlineCrossing 6, plateStaticSolve 8, quadSolve 6, plateSolve 9, plateSolveQ 9; dryer 0 function pairs >= 0.8; mutation of outlineCrossing 17 of 18 killed (one equivalent: 1:n - 2 -> 1:n + 2 leaves the inner loop empty); the fint lines of plateStaticSolve / quadSolve not mutated (only the slow ramp row kills them: X65); pkgtool ALL CHECKS PASSED.
+- Full run after X64: runAll with the GUI test: runValidation 615 of 615, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 123 of 123, dependency check 450 files.
+
 ## sprint 8: X62, leftovers of X61 (test-first)
 - Papers: Sinclair 1999 and Burton-Sinclair 1986 in place of Williams 1952 (not obtainable); ZZ 1989 Figs. 5-7. Plan: docs/plans/X62.md.
 - Checks BV0-BV5, G123; BS6 changed. BV0: L-shape rates 0.764 0.754 0.619 between Sinclair's corner exponent 0.5445 (solved in the row) and 1, falling; BV1 soft support a/t = 10: wider layer (ratio 0.760); BV2 two free edges, 2 %: free-edge elements 0.245 of the median; BV3 30 deg skew plate, soft support: error exponent 0.720 (ZZ 0.7).
