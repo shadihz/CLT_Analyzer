@@ -1,5 +1,13 @@
 # Change log (validation-relevant)
 
+## sprint 8: X63, large deflection on triangle meshes (test-first)
+- Plan: docs/plans/X63.md. Papers: Levy 1942 (NACA TN 846) Table IX, as BT3. None new.
+- Large deflection (static and transient) on the free outline, MITC3 and MITC3+: plate/private/triPre puts membrane, bending and the von Karman terms at the centroid (exact on a 3-node triangle: w linear, the in-plane strain constant, the MITC3+ bubble curvature integrates to zero) and the rest of the linear element (tied shear, condensed bubble) into a constant element matrix pre.Kx; plateQuadPre(m, PQ) dispatches to it, plateNLAssembleQ adds Kx, nlPrepQ no longer refuses triangles. The GUI's free outline runs large deflection (G124).
+- Checks BY1-BY5, G124; BO5 and BK11 changed (they checked the refusal). BY2 Levy within 0.39 %, BY3 four-sided plate within 0.17 %, BY4 transient end 3e-5 and reactions 8e-5, BY5 (X50 leftover) grid against the four-sided plate with |Nxy| 1.62 N/mm at w = h: 5e-15.
+- Disclosed: BY5 first ran at w = 0.37 h (load 0.02); raised to 0.1 (w = 0.99 h) to match the row text before the commit. The 8-node serendipity element Q8 is dropped (X50 recommendation: no gain over MITC9).
+- Levers: complexity triPre 2, plateQuadPre 6, plateNLAssembleQ 4, nlPrepQ 4, plateSolveTri 5; dryer 0 pairs >= 0.8; mutation with fast scripts: triPre 7 / 7, nlPrepQ 3 / 3, plateNLAssembleQ 36 / 39 with the triangle checks (zero-energy and tangent consistency) and 33 / 39 with BY5: the X50 Nxy sign mutants are now killed; the survivors are shear or tangent-only terms the other script kills, and the act mask (equivalent); pkgtool ALL CHECKS PASSED.
+- Full run after X63: runAll with the GUI test: runValidation 627 of 627, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 124 of 124, dependency check 458 files.
+
 ## sprint 8: X65, leftovers of X62 and X64 (test-first)
 - Papers: Nagaya 1981 Part II (BW2), Huang, McGee, Leissa, Kim 1995 Table 5 at 60 / 75 deg (BX1, BX2; 30 / 45 deg were already in BU10), Chia 1980 Nonlinear Analysis of Plates eq. 4-129 (BX6; replaces the plot reading of Reddy 1983 planned in stage D). Chia and Sathyamoorthy 1980 (skew plates, one-term Duffing) supplied, not used. Plan: docs/plans/X65.md.
 - Checks BW2, BX1, BX2, BX3, BX5, BX6, BX8. BX4 left out, BX7 not needed (the mutation gaps were in the test scripts, not in the code).

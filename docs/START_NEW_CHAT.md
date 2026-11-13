@@ -43,8 +43,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X65, 2026-11-13): runAll with the GUI test:
-  runValidation 622, runSmokeTest 36, runBenchmarks 39, dependency check 457 files, runGuiTest 123: all PASS.
+- Branch main, nothing pushed (the user pushes). Last full run (after X63, 2026-11-13): runAll with the GUI test:
+  runValidation 627, runSmokeTest 36, runBenchmarks 39, dependency check 458 files, runGuiTest 124: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
 - X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
@@ -76,8 +76,10 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   outline edges (BW4); Table 3 needs Nagaya 1981 Part II (not supplied). huang1995_rhombic_plates.pdf (the rhombic paper) arrived.
 - X65 done: BW2 (Nagaya Part II, clamped against Irie), BX1-BX3 (Huang 60 / 75 deg, corner attractors, inverse corner map), BX5 (radial
   grading), BX6 (Chia 1980 period ratio), BX8 (rigid-mode filter modalKeep). No paper wanted now.
-- NEXT: X66 (leftovers of X65), X63 (triangles with large
-  deflection). billion-context installed 2026-11-12 (bili CLI in ~/.local,
+- X63 done: large deflection on triangle meshes (BY1-BY5, G124; triPre: centroid von Karman terms plus a constant element matrix);
+  Q8 dropped.
+- NEXT: X66 (plan docs/plans/X66.md, leftovers of X65; wants an independent SS ring-plate paper for stage E).
+  billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
   Not obtained: Williams 1952 (ROADMAP 'Papers to obtain').

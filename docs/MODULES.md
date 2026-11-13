@@ -230,7 +230,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `nearDist` | private | `d = nearDist(A,B)` | distance of every point of A (n x 2) to the nearest point of B (k x 2): a distance matrix when small, else the Delaunay |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
 | `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
-| `nlPrepQ` | private | `m = nlPrepQ(PQ,m,useT)` | large deflection on a general mesh (static and transient): refusals (triangles, inclined constraints, hygrothermal loads) and the |
+| `nlPrepQ` | private | `m = nlPrepQ(PQ,m,useT)` | large deflection on a general mesh (static and transient): refusals (inclined constraints, hygrothermal loads; triangles accepted since X63) and the |
 | `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |
@@ -293,7 +293,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateQuadCov` | private | `r = plateQuadCov(xy,xp,ep,which)` | covariant transverse shear strain row (1 x 20) at the natural point (xp,ep): which = 1: gamma_xi = w,xi + x_xi bx + y_xi by, |
 | `plateQuadGradient` | private | `[Gx,Gy] = plateQuadGradient(m)` | sparse operators (E x E) that give the x and y gradient of an element-centre field on a quadrilateral mesh: weighted least-squares fit of a |
 | `plateQuadMesh` | public | `m = plateQuadMesh(X,quads)` | PLATEQUADMESH  mesh object of a general quadrilateral plate mesh (roadmap B2): coordinates, connectivity and quality data. |
-| `plateQuadPre` | private | `pre = plateQuadPre(m)` | geometry data of a quadrilateral mesh that the nonlinear assembly needs at every iteration, computed once: for each Gauss point k |
+| `plateQuadPre` | private | `pre = plateQuadPre(m,PQ)` | geometry data of a quadrilateral mesh that the nonlinear assembly needs at every iteration, computed once: for each Gauss point k |
 | `plateQuadShape` | private | `[N,Nxi,Net] = plateQuadShape(xi,et)` | bilinear shape functions of the 4-node quadrilateral and their derivatives with respect to the natural coordinates (1 x 4 each); |
 | `plateQuadStrain` | private | `e6 = plateQuadStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centres (natural point 0,0) of a quadrilateral mesh; Ue = element DOF vectors (E x 20), |
 | `plateQuery` | public | `q = plateQuery(Res,Rec,x,y)` | PLATEQUERY  everything at a point of a plate result (roadmap C5): the nearest node and the element that holds the point. |
@@ -401,6 +401,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `triLattice` | private | `Xi = triLattice(loops,P,hmax,keep)` | interior nodes: equilateral lattice of spacing hmax inside the outline (loops{1}) and outside the holes, kept 0.6 hmax away from the |
 | `triLoop` | private | `[P,C] = triLoop(V,hmax,off,hfun)` | boundary points of one closed polygon V (n x 2): every edge split into ceil(length / hmax) equal parts (vertices kept); with a size |
 | `triMeshData` | private | `m = triMeshData(X,T)` | mesh object of a triangle mesh (fields as plateQuadMesh, see plateTriMesh); unused points dropped, elements turned counter-clockwise |
+| `triPre` | private | `pre = triPre(m,PQ)` | nonlinear-assembly data of a triangle mesh (roadmap X63): w is linear on a 3-node triangle, so the von Karman strain and the |
 | `triSizeFun` | private | `[f,hmin,hmx] = triSizeFun(hf,hmax)` | element size function of a size field hf (k x 3 rows [x y h]): linear interpolation, nearest value outside the points, capped at |
 | `triSmooth` | private | `[X,T] = triSmooth(P,Xi,Cn,nf)` | constrained Delaunay triangulation of the fixed points P (first nf nodes, boundary and required points) and the interior nodes Xi, |
 | `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point |
