@@ -76,7 +76,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   outline edges (BW4); Table 3 needs Nagaya 1981 Part II (not supplied). huang1995_rhombic_plates.pdf (the rhombic paper) arrived.
 - X65 done: BW2 (Nagaya Part II, clamped against Irie), BX1-BX3 (Huang 60 / 75 deg, corner attractors, inverse corner map), BX5 (radial
   grading), BX6 (Chia 1980 period ratio), BX8 (rigid-mode filter modalKeep). No paper wanted now.
-- NEXT: X66 (leftovers of X65), X63 (triangles with large deflection), X63 (triangles with large
+- NEXT: X66 (leftovers of X65), X63 (triangles with large
   deflection). billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
