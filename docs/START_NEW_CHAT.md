@@ -43,7 +43,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X67, 2026-11-13; GUI test after X63):
+- Branch main, nothing pushed (the user pushes). Last full run (after X67, 2026-11-13; GUI test run separately):
   runValidation 647, runSmokeTest 36, runBenchmarks 39, dependency check 459 files, runGuiTest 124: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
