@@ -1,0 +1,38 @@
+Sources for rows BZ1 (left out), BZ2 and BZ4 (roadmap X66). Supplied by the user (validation/benchmarks/sources/, kept locally, not in git).
+
+1) C.Y. Chia, M. Sathyamoorthy, Nonlinear vibration of anisotropic skew plates, Fibre Sci. Technol. 13 (1980) 81-95 (supplied as
+   "C.Y. Chia.pdf", scanned). Single-mode Galerkin (one-term mode shape, Duffing equation), von Karman plate, oblique coordinates.
+   - Fig. 1 and eqs. 1-4: x vertical, y (= eta) along the edges of length 2b, zeta at theta from x toward y (edges of length 2a);
+     the filament direction L at phi from x; the stiffness transformation of eq. 3 is the usual one for a fibre rotated from x toward y.
+     In our axes (x = their y): the inclined sides at 90 - theta from x (blRhomb(theta)), the fibres at 90 - phi from x.
+     Orientation check (X66): our linear period of the clamped immovable 30 deg rhombus against phi (8 x 8 nine-node) is lowest near
+     phi = 120-160 and highest near 60 (ratio 1.72), as the CC curve of their Fig. 3 (minimum near 140-150, maximum near 65); the
+     mirror would put the maximum near 120.
+   - Material (p. 89): boron-epoxy, E_L / E_T = 17.7, G_LT / E_T = 0.35, nu_LT = 0.26 (ratios only: T / T0 needs no more).
+   - Edge conditions (eqs. 19-23): CC: w = w,n = 0; immovable (IM): u = v = 0 on all edges. w0 = the central deflection (p. 90, the
+     static Fig. 2 'central deflection w0'; the nondimensional amplitude f = w0 / h).
+   - Fig. 8 (theta = 30 deg, lambda = a / b = 1, phi = 40 deg), curve CC(IM), digitised from the page image at 250 dpi (pdftoppm):
+     axes from the drawn frame (T / T0 0.570 at row 635, 1.000 at row 47; w0 / h ticks every 0.2 at 85.7 px, linear fit), curve
+     centres from the dark-pixel runs of one column: T / T0 = 0.8848 at w0 / h = 1.0, 0.7283 at 1.8 (0.8051 at 1.4). One pixel is
+     0.0007 and the line about 3 px wide: reading error about 0.25 % (the plan asked for 1 %). Row values 0.885 and 0.728.
+   - Ours (BZ4): 8 x 8 nine-node, a/h = 100, start from the first linear mode scaled to w0 at the centre, undamped, 80 steps per
+     linear period: 0.8633 / 0.7075 (12 x 12: 0.8636 / 0.7083): 2.5 % and 2.8 % below the one-term values (tolerance 3 %, fixed in
+     the plan). The one-term solution constrains the shape; the finite element response is free to change shape with amplitude.
+   - Fig. 9 (the only isotropic curve, clamped immovable, lambda = 1.5): the isotropic curve runs inside a bundle of 3-4 lines; not
+     readable to 1 %, not used.
+
+2) W.S. Burton, G.B. Sinclair, On the singularities in Reissner's theory for the bending of elastic plates, J. Appl. Mech. 53
+   (1986) 220-222 (burton_sinclair1986.pdf), Table 1: eigenequations for the six pairs of free, clamped and simply supported edges
+   (their simply supported = w, M_theta and beta_r zero: our hard support), kappa = (3 - nu)/(1 + nu), k = 1, 2. Coded in
+   plate/private/cornerLambda (smallest root above 0 other than 1, real part of complex roots). Checked at nu = 0.3: SS/SS 150 deg
+   0.2000 (= pi/alpha - 1), 120 deg 0.5000; CC 120 deg 1.37 (1.24 if C2 is read as (-1)^(k+1) sin(alpha) / kappa; either way above 1
+   up to 150 deg); FF 150 deg 1.53; CF 90 deg 0.758; CS 120 deg 0.681; FS 130 deg 0.98. The plan's 'clamped limit near 126 deg' is
+   not a crossing of lambda = 1 (no CC root below 1 up to 150 deg): the clamped 120 deg corner is not graded either way.
+   - BZ1 (left out): the largest principal moment (plateErrorQ patch recovery) along the bisector of the 150 deg hard-support corner
+     of the 30 deg rhombus (blRhomb(60)), Auto scenario at ratio 256, nine-node 32 / 64 / 96: slope of log |M| against log r at
+     r = 1-10 % of the side -0.510 / -0.479 / -0.468 (a/h 1000), -0.506 / -0.489 (a/h 100); expected -0.8, band [-0.95, -0.65]:
+     stable but outside: the regular part of the moment dominates there. At r = 0.2-2 %: -0.925 / -0.905 / -0.889 (not a range the
+     plan fixed; offered to the user as a new row). The 4-node meshes moved by 0.11 between 32 and 64.
+   - The BV3 plate (b = 30 in its corner list) has 120 deg obtuse corners: Burton-Sinclair give 0.5 there, not the 0.2 quoted until
+     X66 (0.2 belongs to the 150 deg corner of the 30 deg rhombus, Huang's 60 deg skew); its hard-support energy rates 0.762 0.686
+     0.617 (meshes 8-128) fall toward 0.5.

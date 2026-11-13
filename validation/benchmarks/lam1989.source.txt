@@ -38,6 +38,12 @@ general meshes: plateSolveSkew, plateSolveTri, plateSolveHole through plateSolve
      Ours, simply supported (hard): grid 50 / 100 / 200: 77.57 / 75.61 / 74.17 (rate 0.44 from the re-entrant corners of the opening,
      extrapolated 70.2); triangles 78.45 / 77.26; the lowest mode is symmetric. 15 % above Nagaya and Lam (60.87): not explained,
      not checked (an independent reference for the simply supported ring-shaped square plate is still missing).
+   - X66 stage E: R. Ali, S.J. Atwal 1980 (Comput. Struct. 12, 819-823; supplied as AliandAtwal1980.pdf, scanned) arrived, but its
+     square cutouts are free (Tables 1-3: simply supported outside, free opening; 0.2a x 0.2a: 18.446 finite elements, 20.340
+     Rayleigh, omega a^2 sqrt(rho t / D), a = side); Nagaya's ring plate holds the inner edge too. Not the same problem: row BZ5 left
+     out. Liewetal.2003.pdf is another paper (Liew and Yang, thermal post-buckling of FGM plates, J. Appl. Mech. 71, 2004), and so is
+     LiewChenReddy2003.pdf (mesh-free buckling, CMAME 193, 2004); the Liew, Kitipornchai, Leung, Lim 2003 cut-out paper is still
+     missing.
 2) Rows BQ2-BQ5 (transient response): agreement with plateSolve on the same rectangle (BQ2, Newmark of roadmap E7, rows AX), the
    single-mode results of an undamped step (BQ3: dynamic amplification 2, peak at an odd multiple of T1/2, T1 from the natural
    frequency analysis of the same mesh), playback of the saved states (BQ4) and the refusals (BQ5). No published value.

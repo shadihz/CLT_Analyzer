@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','BY','CS','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','BY','BZ','CS','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -2926,11 +2926,11 @@ for j = 1:2
 end
 PA = rmfield(PK,{'corners','map'}); PA.cons = cw; PA.outline = C; PA.tri = [a/4 1]; PA.cut = z; PA.triOn = true; [~,aK,RK] = plateMeshAdaptQ(PA,0.05);
 thK = aK.eta(end)/sqrt(max(0,1 - RK.F(:)'*RK.U(:)/Uinf));
-% BV3 first also asked: hard-support exponent in [0.15, 0.5] (Burton-Sinclair lambda = 0.2) and effectivity in [0.8, 1.3] against the eq.-28 energy.
+% BV3 first also asked: hard-support exponent in [0.15, 0.5] (Burton-Sinclair lambda = 0.2; X66: the 120 deg obtuse corners of this plate give 0.5) and effectivity in [0.8, 1.3] against the eq.-28 energy.
 % Measured: hard 0.762 (meshes 8-32 do not reach the asymptotic corner rate), effectivity 1.568 (the energy is extrapolated from four-node
 % four-sided meshes, the adapted mesh is MITC3+; ZZ also overestimate, 1.18-1.37, until the soft-support layer is resolved): recorded, X65
-rows(end+1,:) = rec('BV3 ZZ 1989 Fig. 7, 30 deg skew plate (a/t = 100), soft support: error exponent in h from three uniform meshes (eq. 28 extrapolation) in [0.45, 0.95] (ZZ: slope 0.35 against N, 0.7 in h) and the plate adapted to 5 % meets the target; reported, not checked: the hard-support exponent (Burton-Sinclair lambda = 0.2) and the effectivity (1 if a check fails)',0, ...
-    ~(ex(1) >= 0.45 && ex(1) <= 0.95 && aK.met),0,sprintf('exponent soft %.3f, hard %.3f (lambda 0.2); adapted %d rounds, %d elements, effectivity %.3f',ex(1),ex(2),numel(aK.eta),RK.mesh.E,thK));
+rows(end+1,:) = rec('BV3 ZZ 1989 Fig. 7, 30 deg skew plate (a/t = 100), soft support: error exponent in h from three uniform meshes (eq. 28 extrapolation) in [0.45, 0.95] (ZZ: slope 0.35 against N, 0.7 in h) and the plate adapted to 5 % meets the target; reported, not checked: the hard-support exponent (Burton-Sinclair lambda = 0.5 at its 120 deg obtuse corners; 0.2 was quoted for 150 deg until X66) and the effectivity (1 if a check fails)',0, ...
+    ~(ex(1) >= 0.45 && ex(1) <= 0.95 && aK.met),0,sprintf('exponent soft %.3f, hard %.3f (lambda 0.5); adapted %d rounds, %d elements, effectivity %.3f',ex(1),ex(2),numel(aK.eta),RK.mesh.E,thK));
 % Auto scenario rules on the general meshes (X62 stage B): plateScenarioQ
 P4 = mk(1,blSS(a,a,'Simply supported (hard)')); P4.tri = [a/10 1]; P4.pts = [30 40 0 0 -1 0 0]; [Q4,why4] = plateScenarioQ(P4,4);
 m4 = plateTriOutlineMesh(sq,z,Q4.tri,[30 40],Q4.triField); m0 = plateTriOutlineMesh(sq,z,P4.tri,[30 40]); h4 = sz(m4);
@@ -3047,7 +3047,7 @@ function [rows,ws] = v_BX(rows)
 % BX. leftovers of X62 and X64 (roadmap X65): strongly skewed rhombic plates (Huang, McGee, Leissa, Kim 1995 Table 5), the rigid-mode
 % filter of the free vibration, corner grading, Chia 1980 (BX6), radial grading (BX5). Tolerances fixed before the first run
 % (docs/plans/X65.md). BX4 left out: the hard-support energy rate on uniform 30 deg meshes 8-128 is 0.762 0.686 0.617, still far from
-% Burton-Sinclair lambda = 0.2 (pre-asymptotic; grading at a fixed ratio shrinks the singular part and hides it further).
+% Burton-Sinclair lambda = 0.5 at its 120 deg corners (0.2 quoted until X66; pre-asymptotic, falling toward 0.5; grading at a fixed ratio shrinks the singular part and hides it further).
 PS = blRhomb(75,24);
 R = plateSolveSkew(PS);
 rows(end+1,:) = rec('BX8 rigid-mode filter: a simply supported 75 deg rhombic plate with u, v free everywhere (uniform 24 x 24 nine-node, thin): the three in-plane rigid-body modes are counted and the lowest returned mode is a bending mode (first: an in-plane rigid mode at 0.03 Hz passed the absolute 0.01 Hz threshold) (1 if a check fails)',0, ...
@@ -3079,11 +3079,7 @@ RM = plateSolveSkew(PC); T0 = 1/RM.modal.f(1); U1 = RM.modal.U(:,1); U1 = U1/max
 B = 3*((3 - nu^2)*2 + 4*nu); eT = zeros(1,2); gT = cell(1,2); Wm = [0.5 1];
 for k = 1:2
     kap2 = 1/(2 + 32/(Wm(k)^2*B)); ch = 2/pi*2*ellipke(kap2)/sqrt(4 + Wm(k)^2*B/4);    % eq. 4-129 with lambda = 1 (MATLAB ellipke takes m = kappa^2)
-    Pt = PC; Pt.analysis = 'transient'; Pt.nlin = struct('on',true,'tol',1e-9,'maxit',30);
-    Pt.trans = struct('hist','none','td',0,'T',3*T0,'dt',T0/80,'zeta',0,'probe',[a a]/2); Pt.trans.U0 = Wm(k)*U1; RT = plateSolveSkew(Pt);
-    w = RT.trans.wp; t = RT.trans.t; iz = find(w(1:end-1).*w(2:end) <= 0 & w(1:end-1) ~= 0);
-    tz = t(iz) - w(iz).*(t(iz + 1) - t(iz))./(w(iz + 1) - w(iz)); Tn = 2*mean(diff(tz));   % zero crossings (linear interpolation): half periods
-    eT(k) = abs(Tn/T0/ch - 1); gT{k} = sprintf('W = %g: %.4f against %.4f',Wm(k),Tn/T0,ch);
+    Tn = blPeriod(PC,Wm(k)*U1,T0,[a a]/2); eT(k) = abs(Tn/ch - 1); gT{k} = sprintf('W = %g: %.4f against %.4f',Wm(k),Tn,ch);
 end
 rows(end+1,:) = rec('BX6 Chia 1980 eq. 4-129: large-amplitude free vibration of an immovably simply supported square (four-sided plate 8 x 8 nine-node, a/h = 100, start from the first mode shape, undamped): the period ratio T / T0 at amplitudes w / h = 0.5 and 1 within 2 % of the one-term solution (largest relative difference)',0, ...
     max(eT),0.02,strjoin(gT,'; '));
@@ -3095,6 +3091,49 @@ h5 = sqrt(4*m5.area/sqrt(3)); near = hypot(m5.xc - 30,m5.yc - 40) < 10;
 rows(end+1,:) = rec('BX5 Auto scenario on the free outline with a point load at (30, 40) (h = a/10, ratio 4, the BV4 case): radial grading keeps the median element size within 10 mm of the load at most h/2 and the element count at most 1.5 times the uniform mesh (BV4: 4.6 times with the line grading) (1 if a check fails)',0, ...
     ~(median(h5(near)) <= 0.5*a/10 && m5.E <= 1.5*m0.E),0,sprintf('median size near the load %.2f mm, %d elements against %d uniform (%.2f times); %s',median(h5(near)),m5.E,m0.E,m5.E/m0.E,strjoin(why5,', ')));
 ws = struct();
+end
+
+function [rows,ws] = v_BZ(rows)
+% BZ. leftovers of X65 (roadmap X66): corner attractors only at singular corners (Burton and Sinclair 1986 Table 1), inclined clamped
+% edges in the grid advisor. Tolerances fixed before the first run (docs/plans/X66.md). BZ1 left out: the slope of log |M| against
+% log r at the 150 deg hard-support corner is -0.47 to -0.51 at r = 1-10 % of the side on 32-96 nine-node graded meshes (stable, a/t
+% 100 and 1000) against -0.8: the regular part dominates there (-0.89 to -0.93 at 0.2-2 %, a range the plan did not fix).
+P1 = blRhomb(30,8); P1.quadOn = true; [~,w1] = plateScenarioQ(P1,16);                 % 60 deg rhombus: corners 120 deg, hard simple supports
+P2 = P1; for k = 1:4, P2.cons(k).dof = typeFlags('Clamped','h'); end; [~,w2] = plateScenarioQ(P2,16);
+P3 = blRhomb(60,8); P3.cons = P3.cons([1 4]); P3.quadOn = true; [Q3,w3] = plateScenarioQ(P3,16);   % sides 1, 2 free: corner 2 (150 deg) free / free
+crn = @(w) w(contains(w,'corner')); c1 = crn(w1); c3 = crn(w3);
+ok = numel(c1) == 2 && all(contains(c1,'lambda 0.50')) && isempty(crn(w2)) && numel(c3) == 1 && contains(c3{1},'lambda 0.20') ...
+    && min(diff(Q3.st{1})) < 0.5/8 && Q3.st{1}(2) < 1 - Q3.st{1}(end-1);    % graded at s = 0 (corner 4) only
+rows(end+1,:) = rec('BZ2 Auto scenario on rhombic plates, corners graded only where Burton-Sinclair 1986 give lambda < 1: 60 deg rhombus hard simply supported (two 120 deg corners, lambda 0.5), the same clamped (no corner), 30 deg rhombus with sides 1, 2 free (150 deg free / free corner not graded, the simply supported one with lambda 0.2 graded); the report names the exponent (1 if a check fails)',0, ...
+    ~ok,0,sprintf('%s | %s | %s',strjoin(w1,', '),strjoin(w2,', '),strjoin(w3,', ')));
+[ABD,As] = blIso(1e4,0.3,1); z = zeros(0,6); cl = typeFlags('Clamped','h');
+P = struct('a',100,'b',60,'nx',20,'ny',20,'ABD',ABD,'As',As,'cons',struct('x1',20,'y1',10,'x2',60,'y2',40,'dof',cl,'row',1),'cut',z,'pts',zeros(0,7));
+[xs,ys,why] = plateMeshAdvice(P,4); dx = diff(xs); dy = diff(ys); xm = (xs(1:end-1) + xs(2:end))/2; ym = (ys(1:end-1) + ys(2:end))/2;
+okI = max(dx(xm > 20 & xm < 60)) < min(dx(xm < 10 | xm > 70)) && max(dy(ym > 10 & ym < 40)) < min(dy(ym > 50)) && any(contains(why,'inclined'));
+P.cons = struct('x1',0,'y1',50,'x2',100,'y2',50,'dof',cl,'row',1); [xh,yh] = plateMeshAdvice(P,4);
+[dh,ih] = min(diff(yh)); okH = max(abs(diff(xh) - 5)) < 1e-9 && abs(mean(yh(ih:ih + 1)) - 50) < dh && dh < 3/2;   % the smallest y element at 50 (no line exactly there)
+rows(end+1,:) = rec('BZ3 grid advisor: a clamped edge from (20, 10) to (60, 40) on a 100 x 60 plate grades x toward 20-60 and y toward 10-40 (the elements there smaller than all elements away from the ranges) and the report names it; a horizontal clamped edge y = 50 keeps today''s attractor (x uniform, y graded to 50) (1 if a check fails)',0, ...
+    ~(okI && okH),0,sprintf('inclined: dx %.2f-%.2f, dy %.2f-%.2f; %s',min(dx),max(dx),min(dy),max(dy),strjoin(why,', ')));
+% Chia and Sathyamoorthy 1980 Fig. 8 (benchmarks/chia1980.source.txt): boron-epoxy rhombus theta = 30 deg, lambda = 1, fibres phi = 40 deg
+% from their x toward y (50 deg from our x, orientation checked with their Fig. 3), all edges clamped and immovable, one-term solution
+ET = 1e4; EL = 17.7*ET; G = 0.35*ET; v = 0.26; mu = 1 - v^2*ET/EL; Q = [EL/mu v*ET/mu 0; v*ET/mu ET/mu 0; 0 0 G];
+m = cosd(50); n = sind(50); Tr = [m^2 n^2 2*m*n; n^2 m^2 -2*m*n; -m*n m*n m^2-n^2]; Qb = Tr\Q*diag([1 1 2])*Tr/diag([1 1 2]); Qb = (Qb + Qb')/2;
+PC = blRhomb(30,8); PC.ABD = blkdiag(Qb,Qb/12); PC.As = 5/6*G*eye(2); PC.nmodes = 1; PC.I = 2e-9*[1 0 1/12]; PC.stab = false;
+PC.cons = rmfield(PC.cons,'tang'); for k = 1:4, PC.cons(k).dof = true(1,5); end   % all DOF held: no tangent direction needed (large deflection refuses tang)
+pc = mean(PC.corners); RM = plateSolveSkew(PC); T0 = 1/RM.modal.f(1); [~,ic] = min(hypot(RM.X - pc(1),RM.Y - pc(2))); U1 = RM.modal.U(:,1)/RM.modal.U(5*ic - 2,1);
+Wc = [1 1.8]; ref = [0.885 0.728]; Tn = [blPeriod(PC,Wc(1)*U1,T0,pc) blPeriod(PC,Wc(2)*U1,T0,pc)];
+rows(end+1,:) = rec('BZ4 Chia and Sathyamoorthy 1980 Fig. 8 (one-term Galerkin, digitised to 0.25 %): clamped immovable anisotropic 30 deg skew plate, period ratio T / T0 at centre amplitudes w0 / h = 1 and 1.8 from the large-deflection transient (8 x 8 nine-node, a/h = 100, start from the first mode shape) within 3 % (largest relative difference)',0, ...
+    max(abs(Tn./ref - 1)),0.03,sprintf('ours %s, Chia %s (12 x 12: 0.8636 0.7083)',mat2str(round(Tn,4)),mat2str(ref)));
+ws = struct();
+end
+
+function Tn = blPeriod(PC,U0,T0,probe)
+% period ratio T / T0 of the undamped large-deflection free vibration of the four-sided plate PC started from the displacement U0
+% (groups BX, BZ): three linear periods, 80 steps each; the period from the zero crossings of w at the probe (linear interpolation)
+Pt = PC; Pt.analysis = 'transient'; Pt.nlin = struct('on',true,'tol',1e-9,'maxit',30);
+Pt.trans = struct('hist','none','td',0,'T',3*T0,'dt',T0/80,'zeta',0,'probe',probe); Pt.trans.U0 = U0; RT = plateSolveSkew(Pt);
+w = RT.trans.wp; t = RT.trans.t; iz = find(w(1:end-1).*w(2:end) <= 0 & w(1:end-1) ~= 0);
+tz = t(iz) - w(iz).*(t(iz + 1) - t(iz))./(w(iz + 1) - w(iz)); Tn = 2*mean(diff(tz))/T0;
 end
 
 function PS = blRhomb(b,n)
