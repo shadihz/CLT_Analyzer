@@ -1,13 +1,13 @@
 function Res = plateModal(P,g,Kf,free)
 % Module: plate (private)  |  used by: plateSolve
-% free vibration: the lowest P.nmodes natural frequencies above 0.01 Hz (shifted eigenproblem), normalised mode shapes (bending
+% free vibration: the lowest P.nmodes natural frequencies above the rigid-mode limit of modalKeep (shifted eigenproblem), normalised mode shapes (bending
 % shows w, in-plane shows |u,v|), number of rigid-body modes
 nx = g.nx; ny = g.ny; nd = g.nd;
 Mm = plateMass(P,g); Mf = Mm(free,free);
 nmk = max(1,min(P.nmodes,numel(free)-12)); sh = 1;
 [V,d] = eigPairs(Kf + sh*Mf,Mf,nmk+8,'smallest');
 lam = d - sh; fq = sqrt(max(lam,0))/(2*pi);
-keep = find(fq > 0.01); nrig = numel(fq) - numel(keep);
+keep = modalKeep(fq); nrig = numel(fq) - numel(keep);
 keep = keep(1:min(nmk,numel(keep)));
 W = zeros(nx+1,ny+1,numel(keep)); typ = cell(1,numel(keep));
 for q = 1:numel(keep)
