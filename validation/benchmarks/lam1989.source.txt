@@ -19,8 +19,17 @@ general meshes: plateSolveSkew, plateSolveTri, plateSolveHole through plateSolve
      The simply supported value fits an opening of 0.1a, the clamped one an opening near 0.2a; the paper's text does not give the
      edge conditions of the opening beyond the symbols of Table 3, and Nagaya's paper (J. Sound Vib. 74 (1981) 553-564) was not
      supplied. Lam's own 2x2 ... 5x5 column rises with the number of terms (continuity enforced at points only), so it is no bound.
-   - Table 5 (two cutouts in a 13 x 7 in plate) is not used: the positions of the cutouts in Fig. 2 are not given to a usable
-     accuracy.
+   - Table 5 (row BW1, X64): C-SS-C-SS plate a = 13 in, b = 7 in, two free cutouts a/5 x b/3. Positions measured on Fig. 2
+     (page 55 rendered at 300 dpi): 0.198a-0.400a and 0.603a-0.800a, centred in y, read as a/5..2a/5 and 3a/5..4a/5.
+       Aksu and Ali 1976: 47.86 93.62 122.04 151.95; Lam et al.: 49.26 97.97 130.82 160.35;
+       measured (Aksu): 127 246 324 398 Hz = 48.99 94.89 124.97 153.51 (Hz / Omega = 2.5926 in both computed columns).
+     Ours (a/h = 130, MITC3+, h = a/60): 48.66 97.16 126.10 142.53 156.48 (h = a/90: 48.57 96.97 125.58 142.08 155.80).
+     Our mode 4 (142.5) is symmetric about both axes and is in neither published list; the listed 4th mode is our 5th
+     (antisymmetric about both; ratio to mode 1: 3.21 ours, 3.17 Aksu, 3.26 Lam, 3.13 measured). Our mode 3 lies between the
+     computed columns (7 % apart). BW1 therefore checks modes 1, 2, 3, 5 against the measured values (largest 2.4 %).
+   - Table 3 with Nagaya 1981 (X64 stage B): the supplied nagaya1981.pdf is Part I (J. Sound Vib. 74(4), 543-551: derivation,
+     ring-plate results only). Lam cites Part II (Application and experiments, J. Sound Vib. 74(4), 553-564), which holds the
+     square-plate values and the edge conditions of the opening. Not supplied: row BW2 left out (ROADMAP X65).
 2) Rows BQ2-BQ5 (transient response): agreement with plateSolve on the same rectangle (BQ2, Newmark of roadmap E7, rows AX), the
    single-mode results of an undamped step (BQ3: dynamic amplification 2, peak at an odd multiple of T1/2, T1 from the natural
    frequency analysis of the same mesh), playback of the saved states (BQ4) and the refusals (BQ5). No published value.

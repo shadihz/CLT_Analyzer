@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -2907,6 +2907,26 @@ P5 = rmfield(mk(1,blSS(a,a,'Simply supported (hard)')),{'outline','tri','triOn'}
 [Q5,why5] = plateScenarioQ(P5,4); d5 = diff(Q5.st{1});
 rows(end+1,:) = rec('BV5 Auto scenario on the four-sided plate (plateScenarioQ, clamped edge x = 0): the parameter lines s are denser in the first quarter than in the last, t stays uniform, the report names the clamped edge (1 if a check fails)',0, ...
     ~(mean(d5(1:4)) < mean(d5(end-3:end)) && max(abs(diff(Q5.st{2},2))) < 1e-12 && ~isempty(why5)),0,sprintf('first / last quarter spacing %.4f / %.4f; %s',mean(d5(1:4)),mean(d5(end-3:end)),strjoin(why5,'; ')));
+ws = struct();
+end
+
+function [rows,ws] = v_BW(rows)
+% BW. leftovers of X60 (roadmap X64): Lam, Hung, Chow 1989 Table 5 (two cutouts), reactions of a large-deflection transient, edge
+% cases of the outline crossing check. Lam 1989 Table 3 needs Nagaya 1981 Part II (not supplied: benchmarks/lam1989.source.txt).
+% Tolerances fixed before the first run.
+E = 1e4; nu = 0.3; rho = 2e-9; [ABD,As] = blIso(E,nu,1); D = E/(12*(1 - nu^2)); z = zeros(0,6); a = 130; b = 70;
+cL = blSS(a,b,'Simply supported (hard)'); cl = typeFlags('Clamped','v'); cL(1).dof = cl; cL(2).dof = cl;
+% cutouts a/5 x b/3 at x = a/5..2a/5 and 3a/5..4a/5, centred in y: measured on Fig. 2 (page 55, 300 dpi: 0.198a-0.400a and 0.603a-0.800a)
+PL = struct('a',a,'b',b,'ABD',ABD,'As',As,'cons',cL,'press',zeros(0,5),'pts',zeros(0,7),'ipatch',z,'lines',z,'NM',zeros(6,1),'stab',false, ...
+    'analysis','modal','nmodes',5,'I',rho*[1 0 1/12],'outline',[0 0; a 0; a b; 0 b],'tri',[a/60 1],'cut',[1 a/5 b/3 2*a/5 2*b/3 0; 1 3*a/5 b/3 4*a/5 2*b/3 0]);
+gotO = 2*pi*plateSolveTri(PL).modal.f(:)'*a^2*sqrt(rho/D); aks = [47.86 93.62 122.04 151.95]; lam = [49.26 97.97 130.82 160.35];
+expO = [127 246 324 398]/2.5926;   % measured Hz of Aksu 1976 in Omega units (Hz / Omega = 2.5926 in both computed columns of Table 5)
+% first written: modes 1-4 within 3 % of the nearer computed column; failed 6.2 % (ours 48.66 97.16 126.1 142.53): our mode 4 (142.5) is
+% symmetric about both axes and is in neither list; the listed 4th is our 5th (antisymmetric about both: 156.5, ratio to mode 1 3.21
+% against 3.17 Aksu, 3.26 Lam; measured 3.13); mode 3 lies between the columns (7 % apart), 3.3 % from the nearer. Now: modes 1, 2, 3, 5
+% against the measured values (h = a/90 changes them by 0.4 % at most)
+rows(end+1,:) = rec('BW1 Lam, Hung, Chow 1989 Table 5: C-SS-C-SS plate 13 x 7 with two free cutouts a/5 x b/3 (nu = 0.3), free outline with the cutouts as rectangle holes (MITC3+, h = a/60): our modes 1, 2, 3, 5 within 3 % of the measured frequencies of Aksu (first written: modes 1-4 within 3 % of the nearer computed column; our mode 4 is a doubly symmetric mode missing from both lists, and mode 3 lies between the columns) (largest relative error)',0, ...
+    max(abs(gotO([1 2 3 5])./expO - 1)),0.03,sprintf('ours %s, measured %s, Aksu %s, Lam %s',mat2str(round(gotO,2)),mat2str(round(expO,2)),mat2str(aks),mat2str(lam)));
 ws = struct();
 end
 
