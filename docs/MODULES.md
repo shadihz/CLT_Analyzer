@@ -21,6 +21,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `laminateType` | private | `type = laminateType(C,D,tolD)` | name of the laminate type: the first entry of the ordered table whose condition holds (scalar flags, so & is the plain test) |
 | `layupSymmetry` | private | `[symGeom,antisym] = layupSymmetry(L,h)` | geometric symmetry of the layup about the midplane (same material and thickness, angle th(k) = th(n+1-k)), antisymmetry |
 | `makeLaminate` | public | `L = makeLaminate(M,matSel,angles,t)` | MAKELAMINATE  laminate struct (bottom ply first) for the calculation modules. |
+| `plyMaterials` | private | `idx = plyMaterials(M,matSel,n)` | material index (n x 1) of every ply: matSel = one name or one numeric index for all plies, or one name or index per ply; |
 | `retention` | public | `[f,Tgw] = retention(T,Mc,Tg0,Tref)` | Chamis hot/wet model: P/P0 = sqrt((Tgw - T)/(Tg0 - Tref)),  Tgw = (0.005 M^2 - 0.1 M + 1) Tg0 |
 | `secantShear` | public | `ratio = secantShear(gam,Ge,rp)` | SECANTSHEAR  secant / initial in-plane shear modulus of every ply from its shear strain (roadmap E3, E9; one rule for the laminate |
 | `shearFitCheck` | private | `d = shearFitCheck(g,t,G,free)` | nonlinear part d = gamma - tau/G = (tau/K)^n; refused: stress not rising, and with G given points above the linear line or no |

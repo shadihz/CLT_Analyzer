@@ -43,8 +43,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X63, 2026-11-13): runAll with the GUI test:
-  runValidation 627, runSmokeTest 36, runBenchmarks 39, dependency check 458 files, runGuiTest 124: all PASS.
+- Branch main, nothing pushed (the user pushes). Last full run (after X67, 2026-11-13; GUI test after X63):
+  runValidation 647, runSmokeTest 36, runBenchmarks 39, dependency check 459 files, runGuiTest 124: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
 - X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
@@ -78,6 +78,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   grading), BX6 (Chia 1980 period ratio), BX8 (rigid-mode filter modalKeep). No paper wanted now.
 - X63 done: large deflection on triangle meshes (BY1-BY5, G124; triPre: centroid von Karman terms plus a constant element matrix);
   Q8 dropped.
+- X67 done: fixes of the independent check (Chamis Tgw in deg F, round-off stress in failCalc, makeLaminate checks; rows CS1-CS6;
+  golden smoke values of E13 E21 E22 E23 E30 re-recorded). X68 (library sources, F4) and X69 (results-table traceability) wait
+  for the user.
 - NEXT: X66 (plan docs/plans/X66.md, leftovers of X65; wants an independent SS ring-plate paper for stage E).
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
