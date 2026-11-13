@@ -30,7 +30,7 @@ else
 end
 U = zeros(numel(fixed),1); U(free) = Uf;
 springF = plateSprings(P,U,F,uv,ks);
-if md.nlOn, Rf = fintNL - F; else, Rf = K*U - F; end
+if ~isempty(fintNL), Rf = fintNL - F; else, Rf = K*U - F; end   % large deflection, static or transient (X64)
 rea = plateReactions(Rf,U,numel(P.cons),fixed,owner,mpc);
 Res = plateStaticResult(P,g,struct('U',U,'F',F,'rea',rea,'fixed',fixed,'free',free,'nmpc',numel(mpc.act),'warn',{warn}, ...
     'springF',springF,'isR',isR,'nlOn',md.nlOn,'trOn',md.trOn,'nlinfo',nlinfo,'tr',tr));

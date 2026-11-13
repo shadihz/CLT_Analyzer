@@ -24,7 +24,7 @@ free = find(~fixed);
 U = T*Up; if ~isempty(tr), F = F*tr.ftp; Res.trans = rmfield(tr,'ftp'); end   % transient: the load at the peak (reactions), saved states (playback)
 if any(~isfinite(U)) || max(abs(U)) > 1e9 || contains(lower(lastwarn),'singular'), error('plateSolveQ:singular','The model is singular or unstable (rigid-body motion): check the supports.'); end
 quadSprings(F,T,Up,free,inpl,ks,nd);
-if ~isempty(fintNL), Rf = fintNL - F; else, Rf = K*U - F; end   % large-deflection transient: linear reactions at the peak (X60)
+if ~isempty(fintNL), Rf = fintNL - F; else, Rf = K*U - F; end   % large deflection, static or transient (fint at the peak, X64)
 if useT, Rp = T'*Rf; else, Rp = Rf; end
 rea = quadReactions(Rp,owner,st.frame,numel(PQ.cons));
 Res.mesh = m; Res.U = U; Res.F = F; Res.edof = edof; Res.nodes = m.quads; Res.X = m.X(:,1); Res.Y = m.X(:,2);

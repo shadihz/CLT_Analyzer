@@ -9,6 +9,7 @@ nl = {}; if md.trOn && md.nlin, nl = {nlTransient(P.nlin,@(u) nlFree(u,free,g.nd
 if md.trOn
     [tr,Uf,ftp] = plateTransient(P,g,Kf,Ff,free,map,nl{:});
     F = F*ftp;                                    % the load at the time of the peak, for the reactions below
+    if md.nlin, U = zeros(g.nd,1); U(free) = Uf; fintNL = plateNLAssemble(U,g.mesh,P.ABD,P.As,g.aE(:) > 0,g.edof); end   % X64: reactions with the membrane force
 elseif md.nlOn
     [Uf,nlinfo,fintNL] = plateNLSolve(Kf - K(free,free),Ff,free,g.nd,g.mesh,P.ABD,P.As,g.aE(:) > 0,g.edof,P.nlin);
 else
