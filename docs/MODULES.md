@@ -297,6 +297,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateRimStress` | public | `[Nt,xr,yr] = plateRimStress(Res,Rec)` | PLATERIMSTRESS  tangential membrane resultant along the hole or notch edge of a mapped mesh (roadmap A3). |
 | `plateSPR` | public | `N = plateSPR(m,V)` | PLATESPR  nodal values from element-centre values by superconvergent patch recovery on a general mesh (roadmap X52). |
 | `plateSandwich` | public | `sf = plateSandwich(Rec,R,L,press,Fpt,cw,span)` | PLATESANDWICH  sandwich failure modes of a plate result (roadmap D3): failSandwich over all elements, core shear from the interlaminar shear at each core's interfaces. |
+| `plateScenarioQ` | public | `[P,why] = plateScenarioQ(P,ratio)` | PLATESCENARIOQ  scenario rules of plateMeshAdvice on the general meshes (roadmap X62). |
 | `plateSecant` | private | `[st,sec] = plateSecant(P,g,md,F,fixed,free,map,mpc,amode)` | nonlinear in-plane shear (roadmap E9): P.sec = struct R, L (cltAnalyze / makeLaminate), ro ([K n] per material row), steps |
 | `plateSingularities` | public | `sg = plateSingularities(P,Res)` | PLATESINGULARITIES  locations where local results depend on the mesh (roadmap A6, accuracy policy item 2). |
 | `plateSkewMesh` | public | `m = plateSkewMesh(C,sx,sy)` | PLATESKEWMESH  structured quadrilateral mesh of a plate with four straight edges (parallelogram, trapezoid, any convex or mildly non-convex quadrilateral), roadmap B2. |
@@ -383,6 +384,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `shearStiffness` | public | `As = shearStiffness(R,L,kappa)` | transverse shear stiffness [gxz;gyz] -> [Qx;Qy] from the material inputs G13, G23 (environment-adjusted, R.Me) |
 | `shp` | private | `[N,Nx,Ny] = shp(xi,et,hx,hy)` | bilinear shape functions of a rectangular element hx x hy and their x, y derivatives (natural derivatives / element size) |
 | `solveMode` | private | `[amode,isR,nlin,nlOn,trOn,secOn] = solveMode(P)` | analysis mode of a plateSolve input: amode (static, modal, buckle, transient), isR (refined zigzag theory), nlin (large deflection |
+| `stPoints` | private | `P = stPoints(P)` | the parameter lines s, t of the four-sided plate pass through every point support (roadmap X62), so the point stays a node of the |
 | `t3Cov` | private | `row = t3Cov(J,r,s,k)` | covariant shear row (1 x 15) at (r,s): k = 1: gamma_r = w,r + x_r bx + y_r by; k = 2: gamma_s |
 | `t3Element` | private | `[Ke,fe] = t3Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 3-node MITC3 element (xy 3 x 2): membrane-bending part exact with one point (constant strains), |
 | `t3SurfLoad` | private | `fe = t3SurfLoad(N,xy,sl,tol)` | surface loads of a 3-node triangle at one integration point (15 x 1, per unit area): the rows of sl [qx qy qz x1 y1 x2 y2] whose |

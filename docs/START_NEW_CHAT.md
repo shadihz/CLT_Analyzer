@@ -41,8 +41,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X60, 2026-11-12): runAll with the GUI test:
-  runValidation 606, runSmokeTest 36, runBenchmarks 39, dependency check 448 files, runGuiTest 122: all PASS.
+- Branch main, nothing pushed (the user pushes). Last full run (after X62, 2026-11-13): runAll with the GUI test:
+  runValidation 612, runSmokeTest 36, runBenchmarks 39, dependency check 450 files, runGuiTest 123: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
 - X1 done at solver level: stage A (failure/puckIFF, failure/puckDamage, rows AK20-AK27: +-55 internal-pressure tubes 66 -> 23 %;
@@ -68,7 +68,10 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X50 done: large deflection on nine-node meshes, mid-side nodes on the hole circle; rows BT1-BT5 (Levy 1942, exact strip), G119.
 - X60 done: large-deflection transient, V-notches on inclined outline edges, New outline / drag / self-crossing refusal, measured and
   published frequencies (rows BU1-BU11, G120-G122).
-- NEXT (user, 2026-11-12): X62, planned in docs/plans/X62.md (the user approves it); then X64 (Lam 1989 Table 5, Nagaya 1981). billion-context installed 2026-11-12 (bili CLI in ~/.local,
+- X62 done: corner exponents and ZZ 1989 Figs. 5-7 (rows BV0-BV5), Auto scenario on the general meshes (plateScenarioQ, G123),
+  point supports in the adapted four-sided plate (stPoints).
+- NEXT: X64 (Lam 1989 Table 5, Nagaya 1981, nonlinear transient reactions), X65 (leftovers of X62), X63 (triangles with large
+  deflection). billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
   Not obtained: Williams 1952 (ROADMAP 'Papers to obtain').
