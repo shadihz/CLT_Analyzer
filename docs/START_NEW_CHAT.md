@@ -74,7 +74,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   point supports in the adapted four-sided plate (stPoints).
 - X64 done: Lam 1989 Table 5 (BW1, against the measured frequencies), reactions of a large-deflection transient from fint (BW3), collinear
   outline edges (BW4); Table 3 needs Nagaya 1981 Part II (not supplied). huang1995_rhombic_plates.pdf (the rhombic paper) arrived.
-- NEXT: X65 (leftovers of X62 and X64; the rhombic paper check), X63 (triangles with large
+- NEXT: X65 (plan docs/plans/X65.md: rhombic 60 / 75 deg, corner grading, Reddy 1983), X63 (triangles with large
   deflection). billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
