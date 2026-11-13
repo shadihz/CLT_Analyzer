@@ -183,6 +183,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `aqPoints` | private | `L = aqPoints(L,P)` | singular-location lines of the point loads with a non-zero force or moment |
 | `aqSupports` | private | `L = aqSupports(L,P,clampSeg)` | singular-location lines of the point supports that hold w, then of the clamped / fixed edges |
 | `consAttract` | private | `[ax,ay,why] = consAttract(c)` | grading attractors of one constraint: a point support that holds w, or a fixed or clamped straight edge (edgeAttract) |
+| `consFeatures` | private | `seg = consFeatures(P)` | grading features of the loads and constraints as segments [x1 y1 x2 y2] (a point as a zero-length one): point loads with a non-zero |
 | `consNode` | private | `[fixed,owner] = consNode(n,c,cs,pt,L,g,fixed,owner)` | fix the flagged DOF of mesh node n for constraint c (the first constraint to fix a DOF owns its reaction) |
 | `consOff` | private | `[mpc,w_] = consOff(c,cs,pt,L,g,mpc)` | a constraint point between nodes: one multi-point constraint per flagged DOF (shape-function weights of the active element); |
 | `consParams` | private | `t = consParams(p1,p2,L,g)` | parameters t in [0 1] of the points that represent the segment p1 -> p2: half-element spacing plus every mesh node on it |
@@ -195,6 +196,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `convSizeQ` | private | `[nel0,mp,note] = convSizeQ(P)` | size of the coarsest mesh of the convergence study on a general mesh (elements; estimated on the free outline), its map numbers |
 | `convSolveQ` | private | `[Res,nx,ny] = convSolveQ(P,mp,m)` | one level (factor m) of the convergence study on a general mesh: free outline (element size h / m), four-sided plate |
 | `convergenceTargets` | private | `cv = convergenceTargets(cv,r)` | Richardson estimate of each quantity of a convergence study (refinement ratio r) against its target (global 2 %, local 5 %); |
+| `cornerInv` | private | `st = cornerInv(C,xy)` | (s, t) of the point xy on the four-sided plate with corners C (4 x 2): Newton steps on the bilinear corner map of plateSkewMesh, |
+| `cutFeatures` | private | `[seg,d] = cutFeatures(P,X,Y,d)` | grading features of the cutout table: rectangle outlines and V-notch roots as segments [x1 y1 x2 y2] (a root as a zero-length one); |
 | `ddx` | private | `D = ddx(A,xc)` | derivative along dimension 1 at the element centroids xc (vector of centroid coordinates, or a scalar uniform spacing). |
 | `ddy` | private | `D = ddy(A,yc)` | derivative along dimension 2 at the centroids yc, NaN-aware (see ddx) |
 | `delamIndex` | private | `Rec = delamIndex(Rec,R,L,F)` | delamination index FIdel at the interfaces (stress criteria or the energy index with Benzeggagh-Kenane mixed-mode toughness) and |
@@ -205,6 +208,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `eigPairs` | private | `[V,d] = eigPairs(A,B,k,which)` | k eigenpairs of A v = d B v (A, B symmetric, B positive definite): which = 'largest' (descending) or 'smallest' (ascending); |
 | `equiLines` | private | `t = equiLines(t0,rho,n)` | n+1 node lines that give every new element the same share of the integral of the density rho (piecewise constant on the |
 | `errNorm` | private | `[q,us] = errNorm(rN,rh,C,W,Cm)` | per unit area: q = integral of (recovered - finite element) in the norm with compliance Cm, us = the same for the recovered |
+| `featureDist` | private | `d = featureDist(P,X,Y)` | distance of the points (X, Y) to the nearest grading feature on the free outline (X65: radial, not along the lines through the |
 | `freeStrain` | private | `eHTp = freeStrain(R,NM)` | hygrothermal free strain per ply surface (a temperature gradient varies within a ply); zero when the hygrothermal load is not |
 | `gradedLines` | public | `t = gradedLines(L,n,ratio,where)` | GRADEDLINES  node coordinates (1 x n+1, from 0 to L) of n elements with geometric grading (roadmap B1). |
 | `gridRound` | private | `[Res,eta,etaG,nx,ny] = gridRound(P)` | one adaptive round on the rectangular grid: linear static solve and the nodal-averaging error estimate (plateErrorIndicator) |
@@ -222,6 +226,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `meshAttractPts` | private | `[ax,ay,why] = meshAttractPts(P)` | grading attractors of the point loads with a non-zero force or moment, and of the constraints (consAttract) |
 | `meshGrade` | private | `xs = meshGrade(att,L,n,ratio)` | n + 1 node lines on 0..L graded toward the attractor intervals att (size grows linearly with the distance, ratio x the smallest a |
 | `meshOrder` | private | `m = meshOrder(m,P)` | element order of a quadrilateral mesh: P.order = 9 gives the 9-node MITC9 mesh (plateQuad9, roadmap B5); 4 or absent keeps 4 nodes |
+| `modalKeep` | private | `keep = modalKeep(fq)` | indices of the elastic modes among the computed frequencies fq: above 0.01 Hz and above 1e-4 of the largest computed one, so a |
 | `nearDist` | private | `d = nearDist(A,B)` | distance of every point of A (n x 2) to the nearest point of B (k x 2): a distance matrix when small, else the Delaunay |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
 | `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
@@ -267,7 +272,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateMeshAdapt` | public | `[P,ad,Res] = plateMeshAdapt(P,target,opt)` | PLATEMESHADAPT  error-driven grid mesh (roadmap B6 level 2): solve, estimate the error, regrade and refine the node lines, repeat. |
 | `plateMeshAdaptQ` | public | `[P,ad,Res] = plateMeshAdaptQ(P,target,opt)` | PLATEMESHADAPTQ  error-target mesh on the general meshes (roadmap X7 / X53): solve, estimate the error, new mesh, repeat. |
 | `plateMeshAdvice` | public | `[xs,ys,why] = plateMeshAdvice(P,ratio)` | PLATEMESHADVICE  node lines graded toward the places where the stresses change fast (roadmap B6 level 1, scenario rules). |
-| `plateModal` | private | `Res = plateModal(P,g,Kf,free)` | free vibration: the lowest P.nmodes natural frequencies above 0.01 Hz (shifted eigenproblem), normalised mode shapes (bending |
+| `plateModal` | private | `Res = plateModal(P,g,Kf,free)` | free vibration: the lowest P.nmodes natural frequencies above the rigid-mode limit of modalKeep (shifted eigenproblem), normalised mode shapes (bending |
 | `plateMpc` | private | `[Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf)` | penalty stiffness of the multi-point constraints on the free DOF (weight 1e8 x mean diagonal); mpc gains act (constraints that |
 | `plateNLAssemble` | private | `[fint,KT] = plateNLAssemble(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of the plate for the displacement vector U, von Karman geometric nonlinearity |
 | `plateNLAssembleQ` | private | `[fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of a plate on a quadrilateral mesh (roadmap B3, von Karman geometric nonlinearity); same |
@@ -331,6 +336,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `q9PointRes` | private | `[rh,xp] = q9PointRes(m,Ue,PQ,xi,et)` | finite element resultants of a 9-node mesh at the natural points (xi(i), et(i)) of every element: rh{i} E x 6 (E x 8 with the |
 | `q9SPR` | private | `N = q9SPR(m,rg,xg,Nc)` | patch recovery for 9-node meshes (Zienkiewicz and Zhu 1992 Part 1: sampling at the 2 x 2 Gauss points, quadratic fit): around |
 | `q9Weights` | private | `W = q9Weights()` | 9 x 9 weights of the integral of a product of two biquadratic interpolations over a parallelogram, divided by its area |
+| `quadAttract` | private | `[as,at,why] = quadAttract(P)` | grading attractors [from to] in (s, t) of the four-sided plate (X65): obtuse corners, point loads and point supports (inverse corner |
 | `quadBuckle` | private | `Res = quadBuckle(PQ,m,T,free,Kf,nk,edof)` | linear buckling on a general mesh with the static load case of PQ as reference (as plateBuckling): load factors lambda (ascending), |
 | `quadConflicts` | private | `st = quadConflicts(st)` | conflicting frames at a node: lock both global components (owner of a component not yet owned = the conflicting constraint) |
 | `quadConsNodes` | private | `[idx,w_] = quadConsNodes(s,m,tol,edgesM)` | mesh nodes on constraint s (a point must coincide with a node, a line must touch two or more); w_ warns when the touched nodes |
@@ -343,13 +349,14 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadLock` | private | `[owner,fixed] = quadLock(st,owner,fixed)` | fix the requested components of each pair (in the frame of the node) and record their owners |
 | `quadMG` | private | `[M,Kg] = quadMG(m,I,N0)` | global consistent mass matrix M (inertias I = [I0 I1 I2] of plateInertia; [] = not wanted) and geometric stiffness matrix Kg (N0 = |
 | `quadMass` | private | `M = quadMass(PQ,m)` | consistent mass matrix of a general mesh (quadMG) after checking the mass per area PQ.I: it must be positive definite (rotary inertia included) |
-| `quadModal` | private | `Res = quadModal(PQ,m,T,free,Kf,nk)` | free vibration on a general mesh: the lowest nk natural frequencies above 0.01 Hz (shifted eigenproblem, as plateModal), mode |
+| `quadModal` | private | `Res = quadModal(PQ,m,T,free,Kf,nk)` | free vibration on a general mesh: the lowest nk natural frequencies above the rigid-mode limit of modalKeep (shifted eigenproblem, as plateModal), mode |
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
 | `quadPoints` | private | `[N,Gx,Gy,w] = quadPoints(xy)` | integration points of one element of a general mesh for the mass and geometric matrices: N shape functions (points x nodes), |
 | `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |
 | `quadRound` | private | `[Res,eta,etaG,nx,ny] = quadRound(P)` | one adaptive round on a general mesh: linear static solve (the solver of the convergence study, factor 1) and the patch-recovery |
 | `quadRun` | private | `Res = quadRun(PQ,P)` | the run of a general-mesh wrapper (roadmap X58): P.analysis 'modal' or 'buckle' goes to plateEigQ (linear: P.nlin is not used, as |
 | `quadShear` | private | `g = quadShear(m,Ue,PQ)` | assumed (MITC) transverse shear strains [w,x + bx, w,y + by] at the element centres of a general mesh (E x 2); Ue = element DOF |
+| `quadSideAttract` | private | `[as,at,why] = quadSideAttract(C,c)` | attractors in (s, t) of the fixed or clamped edge constraints c that lie on a side of the four-sided plate with corners C: side 1 |
 | `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T)` | solution in the edge frames Up: linear, transient (PQ.analysis = 'transient', PQ.trans as plateSolve; tr = plateNewmark history, Up at |
 | `quadSprings` | private | `springF = quadSprings(F,T,Up,free,inpl,ks,nd)` | in-plane loads must be carried by constraints, not by the weak springs: springF = their global force; an error when they carry |
 | `quadStab` | private | `[Kf,ks,inpl] = quadStab(PQ,K,Kf,free,nn)` | weak in-plane springs (PQ.stab, default on) on the free u, v DOF inpl (positions in free), stiffness ks = 1e-9 x mean u diagonal |
