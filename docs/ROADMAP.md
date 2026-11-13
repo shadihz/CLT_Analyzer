@@ -155,8 +155,6 @@ Sprint 1: A5, A1, C4, C1.  Sprint 2: B0, B1, A4, A6.  Sprint 3: B2, B3, B7, A3, 
 ## Papers to obtain (the user is trying to get them; put them in validation/benchmarks/sources/ under the suggested file name, then the listed check is added)
 | Paper | Suggested file name | For | What it would add |
 |---|---|---|---|
-| C.S. Huang, O.G. McGee, A.W. Leissa, J.W. Kim, Accurate vibration analysis of simply supported rhombic plates by considering stress singularities, J. Vib. Acoust. 117 (1995) 245-251, DOI 10.1115/1.2874442 (the file supplied first was another paper: Huang and Ma 2001, used in X60) | huang1995_rhombic_plates.pdf | X62 | frequencies of simply supported rhombic plates with corner singularities (arrived 2026-11-12; Table 5 30 / 45 deg used in BU10, 60 / 75 deg planned in X65) |
-| K. Nagaya, Simplified method for solving problems of vibrating plates of doubly connected arbitrary shape, Part II: Application and experiments, J. Sound Vib. 74(4) (1981) 553-564 (the supplied nagaya1981.pdf is Part I, pp. 543-551) | nagaya1981_part2.pdf | X65 | the square plate with a square opening of Lam 1989 Table 3 (60.93 simply supported, 117.98 clamped) and the edge conditions of the opening (row BW2) |
 
 ## Open questions (all closed 2026-11-10)
 1. ANSYS-like interpretation (including time-history playback): settled by building it (phases A-F; transient playback in E7).
