@@ -110,7 +110,10 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - runValidation(verbose,{'BI','BJ'}) runs single groups (seconds to minutes).
 
 ## Practical notes
-- Long MATLAB runs: `matlab -batch "run('script.m')" > log` in the background, then read the log; MCP MATLAB calls time out.
+- Long MATLAB runs: powershell -NoProfile -ExecutionPolicy Bypass -File devtools/runBatch.ps1 -Script <script.m> -Log <log> in the
+  background, then read the log; MCP MATLAB calls time out. Plain `matlab -batch` idles 12-25 min (and more) at shutdown after a full
+  runValidation, with no CPU use, even with quit force (2026-11-13): runBatch stops the run 15 s after its end marker (ALL CHECKS
+  PASSED, SOME CHECKS FAILED or END OF SCRIPT). A runAll in the MATLAB desktop is not affected (it just returns).
 - A GateGuard hook asks for facts before the first edit of a file (callers, purpose, user's words) and before the first Bash command:
   state them, then retry.
 - Bash heredocs break on MATLAB transposes ('): write files with the Write tool.
