@@ -135,6 +135,9 @@ rows(end+1,:) = check('G123 free outline (roadmap X62): Auto scenario grades the
 pick(tg('meshMode'),'error');                      % back to the error target for G118
 editCell(tS_,1,2,'Pinned / soft SS (w only)'); solve(fig);
 rows(end+1,:) = check('G118 free outline (roadmap X61): a soft simple support with Auto error target solves; the estimate includes the transverse shear (the report lists the rounds)',startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && hasText(fig,'TRIANGLE mesh'),'roadmap X61');
+pick(tg('meshMode'),'manual'); editCell(tS_,1,2,ty0_); setBox(cbNL_(fig),true); solve(fig);
+rows(end+1,:) = check('G124 free outline (roadmap X63): large deflection solves on the triangle mesh (first refused)',startsWithLabel(fig,'Solved') && hasText(fig,'TRIANGLE mesh'),'roadmap X63');
+setBox(cbNL_(fig),false);
 pick(tg('meshMode'),'manual'); pick(dTr_,1); editCell(tS_,1,2,ty0_); setBox(ctr_,false); tcM_.Data = cell(0,6);
 okT2_ = ~ctr_.Value && strcmp(eA_.Enable,'on') && isequal([eA_.Value eB_.Value],ab0_);
 rows(end+1,:) = check('G104 switching the free outline off restores the rectangle a, b',okT2_,'roadmap X51');

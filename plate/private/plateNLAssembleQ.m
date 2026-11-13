@@ -24,6 +24,7 @@ for k = 1:size(pre.w,2)
     Kg = pagemtimes(Gm,'transpose',pagemtimes(Nm,Gm),'none');
     Kall = Kall + reshape(w,1,1,E).*(Kp + Kg);
 end
+if isfield(pre,'Kx'), fe = fe + reshape(pagemtimes(pre.Kx,dc),ne,E).'; Kall = Kall + pre.Kx; end   % triangles: the linear rest of the element (X63)
 fe = fe.*act; Kall = Kall.*reshape(act,1,1,E);
 fint = zeros(nd,1);
 for i = 1:ne, fint = fint + accumarray(edof(:,i),fe(:,i),[nd 1]); end

@@ -5,7 +5,7 @@ function Res = plateSolveTri(P)
 %   plateTriOutlineMesh; the points of P.pts are nodes).
 %   Constraints follow plateSolveQ: a segment acts on the mesh nodes on it, an inclined segment may carry tang (edge frame).
 %   The result is the plateSolveQ result with the fields the GUI reads from the other mesh paths (nx = number of elements, ny = 1,
-%   springF, hole = [], tri = true, quality). Large deflection is refused (plateSolveQ).
+%   springF, hole = [], tri = true, quality). Large deflection runs with P.nlin (centroid von Karman terms, X63).
 % Module: plate (public)  |  used by: <GUI>, validation
 refuseSecantQ(P);
 if ~isfield(P,'outline'), error('plateSolveTri:outline','Give the outline as at least three vertices [x y].'); end

@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','BY','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -2175,8 +2175,8 @@ rows(end+1,:) = rec(sprintf('BK9 square plate with a central hole (simply suppor
 rh = hypot(mH.X(:,1) - L/2,mH.X(:,2) - L/2); nr = rh < rH + hH/4; rc = hypot(mH.xc - L/2,mH.yc - L/2);
 okQ = mH.minAngle >= 20 && all(mH.area > 0) && max(abs(rh(nr) - rH)) < 1e-9 && all(rc > rH*cos(pi/nH) - 1e-9) && abs(sum(mH.area) - (L^2 - nH/2*rH^2*sin(2*pi/nH)))/L^2 < 1e-12;
 rows(end+1,:) = rec(sprintf('BK10 mesh quality of the holed plate: minimum angle %.1f deg >= 20, all elements counter-clockwise, hole nodes on the circle, no element inside the hole, area = plate - polygonal hole (1 = all true)',mH.minAngle),1,double(okQ),0,'roadmap B4');
-okN = false; try, plateSolveQ(struct('mesh',mP,'ABD',ABDi,'As',Asi,'cons',blSS(a,a,'Simply supported (hard)'),'press',[1e-3 0 0 a a],'nlin',struct('on',true))); catch ME, okN = strcmp(ME.identifier,'plateSolveQ:order'); end
-rows(end+1,:) = rec('BK11 large deflection on a triangle mesh is refused with a message (1 = refused)',1,double(okN),0,'roadmap B4');
+okN = false; try, RN = plateSolveQ(struct('mesh',mP,'ABD',ABDi,'As',Asi,'cons',blSS(a,a,'Simply supported (hard)'),'press',[1e-3 0 0 a a],'nlin',struct('on',true))); okN = RN.nl.converged; catch, end
+rows(end+1,:) = rec('BK11 large deflection on a triangle mesh runs and converges (1 = yes; refused before X63)',1,double(okN),0,'roadmap B4, X63');
 consM = struct('x1',{0,0},'y1',{0,0},'x2',{0,a},'y2',{a,0},'dof',{logical([1 0 1 1 1]),logical([0 1 0 0 0])},'row',{1,2});
 Rm = plateSolveQ(struct('mesh',mP,'ABD',ABDi,'As',Asi,'cons',consM,'lines',[2 0 0 5 0 0],'stab',false)); Um = Rm.U(Rm.edof);
 exM = ABDi(1:3,1:3)\[5;0;0]; e6c = zeros(mP.E,3); for e = 1:mP.E, s6 = plateT3Strain(mP,e,Um(e,:)'); e6c(e,:) = s6(1:3); end
@@ -2490,8 +2490,7 @@ rows(end+1,:) = rec('BO4 accuracy report of a triangle result: names the triangl
     double(any(contains(acc.lines,'triangle mesh')) && ~any(contains(acc.lines,'Inf')) && ~any(contains(acc.lines,'NaN'))),0,strtrim(acc.lines{find(contains(acc.lines,'triangle mesh'),1)}));
 okR = 0; idR = {'plateSolveTri:cut','plateSolveTri:outline','plateSolveTri:size'}; bad = {setfield(P,'cut',[4 0 100 60 2 1]),setfield(P,'outline',[0 0; 10 0]),setfield(P,'tri',[0 1])}; %#ok<SFLD>
 for k = 1:3, try, plateSolveTri(bad{k}); catch ME, okR = okR + strcmp(ME.identifier,idR{k}); end, end
-try, plateSolveTri(setfield(P,'nlin',struct('on',true))); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:order'); end %#ok<SFLD>
-rows(end+1,:) = rec('BO5 plateSolveTri refuses an unknown cutout type, an outline of fewer than three vertices, a zero element size and large deflection, each with its message (cases refused)',4,okR,0,'roadmap X51');
+rows(end+1,:) = rec('BO5 plateSolveTri refuses an unknown cutout type, an outline of fewer than three vertices and a zero element size, each with its message (cases refused; the refusal of large deflection went in X63, group BY)',3,okR,0,'roadmap X51');
 ws = struct();
 end
 
@@ -2963,6 +2962,49 @@ for k = 1:3, try, plateTriOutlineMesh(bad{k} + [37 23],z,[5 1]); catch ME, okX =
 good = {[0 0; 30 0; 30 20; 0 20],[0 0; 30 0; 30 20; 20 20; 20 10; 10 10; 10 20; 0 20]};   % convex; U-shape whose top edges lie on one line
 for k = 1:2, try, okX = okX + (plateTriOutlineMesh(good{k} + [37 23],z,[5 1]).E > 0); catch, end, end
 rows(end+1,:) = rec('BW4 outline crossing check: a vertex on a non-adjacent edge, collinear overlapping edges and two vertices at one point are refused; a convex outline and a U-shaped outline with two disjoint collinear edges are meshed (cases; the U-shape was refused before X64: collinear edges counted as touching without an overlap test)',5,okX,0,'roadmap X64');
+ws = struct();
+end
+
+function [rows,ws] = v_BY(rows)
+% BY. large deflection on triangle meshes (roadmap X63): the centroid carries the von Karman terms (exact on a 3-node triangle), the
+% rest of the MITC3 / MITC3+ stiffness is a constant element matrix. Levy 1942 (NACA TN 846) Table IX as BT3. Tolerances fixed before
+% the first run (docs/plans/X63.md).
+a = 100; z = zeros(0,6); sq = [0 0; a 0; a a; 0 a]; [ABD,As] = blIso(1e4,0.316,1); fv = logical([1 0 1 0 1]); fh = logical([0 1 1 1 0]);
+cL = struct('x1',{0,a,0,0},'y1',{0,0,0,a},'x2',{0,a,a,a},'y2',{a,a,0,a},'dof',{fv,fv,fh,fh},'row',{1,2,3,4});   % hard support, normal in-plane held
+PT = struct('a',a,'b',a,'ABD',ABD,'As',As,'cons',cL,'press',[1e-7 0 0 a a],'pts',zeros(0,7),'NM',zeros(6,1),'lines',z,'ipatch',z,'stab',false, ...
+    'outline',sq,'tri',[a/12 1],'cut',z);
+nl = struct('on',true,'steps',10,'tol',1e-8,'maxit',30); e1 = 0;
+for pl = [0 1]
+    P1 = PT; P1.tri = [a/12 pl]; RL = plateSolveTri(P1); P1.nlin = nl; P1.nlin.steps = 1; RN = plateSolveTri(P1); e1 = max(e1,max(abs(RN.w - RL.w))/max(abs(RL.w)));
+end
+rows(end+1,:) = rec('BY1 free outline (triangles), vanishing load: the large-deflection result equals the linear one with MITC3 and MITC3+ (largest relative difference of w)',0, ...
+    e1,1e-6,'limit of vanishing load');
+kL = [51.4 132.0 278.5]; wL = [0.952 1.402 1.846]; wT = [0 0 0]; wQ = wT; P2 = PT; P2.tri = [a/24 1]; P2.nlin = nl;
+PK = rmfield(P2,{'outline','tri','cut'}); PK.corners = sq; PK.map = [24 24];
+for k = 1:3
+    P2.press = [kL(k)*1e4/a^4 0 0 a a]; PK.press = P2.press; wT(k) = max(abs(plateSolveTri(P2).w)); wQ(k) = max(abs(plateSolveSkew(PK).w));
+end
+rows(end+1,:) = rec('BY2 Levy 1942 Table IX (simply supported square, edges held in their plane, nu = 0.316, p a^4 / E h^4 = 51.4, 132, 278.5) on the free outline (MITC3+, h = a/24): centre w / h within 2 % of 0.952, 1.402, 1.846 (largest relative error)',0, ...
+    max(abs(wT./wL - 1)),0.02,sprintf('triangles %s, Levy %s',mat2str(round(wT,4)),mat2str(wL)));
+rows(end+1,:) = rec('BY3 the same loads: free outline (MITC3+, h = a/24) against the four-sided plate (4-node 24 x 24) within 1 % (largest relative difference)',0, ...
+    max(abs(wT./wQ - 1)),0.01,sprintf('triangles %s, four-sided %s',mat2str(round(wT,4)),mat2str(round(wQ,4))));
+% transient on the free outline (h = a/12): slow damped ramp to p a^4 / E h^4 = 132 against the static large-deflection state
+P4 = PT; P4.press = [132*1e4/a^4 0 0 a a]; P4.analysis = 'modal'; P4.nmodes = 1; P4.I = 2e-9*[1 0 1/12]; T1 = 1/plateSolveTri(P4).modal.f(1);
+P4.analysis = 'static'; P4.nlin = nl; RS = plateSolveTri(P4); P4.analysis = 'transient'; P4.nlin = struct('on',true,'tol',1e-8,'maxit',30);
+P4.trans = struct('hist','ramp','td',20*T1,'T',20*T1,'dt',T1/20,'zeta',0.05,'probe',[a a]/2); RT = plateSolveTri(P4);
+eW = abs(RT.trans.wp(end)/max(abs(RS.w)) - 1); eR = max(max(abs(RT.react/RT.sumLoad(3) - RS.react/RS.sumLoad(3))))/max(max(abs(RS.react/RS.sumLoad(3))));
+rows(end+1,:) = rec('BY4 large-deflection transient on the free outline (h = a/12, slow ramp over 20 linear periods, 5 % damping, p a^4 / E h^4 = 132): the end deflection within 0.5 % of the static large-deflection one and the reactions at the peak within 2 % (largest error / allowance)',0, ...
+    max(eW/0.005,eR/0.02),1,sprintf('end deflection %.2e, reactions %.2e',eW,eR));
+% large in-plane shear (X50 leftover): off-centre patch load, immovable supports; the grid (plateNLAssemble) and the four-sided plate
+% (plateNLAssembleQ) on the same 4-node mesh are separately written assemblies
+b = 60; fI = logical([1 1 1 0 1]); gI = logical([1 1 1 1 0]);
+cI = struct('x1',{0,a,0,0},'y1',{0,0,0,b},'x2',{0,a,a,a},'y2',{b,b,0,b},'dof',{fI,fI,gI,gI},'row',{1,2,3,4});
+PG = struct('a',a,'b',b,'nx',12,'ny',8,'xs',[],'ys',[],'ABD',ABD,'As',As,'cons',cI,'press',[0.1 10 10 40 30],'pts',zeros(0,7),'NM',zeros(6,1),'lines',z,'ipatch',z, ...
+    'stab',false,'nlin',nl);
+RG = plateSolve(PG); PQ = rmfield(PG,{'nx','ny','xs','ys'}); PQ.corners = [0 0; a 0; a b; 0 b]; PQ.map = [12 8]; RQ = plateSolveSkew(PQ);
+e5 = max(abs(max(abs(RQ.w)) - max(abs(RG.w(:)))),max(abs(RQ.react(:) - RG.react(:))))/max(max(abs(RG.w(:))),max(abs(RG.react(:))));
+rows(end+1,:) = rec('BY5 large in-plane shear: off-centre patch load on a 100 x 60 plate with immovable supports (w about h): the grid and the four-sided plate (same 4-node mesh, separately written nonlinear assemblies) agree in the largest deflection and the reaction table (relative difference)',0, ...
+    e5,1e-8,sprintf('largest w %.5f mm, largest |Nxy| %.3g N/mm',max(abs(RG.w(:))),max(abs(RQ.e6c*ABD(3,:)'))));
 ws = struct();
 end
 
