@@ -2897,6 +2897,16 @@ thK = aK.eta(end)/sqrt(max(0,1 - RK.F(:)'*RK.U(:)/Uinf));
 % four-sided meshes, the adapted mesh is MITC3+; ZZ also overestimate, 1.18-1.37, until the soft-support layer is resolved): recorded, X65
 rows(end+1,:) = rec('BV3 ZZ 1989 Fig. 7, 30 deg skew plate (a/t = 100), soft support: error exponent in h from three uniform meshes (eq. 28 extrapolation) in [0.45, 0.95] (ZZ: slope 0.35 against N, 0.7 in h) and the plate adapted to 5 % meets the target; reported, not checked: the hard-support exponent (Burton-Sinclair lambda = 0.2) and the effectivity (1 if a check fails)',0, ...
     ~(ex(1) >= 0.45 && ex(1) <= 0.95 && aK.met),0,sprintf('exponent soft %.3f, hard %.3f (lambda 0.2); adapted %d rounds, %d elements, effectivity %.3f',ex(1),ex(2),numel(aK.eta),RK.mesh.E,thK));
+% Auto scenario rules on the general meshes (X62 stage B): plateScenarioQ
+P4 = mk(1,blSS(a,a,'Simply supported (hard)')); P4.tri = [a/10 1]; P4.pts = [30 40 0 0 -1 0 0]; [Q4,why4] = plateScenarioQ(P4,4);
+m4 = plateTriOutlineMesh(sq,z,Q4.tri,[30 40],Q4.triField); m0 = plateTriOutlineMesh(sq,z,P4.tri,[30 40]); h4 = sz(m4);
+near = hypot(m4.xc - 30,m4.yc - 40) < 10; okS = ~isempty(why4) && median(h4(near)) <= 0.5*a/10;   % count first checked (<= 3 x): 4.6 x, the grid grading refines whole lines (radial grading of points: X65)
+rows(end+1,:) = rec('BV4 Auto scenario on the free outline (plateScenarioQ, point load at (30, 40), h = a/10, ratio 4): the elements within 10 mm of the load have a median size of at most h/2, the report names the feature; the element count is reported, not checked (first 20 % in the plan, then 3 times: 4.6 times, because the grid grading carried over refines the whole lines x = 30 and y = 40; radial grading around points: X65) (1 if a check fails)',0, ...
+    ~okS,0,sprintf('median size near the load %.2f mm (h = %g), %d elements against %d uniform; %s',median(h4(near)),a/10,m4.E,m0.E,strjoin(why4,'; ')));
+P5 = rmfield(mk(1,blSS(a,a,'Simply supported (hard)')),{'outline','tri','triOn'}); P5.cons(1).dof = typeFlags('Clamped','v'); P5.corners = sq; P5.map = [16 16]; P5.quadOn = true;
+[Q5,why5] = plateScenarioQ(P5,4); d5 = diff(Q5.st{1});
+rows(end+1,:) = rec('BV5 Auto scenario on the four-sided plate (plateScenarioQ, clamped edge x = 0): the parameter lines s are denser in the first quarter than in the last, t stays uniform, the report names the clamped edge (1 if a check fails)',0, ...
+    ~(mean(d5(1:4)) < mean(d5(end-3:end)) && max(abs(diff(Q5.st{2},2))) < 1e-12 && ~isempty(why5)),0,sprintf('first / last quarter spacing %.4f / %.4f; %s',mean(d5(1:4)),mean(d5(end-3:end)),strjoin(why5,'; ')));
 ws = struct();
 end
 

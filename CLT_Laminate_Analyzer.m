@@ -2010,6 +2010,7 @@ applyScale();
         end
         ro_ = shearLaws(S.M); if ~isempty(ro_) && any(ro_(:,1) > 0), Pin.sec = struct('R',S.R,'L',S.L,'ro',ro_,'steps',10); end   % nonlinear in-plane shear in the plate (option 7, roadmap E9)
         Pin.order = ddOrder.Value;                        % element order of the quadrilateral meshes (roadmap B5)
+        if (Pin.triOn || Pin.quadOn) && strcmp(ddMesh.Value,'scenario'), [Pin,S.meshWhy] = plateScenarioQ(Pin,edGr.Value); end   % scenario rules on the general meshes (X62)
         if Pin.mapOn && strcmp(ddMesh.Value,'error')      % error-target mesh on the general meshes (roadmap X7 / X53): kept until the model changes
             if isempty(S.adapt), [S.adapt.P,ad_] = plateMeshAdaptQ(Pin,edTarget.Value/100); S.adapt.lines = ad_.lines; end
             for mk_ = {'triField','tri','st','map'}, if isfield(S.adapt.P,mk_{1}), Pin.(mk_{1}) = S.adapt.P.(mk_{1}); end, end
@@ -2819,6 +2820,7 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
             if Ntm_ > 1e-9, o{end+1} = sprintf('Edge of the hole / notch: largest tangential membrane resultant |N_t| = %.4g N/mm (mean stress %.4g MPa) at (%.2f, %.2f), extrapolated to the edge. Divide by your nominal resultant for Kt.',Ntm_,Ntm_/S.R.h,xr_(ir_),yr_(ir_)); end   % zero in pure bending
         end
         if ~isempty(S.adapt), o = [o S.adapt.lines];
+        elseif strcmp(ddMesh.Value,'scenario') && ~isempty(S.meshWhy), o{end+1} = ['Mesh advisor (scenario rules) on the general mesh, graded toward: ' strjoin(S.meshWhy,'; ')];
         elseif strcmp(ddMesh.Value,'scenario'), o{end+1} = 'Mesh advisor (scenario rules) works on the rectangular grid only: the mesh as set is used (choose auto: error target).';
         end
     end

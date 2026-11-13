@@ -130,6 +130,9 @@ rows(end+1,:) = check('G122 free outline (roadmap X60): click mode move outline 
 cmM_.Value = 1; tOu_.Data = oO_; tOu_.CellEditCallback(tOu_,[]); drawnow;
 pick(tg('meshMode'),'error'); setEd(tg('meshTarget'),10); solve(fig);
 rows(end+1,:) = check('G116 free outline (roadmap X7 / X53): Auto error target adapts the triangle mesh at SOLVE PLATE (size field of the Zienkiewicz-Zhu rule) and the report lists the rounds',startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && hasText(fig,'Zienkiewicz-Zhu') && hasText(fig,'TRIANGLE mesh'),'roadmap X53');
+pick(tg('meshMode'),'scenario'); solve(fig);
+rows(end+1,:) = check('G123 free outline (roadmap X62): Auto scenario grades the triangle mesh (plateScenarioQ) and the report names the features',startsWithLabel(fig,'Solved') && hasText(fig,'scenario rules) on the general mesh, graded toward'),'roadmap X62');
+pick(tg('meshMode'),'error');                      % back to the error target for G118
 editCell(tS_,1,2,'Pinned / soft SS (w only)'); solve(fig);
 rows(end+1,:) = check('G118 free outline (roadmap X61): a soft simple support with Auto error target solves; the estimate includes the transverse shear (the report lists the rounds)',startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && hasText(fig,'TRIANGLE mesh'),'roadmap X61');
 pick(tg('meshMode'),'manual'); pick(dTr_,1); editCell(tS_,1,2,ty0_); setBox(ctr_,false); tcM_.Data = cell(0,6);
