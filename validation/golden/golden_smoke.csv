@@ -359,36 +359,36 @@ E12|maxMech4,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.05064585564
 E12|maxMech5,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0
 E12|maxMech6,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0
 E12|maxMech7,"Aerospace | Spar web [+-45]2s IM7/8552 - shear flow",0.134234965290559
-E13|Ex,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",64704.0022112634
-E13|Ey,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",64704.0022112634
-E13|Gxy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",24605.2922163519
-E13|nuxy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.314839133840143
+E13|Ex,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",64543.3136854412
+E13|Ey,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",64543.3136854412
+E13|Gxy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",24532.1374530999
+E13|nuxy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.315484918687457
 E13|h,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1
-E13|eps0x,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-0.00438676425955654
-E13|eps0y,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.00170948522535366
-E13|gam0xy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.00406416632327346
-E13|kapx,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-8.42618513603523e-19
-E13|kapy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",4.86854142892858e-19
-E13|kapxy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",4.7896945412448e-19
-E13|minSR_c1,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.55570420335837
-E13|minSR_c2,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.55570420335837
-E13|minSR_c3,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.23685879950466
-E13|minSR_c4,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",2.01021710427761
-E13|minSR_c5,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.48719211429526
-E13|minSR_c6,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.55570420335835
-E13|maxFI_c1,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.642795717747149
-E13|maxFI_c2,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.642795717747149
-E13|maxFI_c3,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.683648444849997
-E13|maxFI_c4,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-0.568814004548506
-E13|maxFI_c5,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.430490965856208
-E13|maxFI_c6,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.642795717747149
-E13|maxMech1,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.195798927934445
-E13|maxMech2,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.535878303554613
+E13|eps0x,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-0.00440714119694255
+E13|eps0y,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.00170728728637927
+E13|gam0xy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.00407628565554788
+E13|kapx,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-8.97531918715315e-19
+E13|kapy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.41869727953179e-18
+E13|kapxy,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-8.19568789268445e-19
+E13|minSR_c1,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.55107889057256
+E13|minSR_c2,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.55107889057256
+E13|minSR_c3,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.23240482871599
+E13|minSR_c4,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",2.00405561509136
+E13|minSR_c5,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.48257318905332
+E13|minSR_c6,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",1.55107889057263
+E13|maxFI_c1,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.644712532726728
+E13|maxFI_c2,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.644712532726727
+E13|maxFI_c3,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.688235906542806
+E13|maxFI_c4,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",-0.56624590830639
+E13|maxFI_c5,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.433591476725909
+E13|maxFI_c6,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.644712532726728
+E13|maxMech1,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.195898838222934
+E13|maxMech2,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.538106366249994
 E13|maxMech3,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0
-E13|maxMech4,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.484502964713804
-E13|maxMech5,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.642795717747149
+E13|maxMech4,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.485346438469829
+E13|maxMech5,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.644712532726728
 E13|maxMech6,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0
-E13|maxMech7,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.142770051618866
+E13|maxMech7,"Aerospace | HOT/WET quasi-isotropic: 121 C, 1.5 % moisture",0.142842902870889
 E14|Ex,"Aerospace | Reference for previous: 23 C, dry",69675.7409166481
 E14|Ey,"Aerospace | Reference for previous: 23 C, dry",69675.7409166481
 E14|Gxy,"Aerospace | Reference for previous: 23 C, dry",26880.4310856924
@@ -599,96 +599,96 @@ E20|maxMech4,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pr
 E20|maxMech5,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.120690492915324
 E20|maxMech6,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0
 E20|maxMech7,"Pressure vessel | Filament-wound pipe [+-55]s E-glass, internal pressure (Ny = 2Nx)",0.0603848743332346
-E21|Ex,"Pressure vessel | Same pipe, 80 C and 1 % moisture",5689.55278340096
-E21|Ey,"Pressure vessel | Same pipe, 80 C and 1 % moisture",13093.0532805942
-E21|Gxy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",9371.6043288797
-E21|nuxy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.399072512558611
+E21|Ex,"Pressure vessel | Same pipe, 80 C and 1 % moisture",5545.96083253823
+E21|Ey,"Pressure vessel | Same pipe, 80 C and 1 % moisture",12888.8646311423
+E21|Gxy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",9349.52047923683
+E21|nuxy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.401048242766047
 E21|h,"Pressure vessel | Same pipe, 80 C and 1 % moisture",2
-E21|eps0x,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.00249722056421534
-E21|eps0y,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.00357743029674504
+E21|eps0x,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.00250463001926595
+E21|eps0y,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.00358268575819882
 E21|gam0xy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
 E21|kapx,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
 E21|kapy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
 E21|kapxy,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
-E21|minSR_c1,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.56467764015537
-E21|minSR_c2,"Pressure vessel | Same pipe, 80 C and 1 % moisture",2.13814449624604
-E21|minSR_c3,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.53547024704451
-E21|minSR_c4,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.76143563057883
-E21|minSR_c5,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.55558367033092
-E21|minSR_c6,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.56467764015497
-E21|maxFI_c1,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.48027658949331
-E21|maxFI_c2,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.225984069002797
-E21|maxFI_c3,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.250764165984228
-E21|maxFI_c4,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.307000449464657
-E21|maxFI_c5,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.234072220864167
-E21|maxFI_c6,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.48027658949331
-E21|maxMech1,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.13325367973432
+E21|minSR_c1,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.56020256292682
+E21|minSR_c2,"Pressure vessel | Same pipe, 80 C and 1 % moisture",2.13064252372751
+E21|minSR_c3,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.53118654371235
+E21|minSR_c4,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.7562408701718
+E21|minSR_c5,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.55122938525077
+E21|minSR_c6,"Pressure vessel | Same pipe, 80 C and 1 % moisture",1.56020256292641
+E21|maxFI_c1,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.482392509251376
+E21|maxFI_c2,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.227771672947388
+E21|maxFI_c3,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.252854985007722
+E21|maxFI_c4,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.308787629213742
+E21|maxFI_c5,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.236095579032476
+E21|maxFI_c6,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.482392509251376
+E21|maxMech1,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.133425722900104
 E21|maxMech2,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
-E21|maxMech3,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.48027658949331
+E21|maxMech3,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.482392509251376
 E21|maxMech4,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
-E21|maxMech5,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.0583662440871585
+E21|maxMech5,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.0582498588035895
 E21|maxMech6,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0
-E21|maxMech7,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.0687922121628427
-E22|Ex,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",11709.6892513407
-E22|Ey,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",8761.85320724073
-E22|Gxy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",2244.77004107624
-E22|nuxy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.231774681617806
+E21|maxMech7,"Pressure vessel | Same pipe, 80 C and 1 % moisture",0.0688810294471789
+E22|Ex,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",11707.1045562137
+E22|Ey,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",8467.01426265145
+E22|Gxy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",2169.71179047618
+E22|nuxy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.231668062943817
 E22|h,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",3.3
-E22|eps0x,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.00627104045772776
-E22|eps0y,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.0063083420400041
+E22|eps0x,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.00626617990800463
+E22|eps0y,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.00630712082688616
 E22|gam0xy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0
-E22|kapx,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.00507572082232363
-E22|kapy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",-0.00138476215849675
+E22|kapx,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.00507670178980044
+E22|kapy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",-0.00138455628751089
 E22|kapxy,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0
-E22|minSR_c1,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.73281505486799
-E22|minSR_c2,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.69003725749041
-E22|minSR_c3,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.66423975276138
-E22|minSR_c4,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.69150808666641
-E22|minSR_c5,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.73281505486799
-E22|minSR_c6,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.73281505486784
-E22|maxFI_c1,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.572745096743491
-E22|maxFI_c2,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.53767838516494
-E22|maxFI_c3,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.316051010564233
-E22|maxFI_c4,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.349283586493326
-E22|maxFI_c5,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.32803694584371
-E22|maxFI_c6,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.572745096743491
-E22|maxMech1,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.501470325741828
-E22|maxMech2,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.572745096743491
-E22|maxMech3,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.168473203761549
-E22|maxMech4,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.153368569844086
+E22|minSR_c1,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.73156719745705
+E22|minSR_c2,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.69029094899725
+E22|minSR_c3,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.66522138552288
+E22|minSR_c4,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.69032035555261
+E22|minSR_c5,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.73156719745705
+E22|minSR_c6,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",1.73156719745703
+E22|maxFI_c1,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.571767229055905
+E22|maxFI_c2,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.537419028894027
+E22|maxFI_c3,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.315206792977809
+E22|maxFI_c4,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.350347767377112
+E22|maxFI_c5,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.326917764222268
+E22|maxFI_c6,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.571767229055905
+E22|maxMech1,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.502484719116733
+E22|maxMech2,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.571767229055905
+E22|maxMech3,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.168215939501392
+E22|maxMech4,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.153129121520228
 E22|maxMech5,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0
 E22|maxMech6,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0
-E22|maxMech7,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.0568127738432508
-E23|Ex,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",27768.7456179128
-E23|Ey,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",9904.12669071724
-E23|Gxy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",6351.42318701999
-E23|nuxy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.440671547325327
+E22|maxMech7,"Marine | Hull panel CSM/WR/CSM/WR/CSM polyester - bending, 40 C seawater",0.0567358228152831
+E23|Ex,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",27729.1102228183
+E23|Ey,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",9826.90852026066
+E23|Gxy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",6322.42894315604
+E23|nuxy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.443047849444231
 E23|h,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",5
-E23|eps0x,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.00360579806515042
-E23|eps0y,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",-0.00159061023360132
-E23|gam0xy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",-9.80812480119829e-37
-E23|kapx,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",7.34056724312052e-20
-E23|kapy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",-1.2405466840032e-19
-E23|kapxy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",8.56183537436783e-21
-E23|minSR_c1,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.95879117885643
-E23|minSR_c2,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.95879117885643
-E23|minSR_c3,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.30992130511382
-E23|minSR_c4,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.26644457631251
-E23|minSR_c5,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.3226367197448
-E23|minSR_c6,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.95879117885579
-E23|maxFI_c1,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.298793477178225
-E23|maxFI_c2,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.298793477178225
-E23|maxFI_c3,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.101541346474176
-E23|maxFI_c4,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.114684317056224
-E23|maxFI_c5,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.0976175821473928
-E23|maxFI_c6,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.298793477178225
-E23|maxMech1,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.154877391711824
+E23|eps0x,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.00361086814603926
+E23|eps0y,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",-0.00160770046024292
+E23|gam0xy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0
+E23|kapx,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0
+E23|kapy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0
+E23|kapxy,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0
+E23|minSR_c1,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.9492257955994
+E23|minSR_c2,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.94922579559939
+E23|minSR_c3,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.31037192570927
+E23|minSR_c4,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.2655265123603
+E23|minSR_c5,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.32303198466697
+E23|minSR_c6,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",2.94922579559989
+E23|maxFI_c1,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.300067694861225
+E23|maxFI_c2,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.300067694861225
+E23|maxFI_c3,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.101907799200071
+E23|maxFI_c4,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.114059235329556
+E23|maxFI_c5,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.0980089808536332
+E23|maxFI_c6,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.300067694861225
+E23|maxMech1,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.155066955274206
 E23|maxMech2,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0
-E23|maxMech3,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.0913238202395101
-E23|maxMech4,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.11243101970165
-E23|maxMech5,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.298793477178225
+E23|maxMech3,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.0892656672764167
+E23|maxMech4,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.113533747721254
+E23|maxMech5,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.300067694861225
 E23|maxMech6,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0
-E23|maxMech7,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.0799554534712289
+E23|maxMech7,"Wind energy | Blade spar cap [45/-45/0_6/-45/45] E-glass/epoxy",0.0800533156603088
 E24|Ex,"Automotive | Glass fabric [0/45]2s - tension",19532.3246217332
 E24|Ey,"Automotive | Glass fabric [0/45]2s - tension",19532.3246217332
 E24|Gxy,"Automotive | Glass fabric [0/45]2s - tension",7607.14285714286
@@ -869,36 +869,36 @@ E29|maxMech4,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0
 E29|maxMech5,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.301015960344197
 E29|maxMech6,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0
 E29|maxMech7,"Thermoplastic | Carbon/PPS QI at 80 C (close to Tg)",0.24508383793584
-E30|Ex,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",16861.9459052974
-E30|Ey,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",16861.9459052974
-E30|Gxy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2188.36949324401
-E30|nuxy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.0627088798089109
+E30|Ex,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",16811.8183779895
+E30|Ey,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",16811.8183779895
+E30|Gxy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2128.19660257712
+E30|nuxy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.0611603571827967
 E30|h,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",1.2
-E30|eps0x,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.00571210887501649
-E30|eps0y,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.00256090412742253
+E30|eps0x,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.00569228440246901
+E30|eps0y,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.00253628921704607
 E30|gam0xy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
-E30|kapx,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",7.68426524525801e-19
-E30|kapy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",1.46904283157245e-19
+E30|kapx,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",1.81671675056559e-19
+E30|kapy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.69830832174134e-19
 E30|kapxy,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
-E30|minSR_c1,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",3.02740861646107
-E30|minSR_c2,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.95696072487604
-E30|minSR_c3,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.60144636659563
-E30|minSR_c4,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.46733923345012
-E30|minSR_c5,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",3.02740861646107
-E30|minSR_c6,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",3.0274086164618
-E30|maxFI_c1,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.493851718169126
-E30|maxFI_c2,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.572606391505164
-E30|maxFI_c3,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.432992000169261
-E30|maxFI_c4,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",-0.0396235846512636
-E30|maxFI_c5,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.155057464306652
-E30|maxFI_c6,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.493851718169126
-E30|maxMech1,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.39377336668019
+E30|minSR_c1,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",3.02630136268239
+E30|minSR_c2,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.95780874184755
+E30|minSR_c3,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.60266195593097
+E30|minSR_c4,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",2.46408297099983
+E30|minSR_c5,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",3.02630136268239
+E30|minSR_c6,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",3.02630136268181
+E30|maxFI_c1,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.495766118775203
+E30|maxFI_c2,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.574247385530262
+E30|maxFI_c3,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.432888625192365
+E30|maxFI_c4,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",-0.0383558451809811
+E30|maxFI_c5,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.153982730786969
+E30|maxFI_c6,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.495766118775203
+E30|maxMech1,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.392406333775296
 E30|maxMech2,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
 E30|maxMech3,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
-E30|maxMech4,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.493851718169126
+E30|maxMech4,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.495766118775203
 E30|maxMech5,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
 E30|maxMech6,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0
-E30|maxMech7,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.0574252826408611
+E30|maxMech7,"Natural fibre | Flax/epoxy [0/90]s, wet (2 % moisture)",0.0572259236755639
 E31|Ex,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",38615.9645227142
 E31|Ey,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",38615.9645227142
 E31|Gxy,"Moisture swelling of unsymmetric [0/90] - 1.5 % moisture",7170

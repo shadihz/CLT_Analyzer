@@ -23,7 +23,7 @@ Headless pass over every example of `exampleLibrary` (laminate theory, 6 failure
 - Material data must be YOUR measured values: the library values are typical numbers only.
 
 ## 4. Known approximations to keep in mind when comparing
-Transverse shear G13 = G12 and G23 = E2/2.8; the plate model is a first-order shear theory; peel stress and the fracture-based delamination values are onset ESTIMATES; hot/wet degradation is the Chamis model; failure is first-ply failure, no progressive damage.
+Transverse shear G13 = G12 and G23 = E2/2.8; Hashin's transverse shear strength S23 = Yc/(2 tan 53 deg) (not an input); the plate model is a first-order shear theory; peel stress and the fracture-based delamination values are onset ESTIMATES; hot/wet degradation is the Chamis model; failure is first-ply failure, no progressive damage.
 
 ## VALIDATION_LOG.md template
 | date | case | source / specimen | quantity | measured | model | error % | material data used | status |

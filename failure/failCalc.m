@@ -7,6 +7,9 @@ function [FI,SR,mode,FIm] = failCalc(sM,sH,eM,eH,mrow,Me,F,crit)
 %   SR    : factor on the mechanical load at which the criterion is reached
 %           (0 = already failed by hygrothermal load alone, Inf = no mechanical load)
 FIm = [];
+% round-off mechanical stress / strain (e.g. the mid-plane of a symmetric laminate under pure bending) counts as zero:
+% otherwise SR = allowable / 1e-14 = 1e16 instead of Inf (independent check 2026-11-13, row CS4)
+sM = sM.*~(abs(sM) <= 1e-12*max([abs(sM(:)); 0])); eM = eM.*~(abs(eM) <= 1e-12*max([abs(eM(:)); 0]));
 if crit == 6                         % mechanism-based criterion (scenarios)
     [FI,SR,mode,FIm] = failMech(sM,sH,eM,eH,mrow,Me,F); return
 end
@@ -39,7 +42,7 @@ for r = 1:nr
             F11 = 1/(Xt*Xc); F22 = 1/(Yt*Yc); F66 = 1/Ss^2; F12 = F.f12*sqrt(F11*F22);
             P = [F11, F12, 0; F12, F22, 0; 0, 0, F66]; p = [F1; F2; 0];
             FI(r) = s'*P*s + p'*s; SR(r) = qf(P,p,sm,sh); mode{r} = 'Combined (Tsai-Wu)';
-        case 5   % Hashin (2-D)
+        case 5   % Hashin (2-D); transverse shear strength S23 = Yc/(2 tan 53 deg) (fracture plane 53 deg, as LaRC03): an assumption, not an input
             S23 = Yc/(2*tand(53));                           % transverse shear strength estimate
             Pft = diag([1/Xt^2, 0, 1/Ss^2]); Pfc = diag([1/Xc^2, 0, 0]); Pmt = diag([0, 1/Yt^2, 1/Ss^2]); Pmc = diag([0, 1/(2*S23)^2, 1/Ss^2]);
             p0 = zeros(3,1); pmc = [0; ((Yc/(2*S23))^2 - 1)/Yc; 0];

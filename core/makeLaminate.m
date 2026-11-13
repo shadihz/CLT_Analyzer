@@ -5,17 +5,8 @@ function L = makeLaminate(M,matSel,angles,t)
 %   t: scalar or one thickness [mm] per ply.
 % Module: core (public)
 n = numel(angles);
-if ischar(matSel), matSel = repmat({matSel},1,n); end
-if isnumeric(matSel)
-    idx = matSel(:);
-else
-    idx = zeros(n,1);
-    for k = 1:n
-        id = find(strcmp(M.name,matSel{k}),1);
-        if isempty(id), error('makeLaminate:notFound','Material "%s" is not in M.',matSel{k}); end
-        idx(k) = id;
-    end
-end
+idx = plyMaterials(M,matSel,n);
 if isscalar(t), t = repmat(t,1,n); end
+if numel(t) ~= n, error('makeLaminate:thickness','Give one thickness for all plies or one per ply (%d), not %d.',n,numel(t)); end
 L.mat = idx(:); L.th = angles(:); L.t = t(:);
 end
