@@ -13,7 +13,7 @@ switch kind
     case 2      % each column / row of the parameter grid gets an equal share of the error, as on the rectangular grid
         if ~isfield(P,'st') || isempty(P.st), P.st = {linspace(0,1,P.map(1) + 1),linspace(0,1,P.map(2) + 1)}; end
         n0 = P.map(1:2); n = adaptCount(n0,@prod,r,o.maxEl); grew = prod(n) > prod(n0);
-        P.st = adaptLines(P.st,reshape(eta.^2,n0(1),n0(2)),n,o.ratio); P.map = n;
+        P.st = adaptLines(P.st,reshape(eta.^2,n0(1),n0(2)),n,o.ratio); P.map = n; P = stPoints(P);   % point supports stay nodes (X62)
     otherwise   % element counts per sector and radial layers scaled, the radial grading kept
         nelF = @(n) (2*n(1) + (1 + (P.cut(1,1) == 2))*n(2))*n(3); n0 = P.map(1:3);
         n = adaptCount(n0,nelF,r,o.maxEl); grew = nelF(n) > nelF(n0); P.map(1:3) = n;

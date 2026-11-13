@@ -2681,12 +2681,12 @@ P6 = rmfield(P3,{'outline','tri','triOn'}); P6.corners = sq; P6.map = [8 8]; P6.
 cH = struct('x1',{0,0,200},'y1',{0,0,0},'x2',{0,0,200},'y2',{200,0,200},'dof',{[1 0 1 1 1],[1 1 1 1 1],[0 0 1 1 1]},'row',{1,2,3});
 P7 = struct('a',200,'b',200,'ABD',ABD,'As',As,'cons',cH,'press',zeros(0,5),'pts',zeros(0,7),'NM',zeros(6,1),'lines',[2 0 0 10 0 0],'ipatch',z,'stab',false, ...
     'cut',[2 100 100 20 0 0],'map',[4 4 4 1],'mapOn',true);
-okP = 0; bad = {setfield(P6,'cons',[P6.cons pc(50,50)]),setfield(P7,'cons',[P7.cons pc(50,150)])}; %#ok<SFLD>
-for k = 1:2, try, plateMeshAdaptQ(bad{k},0.05); catch ME, okP = okP + strcmp(ME.identifier,'plateMeshAdaptQ:point'); end, end
+okP = 0; try, plateMeshAdaptQ(setfield(P7,'cons',[P7.cons pc(50,150)]),0.05); catch ME, okP = strcmp(ME.identifier,'plateMeshAdaptQ:point'); end %#ok<SFLD>
+try, [~,a6i,R6i] = plateMeshAdaptQ(setfield(P6,'cons',[P6.cons pc(37,61)]),0.5); okP = okP + (a6i.met && min(hypot(R6i.X - 37,R6i.Y - 61)) < 1e-9); catch, end %#ok<SFLD>   % X62: lines through the point (first: refused)
 [~,a6c] = plateMeshAdaptQ(setfield(P6,'cons',[P6.cons pc(a,a)]),0.05); %#ok<SFLD>
 Pk = P6; Pk.corners = [0 0; a 0; 1.3*a a; 0.3*a a]; Ck = Pk.corners; Pk.cons = [struct('x1',num2cell(Ck(:,1)'),'y1',num2cell(Ck(:,2)'),'x2',num2cell(Ck([2 3 4 1],1)'),'y2',num2cell(Ck([2 3 4 1],2)'),'dof',logical([0 0 1 0 0]),'row',{1,2,3,4}) pc(1.3*a,a)]; [~,a6k] = plateMeshAdaptQ(Pk,0.5); a6c.met = a6c.met && a6k.met;   % skew: its own corner (mutation)
 [~,~,R6t] = plateMeshAdaptQ(setfield(P3,'cons',[P3.cons pc(30,40)]),0.05); okP = okP + a6c.met + (min(hypot(R6t.X - 30,R6t.Y - 40)) < 1e-9); %#ok<SFLD>
-rows(end+1,:) = rec('BS6 point supports and the adapted mesh: plateMeshAdaptQ refuses a point support inside the four-sided plate and the hole mesh (their nodes move) with its message, takes one at a corner (always a node; also the corner of a skew plate), and on the free outline keeps the point a node of every round (cases)',4,okP,0,'roadmap X61');
+rows(end+1,:) = rec('BS6 point supports and the adapted mesh: plateMeshAdaptQ refuses a point support inside the hole mesh with its message, keeps one inside the four-sided plate a node of every round (parameter lines through it; first refused, roadmap X62), takes one at a corner (always a node; also the corner of a skew plate), and on the free outline keeps the point a node of every round (cases)',4,okP,0,'roadmap X61');
 gq = [-sqrt(3/5) 0 sqrt(3/5)]; wq = [5 8 5]/9; [ABD,As] = blIso(1e4,0.3,1); eff = [0 0];
 for k = 1:2
     [Xg,Qg] = blGrid(a,a,8*k,8*k); m9 = plateQuad9(plateQuadMesh(Xg,Qg)); R = plateSolveQ(struct('mesh',m9,'ABD',ABD,'As',As,'cons',ss,'press',[q0 0 0 a a],'stab',true));
