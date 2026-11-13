@@ -43,7 +43,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X67, 2026-11-13; GUI test run separately):
+- Branch main, nothing pushed (the user pushes). Last full run (after X66, 2026-11-13, with the GUI test): runValidation 650, runSmokeTest 36,
+  runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
   runValidation 647, runSmokeTest 36, runBenchmarks 39, dependency check 459 files, runGuiTest 124: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
   energy criterion; [0/+-45/90_3]s still 22 % low), Wang-Crossman rows AW17-AW20, Reddy 1983 rows AX11-AX14 (X18 closed for the code).
@@ -81,7 +82,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X67 done: fixes of the independent check (Chamis Tgw in deg F, round-off stress in failCalc, makeLaminate checks; rows CS1-CS6;
   golden smoke values of E13 E21 E22 E23 E30 re-recorded). X68 (library sources, F4) and X69 (results-table traceability) wait
   for the user.
-- NEXT: X66 (plan docs/plans/X66.md, leftovers of X65; wants an independent SS ring-plate paper for stage E).
+- X66 done: corner attractors only at singular corners (Burton-Sinclair cornerLambda), inclined clamped edges in the grid advisor, Chia
+  and Sathyamoorthy 1980 Fig. 8 (BZ2-BZ4); BZ1 and BZ5 left out (ROADMAP X70). Ali and Atwal 1980 arrived (free cutouts).
+- NEXT: the user's choice (X68 / X69 wait for decisions; X70 leftovers of X66).
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.

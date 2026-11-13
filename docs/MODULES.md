@@ -197,12 +197,15 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `convSizeQ` | private | `[nel0,mp,note] = convSizeQ(P)` | size of the coarsest mesh of the convergence study on a general mesh (elements; estimated on the free outline), its map numbers |
 | `convSolveQ` | private | `[Res,nx,ny] = convSolveQ(P,mp,m)` | one level (factor m) of the convergence study on a general mesh: free outline (element size h / m), four-sided plate |
 | `convergenceTargets` | private | `cv = convergenceTargets(cv,r)` | Richardson estimate of each quantity of a convergence study (refinement ratio r) against its target (global 2 %, local 5 %); |
+| `cornerAttract` | private | `[as,at,why] = cornerAttract(C,c,nu)` | attractors in (s, t) of the singular corners of the four-sided plate with corners C and edge constraints c (X66): a side is free |
 | `cornerInv` | private | `st = cornerInv(C,xy)` | (s, t) of the point xy on the four-sided plate with corners C (4 x 2): Newton steps on the bilinear corner map of plateSkewMesh, |
+| `cornerLambda` | private | `lam = cornerLambda(alpha,pair,nu)` | smallest corner exponent lambda (moments ~ r^(lambda - 1)) of Reissner's plate at a corner of angle alpha (rad) with the edge pair |
 | `cutFeatures` | private | `[seg,d] = cutFeatures(P,X,Y,d)` | grading features of the cutout table: rectangle outlines and V-notch roots as segments [x1 y1 x2 y2] (a root as a zero-length one); |
 | `ddx` | private | `D = ddx(A,xc)` | derivative along dimension 1 at the element centroids xc (vector of centroid coordinates, or a scalar uniform spacing). |
 | `ddy` | private | `D = ddy(A,yc)` | derivative along dimension 2 at the centroids yc, NaN-aware (see ddx) |
 | `delamIndex` | private | `Rec = delamIndex(Rec,R,L,F)` | delamination index FIdel at the interfaces (stress criteria or the energy index with Benzeggagh-Kenane mixed-mode toughness) and |
-| `edgeAttract` | private | `[ax,ay,why] = edgeAttract(c)` | a fixed or clamped edge (both rotations or both in-plane displacements held) along x = const or y = const |
+| `edgeAttract` | private | `[ax,ay,why] = edgeAttract(c)` | a fixed or clamped edge (both rotations or both in-plane displacements held): along x = const or y = const the line itself, an |
+| `edgeCode` | private | `t = edgeCode(d)` | edge type of the DOF flags d = [u v w bx by] for the corner exponents: 'C' clamped (w and both rotations), 'S' hard simply |
 | `edgeLoads` | private | `F = edgeLoads(F,lines,g)` | edge line loads [edge s1 s2 qx qy qz], force per length (edge 1 L, 2 R, 3 B, 4 T; s1 = s2 = 0 is the whole edge), linear shape functions |
 | `edgeSegment` | private | `[e_,i1,i2] = edgeSegment(ed,k,nx,ny)` | segment k of edge ed (1 L, 2 R, 3 B, 4 T): the element next to it and its two end nodes |
 | `edgeShares` | private | `[nodes,sh] = edgeShares(m,i1,i2,t1,t2,p_,q_)` | consistent nodal shares of a unit line load on the part [p_, q_] of the straight boundary edge i1 (at t1) - i2 (at t2): linear shape |
@@ -236,6 +239,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |
 | `notchIntoOutline` | private | `out = notchIntoOutline(out,c)` | the outline with a V-notch cut into it (roadmap X59): plateNotchOutline on the bounding box [0 a] x [0 b] of the outline (cutout row |
+| `onSide` | private | `S = onSide(C,c)` | S(r, j) true when the edge constraint c(r) lies on side j of the four-sided plate with corners C (side j runs from C(j) to C(j+1)) |
 | `orientOf` | public | `o = orientOf(xy)` |  |
 | `outlineCrossing` | private | `ij = outlineCrossing(V)` | first pair [i j] of non-adjacent edges of the closed polygon V (n x 2; edge k from vertex k to k + 1) that cross or touch, [] when |
 | `patchLoad` | private | `F = patchLoad(F,g,box,dof,q)` | force per area q on DOF dof (1 u, 2 v, 3 w) over the rectangle box = [x1 y1 x2 y2]: 2 x 2 Gauss points of each active element inside it |
@@ -337,7 +341,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `q9PointRes` | private | `[rh,xp] = q9PointRes(m,Ue,PQ,xi,et)` | finite element resultants of a 9-node mesh at the natural points (xi(i), et(i)) of every element: rh{i} E x 6 (E x 8 with the |
 | `q9SPR` | private | `N = q9SPR(m,rg,xg,Nc)` | patch recovery for 9-node meshes (Zienkiewicz and Zhu 1992 Part 1: sampling at the 2 x 2 Gauss points, quadratic fit): around |
 | `q9Weights` | private | `W = q9Weights()` | 9 x 9 weights of the integral of a product of two biquadratic interpolations over a parallelogram, divided by its area |
-| `quadAttract` | private | `[as,at,why] = quadAttract(P)` | grading attractors [from to] in (s, t) of the four-sided plate (X65): obtuse corners, point loads and point supports (inverse corner |
+| `quadAttract` | private | `[as,at,why] = quadAttract(P)` | grading attractors [from to] in (s, t) of the four-sided plate (X65): singular corners (cornerAttract, X66), point loads and point |
 | `quadBuckle` | private | `Res = quadBuckle(PQ,m,T,free,Kf,nk,edof)` | linear buckling on a general mesh with the static load case of PQ as reference (as plateBuckling): load factors lambda (ascending), |
 | `quadConflicts` | private | `st = quadConflicts(st)` | conflicting frames at a node: lock both global components (owner of a component not yet owned = the conflicting constraint) |
 | `quadConsNodes` | private | `[idx,w_] = quadConsNodes(s,m,tol,edgesM)` | mesh nodes on constraint s (a point must coincide with a node, a line must touch two or more); w_ warns when the touched nodes |
