@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','BY','BZ','DA','CS','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','BY','BZ','DA','CS','DV','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -2309,6 +2309,47 @@ gS = ''; try, makeLaminate(MP,{MP.name{1},MP.name{1}},[0 90 90 0],0.125); catch 
 rows(end+1,:) = rec('CS6 makeLaminate: a name list of the wrong length is refused (1 = yes)',1,double(strcmp(gS,'makeLaminate:matCount')),0,'input check');
 end
 
+function [rows,ws] = v_DV(rows)
+% DV. data integrity of the transcribed benchmark files: row count and sum of the absolute values of every set against the printed tables
+%   (independent audit 2026-11-16: every file compared with its source; wwfe2002_lamina.csv set T had 32 of the 34 printed rows, 18 of them with shifted shear values)
+%   Soden, Hinton, Kaddour, Compos. Sci. Technol. 62 (2002) Tables 1-3 (lamina), 4, 5, 6b, 6c, 9 (laminates); 58 (1998) Tables 4-7 (shear curves); Steeves and Fleck 2004 Table 2;
+%   Nuismer and Whitney 1975 Tables 1 and 3; Fagerberg 2004 Table 1 and Appendix C2; benchmarks.csv: Pagano 1970, Zenkour 2007, Natarajan et al. 2013 (reference column)
+ws = struct(); dB = fullfile(fileparts(mfilename('fullpath')),'benchmarks');
+TL = readtable(fullfile(dB,'wwfe2002_lamina.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+setsL = {'E1','T','E2'}; nL = [16 34 21]; sL = [1857.7 26671.5 20055];
+for k = 1:3
+    id = strcmp(TL.set,setsL{k});
+    rows(end+1,:) = rec(sprintf('DV1 wwfe2002_lamina.csv set %s: number of rows (Soden et al. 2002 Tables 1-3 as printed)',setsL{k}),nL(k),nnz(id),0,'transcription check'); %#ok<AGROW>
+    rows(end+1,:) = rec(sprintf('DV2 wwfe2002_lamina.csv set %s: sum of the absolute values [MPa]',setsL{k}),sL(k),sum(abs([TL.s1(id); TL.s2(id); TL.t12(id)])),1e-9,'transcription check'); %#ok<AGROW>
+end
+TK = readtable(fullfile(dB,'wwfe2002_laminates.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+setsK = {'L30','L30s','A55','A55c','QI'}; nK = [45 36 30 26 38]; sK = [24065.6 16350.6 23000.8 20069 29123.8];
+for k = 1:5
+    id = strcmp(TK.set,setsK{k});
+    rows(end+1,:) = rec(sprintf('DV3 wwfe2002_laminates.csv set %s: number of rows (Soden et al. 2002 Tables 4, 5, 6b, 6c, 9 without the documented exclusions)',setsK{k}),nK(k),nnz(id),0,'transcription check'); %#ok<AGROW>
+    rows(end+1,:) = rec(sprintf('DV4 wwfe2002_laminates.csv set %s: sum of the absolute values [MPa]',setsK{k}),sK(k),sum(abs([TK.sx(id); TK.sy(id); TK.sxy(id)])),1e-9,'transcription check'); %#ok<AGROW>
+end
+TH = readtable(fullfile(dB,'soden1998_shear.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+setsH = {'AS4','T300','MY750','LY556'}; nH = [25 19 38 35]; sH = [889.689 920.422 2121.416 1891.565];
+for k = 1:4
+    id = strcmp(TH.set,setsH{k});
+    rows(end+1,:) = rec(sprintf('DV5 soden1998_shear.csv set %s: number of points (Soden et al. 1998 Tables 4-7 as printed)',setsH{k}),nH(k),nnz(id),0,'transcription check'); %#ok<AGROW>
+    rows(end+1,:) = rec(sprintf('DV6 soden1998_shear.csv set %s: sum of strain [%%] and stress [MPa] values',setsH{k}),sH(k),sum(abs([TH.gamma_pct(id); TH.tau(id)])),1e-9,'transcription check'); %#ok<AGROW>
+end
+TS = readtable(fullfile(dB,'steeves2004.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+rows(end+1,:) = rec('DV7 steeves2004.csv: number of beams (Steeves and Fleck 2004 Table 2 lists 29)',29,height(TS),0,'transcription check');
+rows(end+1,:) = rec('DV7b steeves2004.csv: sum of the numeric columns',55425.05,sum(abs([TS.c; TS.tf; TS.L; TS.observed_N; TS.analytic_over_observed])),1e-9,'transcription check');
+TN = readtable(fullfile(dB,'nuismer1975.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+rows(end+1,:) = rec('DV8 nuismer1975.csv: number of specimens (Nuismer and Whitney 1975 Table 1, circular holes)',16,height(TN),0,'transcription check');
+rows(end+1,:) = rec('DV8b nuismer1975.csv: sum of W, d, notched and unnotched strengths',1740.099,sum(abs([TN.W_in; TN.d_in; TN.s_infinite_ksi; TN.s0_ksi])),1e-9,'transcription check');
+TF = readtable(fullfile(dB,'fagerberg2004.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+rows(end+1,:) = rec('DV9 fagerberg2004.csv: number of core qualities (Fagerberg 2004 Table 1)',7,height(TF),0,'transcription check');
+rows(end+1,:) = rec('DV9b fagerberg2004.csv: sum of core moduli and the four critical loads',10554,sum(abs([TF.Ec_MPa; TF.Gc_MPa; TF.lay090_test1; TF.lay090_test2; TF.lay900_test1; TF.lay900_test2])),1e-9,'transcription check');
+TB = readtable(fullfile(dB,'benchmarks.csv'),'TextType','char','Delimiter',',','ReadVariableNames',true);
+rows(end+1,:) = rec('DV10 benchmarks.csv: number of rows (Pagano 1970 Tables 1-3, Natarajan et al. 2013 Tables 2 and 6, Zenkour 2007 Tables 2-5)',39,height(TB),0,'transcription check');
+rows(end+1,:) = rec('DV10b benchmarks.csv: sum of the reference column',92.29801,sum(abs(TB.reference)),1e-9,'transcription check');
+end
+
 function [rows,ws] = v_F(rows)
 % F. your own data - add rows here, e.g.
 %   rows(end+1,:) = rec('F1 my tensile test, Ex [MPa]',measuredEx,computedEx,0.05,'source: lab report 12');
@@ -2709,7 +2750,7 @@ rows(end+1,:) = rec('BS4 ZZ 1989 Fig. 4 / Arnold-Falk 1990: soft simple support 
     ~(m4.E >= 2*m3.E && rB <= 1/3),0,sprintf('soft %d elements (%d rounds, %s), hard %d; size within t / median %.3f',m4.E,numel(a4.eta),a4.msg,m3.E,rB));
 [~,a5,R5] = plateMeshAdaptQ(setfield(P3,'cons',blSS(a,a,'Clamped')),0.03); w5 = max(abs(R5.w))/(0.0012653*q0*a^4/D); %#ok<SFLD>
 rows(end+1,:) = rec('BS5 ZZ 1989 Fig. 2: clamped square (a/t = 100) adapted to 3 %: target met and max |w| within 1 % of the thin-plate value 0.0012653 q a^4 / D (effectivity not checked: no closed-form field) (relative w error; 1 if not met)',0, ...
-    abs(w5 - 1) + ~a5.met,0.01,sprintf('%d rounds, %d elements, estimate %.2f %%, w / thin plate %.4f (ZZ: 348 six-node elements, 2.92 %%)',numel(a5.eta),R5.mesh.E,100*a5.eta(end),w5));
+    abs(w5 - 1) + ~a5.met,0.01,sprintf('%d rounds, %d elements, estimate %.2f %%, w / thin plate %.4f (ZZ: 348 six-node elements, 2.90 %%)',numel(a5.eta),R5.mesh.E,100*a5.eta(end),w5));
 pc = @(x,y) struct('x1',x,'y1',y,'x2',x,'y2',y,'dof',logical([0 0 1 0 0]),'row',9);
 P6 = rmfield(P3,{'outline','tri','triOn'}); P6.corners = sq; P6.map = [8 8]; P6.quadOn = true;
 cH = struct('x1',{0,0,200},'y1',{0,0,0},'x2',{0,0,200},'y2',{200,0,200},'dof',{[1 0 1 1 1],[1 1 1 1 1],[0 0 1 1 1]},'row',{1,2,3});

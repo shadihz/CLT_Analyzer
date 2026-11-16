@@ -15,6 +15,8 @@ Sources for rows BZ1 (left out), BZ2 and BZ4 (roadmap X66). Supplied by the user
      axes from the drawn frame (T / T0 0.570 at row 635, 1.000 at row 47; w0 / h ticks every 0.2 at 85.7 px, linear fit), curve
      centres from the dark-pixel runs of one column: T / T0 = 0.8848 at w0 / h = 1.0, 0.7283 at 1.8 (0.8051 at 1.4). One pixel is
      0.0007 and the line about 3 px wide: reading error about 0.25 % (the plan asked for 1 %). Row values 0.885 and 0.728.
+     Audit 2026-11-16: read again from the native 300 dpi bitmap (ticks: T / T0 every 0.043 from row 326 to 1022.5; w0 / h every 0.2 per
+     102.5 px): CC(IM) 0.8859 at 1.0, 0.8063 at 1.4, 0.7283 at 1.8, within 0.12 % of the values used.
    - Ours (BZ4): 8 x 8 nine-node, a/h = 100, start from the first linear mode scaled to w0 at the centre, undamped, 80 steps per
      linear period: 0.8633 / 0.7075 (12 x 12: 0.8636 / 0.7083): 2.5 % and 2.8 % below the one-term values (tolerance 3 %, fixed in
      the plan). The one-term solution constrains the shape; the finite element response is free to change shape with amplitude.

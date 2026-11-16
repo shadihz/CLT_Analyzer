@@ -9,8 +9,8 @@ checks of the error-target mesh plateMeshAdaptQ).
      triangle; our MITC elements are not purely compatible either, so the rows integrate the exact fields instead).
    - Symmetric quadrant of a uniformly loaded square plate, a/t = 100, nu = 0.3, six-node triangle (Zienkiewicz-Lefebvre 1988),
      adaptive to 3 % (eta exact, theta = estimate / exact):
-       Fig. 2(a) clamped (smoothing by averaging): 18 / 198 / 348 elements, eta 32.21 / 5.78 / 2.92 %, theta 0.95 / 0.97 / 1.08
-       Fig. 2(b) clamped (least squares): 18 / 80 / 234 / 339 elements, eta 32.27 / 14.7 / 4.03 / 3.04 %
+       Fig. 2(a) clamped (smoothing by averaging): 18 / 198 / 348 elements, eta 32.21 / 5.78 / 2.90 %, theta 0.95 / 0.97 / 1.08
+       Fig. 2(b) clamped (least squares): 18 / 80 / 234 / 339 elements, eta 32.2 / 14.7 / 4.03 / 3.04 %
        Fig. 3 hard simple support SS2: 18 / 124 / 148 elements, eta 24.39 / 3.14 / 2.99 %, theta 0.80 / 1.02 / 0.97
        Fig. 4(a) soft simple support SS1: 18 / 150 / 435 / 710 elements, eta 25.86 / 3.36 / 2.94 / 2.23 %, theta 1.07 / 3.32 /
          1.37 / 1.20; "for the soft simple support (SS1) high accuracy demands extreme refinement in the boundary layer close to

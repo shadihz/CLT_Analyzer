@@ -14,6 +14,9 @@ Sources for rows BQ6 and BQ7 (roadmap X59: V-notches on the free outline, plateT
        2t/H = 0.398, 90 <= alpha <= 150 deg, 1.6 <= Ktu <= 3.5: Kta = C1 + C2 sqrt(Ktu) + C3 Ktu with
          C1 = 5.294 - 0.1225 alpha + 0.000523 alpha^2, C2 = -5.0002 + 0.1171 alpha - 0.000434 alpha^2,
          C3 = 1.423 - 0.01197 alpha - 0.000004 alpha^2.
+   Audit 2026-11-16: every coefficient above (Chart 2.4 general and semicircular fits, Chart 2.7 C1 - C3 for 2t/H = 0.398) was compared
+   with the page images of the book (pp. 84 and 87): identical. Kt = 1.868 (semicircular fit at 2t/H = 0.398) and 1.823 (alpha = 120 deg)
+   follow from them.
    Row BQ6: half model (symmetry at y = H/2), H = 100, 2t/H = 0.398, r = 0.995 t (the semicircular fit applies), alpha = 0, 60, 120:
    Kt = 1.869, 1.869, 1.823 from the charts; ours 1.877, 1.886, 1.854 (MITC3+, h = r/10, smoothed Nx at the root node), the exact
    notch mesh (plateNotchMesh, rim stress) 1.872 at 60 deg.

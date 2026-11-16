@@ -71,6 +71,12 @@ X56 with the in-situ half of X57 (rows DA1-DA9, G125, G125b, G126; docs/plans/X5
   0.4 %; near the peak (s2 = -60, -70: the B / C limit, where p_TT also enters) theirs is about 2.7 % lower still. So Fig. 10's curve was
   drawn with parameters other than the stated ones and cannot test the implementation (which follows Table 1 with the stated values,
   rows AK20 / AK21). The p_TT suspicion written first was wrong for most of the points (mode B does not depend on p_TT). DA7 stays out.
+  Independent audit 2026-11-16 (another agent, outside the repository): the six Theory values read again at 600 dpi from the native bitmap,
+  axes calibrated on the tick marks (67.43 73.82 77.82 79.33 79.75 77.66: all within 0.05 MPa of the values above). A separate Python
+  implementation of the 2D Puck inter-fibre equations (modes A, B, C; p_TT = p(-) R_A / S = 0.1693; mode limit |s2 / tau21| = 0.585) gives
+  66.73 74.46 79.15 81.39 84.07 81.97, the 'Ours' values to 0.01 MPa: puckIFF implements the printed equations. Its fits to the six
+  readings: p(-) alone (p_TT from the same relation) 0.167, largest error 1.0 MPa; p(-) 0.196 with p_TT 0.109, 0.7 MPa; p_TT alone 0.109,
+  2.1 MPa: a lower p(-) explains the figure, p_TT alone does not (agrees with the check above). Not tuned: DA7 stays out.
 - In-situ data (materials/private/inSituColumns): beta of AS4/3501-6 1.40150227876901e-8 1/MPa^3 = the cubic least-squares fit of
   gamma = tau / G12 + beta tau^3 to soden1998_shear.csv (G12 6.6 GPa; the AK rows' method); boron / Narmco 5505 4.668e-8 from Hahn and
   Tsai 1973 eq. 33 (S6666 = 1.53e-14 psi^-3; their S66 gives G12 5.52 GPa against the row's 5.59; their second material is graphite /

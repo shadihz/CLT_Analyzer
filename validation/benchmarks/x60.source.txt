@@ -15,6 +15,9 @@ Sources for rows BU4, BU9, BU10, BU11 (roadmap X60). All supplied by the user (v
      CCFF 86 x 86 mm (two adjacent edges clamped):  ESPI 224 763 854 1518 2022 2134 2745 2846 3891 3975 Hz,
                                                     ABAQUS 229 790 888 1579 2084 2190 2844 2937 4036 4136 Hz
    Ours (BU9, grid 24 x 24): within 2.3 % of ABAQUS and 6.4 % of the measurement; FCFF mode 1 134.0 Hz.
+   Audit 2026-11-16: the file huang1995_rhombic.pdf holds pp. 276-280 of this paper, then four pages (281 ff.) of another paper of the same
+   issue (Huang, Reinhall, Shen, beams with constrained layer damping). Tables 1 and 2 are images on p. 277 (PDF page 2): all 40
+   frequencies above were read again from the images, no difference.
 
 3) C.S. Huang, O.G. McGee, A.W. Leissa, J.W. Kim, Accurate vibration analysis of simply supported rhombic plates by considering
    stress singularities, J. Vib. Acoust. 117 (1995) 245-251, DOI 10.1115/1.2874442 (huang1995_rhombic_plates.pdf), Table 5,
