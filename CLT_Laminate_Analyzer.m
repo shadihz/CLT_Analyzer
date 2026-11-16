@@ -42,7 +42,7 @@ S = struct('selM',[],'selL',[],'R',[],'L',[],'M',[],'H',[],'F',[],'libSel',[],'p
 S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = []; S.queryLines = {}; S.view3Keep = []; S.rectAB = []; S.adapt = []; S.meshWhy = {};   % rectangle a, b while the four-sided outline is on; mesh advisor result (roadmap B6)        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
 S.matStats = table(cell(0,1),cell(0,1),zeros(0,1),zeros(0,1),zeros(0,1),cell(0,1),'VariableNames',{'material','property','mean','sd','n','source'});   % imported material statistics (roadmap F4)
 deg = char(176);
-critNames = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based (scenarios)'};
+critNames = {'Maximum stress','Maximum strain','Tsai-Hill','Tsai-Wu','Hashin','Mechanism-based (scenarios)','Puck (action plane)'};
 
 %% ------------------------------------------------------------ main window
 scr = get(groot,'ScreenSize');                              % window fits the screen (also with display scaling)
@@ -171,12 +171,14 @@ envInfo = uilabel(g2,'Text','','WordWrap','on','FontAngle','italic');
 
 g3 = uigridlayout(tIn3,[7 1]); g3.RowHeight = {'fit','fit','fit','fit','fit','fit','1x'}; g3.Padding = [6 6 6 6]; g3.RowSpacing = 6;
 uilabel(g3,'Text','5) Failure criterion  (used for envelopes and summary plots)','FontWeight','bold');
-gCrit = uigridlayout(g3,[1 3]);
-gCrit.ColumnWidth = {'1x','fit',70}; gCrit.Padding = [0 0 0 0];
-ddCrit = uidropdown(gCrit,'Items',critNames,'ItemsData',1:6,'Value',4, ...
+gCrit = uigridlayout(g3,[1 4]);
+gCrit.ColumnWidth = {'1x','fit',70,'fit'}; gCrit.Padding = [0 0 0 0];
+ddCrit = uidropdown(gCrit,'Items',critNames,'ItemsData',1:7,'Value',4, ...
     'ValueChangedFcn',@(~,~)analyze());
 uilabel(gCrit,'Text','Tsai-Wu F12* =');
 edF12 = uieditfield(gCrit,'numeric','Value',-0.5,'ValueChangedFcn',@(~,~)analyze());
+cbInSitu = uicheckbox(gCrit,'Text','In-situ strengths','Value',false,'Tag','inSitu','ValueChangedFcn',@(~,~)analyze(), ...
+    'Tooltip','Transverse tensile and shear strengths of each ply as it sits in the laminate (Camanho et al. 2006): unidirectional plies with measured GIc / GIIc (library column in-situ = 1); the report lists the values.');
 
 uilabel(g3,'Text','6) Failure mechanisms  (criterion "Mechanism-based")','FontWeight','bold');
 mechNm = mechNames();
@@ -276,7 +278,7 @@ envNote = uilabel(gf,'Text','Criteria that agree give identical curves (they ove
 tblF = uitable(gf); tblF.Layout.Row = 3; tblF.Layout.Column = [1 2];
 tblF.ColumnName = {'Layer','theta [deg]','FI MaxStress','SR MaxStress','FI MaxStrain', ...
     'SR MaxStrain','FI Tsai-Hill','SR Tsai-Hill','FI Tsai-Wu','SR Tsai-Wu','FI Hashin', ...
-    'SR Hashin','FI Mechanism','SR Mechanism','Critical mode (selected criterion)','Status (selected)'};
+    'SR Hashin','FI Mechanism','SR Mechanism','FI Puck','SR Puck','Critical mode (selected criterion)','Status (selected)'};
 tblMF = uitable(gf); tblMF.Layout.Row = 4; tblMF.Layout.Column = [1 2];
 tblMF.ColumnName = {'Layer','theta [deg]','Fibre tension','Fibre kinking/compr.','Matrix tension', ...
     'Matrix compr.','In-plane shear','Fibre pull-out','Governing mechanism'};
@@ -1082,7 +1084,7 @@ applyScale();
 
     function Hc = readEnv()
         Hc = struct('on',logical(cbHT.Value),'T',edT.Value,'Tsf',edTsf.Value, ...
-            'Mc',edM.Value,'Tref',23,'degrade',logical(cbDeg.Value));
+            'Mc',edM.Value,'Tref',23,'degrade',logical(cbDeg.Value),'insitu',logical(cbInSitu.Value));
         if Hc.Mc < 0, error('Moisture content must be >= 0.'); end
         Hc.dTz = edDTz.Value; Hc.k3 = numList(edK3.Value,'Conductivities k3');    % temperature gradient (roadmap E5)
     end
@@ -1246,14 +1248,14 @@ applyScale();
     function fillFailTab()
         Fa = S.R.fail; Lt = S.L; Fc = S.F; n = numel(Lt.t); c = Fc.crit;
         sg = @(x) sprintf('%.4g',x*(abs(x) > 1e-10)); mn = mechNames();
-        data = cell(n,16); failRows = []; mdata = cell(n,9);
+        data = cell(n,18); failRows = []; mdata = cell(n,9);
         for k = 1:n
             rr = 2*(k-1)+[1 2];
             [~,jj] = max(Fa.FI(rr,c)); cr = rr(jj);
             isF = Fa.plyFI(k,c) >= 1;
             if isF, failRows(end+1) = k; end %#ok<AGROW>
-            vals = cell(1,12);
-            for cc = 1:6, vals{2*cc-1} = sg(Fa.plyFI(k,cc)); vals{2*cc} = sg(Fa.plySR(k,cc)); end
+            vals = cell(1,14);
+            for cc = 1:7, vals{2*cc-1} = sg(Fa.plyFI(k,cc)); vals{2*cc} = sg(Fa.plySR(k,cc)); end
             data(k,:) = [{sprintf('%d',k),sprintf('%g',Lt.th(k))},vals,{Fa.mode{cr,c},ternary(isF,'FAILED','ok')}];
             mIds = [1 2 3 4 5 7]; mc = repmat({'off'},1,numel(mIds));
             for q = find(Fc.mech.on(mIds)), mc{q} = sg(Fa.mechPly(k,mIds(q))); end
@@ -1263,7 +1265,7 @@ applyScale();
         tblF.Data = data; tblMF.Data = mdata;
         try
             removeStyle(tblF); removeStyle(tblMF);
-            addStyle(tblF,uistyle('HorizontalAlignment','right'),'column',1:14); addStyle(tblMF,uistyle('HorizontalAlignment','right'),'column',1:8);
+            addStyle(tblF,uistyle('HorizontalAlignment','right'),'column',1:16); addStyle(tblMF,uistyle('HorizontalAlignment','right'),'column',1:8);
             if ~isempty(failRows)
                 addStyle(tblF,uistyle('BackgroundColor',[1 .78 .78]),'row',failRows);
             end
@@ -1277,8 +1279,8 @@ applyScale();
         xlabel(axFB,'Layer'); ylabel(axFB,'Failure index FI');
         title(axFB,'Failure index per ply (FI >= 1: failed)'); grid(axFB,'on'); box(axFB,'on');
         hold(axFB,'off');
-        envs = cell(1,6);
-        for cc = 1:6
+        envs = cell(1,7);
+        for cc = 1:7
             [X,Y,psi,rad] = failEnvelope(S.M,S.L,S.H,Fc,cc);
             envs{cc} = struct('X',X,'Y',Y,'psi',psi,'rad',rad);
         end
@@ -1291,9 +1293,9 @@ applyScale();
         %        4 all criteria zoomed to the selected one
         if isempty(S.env) || isempty(S.R), return; end
         Fa = S.R.fail; c = S.F.crit; ax = axFE; cla(ax); hold(ax,'on'); view_ = ddEnv.Value;
-        names = Fa.names; cols = lines(6); styles = {'-','--',':','-.','-','--'}; mk = {'o','s','^','d','v','p'};
-        rad = zeros(6,numel(S.env{1}.rad));
-        for cc = 1:6, rad(cc,:) = S.env{cc}.rad(:)'; end
+        names = Fa.names; cols = lines(7); styles = {'-','--',':','-.','-','--',':'}; mk = {'o','s','^','d','v','p','h'};
+        rad = zeros(7,numel(S.env{1}.rad));
+        for cc = 1:7, rad(cc,:) = S.env{cc}.rad(:)'; end
         lbl = coincidenceLabels(rad,names); notes = lbl(~strcmp(lbl,names));
         if isempty(notes)
             envNote.Text = 'No two criteria coincide.';
@@ -1302,7 +1304,7 @@ applyScale();
         end
         if view_ == 3
             psi = S.env{1}.psi; ref = S.env{c}.rad;
-            for cc = [1:c-1, c+1:6]
+            for cc = [1:c-1, c+1:7]
                 plot(ax,psi,100*(S.env{cc}.rad./ref - 1),styles{cc},'Color',cols(cc,:),'LineWidth',1.8, ...
                     'DisplayName',names{cc});
             end
@@ -1313,7 +1315,7 @@ applyScale();
             title(ax,sprintf('Difference to "%s" (0 %% = identical)',names{c}),'Interpreter','none');
             hold(ax,'off'); return
         end
-        if view_ == 2, order = c; else, order = [setdiff(1:6,c), c]; end
+        if view_ == 2, order = c; else, order = [setdiff(1:7,c), c]; end
         w = linspace(6,1.5,numel(order));
         for q = 1:numel(order)
             cc = order(q); e = S.env{cc};
@@ -2487,7 +2489,7 @@ applyScale();
         % every user input of the window in one struct (no results, no handles)
         in.materials = tblM.Data; in.layers = tblL.Data;
         in.loads = arrayfun(@(h) h.Value,ef);
-        in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value,'dTz',edDTz.Value,'k3',edK3.Value, ...
+        in.env = struct('on',cbHT.Value,'T',edT.Value,'Tsf',edTsf.Value,'Mc',edM.Value,'degrade',cbDeg.Value,'insitu',cbInSitu.Value,'dTz',edDTz.Value,'k3',edK3.Value, ...
             'moist',edMoist.Value,'RH',edRH.Value,'days',edDays.Value,'faces',edFaces.Value,'D3',edD3.Value,'Mm',edMm.Value);
 in.fe = struct('b',edFB.Value);                                % free-edge strip width (roadmap E6)
 in.study = struct('kind',ddStK.Value,'par',ddStP.Value,'target',edStT.Value,'from',edStF.Value,'to',edStTo.Value,'n',edStN.Value, ...
@@ -2558,7 +2560,7 @@ in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTr
             apLayupOpt(in);
 S.matStats = S.matStats([],:); if isfield(in,'matStats') && ~isempty(in.matStats), S.matStats = struct2table(in.matStats(:),'AsArray',true); end   % roadmap F4
 if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td; edTrT.Value = in.trans.T; edTrDt.Value = in.trans.dt; edTrZ.Value = in.trans.zeta; end   % transient settings (roadmap E7)
-            edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade);
+            edM.Value = in.env.Mc; cbDeg.Value = logical(in.env.degrade); cbInSitu.Value = isfield(in.env,'insitu') && logical(in.env.insitu);
             apFail(in);
             apPlate(in);
             tblC.Data = in.constraints; tblP.Data = in.pointLoads; tblQ.Data = in.distLoads;
@@ -3118,6 +3120,9 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
         if size(dm0,2) == 24, roO = shearLawData(dm0(:,1)); roO(isnan(roO)) = 0; dm0(:,25:26) = num2cell(roO); end   % saved before E8: the old name lookup as K, n
         if size(dm0,2) == 26     % saved before the Puck parameters existed (roadmap X56): library values by name, else 0 = none
             lbP_ = materialLibrary(''); [tfP_,ixP_] = ismember(dm0(:,1),lbP_(:,2)); pkP_ = zeros(size(dm0,1),2); pkP_(tfP_,:) = cell2mat(lbP_(ixP_(tfP_),29:30)); dm0(:,27:28) = num2cell(pkP_);
+        end
+        if size(dm0,2) == 28     % saved before the in-situ data existed (roadmap X56): library beta and in-situ flag by name, else 0
+            lbI_ = materialLibrary(''); [tfI_,ixI_] = ismember(dm0(:,1),lbI_(:,2)); isI_ = zeros(size(dm0,1),2); isI_(tfI_,:) = cell2mat(lbI_(ixI_(tfI_),31:32)); dm0(:,29:30) = num2cell(isI_);
         end
     end
 

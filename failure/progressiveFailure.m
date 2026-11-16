@@ -12,6 +12,7 @@ function P = progressiveFailure(M,L,loads,H,F,crit,opt)
 % Module: failure (public)  |  used by: buildReport, validation
 %   Steps (failure/private): pfOptions, pfPlyRows, then per load level pfRatio, pfMechanism, pfSecant, pfDiscount.
 if nargin < 7, opt = struct(); end
+H.insitu = false;                                                     % per-ply rows: in-situ only through opt.insitu (H.insitu would split the blocks)
 [opt,roP] = pfOptions(opt,crit,L);
 Mp = pfInSitu(M,L,pfPlyRows(M,L),opt);                                % opt.insitu: in-situ Yt and S (inSituStrength)
 n = numel(L.t); Lp = L; Lp.mat = (1:n)'; state = zeros(n,1); big = 1e12;

@@ -56,7 +56,7 @@ if strcmpi(mode,'record')
     writetable(table(gk,gt,gv,'VariableNames',{'Key','Title','Value'}),gfile);
     rows(end+1,:) = {'Golden regression', true, sprintf('RECORDED %d values in %s',numel(gv),gfile)};
 elseif isfile(gfile)
-    G = readtable(gfile,'TextType','string'); bad = {}; dev = 0;
+    G = readtable(gfile,'TextType','string','Delimiter',',','ReadVariableNames',true); bad = {}; dev = 0;   % explicit format: the guessed one split the quoted titles of a CRLF file (X56)
     for i = 1:numel(gv)
         j = find(G.Key == gk(i),1);
         if isempty(j), bad{end+1} = sprintf('%s: not in golden file',gk(i)); continue; end %#ok<AGROW>
@@ -85,8 +85,8 @@ end
 
 function mn = metricNames()
 mn = [{'Ex','Ey','Gxy','nuxy','h','eps0x','eps0y','gam0xy','kapx','kapy','kapxy'}, ...
-    arrayfun(@(c) sprintf('minSR_c%d',c),1:6,'UniformOutput',false), ...
-    arrayfun(@(c) sprintf('maxFI_c%d',c),1:6,'UniformOutput',false), ...
+    arrayfun(@(c) sprintf('minSR_c%d',c),1:7,'UniformOutput',false), ...
+    arrayfun(@(c) sprintf('maxFI_c%d',c),1:7,'UniformOutput',false), ...
     arrayfun(@(c) sprintf('maxMech%d',c),1:7,'UniformOutput',false)];
 end
 

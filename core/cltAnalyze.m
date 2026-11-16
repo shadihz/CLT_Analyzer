@@ -97,4 +97,5 @@ for k = 1:n
         R.epsMm(r,:) = (Te(:,:,k)*emech)'; R.epsMh(r,:) = (Te(:,:,k)*ehyg)';
     end
 end
+[R.Me,R.mrow,R.insitu] = inSituEnv(R.Me,L,R.mrow,H);         % in-situ Yt, S per ply with H.insitu (roadmap X56); [] otherwise
 end

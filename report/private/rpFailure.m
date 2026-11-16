@@ -3,7 +3,7 @@ function o = rpFailure(R)
 % report block: first-ply failure per criterion (max FI, min SR, critical ply and surface, mode) with the reading notes
 Fa = R.fail;
 o = {'--- FAILURE ANALYSIS (first-ply failure, plane stress) ------------', ' Criterion          max FI    min SR   critical ply/surface   mode'};
-for c = 1:6
+for c = 1:size(Fa.FI,2)
     [mx,rw] = max(Fa.FI(:,c)); [mn,rs] = min(Fa.SR(:,c));
     if isinf(mn), rr = rw; else, rr = rs; end
     o{end+1} = sprintf(' %-16s %8.3f %9.3f   L%-2d (%-6s)  %s   [%s]', ...
@@ -13,5 +13,7 @@ o = [o {' FI >= 1: ply failed.  SR = factor on the applied MECHANICAL load at fi
     ' failure (hygrothermal load kept constant): SR < 1 failed, SR = 0 failed by the', ...
     ' environment alone, SR = Inf no mechanical load applied.  Max-stress/strain FI are', ...
     ' linear ratios, Tsai-Hill/Tsai-Wu FI are quadratic -> compare criteria via SR.', ...
-    ' Mechanism-based = scenarios of the tab "Loads & environment" (linearised indices, FI = 1/SR).', ''}];
+    ' Mechanism-based = scenarios of the tab "Loads & environment" (linearised indices, FI = 1/SR).', ...
+    ' Puck = fibre fracture and the action-plane inter-fibre criterion (efforts: FI = 1/SR without environment).', ''}];
+o = [o rpInSitu(R)];
 end

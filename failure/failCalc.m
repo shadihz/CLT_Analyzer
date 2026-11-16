@@ -51,6 +51,8 @@ for r = 1:nr
             FI(r) = max(f1,f2);
             if f1 >= f2, mode{r} = mf; else, mode{r} = mm; end
             SR(r) = min([branchSR(Pft,p0,sm,sh,[1 0]), branchSR(Pfc,p0,sm,sh,[-1 0]), branchSR(Pmt,p0,sm,sh,[0 1]), branchSR(Pmc,pmc,sm,sh,[0 -1])]);
+        case 7   % Puck: fibre fracture and the action-plane inter-fibre criterion (roadmap X56); maximum stress without p+ / p-
+            [FI(r),SR(r),mode{r}] = puckPly(sm,sh,[Xt Xc Yt Yc Ss],Me,i);
     end
 end
 end

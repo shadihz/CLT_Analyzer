@@ -61,6 +61,7 @@ lib(:,27:28) = num2cell(ro);
 % with a thermosetting matrix (carbon 0.35 / 0.30, glass 0.30 / 0.25); 0 = none (fabrics, mats, thermoplastics, other fibres, metals, cores)
 pk = zeros(size(lib,1),2); cP = ismember(lib(:,2),{m.T300,m.AS4,m.IM7,m.T700,m.T800,m.M55J,m.BMI}); gP = ismember(lib(:,2),{m.Egl,m.Sgl,m.EglPol,m.EglVE});
 pk(cP,1) = 0.35; pk(cP,2) = 0.30; pk(gP,1) = 0.30; pk(gP,2) = 0.25; lib(:,29:30) = num2cell(pk);
+lib = inSituColumns(lib,m);                                           % columns 31, 32: shear beta, in-situ flag (sources only; roadmap X56)
 if ~isempty(userFile) && isfile(userFile)
     [ru,su] = importMaterialCSV(userFile);
     col = [materialSchema().lib];                                       % library column of each table value

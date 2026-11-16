@@ -14,7 +14,7 @@ function O = inSituStrength(M,L,beta)
 %   the papers give the two formulas and a transition near 0.7 mm).
 %   O.Yt, O.S [MPa] per ply, O.t thickness of the ply's block [mm], O.outer (true for the two surface blocks). An estimate: the
 %   stiffness is not adjusted for the environment, and the toughness of a crack inside a ply is taken as the delamination value.
-% Module: failure (public)  |  used by: pfInSitu, validation
+% Module: core (public)  |  used by: core/private/inSituEnv, failure/private/pfInSitu, validation
 if nargin < 3, beta = 0; end
 m = L.mat(:); v = @(f) reshape(f(m),[],1);
 if ~all(isfield(M,{'GIc','GIIc'})) || ~all(v(M.GIc) > 0 & v(M.GIIc) > 0)

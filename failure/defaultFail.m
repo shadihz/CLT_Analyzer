@@ -1,6 +1,6 @@
 function F = defaultFail(crit)
 % DEFAULTFAIL  failure settings used by failAll / failEnvelope / plateRecover.
-%   crit: 1 max stress, 2 max strain, 3 Tsai-Hill, 4 Tsai-Wu (default), 5 Hashin, 6 mechanism-based.
+%   crit: 1 max stress, 2 max strain, 3 Tsai-Hill, 4 Tsai-Wu (default), 5 Hashin, 6 mechanism-based, 7 Puck (action plane, X56).
 %   F.mech holds the scenario settings (mechanisms on/off, their criterion and parameters).
 % Module: failure (public)
 if nargin < 1, crit = 4; end

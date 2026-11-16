@@ -23,6 +23,7 @@ o = struct('gmax',0.2,'etaMin',1e-3,'nstep',50,'maxStep',400,'wedgeStop',true); 
 for k = 1:numel(f), o.(f{k}) = opt.(f{k}); end
 if size(o.p,1) > 1, o.p = repelem(o.p(L.mat(:),:),2,1); end                % one row per material -> one per ply surface
 n = numel(L.t); Mp = pfInSitu(M,L,pfPlyRows(M,L),opt); Lp = L; Lp.mat = (1:n)'; loads = loads(:); eta = ones(n,2);
+H.insitu = false;                                                     % per-ply rows: in-situ only through opt.insitu (H.insitu would split the blocks)
 big = 1e9; [~,s0] = pkState(Mp,Lp,loads,H,big,eta,setfield(o,'etaMin',2)); %#ok<SFLD> elastic state far above the residual stresses: nothing is softened
 dl = big*min(1/s0.ff,5/s0.f0)/o.nstep; q0 = [0 0 0]; lin = @(a,b) min(max((1 - a)/(b - a),0),1);
 P = struct('fpf',NaN,'ult',o.maxStep*dl,'wedge',NaN,'cause','no failure found','fE',zeros(0,n),'eta',zeros(0,n,2),'curve',zeros(0,4));

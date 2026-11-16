@@ -42,6 +42,8 @@ d = {
 'n12',   'shear n',                     60, '',        'none', 1,    0,    false, 28
 'pp',    'Puck p+ (0 = none)',          110, '',       'none', 1,    0,    false, 29
 'pm',    'Puck p- (0 = none)',          110, '',       'none', 1,    0,    false, 30
+'beta12','shear beta [1e-8/MPa3] (0 = linear)', 150, '', 'none', 1e-8, 0, false, 31
+'insitu','in-situ (1 = UD, measured GIc/GIIc)', 150, '', 'none', 1,    0, false, 32
 };
 S = cell2struct(d,{'prop','header','width','unit','cls','toStruct','def','required','lib'},2);
 end

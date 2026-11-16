@@ -22,7 +22,7 @@ for k = 1:n
         Rec.sgx(:,r) = sxy(:,1); Rec.sgy(:,r) = sxy(:,2); Rec.stxy(:,r) = sxy(:,3);
         Rec.sg1(:,r) = s12(:,1); Rec.sg2(:,r) = s12(:,2); Rec.st12(:,r) = s12(:,3);
         Rec.ep1(:,r) = e12(:,1); Rec.ep2(:,r) = e12(:,2); Rec.gp12(:,r) = e12(:,3);
-        mr = L.mat(k)*ones(E,1);
+        mr = R.mrow(r)*ones(E,1);                       % = L.mat(k), or the ply's own row with in-situ strengths (X56)
         if F.crit == 6
             [FI(:,r),SR(:,r),~,fim] = failMech(s12,zeros(E,3),e12,zeros(E,3),mr,R.Me,F2);
             [~,MG(:,r)] = max(fim,[],2);

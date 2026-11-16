@@ -51,3 +51,29 @@ names the material and shows no Puck numbers. Soden 1998 Table 1 was read again 
 Yt 35, Yc 114, S 72 MPa, GIc 165 J/m^2, as used here (Davila 2005 and Pinho 2005 quote other strengths for this ply).
 Fix found while adding the report block: a laminate of one ply failed with an error in puckDamage (its strengths reached puckIFF as a
 row, the stresses as a column). Laminates of two or more plies were not affected; row AK40 covers the single ply.
+
+X56 with the in-situ half of X57 (rows DA1-DA9, G125, G125b, G126; docs/plans/X56.md; 2026-11-16)
+- File names: puck_schuermann1998-1.pdf is in fact the 2002 paper (identical text to the supplied 'Puck-Schuermann 2002.pdf':
+  Compos. Sci. Technol. 62 (2002) 1633-1662); puck_schuermann1998-2.pdf is the 1998 Part A (Compos. Sci. Technol. 58, 1045-1067).
+- Criterion 7 (failCalc, private puckPly / puckEffort): fibre effort s1 / Xt or -s1 / Xc, inter-fibre effort of puckIFF; FI the larger;
+  SR with the hygrothermal stress held by bracketing and fzero (convex effort along the load line), 1 / FI without it. Plies without
+  p+ / p- use maximum stress and say so. Not included: Puck's fibre-stress weakening and the magnification factor (ROADMAP X57).
+- DA7 LEFT OUT: Puck and Schuermann 2002 Fig. 10 (E-glass/LY556: Yt 35, Yc 114, S 72; Part A parameters p(+) 0.30, p(-) 0.25, p_TT by
+  their Eq. 21; 2002 text p. 1641). The thin 'Theory' line through the provided strengths, digitised at 250 dpi (axes: x = 1126 +
+  5.418 s2, y = 652.5 - 5.383 tau px; 0.19 MPa per px, line about 3 px): tau = 67.43 73.84 77.84 79.32 79.79 77.65 MPa at s2 = 10 -10
+  -30 -40 -60 -70 (s2 = 20 and -90 too steep to read to 1 %, -20 and -100 where it crosses the dashed curve or a test circle).
+  Ours: 66.73 74.46 79.15 81.39 84.07 81.97 (up to 5.6 % against the planned 2 %). Their peak near 80 implies p_TT about 0.12; puckIFF
+  derives p_TT = p(-) R_A / S = 0.169 (Puck, Kopp, Knops 2002). The thick dashed curve (ending near -140 / 40) is not the prediction
+  from the supplied data. Not resolved; ROADMAP X57.
+- In-situ data (materials/private/inSituColumns): beta of AS4/3501-6 1.40150227876901e-8 1/MPa^3 = the cubic least-squares fit of
+  gamma = tau / G12 + beta tau^3 to soden1998_shear.csv (G12 6.6 GPa; the AK rows' method); boron / Narmco 5505 4.668e-8 from Hahn and
+  Tsai 1973 eq. 33 (S6666 = 1.53e-14 psi^-3; their S66 gives G12 5.52 GPa against the row's 5.59; their second material is graphite /
+  Morganite II, not in the library). Toughness: AS4/3501-6 220 / 650 J/m^2 (Kaddour et al. 2013, WWFE-III Table 1; the row had 190 / 650;
+  Reeder 1992 NASA TM-104210 Table 2 gives criterion-fit intercepts 0.44-0.52 / 3.09-4.05 in-lb/in^2 = 77-91 / 541-709 J/m^2: the sources
+  disagree by 2.5 times in GIc, so the thin-ply in-situ Yt of this row (proportional to sqrt(GIc)) carries that uncertainty); AS4/APC-2
+  776 / 1202 J/m^2 (Reeder Table 2, his bilinear criterion; the row had 1700 / 2500, typical); IM7/8552 280 / 790 from the row's own
+  source (Camanho et al.). In-situ flag: these three rows. Benzeggagh and Kenane 1996 tested another glass / epoxy than the library's
+  Scotchply 1002 row: quoted, not used. O'Brien 1982 (T300/5208) gives a mixed-mode Gc only: not used.
+- Golden: the c7 keys (64) were added; all 972 earlier values unchanged (the toughness changes reach no golden key).
+- DA3 (Chang and Chen (0n/90n)s in-situ shear with Camanho's residual-stress correction) deferred to X57: the data sit in Camanho's
+  figures and the correction needs the T300/1034-C cure data; not attempted in this step.
