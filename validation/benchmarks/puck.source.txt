@@ -62,9 +62,15 @@ X56 with the in-situ half of X57 (rows DA1-DA9, G125, G125b, G126; docs/plans/X5
   their Eq. 21; 2002 text p. 1641). The thin 'Theory' line through the provided strengths, digitised at 250 dpi (axes: x = 1126 +
   5.418 s2, y = 652.5 - 5.383 tau px; 0.19 MPa per px, line about 3 px): tau = 67.43 73.84 77.84 79.32 79.79 77.65 MPa at s2 = 10 -10
   -30 -40 -60 -70 (s2 = 20 and -90 too steep to read to 1 %, -20 and -100 where it crosses the dashed curve or a test circle).
-  Ours: 66.73 74.46 79.15 81.39 84.07 81.97 (up to 5.6 % against the planned 2 %). Their peak near 80 implies p_TT about 0.12; puckIFF
-  derives p_TT = p(-) R_A / S = 0.169 (Puck, Kopp, Knops 2002). The thick dashed curve (ending near -140 / 40) is not the prediction
-  from the supplied data. Not resolved; ROADMAP X57.
+  Ours: 66.73 74.46 79.15 81.39 84.07 81.97 (up to 5.6 % against the planned 2 %). The thick dashed curve (ending near -140 / 40) is not
+  the prediction from the supplied data.
+  Checked further (2026-11-16, after the X56 commit): the axis reading is right (the filled square at (0, 72) reads 71.8 at s2 = 0.0).
+  The 2002 text (p. 1644, page image) names p(-) = 0.25, p(+) = 0.30 for Part A and gives no other values for Part B. Back-calculated
+  from the closed forms of Table 1 (mode B: tau = sqrt(S^2 + 2 S p(-) |s2|), depends on p(-) only): the drawn curve gives p(-) = 0.186,
+  0.203, 0.192 at s2 = -10, -30, -40 and p(+) about 0.20 at s2 = +10. With p = 0.20 / 0.20 our curve meets those four points within
+  0.4 %; near the peak (s2 = -60, -70: the B / C limit, where p_TT also enters) theirs is about 2.7 % lower still. So Fig. 10's curve was
+  drawn with parameters other than the stated ones and cannot test the implementation (which follows Table 1 with the stated values,
+  rows AK20 / AK21). The p_TT suspicion written first was wrong for most of the points (mode B does not depend on p_TT). DA7 stays out.
 - In-situ data (materials/private/inSituColumns): beta of AS4/3501-6 1.40150227876901e-8 1/MPa^3 = the cubic least-squares fit of
   gamma = tau / G12 + beta tau^3 to soden1998_shear.csv (G12 6.6 GPa; the AK rows' method); boron / Narmco 5505 4.668e-8 from Hahn and
   Tsai 1973 eq. 33 (S6666 = 1.53e-14 psi^-3; their S66 gives G12 5.52 GPa against the row's 5.59; their second material is graphite /

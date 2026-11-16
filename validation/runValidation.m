@@ -3211,8 +3211,8 @@ rows(end+1,:) = rec('DA6 Puck with a fixed hygrothermal stress (10, 25, 0 MPa): 
     e6,1e-9,sprintf('SR %.3f-%.3f',min(SRh),max(SRh)));
 % DA7 left out (X56): Puck and Schuermann 2002 Fig. 10 (E-glass/LY556, Yt 35, Yc 114, S 72, p 0.30 / 0.25, the thin Theory line through
 % the provided strengths, digitised at 250 dpi): tau at s2 = 10 -10 -30 -40 -60 -70 MPa read 67.43 73.84 77.84 79.32 79.79 77.65, ours
-% 66.73 74.46 79.15 81.39 84.07 81.97 (up to 5.6 % against 2 %). Their peak near 80 implies p_TT about 0.12; puckIFF derives 0.169 from
-% p(-) = 0.25 (Puck, Kopp, Knops 2002): not resolved (ROADMAP X57).
+% 66.73 74.46 79.15 81.39 84.07 81.97 (up to 5.6 % against 2 %). The drawn curve fits p(-) = p(+) = 0.20 away from its peak, not the
+% stated 0.25 / 0.30: it cannot test the implementation (benchmarks/puck.source.txt).
 % plate under pressure, criterion 7 with in-situ strengths: at the most stressed element the ply indices equal failAll of the laminate
 % under that element's resultants (the plate takes the per-ply rows of R.mrow; first written with plateRecover's NM, which is the
 % hygrothermal resultant, not a load)
