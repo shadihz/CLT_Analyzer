@@ -49,7 +49,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after the data audit, 2026-11-16): runValidation 692, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last full run (after X69, 2026-11-16): runValidation 700 (runAll(false); GUI test 128 after X68). Run before (after the data audit): runValidation 692, runSmokeTest 36,
   runBenchmarks 39 (runAll(false)); runGuiTest 127 after X56 (no GUI code changed since): all PASS.
   Run before (after X70 stage E, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
@@ -98,8 +98,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   beta / in-situ columns (DA rows, G125-G126); DA3 and DA7 left in X57.
 - Data audit applied (2026-11-16): wwfe2002_lamina.csv set T fixed (34 rows), group DV (32 transcription rows), note corrections.
   DA7 settled: Puck-Schuermann 2002 Fig. 10 was drawn with other parameters (puckIFF confirmed independently).
-- NEXT: X68 then X69, plans written and waiting for the go-ahead: docs/plans/X68.md (WWFE-I AS4/3501-6 row, typical rows marked,
-  DB1-DB4, G127), docs/plans/X69.md (evidence-type and restated columns, validation/traceability.csv reviewed row by row, DC1-DC4).
+- X68 done: WWFE-I AS4/3501-6 row, typical rows marked unsourced (DB1-DB3, G127). X69 done: evidence / restated columns from
+  validation/traceability.csv (DC1-DC4; a new row needs a line there). Graphify review: ROADMAP X71. NEXT: the user chooses.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.

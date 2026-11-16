@@ -5,7 +5,9 @@ function ok = runAll(withGui)
 if nargin < 1, withGui = true; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 ok = checkDependencies();
-ok = report('runValidation',runValidation(false),'Test') && ok;
+rv = runValidation(false); ok = report('runValidation',rv,'Test') && ok;
+[ty,~,j] = unique(rv.Evidence); n = accumarray(j,1);                    % traceability (roadmap X69, row DC4)
+fprintf('  evidence: %s; restated %d\n',strjoin(strcat(ty,{' '},string(n))',', '),nnz(rv.Restated == 1));
 ok = report('runSmokeTest',runSmokeTest(),'Name') && ok;
 ok = report('runBenchmarks',runBenchmarks(false),'id') && ok;
 if withGui, ok = report('runGuiTest',runGuiTest(false),'Test') && ok; end
