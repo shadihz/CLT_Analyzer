@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 8: X70 stage E, plates with held and free central openings (test-first)
+- Plan: docs/plans/X70.md. Papers supplied 2026-11-16 (the user asked for caution): Liew, Kitipornchai, Leung, Lim 2003 (free openings, not the held ring plate it was asked for), Pal, Haldar, Kalita 2020 (held openings, Table 2), Kalita, Haldar 2016, Laura, Romanelli, Rossi 1997 (fundamentals only), Zhang, Wang, Pedroso, Zhang 2018 (Hencky bar-net), Huang, Sakiyama 1999. Details: validation/benchmarks/lam1989.source.txt.
+- Checks BZ5-BZ7 (rows only, no solver change). BZ5 Pal SSSS-SSSS 0.4a: ours 128.45 (hard, h = a/80) inside 118.40-128.66; soft support 122.57 against Pal 122.06 (Pal probably used w only). BZ6 CCCC-CCCC: five modes within 0.45 %. BZ7: Zhang 0.4a modes 1-5 inside the bracket widened by 1 % (ours 20.74 40.88 71.32 82.04 117.50), Liew 0.2a / 0.5a within 0.84 %, mode classes checked (local helper blSym).
+- Disclosed: BZ7 as first planned (Liew within 2 % at 0.2a and 0.5a) failed on the 0.5a S-A mode (ours 39.98 against 41.779, -4.3 %; PAFEC 39.712). Rewritten with the user's yes, the new tolerance fixed before the 0.4a run; that value is reported only (Huang-Sakiyama about 41.4 extrapolated; Liew's S-A column runs high: 2 % above Zhang's upper value at 0.4a, and its own Table 1 / Table 2 differ by 4 % at 0.7a). Ours lies 0.06-0.57 % below Zhang's from-below values at 0.4a (Mindlin h/a = 0.01 against thin; not resolved). Both meshes of the plan (a/48, a/80) differed by more than half a tolerance: a/80 used, as the plan said. Nagaya's 0.2a ring plate stays unexplained (no paper with that case).
+- Levers: no non-test code changed; dryer 0 pairs >= 0.8; pkgtool ALL CHECKS PASSED.
+- Full run after X70 stage E: runAll with the GUI test: runValidation 653 of 653, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 124 of 124, dependency check 463 files, ALL CHECKS PASSED.
+
 ## sprint 8: X66, leftovers of X65 (test-first)
 - Plan: docs/plans/X66.md. Papers used: Burton and Sinclair 1986 Table 1 (all six edge pairs), Chia and Sathyamoorthy 1980 Fig. 8 (digitised, validation/benchmarks/chia1980.source.txt). Arrived: Ali and Atwal 1980 (free square cutouts, not the ring plate of stage E); Liewetal.2003.pdf and LiewChenReddy2003.pdf are other papers (thermal post-buckling; mesh-free buckling).
 - Checks BZ2, BZ3, BZ4 (group BZ). BZ1 and BZ5 left out (below).

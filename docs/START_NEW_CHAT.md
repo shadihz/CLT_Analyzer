@@ -43,7 +43,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X66, 2026-11-13, with the GUI test): runValidation 650, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last full run (after X70 stage E, 2026-11-16, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
   runValidation 647, runSmokeTest 36, runBenchmarks 39, dependency check 459 files, runGuiTest 124: all PASS.
 - Sprint 8 so far (docs/CHANGELOG.md): X54 MITC3+ triangle (m.plus = true, solver level), X15 partly (core/edgeDelamOnset, O'Brien's
@@ -84,7 +84,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   for the user.
 - X66 done: corner attractors only at singular corners (Burton-Sinclair cornerLambda), inclined clamped edges in the grid advisor, Chia
   and Sathyamoorthy 1980 Fig. 8 (BZ2-BZ4); BZ1 and BZ5 left out (ROADMAP X70). Ali and Atwal 1980 arrived (free cutouts).
-- NEXT: the user's choice (X68 / X69 wait for decisions; X70 leftovers of X66).
+- X70 stage E done: held and free central openings (BZ5 Pal 2020, BZ6 clamped, BZ7 Zhang 2018 bracket and Liew 2003); the free 0.5a S-A
+  mode and Nagaya's ring plate stay open (ROADMAP X70).
+- NEXT: the user's choice (X68 / X69 wait for decisions; the rest of X70).
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
