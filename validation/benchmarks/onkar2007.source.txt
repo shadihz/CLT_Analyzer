@@ -1,0 +1,12 @@
+A.K. Onkar, C.S. Upadhyay, D. Yadav, Probabilistic failure of laminated composite plates using the stochastic finite element method,
+Compos. Struct. 77 (2007) 79-91, doi 10.1016/j.compstruct.2005.06.006 (file sources/'Onkar, Upadhyay, Yadav 2007.pdf'). Rows DD9a, DD9b
+(roadmap X25). Read from the page images (pp. 83-85), not only the text layer (the text layer garbles the strengths and Eq. 21).
+- Material (p. 84, T300/5208 as printed): E11 132.5, E22 = E33 10.8, G23 3.4, G12 = G13 5.7 GPa, nu12 = nu13 0.24, nu23 0.49;
+  XT 1515, XC 1697, YT = ZT 43.8, YC = ZC 43.8 MPa (YC printed equal to YT), R 67.6, S = T 86.9 MPa.
+- Tsai-Wu (Eq. 21): F12 = -1/(2 sqrt(XT XC YT YC)), i.e. F12* = -0.5 (our F.f12 = -0.5); failure index = the polynomial value, as ours.
+- Section 7.1: square 50 x 50 mm, [0/90/90/0] of equal plies, b/h = 100 (h = 0.5 mm), all edges simply supported (Fig. 2a: w = 0 and the
+  tangential in-plane displacement held), uniform pressure. Basic random variables: E11, E22, nu12, nu23, G12, G23 and the load.
+- Table 1, mean failure load [MPa]: Tsai-Wu SFEM 0.07292, closed form 0.07306; Hoffman 0.06246 / 0.06250 (no Hoffman criterion here).
+- Table 2, COV of the failure index with all BRVs at one COV (Tsai-Wu SFEM / closed form): 0.04: 0.1299 / 0.1298; 0.08: 0.2599 / 0.2597;
+  0.12: 0.3898; 0.16: 0.5197; 0.20: 0.6497 (first-order perturbation; linear in the input COV).
+- Our check: FSDT plate (shear factor 5/6), 12 x 12 grid. nu23 is not an input of the plate model and is left out of the random inputs.

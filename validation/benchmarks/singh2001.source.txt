@@ -1,0 +1,15 @@
+B.N. Singh, D. Yadav, N.G.R. Iyengar, Natural frequencies of composite plates with random material properties using higher-order
+shear deformation theory, Int. J. Mech. Sci. 43 (2001) 2193-2214, doi 10.1016/S0020-7403(01)00046-7 (file sources/'Singh, Yadav,
+Iyengar 2001-2.pdf'; the file 'Singh, Yadav, Iyengar 2001.pdf' is their Compos. Struct. 58 (2002) 435-442 paper on cylindrical
+panels, not used). Rows DD10a, DD10b (roadmap X25). Read from the page image of p. 2200.
+- Material-1: E11 = 25 E22, G12 = G13 = 0.5 E22, G23 = 0.2 E22, E22 = 10.3 GPa, nu12 = 0.25 (p. 2201). Square plates, all edges simply
+  supported, shear correction 5/6 where used; their model: HSDT with rotary inertia.
+- Table 1(b), [0/90/90/0], mean omega a^2 sqrt(rho/E22)/h, Material-1: a/h = 10: 11.77252 21.83344 27.37726 33.23205 37.43603;
+  a/h = 100: 15.17055 28.27569 53.83362 54.08102 60.05661.
+- Fig. 1: [0/90/90/0], Material-1, a/h = 10, abscissa sigma / mu of E11 (E11 alone, see the correction below): sigma / mu of
+  omega^2 of the first mode about 0.026 at 0.05, 0.052 at 0.10, 0.078 at 0.15, 0.105 at 0.20 (read to +-0.002); the perturbation
+  method (PT) and their Monte Carlo (15,000 normal samples) agree there.
+- Correction after the first run of DD10b: Fig. 1's abscissa is sigma/mu of E11 and its first-mode value at 0.10 (0.052) differs from
+  Fig. 7(a) (all six properties at one sigma / mu, same laminate, a/h = 10, Material-1: first mode about 0.058 at 0.10, 0.115 at 0.20,
+  read to +-0.002). The plan read Fig. 1 as 'all properties'; DD10b now uses Fig. 7(a) with the planned 10 % tolerance (ours 0.0608 on the
+  first run). Restated, disclosed in the row text and validation/traceability.csv.

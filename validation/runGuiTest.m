@@ -214,6 +214,10 @@ bts = findall(fig,'Type','uibutton'); bC = bts(arrayfun(@(x) startsWith(x.Text,'
 rows(end+1,:) = check('G12 convergence study runs on the notch mesh',startsWithLabel(fig,'Convergence study done'),'analysis tab');
 tc2.Data = cell(0,6); setBox(cbMap,false); bC.ButtonPushedFcn(bC,[]); drawnow;
 rows(end+1,:) = check('G13 convergence study runs on the standard mesh',startsWithLabel(fig,'Convergence study done'),'analysis tab');
+solve(fig); sw_('stKind','Monte Carlo (plate)'); sw_('stMcN',50); push(fig,'Run study'); tS_ = findall(fig,'Tag','stTab');
+rows(end+1,:) = check('G129 Monte Carlo of the solved plate (random-input table, 50 samples) runs, plots and names its path (roadmap X25)', ...
+    labelHas(fig,'Monte Carlo of the plate') && any(strcmp(tS_.Data(:,1),'path')) && ~isempty(findall(findall(fig,'Tag','stAx'),'Type','line')),'roadmap X25');
+sw_('stKind','Parameter sweep');
 pick(ex,ex.ItemsData(ids(1))); tbs = findall(fig,'Type','uitable'); tP = tbs(arrayfun(@(x) numel(x.ColumnName) == 7 && startsWith(x.ColumnName{1},'x'),tbs)); tP.Data = {150,100,0,0,50,0,0}; lbC = findall(fig,'Type','uilabel'); eds = findall(fig,'Type','uinumericeditfield'); eC = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'CONTACT')),eds)); eC.Value = 20; eC.ValueChangedFcn(eC,[]); solve(fig);
 rows(end+1,:) = check('G14 point load with a contact width reports indentation on a sandwich',startsWithLabel(fig,'Solved') && hasText(fig,'Indentation (point load)'),'loads tab');
 tP.Data = {150,100,0,0,50,0,0}; pick(pre,3); setBox(cbMap,true); solve(fig); rows(end+1,:) = check('G15 point load inside the hole is refused with a clear message, exact mesh',startsWithLabel(fig,'Warning: Point load 1'),'no material there');

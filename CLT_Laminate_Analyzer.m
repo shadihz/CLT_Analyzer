@@ -314,7 +314,8 @@ txFE = uitextarea(gFE,'Value',{'Uses the applied Nx (Loads & environment) and th
 gSt = uigridlayout(tStd,[4 1]); gSt.RowHeight = {'fit',178,'1x',170};   % row 2: Monte Carlo inputs and controls (six rows)
 gStc = uigridlayout(gSt,[2 1]); gStc.RowHeight = {'fit','fit'}; gStc.Padding = [0 0 0 0];
 gSt1 = uigridlayout(gStc,[1 5]); gSt1.ColumnWidth = {'fit','fit','fit','1x','fit'}; gSt1.Padding = [0 0 0 0];
-ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo','Basis values from test data'},'Tag','stKind');
+ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo','Monte Carlo (plate)','Basis values from test data'},'Tag','stKind', ...
+    'Tooltip','Monte Carlo (plate): the random inputs of the table through the last solved plate (a load row = one scale factor on all plate loads)');
 ddStP = uidropdown(gSt1,'Items',{'Ply angle (group)','Ply thickness','Material property','Load component','Temperature','Moisture'},'Tag','stPar');
 uilabel(gSt1,'Text','plies / material and property / component');
 edStT = uieditfield(gSt1,'Value','1','Tag','stTarget','Tooltip',['Ply angle or thickness: ply numbers, e.g. 2 3 6 7 (angles keep their signs). ' ...
@@ -1420,6 +1421,8 @@ applyScale();
                 [T,colN,msg] = stBasis(ax);
             elseif strcmp(ddStK.Value,'Monte Carlo')                % roadmap F2 stage B
                 [T,colN,msg] = stMonteCarlo(ax,opt,o);
+            elseif strcmp(ddStK.Value,'Monte Carlo (plate)')        % roadmap X25
+                [T,colN,msg] = stPlateMC(ax);
             elseif startsWith(ddStK.Value,'Sensitivity')
                 [T,colN,msg] = stSensitivity(ax,opt,o,oName);
             else
@@ -2651,6 +2654,29 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         T = array2table([Rm.X Rm.lam],'VariableNames',[vn {'lambda'}]); if ~isempty(Rm.ult), T.lambdaUlt = Rm.ult; end
         msg = sprintf('Study: Monte Carlo, %d samples, probability of failure at the applied load %.3g (%s).',nP,pofP,lbl);
         if ~isempty(oMc.corr), msg = sprintf('%s Inputs correlated (%d pair(s)).',msg,nnz(triu(oMc.corr,1))); end
+    end
+
+    function [T,colN,msg] = stPlateMC(ax)
+        % Monte Carlo of the plate (roadmap X25): the last solved plate input, max |w| and first-ply load factor per sample (runStudy)
+        if ~isfield(S,'Pin') || isempty(S.Pin), error('solve the plate first (Plate tab).'); end
+        rvT = rvFromTable(); nMc = edMcN.Value;
+        dlg = uiprogressdlg(fig,'Title','Monte Carlo (plate)','Message',sprintf('%d samples ...',nMc),'Cancelable','on'); cDlg = onCleanup(@() delete(dlg));
+        oMc = struct('out',{{'w','fpf'}},'solve',@plateRun,'kappa',shearK(),'seed',edSeed.Value,'progress',@(f) mcProgress(dlg,f), ...
+            'corr',corrFromText(edCorr.Value,numel(rvT)));
+        Pm = S.Pin; Pm.analysis = 'static'; Rm = plateMonteCarlo(Pm,S.M,S.L,S.H,S.F,rvT,nMc,oMc); delete(dlg);
+        st = Rm.stats.fpf; sP = sort(Rm.fpf(isfinite(Rm.fpf))); nP = numel(sP); pofP = mean(Rm.fpf <= 1);
+        plot(ax,sP,(1:nP)'/nP,'-','LineWidth',1.6); xline(ax,1,'k--','applied load');
+        if ~isnan(st.B), xline(ax,st.B,'r:','B-basis'); end
+        xlabel(ax,'first-ply load factor of the plate'); ylabel(ax,'probability of failure');
+        title(ax,sprintf('Monte Carlo of the plate, %d samples (%s path): probability of failure = %.3g',Rm.N,Rm.path,pofP));
+        f4 = @(v) sprintf('%.4g',v);
+        tbSt.Data = [{'samples',sprintf('%d',Rm.N); 'path',Rm.path; 'probability of failure at the applied load',f4(pofP); ...
+            'mean max |w| [mm]',f4(Rm.stats.w.mean); 'CoV of max |w|',sprintf('%.3g %%',100*Rm.stats.w.cov); 'mean first-ply load factor',f4(st.mean); ...
+            'B-basis load factor (nonparametric, 90 % / 95 %)',f4(st.B); 'A-basis load factor (99 % / 95 %)',f4(st.A)}; ...
+            [strcat({'driver (correlation): '},Rm.names) arrayfun(@(c) sprintf('%.3f',c),st.drivers(:),'UniformOutput',false)]];
+        colN = {'quantity','value'}; vn = matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(Rm.names(:)'));
+        T = array2table([Rm.X Rm.w Rm.fpf],'VariableNames',[vn {'maxW','lambda'}]);
+        msg = sprintf('Study: Monte Carlo of the plate, %d samples (%s path), probability of failure at the applied load %.3g.',Rm.N,Rm.path,pofP);
     end
 
     function [T,colN,msg] = stSensitivity(ax,opt,o,oName)
