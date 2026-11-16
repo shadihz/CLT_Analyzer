@@ -3124,7 +3124,46 @@ pc = mean(PC.corners); RM = plateSolveSkew(PC); T0 = 1/RM.modal.f(1); [~,ic] = m
 Wc = [1 1.8]; ref = [0.885 0.728]; Tn = [blPeriod(PC,Wc(1)*U1,T0,pc) blPeriod(PC,Wc(2)*U1,T0,pc)];
 rows(end+1,:) = rec('BZ4 Chia and Sathyamoorthy 1980 Fig. 8 (one-term Galerkin, digitised to 0.25 %): clamped immovable anisotropic 30 deg skew plate, period ratio T / T0 at centre amplitudes w0 / h = 1 and 1.8 from the large-deflection transient (8 x 8 nine-node, a/h = 100, start from the first mode shape) within 3 % (largest relative difference)',0, ...
     max(abs(Tn./ref - 1)),0.03,sprintf('ours %s, Chia %s (12 x 12: 0.8636 0.7083)',mat2str(round(Tn,4)),mat2str(ref)));
+% X70 stage E (docs/plans/X70.md, benchmarks/lam1989.source.txt): square 100 x 100, h = 1, central opening 0.4a held like the outer edges,
+% Pal, Haldar, Kalita 2020 Table 2 (with Zhang et al. 2018); free outline, MITC3+, h = a/80 (a/48 differs by more than half the tolerance)
+[ABD,As] = blIso(1e4,0.3,1); D = 1e4/(12*0.91); L = 100; sq = [0 0 0 L; L 0 L L; 0 0 L 0; 0 L L L]; xy = [sq; 30 30 30 70; 70 30 70 70; 30 30 70 30; 30 70 70 70];
+mkc = @(ty) struct('x1',num2cell(xy(:,1)'),'y1',num2cell(xy(:,2)'),'x2',num2cell(xy(:,3)'),'y2',num2cell(xy(:,4)'), ...
+    'dof',cellfun(@(o) typeFlags(ty,o),num2cell('vvhhvvhh'),'UniformOutput',false),'row',num2cell(1:8));
+PH = struct('a',L,'b',L,'ABD',ABD,'As',As,'press',zeros(0,5),'pts',zeros(0,7),'ipatch',z,'lines',z,'NM',zeros(6,1),'stab',false, ...
+    'analysis','modal','nmodes',5,'I',2e-9*[1 0 1/12],'outline',[0 0; L 0; L L; 0 L],'tri',[L/80 1],'cut',[1 30 30 70 70 0]);
+Om = @(ty) 2*pi*plateSolveTri(setfield(PH,'cons',mkc(ty))).modal.f(:)'*L^2*sqrt(2e-9/D); %#ok<SFLD>
+oS = Om('Simply supported (hard)'); oW = Om('Pinned / soft SS (w only)'); oC = Om('Clamped');
+rows(end+1,:) = rec('BZ5 Pal, Haldar, Kalita 2020 Table 2, SSSS-SSSS: square plate with a central 0.4a opening, outer and opening edges simply supported (hard), h/a = 0.01: fundamental frequency parameter inside [0.97 x 122.06, 1.03 x 124.91] (Pal and Zhang et al. 2018 widened by 3 %; 1 if outside)',0, ...
+    ~(oS(1) >= 0.97*122.06 && oS(1) <= 1.03*124.91),0,sprintf('ours %.2f (h = a/48: 130.59; soft support %.2f, a/48 123.97), Pal 122.06, Zhang 124.91',oS(1),oW(1)));
+pal = [223.247 224.451 224.451 225.91 260.69]; zh = [223.39 224.63 224.63 226.18 260.71];
+rows(end+1,:) = rec('BZ6 Pal, Haldar, Kalita 2020 Table 2, CCCC-CCCC (the same plate, all edges clamped): the five lowest frequency parameters within 1 % of the nearer of Pal and Zhang et al. 2018 (largest relative error)',0, ...
+    max(min(abs(oC./pal - 1),abs(oC./zh - 1))),0.01,sprintf('ours %s (h = a/48: 225.35 226.64 226.74 228.4 261.06), Pal %s, Zhang %s',mat2str(round(oC,2)),mat2str(pal),mat2str(zh)));
+% free opening, outer edges simply supported (hard): Zhang et al. 2018 Table 3 (0.4a, Hencky bar-net from below, Shufrin-Eisenberger above)
+% and Liew et al. 2003 Table 2 (0.2a, 0.5a). Rewritten with the user's yes after the first BZ7 failed on Liew's 0.5a S-A mode (ours 39.98,
+% -4.3 %): that value is reported only (PAFEC 39.712, Huang-Sakiyama 1999 about 41.4 extrapolated; Liew's S-A at 0.4a lies above Zhang's bracket)
+cs4 = mkc('Simply supported (hard)'); cv = [0.2 0.4 0.5]; oF = cell(1,3); cF = cell(1,3);
+for k = 1:3
+    P = setfield(PH,'cons',cs4(1:4)); P.nmodes = 8; P.cut = [1 50 - 50*cv(k) 50 - 50*cv(k) 50 + 50*cv(k) 50 + 50*cv(k) 0]; %#ok<SFLD>
+    R = plateSolveTri(P); oF{k} = 2*pi*R.modal.f(:)'*L^2*sqrt(2e-9/D); cF{k} = blSym(R,L,0.5*(50 + 50*cv(k)));
+end
+u = oF{2}; u = u([true diff(u)./u(1:end-1) > 0.005]); u = u(1:5);                     % Zhang lists each double mode once
+hbm = [20.753 41.048 71.360 82.514 117.81]; se = [20.763 41.131 71.410 82.923 117.97]; okZ = all(u >= 0.99*hbm & u <= 1.01*se);
+eL = max(abs([oF{1}([1 2 4])./[19.038 47.984 76.227] oF{3}([1 4])./[23.441 71.737]] - 1));
+okC = all(cellfun(@(c) c(1) == "SS" && any(c(2) == ["SA" "AS"]) && c(4) == "AA",cF([1 3])));
+rows(end+1,:) = rec('BZ7 free central opening, outer edges simply supported (hard), h = a/80: Zhang et al. 2018 Table 3 (0.4a) the five lowest distinct frequency parameters inside [0.99 x Hencky bar-net (from below), 1.01 x Shufrin-Eisenberger (above)]; Liew et al. 2003 Table 2 the doubly symmetric, symmetric-antisymmetric and doubly antisymmetric modes at 0.2a and the doubly symmetric and doubly antisymmetric at 0.5a within 2 %, with the mode classes checked (1 if a check fails)',0, ...
+    ~(okZ && eL <= 0.02 && okC),0,sprintf('0.4a: %s (bracket %s - %s); Liew largest %.2f %%; 0.5a S-A reported only: ours %.2f, PAFEC 39.712, Liew 41.779, Huang-Sakiyama about 41.4; classes %s | %s', ...
+    mat2str(round(u,2)),mat2str(hbm),mat2str(se),100*eL,oF{3}(2),strjoin(cF{1}(1:4),' '),strjoin(cF{3}(1:4),' ')));
 ws = struct();
+end
+
+function cls = blSym(R,L,r)
+% symmetry class of each mode of a square plate L x L (group BZ): 'S' or 'A' about x = L/2 and about y = L/2, from w at 12 points on a
+% circle of radius r around the centre and at their mirror images
+X = R.mesh.X; w = R.modal.U(3:5:end,:); th = (0:11)*pi/6; xs = L/2 + r*cos(th); ys = L/2 + r*sin(th); sa = 'AS'; cls = strings(1,size(w,2));
+for k = 1:size(w,2)
+    F = scatteredInterpolant(X(:,1),X(:,2),w(:,k)); w0 = F(xs,ys);
+    cls(k) = string(sa(1 + ([dot(w0,F(L - xs,ys)) dot(w0,F(xs,L - ys))] > 0)));
+end
 end
 
 function Tn = blPeriod(PC,U0,T0,probe)

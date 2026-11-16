@@ -44,6 +44,34 @@ general meshes: plateSolveSkew, plateSolveTri, plateSolveHole through plateSolve
      out. Liewetal.2003.pdf is another paper (Liew and Yang, thermal post-buckling of FGM plates, J. Appl. Mech. 71, 2004), and so is
      LiewChenReddy2003.pdf (mesh-free buckling, CMAME 193, 2004); the Liew, Kitipornchai, Leung, Lim 2003 cut-out paper is still
      missing.
+   - X70 stage E (rows BZ5-BZ7, docs/plans/X70.md; papers supplied 2026-11-16, the user asked for caution). Square 100 x 100, h = 1
+     (h/a = 0.01), nu = 0.3, free outline, opening as a rectangle hole, MITC3+ h = a/80 (a/48 in brackets).
+     * S. Pal, S. Haldar, K. Kalita, Trans. RINA 162 A3 (2020), DOI 10.3940/rina.ijme.2020.a3.612, Table 2 (page image), 0.4a opening
+       held like the outer edges, nine-node Mindlin, beside Zhang et al. 2018: SSSS-SSSS mode 1 122.06 / 124.91; ours hard 128.45
+       (130.59), soft (w only) 122.57 (123.97): Pal's 'simply supported' is probably the soft one. CCCC-CCCC 223.247 224.451 224.451
+       225.91 260.69 / 223.39 224.63 224.63 226.18 260.71; ours 223.66 224.91 225.04 226.63 259.53 (225.35 226.64 226.74 228.4 261.06).
+       This agreement at 0.4a supports our held-opening model; Nagaya's 0.2a ring plate (60.93) is still not reproduced (ours 70.2):
+       no supplied paper gives that case (60.93 fits our 0.1a opening or a soft support, see above).
+     * K.M. Liew, S. Kitipornchai, A.Y.T. Leung, C.W. Lim, Int. J. Mech. Sci. 45 (2003) 941-959 (liew2003_cutouts.pdf), discrete Ritz,
+       FREE opening (sub-domain 3 simply supported-free), Table 2 with PAFEC 75 and Lam-Hung. Ours (classes from the mode shapes):
+       0.2a SS 19.13 / SA 47.59 / AA 76.35 (Liew 19.038 / 47.984 / 76.227); 0.5a SS 23.43 / SA 39.98 / AA 71.13 (Liew 23.441 / 41.779 /
+       71.737; PAFEC 23.235 / 39.712 / 69.868; Lam-Hung 23.664 / 44.100 / 73.756). Caution: Liew's own convergence Table 1 (0.7a) settles
+       the S-A mode at 50.483 while Table 2 lists 52.480 for the same case.
+     * Y.P. Zhang, C.M. Wang, D.M. Pedroso, H. Zhang, J. Sound Vib. 432 (2018) 65-87 ('Zhang, Wang, Pedroso, Zhang 2018.pdf'), Hencky
+       bar-net (converges from below), Table 3: free 0.4a opening, L/320: 20.753 41.048 71.360 82.514 117.81; Shufrin and Eisenberger
+       (extended Kantorovich, above): 20.763 41.131 71.410 82.923 117.97. Ours: 20.74 40.88 71.32 82.04 117.50 (distinct modes): 0.06-0.57 %
+       BELOW the from-below values (our plate is Mindlin at h/a = 0.01, Zhang's thin; not resolved further). Liew's 0.4a S-A 41.907 lies
+       2 % above the upper value. Table 4: fundamental only (0.5a 23.453).
+     * M. Huang, T. Sakiyama, J. Sound Vib. 226 (1999) 769-786, Table 1, central 0.5a hole, h/a = 0.01, j = sqrt(Omega): m = 12 / 16 /
+       extrapolated 6.595 / 6.525 / 6.435 (S-A, Omega 43.49 / 42.58 / 41.41), 8.818 / 8.676 / 8.492 (A-A, 72.11 extrapolated); the
+       extrapolation step itself is 2.7 %.
+     * P.A.A. Laura, E. Romanelli, R.E. Rossi, J. Sound Vib. 202 (1997) 275-283: fundamental frequencies only (upper bounds); no row.
+     * K. Kalita, S. Haldar, Cogent Eng. 3 (2016) 1163781: free openings, nine-node (0.4a thin: 20.752 41.051 41.051 71.408, inside
+       Zhang's bracket); quoted, no row.
+     BZ7 was first written against Liew within 2 % at 0.2a and 0.5a: the 0.5a S-A mode failed (ours 39.98, -4.3 %). With the user's yes
+     it became Zhang's two-sided bracket at 0.4a (widened by 1 %) plus the Liew values that the first version checked except that one,
+     which is reported only: at 0.5a the finite elements (PAFEC 39.71, ours 39.98) and the semi-analytical values (Huang-Sakiyama about
+     41.4, Liew 41.78) stay 3.6-4.5 % apart (ROADMAP X70).
 2) Rows BQ2-BQ5 (transient response): agreement with plateSolve on the same rectangle (BQ2, Newmark of roadmap E7, rows AX), the
    single-mode results of an undamped step (BQ3: dynamic amplification 2, peak at an odd multiple of T1/2, T1 from the natural
    frequency analysis of the same mesh), playback of the saved states (BQ4) and the refusals (BQ5). No published value.
