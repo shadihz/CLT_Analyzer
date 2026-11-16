@@ -86,7 +86,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   and Sathyamoorthy 1980 Fig. 8 (BZ2-BZ4); BZ1 and BZ5 left out (ROADMAP X70). Ali and Atwal 1980 arrived (free cutouts).
 - X70 stage E done: held and free central openings (BZ5 Pal 2020, BZ6 clamped, BZ7 Zhang 2018 bracket and Liew 2003); the free 0.5a S-A
   mode and Nagaya's ring plate stay open (ROADMAP X70).
-- NEXT: the user's choice (X68 / X69 wait for decisions; the rest of X70).
+- NEXT: X56 (rest: Puck selectable in the failure table, envelopes, plate; in-situ strengths in the report), then X68 and X69
+  (decided 2026-11-16, see ROADMAP).
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
