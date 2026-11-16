@@ -35,6 +35,12 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 ## Skills
 - In use: ub-mode (workflow for every roadmap step), ecc:plan (plan and wait), ecc:tdd-workflow (RED then GREEN), ponytail (lean
   code, level full, switched on by a session hook), code-review / ponytail:ponytail-review (reviews), MATLAB MCP (short calls only).
+- Graphify (installed 2026-11-16, user's wish): ONE structure review at the start of the next chat, before X68. Scope: the code
+  and docs only (*.m, docs/*.md, validation/benchmarks/*.source.txt; NOT the PDFs in sources/, which cost much and add little), output
+  graphify-out/ (in .gitignore, never committed). Use it for: the hubs (runValidation 3356 lines, CLT_Laminate_Analyzer 3528 lines),
+  the module clusters against docs/MODULES.md and the pkgtool layering, files that belong to another module. Report in 10 lines;
+  findings become ROADMAP 'Future possibilities' rows (e.g. splitting runValidation into group files), not changes in that chat.
+  Re-run only after a large restructuring; answers to 'where is X / what calls Y' can use graphify-out/ when it exists.
 - Installed, not used yet, worth a look for token use and code quality: claude-context-optimizer (cco-budget, cco-clean, cco-tools),
   ecc:context-budget, ecc:token-budget-advisor, ecc:strategic-compact, simplify, ecc:refactor-clean, and the rest of ponytail
   (ponytail:ponytail-audit, ponytail:ponytail-debt, ponytail:ponytail-gain; ponytail ultra level for pushing back on scope).

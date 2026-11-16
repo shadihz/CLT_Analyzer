@@ -3254,6 +3254,12 @@ rows(end+1,:) = rec('DA6 Puck with a fixed hygrothermal stress (10, 25, 0 MPa): 
 % the provided strengths, digitised at 250 dpi): tau at s2 = 10 -10 -30 -40 -60 -70 MPa read 67.43 73.84 77.84 79.32 79.79 77.65, ours
 % 66.73 74.46 79.15 81.39 84.07 81.97 (up to 5.6 % against 2 %). The drawn curve fits p(-) = p(+) = 0.20 away from its peak, not the
 % stated 0.25 / 0.30: it cannot test the implementation (benchmarks/puck.source.txt).
+% DA7r regression against an independent implementation of the same equations (the data audit of 2026-11-16: a separate Python code of
+% Puck-Schuermann 2002 Table 1, modes A, B, C, p_TT = p(-) R_A / S): tau on the fracture curve at the DA7 stresses, values to 0.01 MPa.
+% Added after the code agreed (no RED possible): it guards the curve against later changes of puckIFF.
+s2 = [10 -10 -30 -40 -60 -70]; tR = [66.73 74.46 79.15 81.39 84.07 81.97]; tQ = arrayfun(@(s) fzero(@(x) puckIFF(s,x,35,114,72,[0.30 0.25]) - 1,[1 150]),s2);
+rows(end+1,:) = rec('DA7r Puck inter-fibre curve of E-glass/LY556 (S 72, Yt 35, Yc 114, p 0.30 / 0.25) at s2 = 10 ... -70 MPa (modes A, B, C) equals an independent implementation of Puck-Schuermann 2002 Table 1 (values to 0.01 MPa; largest relative difference)',0, ...
+    max(abs(tQ./tR - 1)),1e-4,sprintf('ours %s, independent %s MPa',mat2str(round(tQ,3)),mat2str(tR)));
 % plate under pressure, criterion 7 with in-situ strengths: at the most stressed element the ply indices equal failAll of the laminate
 % under that element's resultants (the plate takes the per-ply rows of R.mrow; first written with plateRecover's NM, which is the
 % hygrothermal resultant, not a load)

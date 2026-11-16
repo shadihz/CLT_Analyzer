@@ -9,3 +9,5 @@ docs/*.pdf
 validation/benchmarks/sources/
 # Python
 __pycache__/
+# Graphify knowledge graph (local, regenerated)
+graphify-out/
