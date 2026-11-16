@@ -8,6 +8,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | function | visibility | signature | purpose |
 |---|---|---|---|
 | `abdFlags` | private | `C = abdFlags(C,A,B,D,tolA,tolB,tolD)` | B = 0 and orthotropy of A, B, D (16 and 26 terms vanish) within the tolerances |
+| `appendRows` | private | `Me = appendRows(Me,idx)` | material set Me with copies of its rows idx appended (every numeric or cell field with one entry per material row) |
 | `applyEnv` | private | `[Me,H] = applyEnv(M,H)` | environment-adjusted material set Me and completed environment struct H |
 | `classifyLaminate` | public | `C = classifyLaminate(R,L)` | Recognise laminate type from layup and from the ABD matrices |
 | `cltAnalyze` | public | `R = cltAnalyze(M,L,loads,phi,H)` | Classical laminate theory incl. hygrothermal loads. |
@@ -18,6 +19,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `fickSolve` | public | `S = fickSolve(t,D,Mm,rho,Mi,faces,times,nz)` | FICKSOLVE  transient moisture diffusion through the thickness of a laminate (Fick, one dimensional; roadmap E5 stage B). |
 | `fitShearLaw` | public | `[ro,info] = fitShearLaw(data,G,opt)` | FITSHEARLAW  Ramberg-Osgood in-plane shear law gamma = tau/G + (tau/K)^n from test data (roadmap E8). |
 | `freeEdge` | public | `F = freeEdge(M,L,Nx,H,opt)` | FREEEDGE  interlaminar stresses near the free edges of a laminate strip under an axial load (roadmap E6). |
+| `inSituEnv` | private | `[Me,mrow,info] = inSituEnv(Me,L,mrow,H)` | in-situ strengths (H.insitu, roadmap X56): every ply whose material has the in-situ flag (a unidirectional ply with measured GIc / |
+| `inSituStrength` | public | `O = inSituStrength(M,L,beta)` | INSITUSTRENGTH  transverse tensile and in-plane shear strength of each ply as it sits in the laminate (roadmap X1 stage B). |
 | `laminateType` | private | `type = laminateType(C,D,tolD)` | name of the laminate type: the first entry of the ordered table whose condition holds (scalar flags, so & is the plain test) |
 | `layupSymmetry` | private | `[symGeom,antisym] = layupSymmetry(L,h)` | geometric symmetry of the layup about the midplane (same material and thickness, angle th(k) = th(n+1-k)), antisymmetry |
 | `makeLaminate` | public | `L = makeLaminate(M,matSel,angles,t)` | MAKELAMINATE  laminate struct (bottom ply first) for the calculation modules. |
@@ -43,13 +46,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `evSandwich` | private | `it = evSandwich(R,L,ctx,ic,isPl,isRz)` | evidence rows for a sandwich (core plies ic): core layout and material, plate range (evSandwichPlate), biaxial wrinkling, indentation |
 | `evSandwichPlate` | private | `it = evSandwichPlate(L,ctx,ic,h,isRz)` | evidence rows for a sandwich plate: thickness range of the checks, stubby sandwich with thick faces |
 | `evUltimate` | private | `it = evUltimate(R,L,isPl,notUD)` | evidence row for the laminate ultimate load (ply discount); none for plate reports or zero loads (no ultimate load computed) |
-| `failAll` | public | `Fa = failAll(R,F)` | evaluate the 5 classical criteria + the mechanism-based criterion for all ply surfaces |
+| `failAll` | public | `Fa = failAll(R,F)` | evaluate the 5 classical criteria, the mechanism-based criterion (6) and Puck (7, roadmap X56) for all ply surfaces |
 | `failCalc` | public | `[FI,SR,mode,FIm] = failCalc(sM,sH,eM,eH,mrow,Me,F,crit)` | Plane-stress first-ply failure for every ply surface (rows). |
 | `failEnvelope` | public | `[X,Y,psi,rad] = failEnvelope(M,L,H,F,crit)` | first-ply failure envelope in the (Nx,Ny) plane (Nxy = M = 0), by superposition |
 | `failMech` | public | `[FI,SR,mode,FIm] = failMech(sM,sH,eM,eH,mrow,Me,F)` | mechanism-based first-ply assessment (in-plane mechanisms 1-5 and 7) |
 | `failSandwich` | public | `sf = failSandwich(R,L,sgx,sgy,tau,press,sgxy)` | FAILSANDWICH  sandwich failure modes that ply criteria cannot see (roadmap D3). Formulas: Hexcel, HexWeb Honeycomb Sandwich Design Technology. |
 | `geomLe` | public | `le = geomLe(x,y,a,b,thdeg)` | embedded fibre length: distance from (x,y) along the fibre to the nearest plate edge (cut fibre end) |
-| `inSituStrength` | public | `O = inSituStrength(M,L,beta)` | INSITUSTRENGTH  transverse tensile and in-plane shear strength of each ply as it sits in the laminate (roadmap X1 stage B). |
 | `maxLimit` | private | `[FI,SR,mode] = maxLimit(xm,xh,At,Ac)` | limit criteria on 3 components (1, 2, 12) with tensile (At) / compressive (Ac) allowables |
 | `mechFI` | private | `FIm = mechFI(s,e,mrow,Me,F)` | linearised failure index of every mechanism for stresses s and strains e (ply axes), nr x 7 |
 | `mechNames` | public | `names = mechNames()` |  |
@@ -67,7 +69,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plySecant` | public | `ratio = plySecant(T,rp,e6)` | PLYSECANT  secant / initial shear modulus of every ply of every plate element from its centroid strains (roadmap E9). |
 | `progressiveFailure` | public | `P = progressiveFailure(M,L,loads,H,F,crit,opt)` | PROGRESSIVEFAILURE  progressive damage of a laminate by ply discount: first-ply failure, knee, ultimate load (roadmap E2). |
 | `puckDamage` | public | `P = puckDamage(M,L,loads,H,opt)` | PUCKDAMAGE  progressive damage of a laminate with Puck's action-plane model and gradual degradation (roadmap X1 stage A). |
+| `puckEffort` | private | `[f,md] = puckEffort(s,st,p)` | Puck stress exposure of ply stress s = [s1 s2 t21]: the larger of the fibre effort (s1 / Xt or -s1 / Xc) and the inter-fibre effort |
 | `puckIFF` | public | `[fE,mode,th] = puckIFF(s2,t21,Yt,Yc,S,p)` | PUCKIFF  inter-fibre failure effort of a ply under plane stress by Puck's action-plane criterion (roadmap X1). |
+| `puckPly` | private | `[FI,SR,md] = puckPly(sm,sh,st,Me,i)` | Puck's criterion for one ply surface (criterion 7, roadmap X56): fibre fracture effort s1 / Xt or -s1 / Xc and the inter-fibre |
 | `qf` | private | `R = qf(P,p,sm,sh)` | smallest R >= 0 with  f(R*sm + sh) = 1  for  f(s) = s'Ps + p's |
 | `quadSR` | private | `R = quadSR(a,b,c)` |  |
 | `resultEvidence` | public | `ev = resultEvidence(R,L,ctx)` | RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it. |
@@ -122,6 +126,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `exportMaterialCSV` | public | `exportMaterialCSV(file,rows,stats)` | EXPORTMATERIALCSV  material table rows (and their statistics) to a long-layout CSV that importMaterialCSV reads back (roadmap F4). |
 | `importMaterialCSV` | public | `[rows,stats,info] = importMaterialCSV(file)` | IMPORTMATERIALCSV  materials with mean, SD, n and source from a CSV file (roadmap F4). |
 | `importMaterialPDF` | public | `[rows,stats,info] = importMaterialPDF(file,opt)` | IMPORTMATERIALPDF  materials from NCAMP statistical analysis reports and CMH-17 Volume 2 data tables (roadmap F4 stage C). |
+| `inSituColumns` | private | `lib = inSituColumns(lib,m)` | columns 31 (shear nonlinearity beta [1e-8/MPa^3] of gamma = tau/G12 + beta tau^3) and 32 (in-situ flag: a unidirectional ply whose |
 | `isotropicMaterial` | public | `M = isotropicMaterial(name,E,nu,rho)` | ISOTROPICMATERIAL  isotropic material in the calculation-module format (for benchmarks and metals). |
 | `libSummary` | public | `s = libSummary(r)` | one-line description of a library row (cell array row of 26 entries) |
 | `libraryMaterial` | public | `M = libraryMaterial(names)` | LIBRARYMATERIAL  material struct (the format used by all calculation modules) from library names. |
@@ -422,6 +427,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `rpEnvExtra` | private | `o = rpEnvExtra(H)` | report lines: steady temperature gradient through the thickness (roadmap E5) and Fick moisture diffusion (fickSolve, E5 stage B) |
 | `rpEnvironment` | private | `o = rpEnvironment(R,H)` | report block: hygrothermal environment (state, gradient and diffusion in rpEnvExtra, degradation) and expansion coefficients |
 | `rpFailure` | private | `o = rpFailure(R)` | report block: first-ply failure per criterion (max FI, min SR, critical ply and surface, mode) with the reading notes |
+| `rpInSitu` | private | `o = rpInSitu(R)` | report lines: the transverse tensile and shear strengths every ply was checked with, when the analysis used in-situ strengths |
 | `rpMaterial` | private | `o = rpMaterial(R,M,H,i)` | report lines of material i: source (imported, roadmap F4), elastic constants, nominal Q, strengths, expansion, core data, |
 | `rpProgressive` | private | `o = rpProgressive(R,L,M,ro)` | report block: progressive damage (ply discount) for Tsai-Wu and Hashin, with the Hashin event list |
 | `rpPuck` | private | `o = rpPuck(R,L,M)` | report block: progressive damage with Puck's action-plane model (puckDamage, roadmap X56); needs the inclination parameters p+, p- |
