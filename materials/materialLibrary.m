@@ -18,6 +18,7 @@ lib = {
 % G13, G23 [GPa] transverse shear moduli. Metals: G13 = G23 = G12. Others: ESTIMATE G13 = G12, G23 = E2/2.8 (nu23 = 0.4) - replace with measured data.
 cF, m.T300,   181,   10.3,  7.17,  0.28, 1500, 1500, 40,   246,  68,   -0.018, 24.3, 0,   0.6,  180, 1600, 50, 95, 200, 700, 7.17, 3.679, 'Daniel & Ishai textbook data (177 C-cure epoxy)', 0, 0;
 cF, m.AS4,    126,   11,    6.6,   0.28, 1950, 1480, 48,   200,  79,   -0.9,   27,   0,   0.6,  200, 1580, 55, 100, 190, 650, 6.6, 3.929, 'Daniel & Ishai textbook data (177 C cure)', 0, 0;
+cF, m.AS4W,   126,   11,    6.6,   0.28, 1950, 1480, 48,   200,  79,   -1,     26,   0,   0.6,  200, 1580, 48, 79, 220, 650, 6.6, 3.618, 'Soden, Hinton, Kaddour 1998 Table 1 (WWFE-I, Vf 0.60, nu23 0.4; stress-free temperature 177 C = analysis input H.Tsf); Zt, ILSS = S13, GIIc, G13, G23: Kaddour et al. 2013 Table 1 (WWFE-III); beta1, beta2, Tg0, rho as the Daniel & Ishai row', 0, 0;
 cF, m.IM7,    171.4, 9.08,  5.29,  0.32, 2326, 1200, 62.3, 199.8,92.3, -0.3,   31,   0,   0.35, 200, 1570, 60, 105, 280, 790, 5.29, 3.243, 'Camanho et al. (Hexcel 8552); CTE/CME estimated', 0, 0;
 cF, m.T700,   135,   9,     5,     0.30, 2200, 1400, 55,   200,  90,   -0.3,   30,   0,   0.35, 130, 1550, 55, 95, 250, 900, 5, 3.214, 'Typical 120-130 C-cure prepreg; check datasheet', 0, 0;
 cF, m.T800,   160,   9,     5,     0.30, 2800, 1600, 60,   200,  95,   -0.4,   30,   0,   0.35, 180, 1560, 60, 100, 350, 1000, 5, 3.214, 'Typical intermediate-modulus prepreg values', 0, 0;
@@ -59,9 +60,10 @@ ro = shearLawData(lib(:,2)); ro(isnan(ro)) = 0;                        % columns
 lib(:,27:28) = num2cell(ro);
 % columns 29, 30: Puck inclination parameters p+, p- (roadmap X56): typical values of Puck, Kopp, Knops 2002 Table 1 for unidirectional plies
 % with a thermosetting matrix (carbon 0.35 / 0.30, glass 0.30 / 0.25); 0 = none (fabrics, mats, thermoplastics, other fibres, metals, cores)
-pk = zeros(size(lib,1),2); cP = ismember(lib(:,2),{m.T300,m.AS4,m.IM7,m.T700,m.T800,m.M55J,m.BMI}); gP = ismember(lib(:,2),{m.Egl,m.Sgl,m.EglPol,m.EglVE});
+pk = zeros(size(lib,1),2); cP = ismember(lib(:,2),{m.T300,m.AS4,m.AS4W,m.IM7,m.T700,m.T800,m.M55J,m.BMI}); gP = ismember(lib(:,2),{m.Egl,m.Sgl,m.EglPol,m.EglVE});
 pk(cP,1) = 0.35; pk(cP,2) = 0.30; pk(gP,1) = 0.30; pk(gP,2) = 0.25; lib(:,29:30) = num2cell(pk);
 lib = inSituColumns(lib,m);                                           % columns 31, 32: shear beta, in-situ flag (sources only; roadmap X56)
+ty = contains(lib(:,2),'(typical)'); lib(ty,24) = strcat({'typical, unsourced; '},lib(ty,24));   % roadmap X68: the name rule marks every typical row
 if ~isempty(userFile) && isfile(userFile)
     [ru,su] = importMaterialCSV(userFile);
     col = [materialSchema().lib];                                       % library column of each table value

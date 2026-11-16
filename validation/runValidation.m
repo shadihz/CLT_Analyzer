@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','BY','BZ','DA','CS','DV','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','BY','BZ','DA','DB','CS','DV','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -1949,7 +1949,7 @@ rows(end+1,:) = rec('BH6 Van Paepegem et al. 2006 glass/epoxy [+-45]2s tests (Pa
 bH = {[0.01 50], [gH flipud(tH)], [gH(1:5) GH*gH(1:5)], [gH(1:5) 1.2*GH*gH(1:5)]}; okH = 0;
 for kH = 1:4, try, fitShearLaw(bH{kH},GH); catch ME, okH = okH + any(strcmp(ME.identifier,{'fitShearLaw:data','fitShearLaw:linear'})); end, end
 rows(end+1,:) = rec('BH7 one point, falling stress, linear data, data above the linear line are refused (refused)',4,okH,0,'');
-lbH = materialLibrary(''); kAH = find(strcmp(lbH(:,2),'AS4/3501-6 carbon/epoxy')); oth = setdiff(1:size(lbH,1),kAH);
+lbH = materialLibrary(''); kAH = find(strcmp(lbH(:,2),'AS4/3501-6 carbon/epoxy')); oth = find(~contains(lbH(:,2),'3501'));   % X68: the WWFE-I row shares the curve
 okL = size(lbH,2) == 32 && isequal(cell2mat(lbH(kAH,27:28)),roA) && all(cell2mat(lbH(oth,27)) == 0);
 dH8 = tempname; mkdir(dH8); fH8 = fullfile(dH8,'k.csv'); rwH = lbH(kAH,[2 materialSchema().lib]); exportMaterialCSV(fH8,rwH); rwH2 = importMaterialCSV(fH8); rmdir(dH8,'s');
 eH8 = double(~(okL && isequal(rwH2(2:end),rwH(2:end))));
@@ -3207,6 +3207,35 @@ for k = 1:size(w,2)
 end
 end
 
+function [rows,ws] = v_DB(rows)
+% DB. library sources (roadmap X68, docs/plans/X68.md): the WWFE-I row AS4/3501-6 from Soden, Hinton, Kaddour 1998 Table 1
+%   (docs/1-s2.0-S0266353898000785-main.pdf) with the WWFE-III columns of Kaddour et al. 2013 Table 1; the '(typical)' rows marked.
+%   DB4 (golden values unchanged) is the golden row of runSmokeTest in the same runAll. Tolerances fixed before the first run.
+m = matNames(); lib = materialLibrary(''); row = @(n) find(strcmp(lib(:,2),n));
+cT = [3:13 20]; vT = [126 11 6.6 0.28 1950 1480 48 200 79 -1 26 220];                 % Soden 1998 Table 1: E1 .. S, alpha1, alpha2, GIc
+cK = [18 19 21 22 23]; vK = [48 79 650 6.6 3.618];                                       % Kaddour 2013 Table 1: Zt, ILSS = S13, GIIc, G13, G23
+vD = [126 11 6.6 0.28 1950 1480 48 200 79 -0.9 27 0 0.6 200 1580 55 100 220 650 6.6 3.929 0 0 231 4.5 0.35 0.3 1.40150227876901 1];  % Daniel-Ishai row before X68
+w = row(m.AS4W); d = row(m.AS4); ok = isscalar(w) && isscalar(d);
+if ok
+    e = max(abs([cell2mat(lib(w,cT)) - vT, cell2mat(lib(w,cK)) - vK, cell2mat(lib(d,[3:23 25:32])) - vD]));
+    ok = isequal(lib(w,27:32),lib(d,27:32)) && strcmp(lib{w,1},lib{d,1});
+else, e = Inf;
+end
+rows(end+1,:) = rec('DB1 library row AS4/3501-6 (WWFE-I) = Soden 1998 Table 1 (alpha -1 / 26) and Kaddour 2013 Table 1, shear law / Puck / beta / in-situ as the Daniel-Ishai row; the Daniel-Ishai row unchanged (max abs difference; Inf if missing)',0, ...
+    e + ~ok,0,sprintf('rows %d, %d',w,d));
+ty = contains(lib(:,2),'(typical)'); mk = startsWith(lib(:,24),'typical, unsourced');
+rows(end+1,:) = rec('DB2 every (typical) library row and only those start their notes with "typical, unsourced" (count 15; 1 if the sets differ)',15, ...
+    nnz(ty) + ~isequal(ty,mk),0,strjoin(lib(mk,2)',', '));
+H = struct('on',false,'T',23,'Tsf',23,'Mc',0,'Tref',23,'degrade',false); ld = [100;0;0;0;0;0];
+M = libraryMaterial({m.T700,m.AS4W}); L = makeLaminate(M,[1 2 2 1],[0 90 90 0],0.125); R = cltAnalyze(M,L,ld,0,H); R.cls = classifyLaminate(R,L); R.fail = failAll(R,defaultFail());
+s1 = buildReport(R,L,M);
+M2 = libraryMaterial({m.AS4,m.AS4W}); R2 = cltAnalyze(M2,L,ld,0,H); R2.cls = classifyLaminate(R2,L); R2.fail = failAll(R2,defaultFail()); s2 = buildReport(R2,L,M2);
+ln = regexp(s1,'Library values without a traceable source: [^\n]*','match','once');
+rows(end+1,:) = rec('DB3 laminate report: T700 (typical) with AS4/3501-6 (WWFE-I) names only T700 in the unsourced line; two sourced materials give no such line (1 if not)',0, ...
+    ~(contains(ln,m.T700) && ~contains(ln,m.AS4W) && ~contains(s2,'without a traceable source')),0,ln);
+ws = struct();
+end
+
 function [rows,ws] = v_DA(rows)
 % DA. Puck as ply criterion 7 and in-situ strengths in every first-ply criterion (roadmap X56 with the in-situ half of X57,
 % docs/plans/X56.md). Tolerances fixed before the first run.
@@ -3218,7 +3247,7 @@ bL = cell2mat(lib(:,col('beta12')))*1e-8; iL = cell2mat(lib(:,col('insitu')));
 ud = ismember(lib(:,1),{'Carbon/epoxy UD','Carbon high-temp / thermoplastic','Glass','Aramid','Boron','Natural fibre'}) & ~contains(lib(:,2),{'fabric','roving','CSM'});
 okU = all(bL(ud) > 0 | contains(lib(ud,24),'beta unsourced'));
 e1 = max(abs([bL(row(m.AS4))/bS bL(row(m.B))/bB] - 1));
-okI = isequal(sort(lib(iL == 1,2)),sort({m.AS4; m.IM7; m.PEEK})) && contains(lib{row(m.IM7),24},'GIc/GIIc from the same source');
+okI = isequal(sort(lib(iL == 1,2)),sort({m.AS4; m.AS4W; m.IM7; m.PEEK})) && contains(lib{row(m.IM7),24},'GIc/GIIc from the same source');
 rows(end+1,:) = rec('DA1 library shear nonlinearity beta: AS4/3501-6 = the cubic fit to Soden 1998 (as the AK rows), boron = Hahn and Tsai 1973 (1e-12); every unidirectional row has a sourced beta or says "beta unsourced"; in-situ flag only on the rows with a sourced toughness (AS4/3501-6, IM7/8552, AS4/APC-2: Reeder 1992 arrived after the plan) (largest relative error; 1 if a check fails)',0, ...
     e1 + ~(okU && okI),1e-12,sprintf('AS4 %.6g, boron %.6g 1/MPa^3; %d unidirectional rows, %d with beta; in-situ: %s',bS,bB,nnz(ud),nnz(bL(ud) > 0),strjoin(lib(iL == 1,2)',', ')));
 H = struct('on',false,'T',23,'Tsf',23,'Mc',0,'Tref',23,'degrade',false); Hi = H; Hi.insitu = true;

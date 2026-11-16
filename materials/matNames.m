@@ -3,7 +3,8 @@ function m = matNames()
 % single place where library names are defined (used by library AND examples)
 m.T300   = 'T300/5208 carbon/epoxy';
 m.AS4    = 'AS4/3501-6 carbon/epoxy';
-m.IM7    = 'IM7/8552 carbon/epoxy';
+m.AS4W   = 'AS4/3501-6 carbon/epoxy (WWFE-I)';
+m.IM7    ='IM7/8552 carbon/epoxy';
 m.T700   = 'T700 carbon/epoxy (typical)';
 m.T800   = 'T800 IM carbon/epoxy (typical)';
 m.M55J   = 'M55J HM carbon/epoxy (typical)';

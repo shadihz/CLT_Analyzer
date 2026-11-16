@@ -14,6 +14,10 @@ rows(end+1,:) = check('G125 Puck is a ply criterion (roadmap X56): picking it an
 setBox(findall(fig,'Tag','inSitu'),true); okI_ = startsWithLabel(fig,'Analysis OK') && hasText(fig,'In-situ strengths (Camanho');
 rows(end+1,:) = check('G126 the in-situ check box analyses with in-situ strengths and the report lists them per ply (roadmap X56)',okI_,'roadmap X56');
 setBox(findall(fig,'Tag','inSitu'),false); pick(dC_,4);
+dL_ = findall(fig,'Type','uidropdown'); dL_ = dL_(arrayfun(@(x) any(strcmp(x.Items,'T700 carbon/epoxy (typical)')),dL_)); m_ = matNames();
+pick(dL_,dL_.ItemsData(strcmp(dL_.Items,m_.T700))); okT_ = labelHas(fig,'[typical, unsourced]');
+pick(dL_,dL_.ItemsData(strcmp(dL_.Items,m_.AS4W))); okW_ = ~labelHas(fig,'[typical, unsourced]') && labelHas(fig,'Soden, Hinton, Kaddour 1998');
+rows(end+1,:) = check('G127 library picker: T700 shows [typical, unsourced], AS4/3501-6 (WWFE-I) does not and names its source (roadmap X68)',okT_ && okW_,'roadmap X68');
 rows(end+1,:) = check('G1b laminate report shows the progressive damage block',hasText(fig,'PROGRESSIVE DAMAGE'),'report tab');
 rows(end+1,:) = check('G1c laminate report shows the Puck damage block (roadmap X56)',hasText(fig,'Puck action-plane model'),'report tab');
 cNs_ = findall(fig,'Tag','nlShear'); setBox(cNs_,true); push(fig,'Analyze');
