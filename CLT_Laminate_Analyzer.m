@@ -315,7 +315,7 @@ gSt = uigridlayout(tStd,[4 1]); gSt.RowHeight = {'fit',178,'1x',170};   % row 2:
 gStc = uigridlayout(gSt,[2 1]); gStc.RowHeight = {'fit','fit'}; gStc.Padding = [0 0 0 0];
 gSt1 = uigridlayout(gStc,[1 5]); gSt1.ColumnWidth = {'fit','fit','fit','1x','fit'}; gSt1.Padding = [0 0 0 0];
 ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo','Monte Carlo (plate)','Reliability (FORM / SORM)', ...
-    'Reliability (plate)','Basis values from test data'},'Tag','stKind', ...
+    'Reliability (plate)','Basis values from test data','Basis values (batches, environments)'},'Tag','stKind', ...
     'Tooltip','Monte Carlo / Reliability (plate): the random inputs of the table through the last solved plate (a load row = one scale factor on all plate loads)');
 ddStP = uidropdown(gSt1,'Items',{'Ply angle (group)','Ply thickness','Material property','Load component','Temperature','Moisture'},'Tag','stPar');
 uilabel(gSt1,'Text','plies / material and property / component');
@@ -352,7 +352,8 @@ uilabel(gSt4,'Text','correlations'); edCorr = uieditfield(gSt4,'text','Value',''
 edCorr.Layout.Column = [2 4];
 gSt5 = uigridlayout(gSt3,[3 1]); gSt5.RowHeight = {'fit','1x','fit'}; gSt5.Padding = [0 0 0 0]; gSt5.RowSpacing = 2;
 uilabel(gSt5,'Text','Test data for basis values (one sample):');
-edDat = uitextarea(gSt5,'Value',{''},'Tag','stData','Tooltip','Paste the test values (spaces, commas or new lines). CMH-17 single-sample procedure: batches are not considered.');
+edDat = uitextarea(gSt5,'Value',{''},'Tag','stData','Tooltip',['Paste the test values (spaces, commas or new lines). CMH-17 single-sample procedure: batches are not considered. ' ...
+    'For "Basis values (batches, environments)": one line per specimen, environment batch value (CMH-17 pooling across environments).']);
 cbMod = uicheckbox(gSt5,'Text','also modified CV (CMH-17 8.4.4)','Tag','stModCV');
 axSt = uiaxes(gSt); axSt.Tag = 'stAx';
 tbSt = uitable(gSt,'Tag','stTab');
@@ -1412,13 +1413,15 @@ applyScale();
 
     function runStudy()
         % parametric sweep or one-at-a-time sensitivity of the analysed laminate (roadmap F2 stage A); loads, environment, failure settings as analysed
-        isBasis = strcmp(ddStK.Value,'Basis values from test data');     % test data only, no laminate needed
+        isBasis = startsWith(ddStK.Value,'Basis values');                % test data only, no laminate needed
         if ~isBasis && (isempty(S.R) || S.bad), status.Text = 'Study: run the laminate analysis first (Analyze).'; status.FontColor = [0.75 0 0]; return; end
         opt = struct(); if ~isBasis, opt.ro = shearLaws(S.M); end
         o = ddStO.Value; oName = ddStO.Items{strcmp(ddStO.ItemsData,o)}; ax = axSt; cla(ax,'reset');   % clears the tornado labels
         status.Text = 'Study running...'; status.FontColor = [0 0 0]; drawnow;
         try
-            if isBasis                                              % roadmap F2 stage C
+            if strcmp(ddStK.Value,'Basis values (batches, environments)')   % roadmap X26
+                [T,colN,msg] = stPooled(ax);
+            elseif isBasis                                          % roadmap F2 stage C
                 [T,colN,msg] = stBasis(ax);
             elseif strcmp(ddStK.Value,'Monte Carlo')                % roadmap F2 stage B
                 [T,colN,msg] = stMonteCarlo(ax,opt,o);
@@ -2608,6 +2611,25 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
             kG = find(any(zG,2),1); nG = {'Zt','ILSS','GIc','GIIc'};
             error('Material %s: %s not given (0). The interlaminar checks need them: enter values in the material table.',Mt.name{u_(kG)},strjoin(nG(zG(kG,:)),', '));
         end
+    end
+
+    function [T,colN,msg] = stPooled(ax)
+        % basis values from structured data (roadmap X26): one line per specimen 'environment batch value' in the test-data box (runStudy)
+        cP_ = regexp(strtrim(cellstr(edDat.Value)),'^(\S+)[\s,;]+(\S+)[\s,;]+(\S+)$','tokens','once'); cP_ = cP_(~cellfun(@isempty,cP_));
+        if isempty(cP_), error('Structured data: one line per specimen, "environment batch value".'); end
+        cP_ = vertcat(cP_{:}); xP_ = str2double(cP_(:,3)); [~,~,bP_] = unique(cP_(:,2),'stable');
+        if any(isnan(xP_)), error('Structured data: the third entry of every line must be a number.'); end
+        Rp = basisPooled(cP_(:,1),bP_,xP_,struct('method','cv')); nE_ = numel(Rp.envs); [~,iE_] = ismember(cP_(:,1),Rp.envs);
+        scatter(ax,iE_ + 0.15*(bP_ - mean(bP_)),xP_,24,bP_,'filled'); ax.XTick = 1:nE_; ax.XTickLabel = Rp.envs; ylabel(ax,'value');
+        title(ax,sprintf('Structured data, %d environments: %d pooled (pooled CV %.2f %%)',nE_,numel(Rp.pooled.envs),Rp.pooled.cv));
+        f4 = @(v) sprintf('%.4g',v); cB = cell(nE_,6);
+        for e_ = 1:nE_
+            E_ = Rp.E(e_); [ip_,jp_] = ismember(Rp.envs{e_},Rp.pooled.envs); B_ = E_.single.B; A_ = E_.single.A;
+            if ip_, B_ = Rp.pooled.B(jp_); A_ = Rp.pooled.A(jp_); elseif ~isempty(E_.anova), B_ = E_.anova.B; A_ = E_.anova.A; end
+            cB(e_,:) = {Rp.envs{e_},sprintf('%d',E_.n),f4(E_.mean),sprintf('ADK %.3f (critical %.3f)',E_.adk.stat,E_.adk.crit(2)),[f4(B_) ' / ' f4(A_)],E_.decision};
+        end
+        tbSt.Data = cB; colN = {'environment','n','mean','batches','B / A basis','method'}; T = cell2table(cB,'VariableNames',{'environment','n','mean','batches','basis','method'});
+        msg = sprintf('Study: basis values from structured data, %d environments, %d pooled across environments.',nE_,numel(Rp.pooled.envs));
     end
 
     function [T,colN,msg] = stBasis(ax)

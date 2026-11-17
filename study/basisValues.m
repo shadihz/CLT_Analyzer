@@ -14,13 +14,7 @@ x = x(:);
 if numel(x) < 2 || any(~isfinite(x)), error('basisValues:data','Basis values need at least 2 finite values.'); end
 n = numel(x); xs = sort(x); m = mean(x); s = std(x); T = basisTables(); [kB,kA] = normalK(n);   % normal factors as STAT17 / NCAMP
 R = struct('n',n,'mean',m,'sd',s,'cv',100*s/m);
-out = []; idx = (1:n)';                                   % maximum normed residual, critical value CMH-17 8.5.7
-while numel(idx) > 2
-    y = x(idx); ny = numel(y); [mx,j] = max(abs(y - mean(y))/std(y));
-    nu = ny - 2; tq = sqrt(nu*(1/betaincinv(0.05/ny,nu/2,0.5) - 1));
-    if mx > (ny - 1)/sqrt(ny)*sqrt(tq^2/(ny - 2 + tq^2)), out(end+1) = idx(j); idx(j) = []; else, break; end %#ok<AGROW>
-end
-R.outliers = sort(out);
+R.outliers = mnrOutliers(x);                           % maximum normed residual, critical value CMH-17 8.5.7
 Phi = @(z) 0.5*erfc(-z/sqrt(2)); i = (1:n)';
     function [ad,ads,osl] = adNormal(v)
         F = Phi((v - mean(v))/std(v)); ad = sum((1 - 2*i)/n.*(log(F) + log(1 - flipud(F)))) - n;

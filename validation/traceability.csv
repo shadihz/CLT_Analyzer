@@ -659,3 +659,12 @@ DE9,published analytic,0,
 DE10,closed form,0,
 FV1,closed form,1,row text (mode check added after the mutation lever)
 FV2,closed form,1,row text (equality at SR broken by the Hashin jump)
+DF1,published analytic,0,
+DF2,published analytic,1,row text (ETW from its 3-decimal values)
+DF3,published analytic,1,row text (modified-CV F reported only; user choice)
+DF4,published analytic,0,
+DF5,published analytic,0,
+DF6,published analytic,0,
+DF7,published analytic,0,
+DF8,published analytic,0,
+DF9,published analytic,0,

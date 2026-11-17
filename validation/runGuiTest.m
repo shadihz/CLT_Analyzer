@@ -223,6 +223,11 @@ sw_('stKind','Reliability (FORM / SORM)'); push(fig,'Run study'); tS_ = findall(
 rows(end+1,:) = check('G130 FORM / SORM study on the laminate and on the solved plate: beta, both probabilities and the design point (roadmap X28)', ...
     okRp_ && labelHas(fig,'reliability of the laminate') && any(strcmp(tS_.Data(:,1),'reliability index beta')) && any(startsWith(tS_.Data(:,1),'design point')), ...
     ['plate: ' msP_ ' | laminate: ' studyLine(fig)]);
+tE_ = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','cmh17_example1.csv'),'TextType','char');
+dD_ = findall(fig,'Tag','stData'); dD_.Value = cellstr(compose('%s %d %.1f',string(tE_.env),tE_.batch,tE_.value));
+sw_('stKind','Basis values (batches, environments)'); push(fig,'Run study'); tS_ = findall(fig,'Tag','stTab');
+rows(end+1,:) = check('G131 basis values from structured data (CMH-17 Example 1 in the test-data box): 5 environments, CTD RTD ETD pooled, the others named with their reason (roadmap X26)', ...
+    labelHas(fig,'5 environments, 3 pooled') && nnz(strcmp(tS_.Data(:,6),'pooled across environments')) == 3,studyLine(fig)); dD_.Value = {''};
 sw_('stKind','Parameter sweep');
 pick(ex,ex.ItemsData(ids(1))); tbs = findall(fig,'Type','uitable'); tP = tbs(arrayfun(@(x) numel(x.ColumnName) == 7 && startsWith(x.ColumnName{1},'x'),tbs)); tP.Data = {150,100,0,0,50,0,0}; lbC = findall(fig,'Type','uilabel'); eds = findall(fig,'Type','uinumericeditfield'); eC = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'CONTACT')),eds)); eC.Value = 20; eC.ValueChangedFcn(eC,[]); solve(fig);
 rows(end+1,:) = check('G14 point load with a contact width reports indentation on a sandwich',startsWithLabel(fig,'Solved') && hasText(fig,'Indentation (point load)'),'loads tab');

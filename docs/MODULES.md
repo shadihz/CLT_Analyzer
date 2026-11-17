@@ -444,7 +444,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `adkTest` | private | `[A,crit] = adkTest(x,g)` | k-sample Anderson-Darling statistic of the groups g (CMH-17 8.3.2.2(a), Scholz and Stephens 1987, midranks for ties) and its critical |
+| `basisAnova` | public | `V = basisAnova(x,b)` | BASISANOVA  ANOVA basis values of data whose batches differ (CMH-17-1H 8.3.6, one-way random effects; NCAMP eqns 52-60; roadmap X26). |
 | `basisFromStats` | public | `[B,A] = basisFromStats(m,s,n)` | BASISFROMSTATS  normal B- and A-basis values from a mean, SD and sample size (CMH-17 single sample, STAT17 factors; roadmap F4). |
+| `basisPooled` | public | `R = basisPooled(env,batch,x,opt)` | BASISPOOLED  basis values from structured data (batches within environments), CMH-17-1H Vol. 1 Figure 8.3.1.1(a) (roadmap X26). |
 | `basisRank` | public | `r = basisRank(n,p,conf)` | BASISRANK  rank of the nonparametric basis value: the r-th smallest of n values lies below the p-quantile with confidence conf |
 | `basisTables` | private | `T = basisTables()` | factor tables for basis values (checked against the page images, see validation/benchmarks/basisvalues.source.txt): |
 | `basisValues` | public | `R = basisValues(x,opt)` | BASISVALUES  B- and A-basis values of one sample of test data, CMH-17-1H single-sample (unstructured) procedure (roadmap F2 stage C). |
@@ -457,6 +460,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `hasField` | private | `tf = hasField(r,f)` | true when struct r has a non-empty field f |
 | `kFactor` | public | `k = kFactor(n,p,conf)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
 | `layupOptimise` | public | `O = layupOptimise(M,mat,plate,loads,H,F,opt)` | LAYUPOPTIMISE  stacking sequence optimisation of a symmetric balanced laminate, exact (roadmap F3). |
+| `leveneF` | private | `[F,Fc] = leveneF(z,g)` | Levene's test about the median (CMH-17 8.3.4.1, Brown and Forsythe 1974): one-way F of w = |z - median of its group|, and the 5 % |
 | `loCountBounds` | private | `[ub,lfC,siC,keep] = loCountBounds(cnt,ev,st,C,w)` | per stack count (rows of cnt): failure factor lfC and stiffness index siC (they depend only on the counts for in-plane loads), |
 | `loDetails` | private | `Ou = loDetails(Ou,fulls,ev)` | per design: all five criteria (factor, critical ply from the bottom, mode) and the required ply thickness (loThickness) |
 | `loEvaluate` | private | `O = loEvaluate(ev,st,lamBof)` | evaluate the given half layups ev.opt.designs instead of searching: lam (objective), lamB, lamF, si, ok (rules), details |
@@ -488,6 +492,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `mcStress` | private | `S = mcStress(M,L,H,LD,X,rv,isStr,stiff,R0,prog,doUlt)` | ply stresses and strains of every sample: superposed unit-load solutions when only strengths and loads are random (stresses are |
 | `mcUltimate` | private | `[ult,N] = mcUltimate(M,L,H,F,LD,X,rv,isStr,prog)` | ultimate load factor of every sample by progressive damage (NaN where it fails); progress may stop it every 50 samples, N = the |
 | `mcWeibull` | private | `par = mcWeibull(r,mu,cv)` | Weibull [scale shape]: given directly, or from the mean and CoV (shape from the CoV, asymptotic for a tiny CoV) |
+| `mnrOutliers` | private | `[out,mnr,crit] = mnrOutliers(x)` | maximum normed residual test at 5 % (CMH-17 8.3.3.1, critical values 8.5.7), repeated on the rest after each outlier: out = indices |
+| `modCV` | private | `c = modCV(cv)` | modified coefficient of variation [%] (CMH-17 8.4.4): 6 below 4, cv/2 + 4 from 4 to 8, cv above 8 |
+| `modTransform` | private | `y = modTransform(x,b)` | data of one environment transformed to the modified CV (NCAMP 2.1.4.1, eqns 17-22): each batch scaled about its mean to its own |
 | `monteCarlo` | public | `R = monteCarlo(M,L,loads,H,F,rv,N,opt)` | MONTECARLO  first-ply (and optionally ultimate) load factor of the laminate with random inputs (roadmap F2 stage B). |
 | `normalK` | private | `[kB,kA] = normalK(n)` | one-sided normal tolerance factors as STAT17 / NCAMP: table below n = 16, the CMH-17 approximations (Eqs. 8.5.10, 8.5.11) above |
 | `paramStudy` | public | `T = paramStudy(M,L,loads,H,F,par,values,opt)` | PARAMSTUDY  vary one input over a list of values (roadmap F2 stage A); everything else as given. |
@@ -500,6 +507,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `pmcOne` | private | `y = pmcOne(P,M,L,H,F,rv,x,o)` | one sample through the plate: [max |w|, first-ply load factor, largest failure index, buckling factor, first frequency], NaN where |
 | `pmcOptions` | private | `o = pmcOptions(opt,P,M,N)` | options of plateMonteCarlo with their defaults, checked by pmcCheck |
 | `pmcScale` | private | `P = pmcScale(P,s)` | all mechanical loads of a plate input times s: pressure, in-plane patches, edge line loads, point loads (P.NM unchanged) |
+| `poolBasis` | private | `P = poolBasis(E)` | pooled basis values of the environments E (CMH-17 8.3.5.5): pooled CV (normalised data), pooled standard deviation (original data), |
+| `poolDecision` | private | `d = poolDecision(E,pooled)` | how the basis values of one environment are obtained, with the reason |
+| `poolEnv` | private | `E = poolEnv(x,b)` | one environment: MNR per batch ([mean sd n MNR critical] and the outlier flag), MNR over the environment, k-sample Anderson-Darling |
+| `poolNorm` | private | `[z,zm,g] = poolNorm(E)` | the values of the environments E normalised by their means (z), the same after the modified-CV transformation (zm, modTransform, |
+| `poolSelect` | private | `[sel,L] = poolSelect(E,sel)` | environments to pool: start from those whose batches agree; while Levene's test of the normalised data fails (5 %), remove the |
+| `pooledK` | private | `[kB,kA] = pooledK(nj,f)` | tolerance factors of the pooling-across-environments method for environments with nj specimens, f = N - r degrees of freedom |
 | `relInputs` | private | `[dist,par,names,Lc] = relInputs(rv,M,L,loads,isP,opt)` | distributions, parameters, names and the copula factor of the random inputs (as monteCarlo / plateMonteCarlo: mcBase, mcDist, |
 | `relLaminate` | private | `lam = relLaminate(M,L,loads,H,F,rv,x)` | first-ply load factor of the laminate at the input values x (1 x nr): sampled material (strengths included), layup and load |
 | `relPlate` | private | `lam = relPlate(P,M,L,H,F,rv,x,o)` | the plate's first-ply load factor (o.out {'fpf'}) or buckling factor (o.out {'buckle'}) at the input values x (pmcOne) |

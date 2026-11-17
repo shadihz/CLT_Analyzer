@@ -1,0 +1,23 @@
+CMH-17-1H Vol. 1 (SAE 2022), Ch. 8, structured data (roadmap X26, rows DF1-DF9; docs/plans/X26.md). File sources/
+'Polymer_Matrix_Composites_Guidelines_for_Character....pdf' (text layer). Second reading of the formulas: NCAMP NCP-RP-2009-028 Rev B
+(Hexcel 8552 IM7), Section 2 (pooled SD / CV eqns 4-5, k factors eqns 7-13, modified CV eqn 14, ANOVA eqns 52-60).
+- cmh17_example1.csv: CMH17-STAT Example 1, Figure 8.4.8.1.1(a), 102 values printed to 0.1 (env CTD, RTD, ETD, ETW, ETW2; batch 1-3).
+  Each value assigned by its coupon ID (GC-CTA, GC-RTA, GC-ETA1, C-ETW1, C-ETW2) and its batch digit; the batch counts equal Table
+  8.4.8.1.1(a): CTD 6/6/7, RTD 7/7/7, ETD 7/6/7, ETW 7/8/7, ETW2 7/7/6.
+- Table 8.4.8.1.1(a) (MNR per batch, 3 decimals; from the unrounded data): see row DF1 (means, sd, count, MNR, critical value);
+  one outlier, ETW batch 3 (MNR 2.119 > 2.02).
+- k-sample Anderson-Darling, eqns 8.3.2.2(a)-(j) (Scholz-Stephens form; critical value 1 + sigma (z + b1/sqrt(k-1) + b2/(k-1)), at
+  alpha = 0.025: 1.96, 1.149, -0.391; at 0.05: 1.645, 0.678, -0.362; at 0.01: 2.326, 1.822, -0.396). STAT17 outputs: ETW (k 3, n 22)
+  ADK 0.793, critical 2.65 / 2.25 / 1.94 (alpha 0.01 / 0.025 / 0.05), same population; ETW2 (k 3, n 20) ADK 3.02, critical
+  2.63 / 2.23 / 1.93, not the same population (Figures 8.4.8.2.1(c), 8.4.8.2.2(b)).
+- Levene (8.3.4.1, about the median): Figure 8.4.8.1.1(h): CTD, RTD, ETD, ETW: F 6.331 (original data, text step 24), 4.399
+  (modified CV); Figure 8.4.8.1.1(i), ETW removed: F 0.276 (modified CV).
+- Pooled basis values, CTD, RTD, ETD (Figure 8.4.8.1.1(p)): pooled CV 6.02 %; original data B 108.69 88.51 80.67, A 101.52 81.32
+  73.49; modified CV 7.00 %: B 106.82 86.66 78.81, A 98.39 78.21 70.37. Single point (original data): B 107.25 86.72 80.64 37.89
+  63.20, A 98.61 77.85 73.01 13.00 34.58 (CTD RTD ETD ETW ETW2).
+- STAT17 Example 2 (8.4.8.2.2), ETW2 ANOVA: n 20, 3 batches, MSB 304, MSE 37.7, TB 4.55, TA 7.79, B 63.2, A 34.6 (its data listing has 3
+  decimals; ours, from Figure 8.4.8.1.1(a), 1 decimal). ANOVA (NCAMP eqns 52-60, CMH-17 8.3.6): n' = (n - sum ni^2 / n)/(k - 1),
+  S = sqrt(MSB/n' + (n' - 1)/n' MSE), u = max(MSB/MSE, 1), T = (k0 - k1/sqrt(n') + (k1 - k0) sqrt(u/(u + n' - 1)))/(1 - 1/sqrt(n')),
+  k0, k1 the normal one-sided factors for n and for k; check by hand: T = 4.548.
+- CMH17-STAT Example 2 (8.4.8.1.2) uses another dataset (not transcribed): ADK 0.506 1.785 2.369 0.772, critical (0.025) 2.233 2.217
+  2.268 2.217; not used (plan DF9 changed to the decisions of Example 1).
