@@ -676,6 +676,6 @@ DG5,internal consistency,0,
 DG6,published analytic,0,
 DG7,internal consistency,0,
 DG8,internal consistency,0,
-DG9,published analytic,1,row text (printed R2adj contradicts its ANOVA; intercept 50.263 against printed 50.27)
+DG9,published analytic,1,row text (printed R2adj contradicts its ANOVA; intercept 50.263 against printed 50.27, 0.01 kept on the user's choice)
 DG10,closed form,0,
 DG11,internal consistency,0,
