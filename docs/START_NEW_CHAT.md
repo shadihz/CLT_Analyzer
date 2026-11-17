@@ -49,7 +49,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X26, 2026-11-17): runValidation 734, smoke 36, benchmarks 39, runGuiTest 131 (runAll(true)). Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last full run (after X29, 2026-11-17): runValidation 745, smoke 36, benchmarks 39, runGuiTest 132 (runAll(true)). Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
   runBenchmarks 39 (runAll(false)); runGuiTest 127 after X56 (no GUI code changed since): all PASS.
   Run before (after X70 stage E, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
@@ -104,7 +104,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   (X28 in progress, see below).
 - X28 done (2026-11-17): FORM / SORM (study/formSorm, study/reliability; rows DE1-DE10, G130), Hashin strength-ratio jump fixed
   (branchEntry; rows FV1, FV2), mutateRun skips while loops.
-- X26 done (2026-11-17): pooled CMH-17 basis values (study/basisPooled, basisAnova; rows DF1-DF9, G131). NEXT: the user chooses.
+- X26 done (2026-11-17): pooled CMH-17 basis values (study/basisPooled, basisAnova; rows DF1-DF9, G131).
+- X29 done (2026-11-17): design of experiments and response surfaces (study/doeDesign, rsFit, doeStudy; rows DG1-DG11, G132). All
+  HIGH PRIORITY rows are done. X26 levers run: dryer clean, mutation survivors in ROADMAP X72. NEXT: the user chooses.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
@@ -147,6 +149,10 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - pkgtool reads a transpose (P.map(:)') followed by a quoted string on the same line as one string: keep them on separate lines (X53).
 - GateGuard may refuse one edit of a parallel batch while the others go through: check every result before running the tests (X53).
 - Mutation with a whole group can take hours: a scratch script that mirrors the relevant rows and sets allPass runs in seconds (X61).
+- mutateRun in a batch MATLAB: run() switches to the test script's folder, so a scratch script must find runValidation on the path
+  (addpath the validation folder in the driver); mutateRun now refuses when the script fails on the unmutated source (X29: without it
+  every mutant was "killed" in 0 s). Long mutation loops through the MCP tool time out and can restart its MATLAB mid-mutant: check
+  git status for a left-over mutant (X29: pooledK.m), and run long loops with runBatch.
 - mutateRun: a survivor can be an equivalent mutant (a term multiplied by zero in every test geometry); check one by hand before
   blaming the tool.
 - Calibre's Python (calibre-debug) runs with asserts switched off: a patch script must check with `if ...: raise SystemExit(...)`,

@@ -5,12 +5,16 @@ function R = mutateRun(srcFile,testScript)
 %   statement line removed. A mutant is killed when the script errors or allPass is false. The original file is restored after
 %   every mutant and on any error (onCleanup), so a crash leaves the source unchanged.
 %   R: table line, mutation, killed; R.Properties.UserData = [killed total skipped] (lines of while loops get no mutant: one can loop
-%   forever and a running test cannot be timed out; found in X28, where a removed step line hung the run for an hour).
+%   forever and a running test cannot be timed out; found in X28, where a removed step line hung the run for an hour). Refused when
+%   the script fails on the unmutated source (X29: a script failing in a batch MATLAB killed every mutant in no time).
 % Module: validation  |  used by: <user, ub-mode reviews>
 src = fileread(srcFile); L = splitlines(src); orig = src;
 cl = onCleanup(@() writeText(srcFile,orig));
+if ~runScript(testScript)                                              % X29: a failing script kills every mutant and looks like a perfect score
+    error('mutateRun:baseline','The test script does not pass on the unmutated %s: fix it first.',srcFile);
+end
 ops = {'<=','<';'>=','>';'<','<=';'>','>=';'==','~=';'~=','==';'&&','||';'||','&&';' + ',' - ';' - ',' + '};
-mut = {};                                                              % {line, description, new line}
+mut = cell(0,3);                                                       % {line, description, new line}
 inW = whileLines(L);                                                   % no mutants in while loops: one can loop forever, and a running test cannot be timed out (X28)
 for i = 1:numel(L)
     code = regexprep(L{i},'%.*$',''); if isempty(strtrim(code)) || startsWith(strtrim(code),{'function','end','else','%'}) || inW(i), continue; end

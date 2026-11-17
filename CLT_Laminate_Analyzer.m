@@ -315,8 +315,10 @@ gSt = uigridlayout(tStd,[4 1]); gSt.RowHeight = {'fit',178,'1x',170};   % row 2:
 gStc = uigridlayout(gSt,[2 1]); gStc.RowHeight = {'fit','fit'}; gStc.Padding = [0 0 0 0];
 gSt1 = uigridlayout(gStc,[1 5]); gSt1.ColumnWidth = {'fit','fit','fit','1x','fit'}; gSt1.Padding = [0 0 0 0];
 ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo','Monte Carlo (plate)','Reliability (FORM / SORM)', ...
-    'Reliability (plate)','Basis values from test data','Basis values (batches, environments)'},'Tag','stKind', ...
-    'Tooltip','Monte Carlo / Reliability (plate): the random inputs of the table through the last solved plate (a load row = one scale factor on all plate loads)');
+    'Reliability (plate)','Basis values from test data','Basis values (batches, environments)','Design of experiments (2-level factorial)', ...
+    'Design of experiments (3-level factorial)','Design of experiments (central composite)','Design of experiments (Box-Behnken)'},'Tag','stKind', ...
+    'Tooltip',['Monte Carlo / Reliability (plate): the random inputs of the table through the last solved plate (a load row = one scale factor on all plate loads). ' ...
+    'Design of experiments: the rows of the table are the factors, low / high = current value -/+ CoV (face-centred composite design).']);
 ddStP = uidropdown(gSt1,'Items',{'Ply angle (group)','Ply thickness','Material property','Load component','Temperature','Moisture'},'Tag','stPar');
 uilabel(gSt1,'Text','plies / material and property / component');
 edStT = uieditfield(gSt1,'Value','1','Tag','stTarget','Tooltip',['Ply angle or thickness: ply numbers, e.g. 2 3 6 7 (angles keep their signs). ' ...
@@ -1429,6 +1431,8 @@ applyScale();
                 [T,colN,msg] = stPlateMC(ax);
             elseif startsWith(ddStK.Value,'Reliability')            % roadmap X28
                 [T,colN,msg] = stReliability(ax,endsWith(ddStK.Value,'(plate)'));
+            elseif startsWith(ddStK.Value,'Design of experiments')  % roadmap X29
+                [T,colN,msg] = stDoe(ax,opt,o,oName);
             elseif startsWith(ddStK.Value,'Sensitivity')
                 [T,colN,msg] = stSensitivity(ax,opt,o,oName);
             else
@@ -2721,6 +2725,39 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
             [strcat({'design point: '},Rr.names) arrayfun(@(v,a) sprintf('%.4g (importance %.3f)',v,a^2),Rr.x(:),Rr.alpha(:),'UniformOutput',false)]];
         colN = {'quantity','value'}; T = cell2table(tbSt.Data,'VariableNames',{'quantity','value'});
         msg = sprintf('Study: reliability of the %s, beta %.3f, probability of failure %.3g (SORM), %d evaluations.',mdl,Rr.beta,Rr.pfSorm,Rr.nEval);
+    end
+
+    function [T,colN,msg] = stDoe(ax,opt,o,oName)
+        % design of experiments (roadmap X29): the rows of the random-input table are the factors, low / high = current value -/+ CoV;
+        % 2-level factorial: effects and interactions; otherwise the fitted surface over the two strongest factors (runStudy)
+        facD = rvFromTable(); kD = numel(facD); v0D = zeros(1,kD);
+        for iD = 1:kD
+            switch facD(iD).kind
+                case 'mat',   v0D(iD) = S.M.(facD(iD).prop)(facD(iD).mat);
+                case 'load',  v0D(iD) = S.R.loads(facD(iD).comp);
+                case 'thick', v0D(iD) = S.L.t(facD(iD).plies(1));
+                otherwise,    v0D(iD) = abs(S.L.th(facD(iD).plies(1)));
+            end
+            facD(iD).lo = v0D(iD)*(1 - facD(iD).cov); facD(iD).hi = v0D(iD)*(1 + facD(iD).cov);
+        end
+        tpD = ternary(contains(ddStK.Value,'2-level'),'full2',ternary(contains(ddStK.Value,'3-level'),'full3',ternary(contains(ddStK.Value,'composite'),'ccd','bbd')));
+        oD = opt; oD.out = o; RdD = doeStudy(S.M,S.L,S.R.loads,S.H,S.F,facD,tpD,oD); SfD = RdD.fit;
+        if isnan(SfD.R2)
+            text(ax,0.5,0.5,sprintf('%s does not change with these factors',oName),'Units','normalized','HorizontalAlignment','center');
+        elseif strcmp(tpD,'full2')
+            [~,aD] = sort(abs(SfD.effects),'descend'); barh(ax,SfD.effects(aD)); ax.YTick = 1:numel(aD); ax.YTickLabel = SfD.terms(1 + aD); ax.YDir = 'reverse';
+            xlabel(ax,sprintf('effect on %s (mean at high - mean at low)',oName)); title(ax,'Effects and interactions (A, B, ... = rows of the table)');
+        else
+            [~,aD] = sort(abs(SfD.b(2:kD + 1)),'descend'); [gD1,gD2] = meshgrid(linspace(-1,1,41)); PD = zeros(numel(gD1),kD);
+            PD(:,aD(1)) = gD1(:); PD(:,aD(2)) = gD2(:); ZD = reshape(SfD.predict(PD),size(gD1));
+            xvD = @(j,g) facD(j).lo*(1 - g)/2 + facD(j).hi*(1 + g)/2;
+            contourf(ax,xvD(aD(1),gD1),xvD(aD(2),gD2),ZD,10,'ShowText','on'); hold(ax,'on');
+            plot(ax,RdD.x(:,aD(1)),RdD.x(:,aD(2)),'ko','MarkerFaceColor','w'); hold(ax,'off');
+            xlabel(ax,RdD.names{aD(1)}); ylabel(ax,RdD.names{aD(2)}); title(ax,sprintf('Fitted %s over the two strongest factors (others at the centre)',oName));
+        end
+        T = RdD.runs; tbSt.Data = num2cell(T{:,:}); colN = T.Properties.VariableNames;
+        msg = sprintf('Study: design of experiments, %d runs of %d factors; %s fitted with R2 %.4f, adjusted %.4f, predicted %.4f.',height(T),kD,oName,SfD.R2,SfD.R2adj,SfD.R2pred);
+        if isnan(SfD.R2), msg = sprintf('Study: design of experiments, %d runs of %d factors; %s does not change with these factors.',height(T),kD,oName); end
     end
 
     function [T,colN,msg] = stSensitivity(ax,opt,o,oName)

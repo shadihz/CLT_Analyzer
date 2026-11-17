@@ -1,0 +1,28 @@
+Design of experiments and response surfaces (roadmap X29, rows DG1-DG9; docs/plans/X29.md). Sources supplied 2026-11-17 (sources/):
+- D.C. Montgomery, Design and Analysis of Experiments, 10th ed., Wiley (scan, img2pdf, 684 page images; 'Design_and_Analysis_of_
+  Experiments_10th_Douglas_C_Montgomery_None.pdf'; PDF page = book page + 11; read from the page images). Example 6.1 plasma etch
+  (in the 9th ed. Example 6.2), 2^3, two replicates, Table 6.4 (book p. 207), runs in Yates order (1) a b ab c ac bc abc:
+  replicate 1: 550 669 633 642 1037 749 1075 729; replicate 2: 604 650 601 635 1052 868 1063 860 (totals 1154 1319 1234 1277 2089
+  1617 2138 1589 as printed). Factors A gap 0.80 / 1.20 cm, B C2F6 flow 125 / 200 sccm, C power 275 / 325 W. Table 6.5 (p. 208)
+  effects: A -101.625, B 7.375, C 306.125, AB -24.875, AC -153.625, BC -2.125, ABC 5.625; SS_T 531,420.9375, SS_E 18,020.50.
+  Table 6.7 (p. 211, Design-Expert, full factorial model): R-Squared 0.9661, Adj R-Squared 0.9364, Pred R-Squared 0.8644; coded
+  equation 776.06 - 50.81 A + 3.69 B + 153.06 C - 12.44 AB - 76.81 AC - 1.06 BC + 2.81 ABC (the effects halved). Row DG6: all
+  reproduced (effects exact).
+- R.H. Myers, D.C. Montgomery, C.M. Anderson-Cook, Response Surface Methodology, 4th ed., Wiley 2016 (born digital;
+  'Response_Surface_Methodology_Process_and_Product_Anderson_Cook,.pdf', PDF page 303 = book p. 285). Section 6.3, rising ridge,
+  Table 6.2: face-centred CCD k = 2, standard order (A, B, y): (-1,-1) 52.3, (1,-1) 5.3, (-1,1) 46.7, (1,1) 44.2, (-1,0) 58.5,
+  (1,0) 33.5, (0,-1) 32.8, (0,1) 49.2, (0,0) 49.3, 50.2, 51.6. Table 6.3 (Design-Expert): SS model 2159.04 (5 df), residual 2.88
+  (5 df), cor total 2161.92 (10 df), R-Squared 0.9987, Adj R-Squared 0.9873, Pred R-Squared 0.9970, PRESS 6.45; coefficients
+  intercept 50.27, A -12.42, B 8.28, A^2 -4.11, B^2 -9.11, AB 11.13. Row DG9: R2 0.9987 and R2pred 0.9970 reproduced; the printed
+  Adj R2 0.9873 contradicts the printed ANOVA, 1 - (2.88/5)/(2161.92/10) = 0.9973 (ours 0.9973): misprint, checked against 0.9973.
+  Least squares of the printed data gives 50.263 -12.417 8.283 11.125 -4.108 -9.108: the five slopes agree to the printed digits,
+  the intercept 50.263 against the printed 50.27 (rounds to 50.26): checked within 0.01 (restated, disclosed).
+- G.E.P. Box, D.W. Behnken 1960, Some new three level designs for the study of quantitative variables, Technometrics 2(4), 455-475
+  ('Box-NewThreeLevel-1960.pdf'): designs for k = 3, 4, 5 are all pairs of factors at +-1 with the others at 0, plus centre points
+  (doeDesign 'bbd', row DG1); larger k use other incomplete blocks (not built).
+- G.E.P. Box, K.B. Wilson 1951, On the experimental attainment of optimum conditions, J. R. Stat. Soc. B 13(1), 1-45 ('Box & Wilson
+  1951.pdf'): the composite design; background (DG1).
+- A. Todoroki, T. Ishikawa 2004, Design of experiments for stacking sequence optimizations with genetic algorithm using response
+  surface approximation, Compos. Struct. 64, 349-357, doi:10.1016/j.compstruct.2003.09.004 (printed on the paper): response surface of
+  the buckling load of a composite cylinder in lamination parameters on a D-optimal set of laminates; the cylinder is not in the
+  package, not used (ROADMAP X29).

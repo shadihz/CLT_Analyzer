@@ -228,6 +228,12 @@ dD_ = findall(fig,'Tag','stData'); dD_.Value = cellstr(compose('%s %d %.1f',stri
 sw_('stKind','Basis values (batches, environments)'); push(fig,'Run study'); tS_ = findall(fig,'Tag','stTab');
 rows(end+1,:) = check('G131 basis values from structured data (CMH-17 Example 1 in the test-data box): 5 environments, CTD RTD ETD pooled, the others named with their reason (roadmap X26)', ...
     labelHas(fig,'5 environments, 3 pooled') && nnz(strcmp(tS_.Data(:,6),'pooled across environments')) == 3,studyLine(fig)); dD_.Value = {''};
+tR_.Data = dR_(strcmp(dR_(:,1),'Material property'),:); sw_('stOut','fpf');   % two factors: Xt and Yt of material 1 (strengths: Ex would not change)
+sw_('stKind','Design of experiments (central composite)'); push(fig,'Run study'); tS_ = findall(fig,'Tag','stTab');
+okC_ = labelHas(fig,'9 runs of 2 factors') && size(tS_.Data,1) == 9 && ~isempty(findall(findall(fig,'Tag','stAx'),'Type','contour')); msC_ = studyLine(fig);
+sw_('stKind','Design of experiments (2-level factorial)'); push(fig,'Run study');
+rows(end+1,:) = check('G132 design of experiments on the laminate (the two material rows of the table): central composite gives 9 runs and the fitted contour, the 2-level factorial the effects bar (roadmap X29)', ...
+    okC_ && labelHas(fig,'4 runs of 2 factors') && ~isempty(findall(findall(fig,'Tag','stAx'),'Type','bar')),[msC_ ' | ' studyLine(fig)]); tR_.Data = dR_; sw_('stOut','Ex');
 sw_('stKind','Parameter sweep');
 pick(ex,ex.ItemsData(ids(1))); tbs = findall(fig,'Type','uitable'); tP = tbs(arrayfun(@(x) numel(x.ColumnName) == 7 && startsWith(x.ColumnName{1},'x'),tbs)); tP.Data = {150,100,0,0,50,0,0}; lbC = findall(fig,'Type','uilabel'); eds = findall(fig,'Type','uinumericeditfield'); eC = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'CONTACT')),eds)); eC.Value = 20; eC.ValueChangedFcn(eC,[]); solve(fig);
 rows(end+1,:) = check('G14 point load with a contact width reports indentation on a sandwich',startsWithLabel(fig,'Solved') && hasText(fig,'Indentation (point load)'),'loads tab');

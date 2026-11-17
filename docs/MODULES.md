@@ -451,12 +451,20 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `basisRank` | public | `r = basisRank(n,p,conf)` | BASISRANK  rank of the nonparametric basis value: the r-th smallest of n values lies below the p-quantile with confidence conf |
 | `basisTables` | private | `T = basisTables()` | factor tables for basis values (checked against the page images, see validation/benchmarks/basisvalues.source.txt): |
 | `basisValues` | public | `R = basisValues(x,opt)` | BASISVALUES  B- and A-basis values of one sample of test data, CMH-17-1H single-sample (unstructured) procedure (roadmap F2 stage C). |
+| `bbdDesign` | private | `D = bbdDesign(k)` | Box-Behnken 1960 runs without centre points: every pair of factors at the four +-1 combinations, the other factors at 0 |
+| `ccdAlpha` | private | `a = ccdAlpha(k,opt)` | axial distance of a central composite design: opt.alpha 'face' (1, default), 'rotatable' ((2^k)^(1/4)) or a positive number |
 | `compositions` | private | `c = compositions(n,k)` | all k-tuples of non-negative integers summing to n (number of stacks of each kind in the half laminate) |
+| `doeCheck` | private | `doeCheck(fac,M,n,x)` | refuse factors that do not fit the model (studyParCheck), a factor given twice, lo >= hi, and design points (x, physical) that turn a |
+| `doeDesign` | public | `D = doeDesign(k,type,opt)` | DOEDESIGN  coded design matrix of a designed experiment (roadmap X29): rows = runs, columns = factors, levels -1 0 +1 or +-alpha. |
+| `doeDesignCheck` | private | `doeDesignCheck(k,type)` | refuse a factor count the design cannot take: fewer than two; more than 6 for full3 and ccd (run count); Box-Behnken pairs only k = 3..5 |
+| `doeOptions` | private | `[j,mdl,lg] = doeOptions(opt,type)` | the output fitted (column j of studyCase: Ex Ey Gxy nuxy fpf ult; default fpf), the rsFit model (default 'interaction' for 'full2', |
+| `doeStudy` | public | `R = doeStudy(M,L,loads,H,F,factors,type,opt)` | DOESTUDY  designed experiment on the laminate (roadmap X29): several inputs varied together, their effects and interactions, and a |
 | `formSorm` | public | `R = formSorm(g,n,opt)` | FORMSORM  first- and second-order reliability of a limit state in standard normal space (roadmap X28). |
 | `fsCurv` | private | `[kap,nE] = fsCurv(g,u,dg,h)` | main curvatures of the limit state at the design point u: central finite-difference Hessian, projected on the tangent plane |
 | `fsGrad` | private | `[gu,dg,nE] = fsGrad(g,u,h)` | value and central finite-difference gradient of g at u (2n + 1 evaluations) |
 | `fsSearch` | private | `S = fsSearch(g,n,o)` | improved HL-RF search of the design point from the origin: S.u, S.dg (gradient there), S.gu (g there), S.g0 (g at the origin), |
 | `fsStep` | private | `[un,gn,nE] = fsStep(g,u,gu,dg)` | one improved HL-RF step: the HL-RF point, halved (at most 10 times) until the merit 0.5 |u|^2 + c |g| falls |
+| `fullGrid` | private | `D = fullGrid(k,v)` | every combination of the levels v for k factors, the first factor changing fastest (Yates order for v = [-1 1]) |
 | `hasField` | private | `tf = hasField(r,f)` | true when struct r has a non-empty field f |
 | `kFactor` | public | `k = kFactor(n,p,conf)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
 | `layupOptimise` | public | `O = layupOptimise(M,mat,plate,loads,H,F,opt)` | LAYUPOPTIMISE  stacking sequence optimisation of a symmetric balanced laminate, exact (roadmap F3). |
@@ -517,6 +525,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `relLaminate` | private | `lam = relLaminate(M,L,loads,H,F,rv,x)` | first-ply load factor of the laminate at the input values x (1 x nr): sampled material (strengths included), layup and load |
 | `relPlate` | private | `lam = relPlate(P,M,L,H,F,rv,x,o)` | the plate's first-ply load factor (o.out {'fpf'}) or buckling factor (o.out {'buckle'}) at the input values x (pmcOne) |
 | `reliability` | public | `R = reliability(M,L,loads,H,F,rv,opt)` | RELIABILITY  FORM / SORM reliability of the laminate or the plate (roadmap X28): probability that the first-ply load factor (or |
+| `rsFit` | public | `S = rsFit(X,y,model)` | RSFIT  least-squares response surface in coded units (roadmap X29). |
+| `rsStationary` | private | `[xs,kind] = rsStationary(b,k)` | stationary point of a quadratic surface y = b0 + x'bL + x'B x (term order of rsTerms) and its kind from the eigenvalues of B |
+| `rsTerms` | private | `[A,names] = rsTerms(X,model)` | model matrix and term names: intercept, linear terms, products of distinct factors (pairs; all orders for 'full'), then squares |
 | `rvFromStats` | public | `rv = rvFromStats(stats,names)` | RVFROMSTATS  Monte Carlo random inputs from imported material statistics (roadmap F4 -> F2 stage B). |
 | `sensitivity` | public | `T = sensitivity(M,L,loads,H,F,delta,opt)` | SENSITIVITY  one-at-a-time sensitivity of the laminate results (roadmap F2 stage A). |
 | `studyApply` | private | `[Mk,Lk,ldk,Hk] = studyApply(M,L,loads,H,par,v)` | the model with the study parameter set to v: ply angles (each keeping its sign), thicknesses, a material property, a load |
