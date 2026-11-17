@@ -103,7 +103,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X25 done: Monte Carlo of the plate (study/plateMonteCarlo, rows DD1-DD11, G129), failCalc vectorised. NEXT: the user chooses
   (X28 in progress, see below).
 - X28 done (2026-11-17): FORM / SORM (study/formSorm, study/reliability; rows DE1-DE10, G130), Hashin strength-ratio jump fixed
-  (branchEntry; rows FV1, FV2), mutateRun skips while loops. NEXT: the user chooses.
+  (branchEntry; rows FV1, FV2), mutateRun skips while loops.
+- X26 IN PROGRESS (go-ahead 2026-11-17): docs/plans/X26.md (pooled CMH-17 basis values, rows DF1-DF9, G131); follow its stages.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
