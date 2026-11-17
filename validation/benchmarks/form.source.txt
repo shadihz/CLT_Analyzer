@@ -1,0 +1,31 @@
+FORM / SORM (roadmap X28, rows DE1-DE8; docs/plans/X28.md). Papers supplied 2026-11-16 (sources/), none gives a reproducible row yet:
+- Hohenbichler, Gollwitzer, Kruse, Rackwitz 1987, New light on first- and second-order reliability methods, Struct. Saf. 4, 267-284
+  (scanned; 'Hohenbichler et al. 1987.pdf'), p. 280, eqns 37-38: X0 Rayleigh F0 = 1 - exp(-x^2/(2 sigma0^2)), Xi lognormal
+  F = Phi((ln x - xi)/mu), sigma0 0.5319, xi 1.7391, mu 0.3246 (read at 300 dpi); printed beta 3.722, curvature 0.088, first order
+  9.91e-5, second order (eqn 25) 8.57e-5, exact 8.52e-5. The printed results agree with each other (Phi(-3.722) = 9.9e-5; Breitung with
+  0.088 gives 8.6e-5), but the printed data give beta 4.469, curvature 0.0843 (formSorm, and a brute-force search of the smallest |u|
+  on g = 0: 4.4689). Other readings tried, none gives 3.722: mu as the variance of ln X 3.067; sigma0 as the Rayleigh mean 5.017, as
+  its SD 3.474; Rayleigh 1 - exp(-x^2/sigma0^2) 5.315; xi, mu as mean and cov of X 1.735. Probably a misprint in the data; not used.
+- Rackwitz, Fiessler 1978, Structural reliability under combined random load sequences, Comput. Struct. 9, 489-494 (scanned),
+  p. 492-494: joint example (X1 90 / 13.5, X2 23.76 / 0.84, X3 3.24 / 0.54, normal; Table 2 r = 1: beta 2.78): the limit state uses the
+  joint width delta, which is not given (delta = 1 gives 3.10); not used.
+- Breitung 1984, Asymptotic approximations for multinormal integrals, J. Eng. Mech. 110(3), 357-366 (scanned): theory, the SORM
+  formula used (row DE4 checks it on a paraboloid); no numerical example.
+- S.C. Lin 2000, Reliability predictions of laminated composite plates with random system parameters, Probab. Eng. Mech. 15,
+  327-338: clamped square Q-1115 plates under a centre load ([45_6/-45_6]s, [45/-45_2/45_9]s, 24 plies of 0.15 mm, Table 1 statistics,
+  Tables 3-7 FORM / Monte Carlo reliabilities) but the plate size is not given (Kam et al., his Refs. [4], [5], [19]); not used.
+- File 'Hasofer & Lind 1974.pdf' is P.T. Lin, H.C. Gea, Y. Jaluria 2011, A modified reliability index approach for reliability-based
+  design optimization, J. Mech. Des. 133, 044501: the signed index (row DE7: beta < 0 when the mean point fails).
+Supplied 2026-11-17 (scanned, read from the page images):
+- Der Kiureghian, Lin, Hwang 1987, Second-order reliability approximations, J. Eng. Mech. 113(8), 1208-1225: row DE9, Example 1
+  (p. 1217, eqn 18): g = X1 + 2 X2 + 2 X3 + X4 - 5 X5 - 5 X6 (plastic collapse of a one-bay frame), independent lognormal, means
+  120 (X1-X4), 50, 40, standard deviations 12 (X1-X4), 15, 12. Table 2: pf = 1.21e-2 (Monte Carlo, 100,000 simulations; Ref. 13 the
+  same), first-order error e1 = -22 %, Breitung (curvature-fitted paraboloid) -0.8 %, Tvedt TT 1.9 %, SI 0.4 %, DI 1 %. Ours: FORM
+  0.009433 (-22.0 %), Breitung 0.01201 (-0.7 %), beta 2.348; Monte Carlo 1e6 samples 0.01223.
+- Tvedt 1990, Distribution of quadratic forms in normal space - application to structural reliability, J. Eng. Mech. 116(6),
+  1183-1197: the exact quadratic-form results behind the TT / SI / DI formulas (background; not implemented, Breitung and
+  Hohenbichler-Rackwitz are).
+- Kam, Sher, Chao, Chang 1996, Predictions of deflection and first-ply failure load of thin laminated composite plates via the
+  finite element approach, Int. J. Solids Struct. 33, 375-398: the centrally loaded thin plates behind Lin 2000, analysed with a
+  von Karman (large-deflection) model. A composite reliability row from Lin 2000 needs the large-deflection first-ply failure under
+  a centre load through a spherical head; left for a later step (ROADMAP X28).

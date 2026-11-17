@@ -217,6 +217,12 @@ rows(end+1,:) = check('G13 convergence study runs on the standard mesh',startsWi
 solve(fig); sw_('stKind','Monte Carlo (plate)'); sw_('stMcN',50); push(fig,'Run study'); tS_ = findall(fig,'Tag','stTab');
 rows(end+1,:) = check('G129 Monte Carlo of the solved plate (random-input table, 50 samples) runs, plots and names its path (roadmap X25)', ...
     labelHas(fig,'Monte Carlo of the plate') && any(strcmp(tS_.Data(:,1),'path')) && ~isempty(findall(findall(fig,'Tag','stAx'),'Type','line')),'roadmap X25');
+sw_('stKind','Reliability (plate)'); push(fig,'Run study'); okRp_ = labelHas(fig,'reliability of the plate'); msP_ = studyLine(fig);
+tR_ = findall(fig,'Tag','stRv'); dR_ = tR_.Data; tR_.Data = dR_(strcmp(dR_(:,1),'Material property'),:);   % the laminate here has Nx = 0: no lognormal load row
+sw_('stKind','Reliability (FORM / SORM)'); push(fig,'Run study'); tS_ = findall(fig,'Tag','stTab'); tR_.Data = dR_;
+rows(end+1,:) = check('G130 FORM / SORM study on the laminate and on the solved plate: beta, both probabilities and the design point (roadmap X28)', ...
+    okRp_ && labelHas(fig,'reliability of the laminate') && any(strcmp(tS_.Data(:,1),'reliability index beta')) && any(startsWith(tS_.Data(:,1),'design point')), ...
+    ['plate: ' msP_ ' | laminate: ' studyLine(fig)]);
 sw_('stKind','Parameter sweep');
 pick(ex,ex.ItemsData(ids(1))); tbs = findall(fig,'Type','uitable'); tP = tbs(arrayfun(@(x) numel(x.ColumnName) == 7 && startsWith(x.ColumnName{1},'x'),tbs)); tP.Data = {150,100,0,0,50,0,0}; lbC = findall(fig,'Type','uilabel'); eds = findall(fig,'Type','uinumericeditfield'); eC = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'CONTACT')),eds)); eC.Value = 20; eC.ValueChangedFcn(eC,[]); solve(fig);
 rows(end+1,:) = check('G14 point load with a contact width reports indentation on a sandwich',startsWithLabel(fig,'Solved') && hasText(fig,'Indentation (point load)'),'loads tab');
@@ -443,6 +449,12 @@ rows(end+1,:) = check('G20b a model that cannot be analysed is reported, not cal
 setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); push(fig,'Export report');
 rows(end+1,:) = check('G22 a report that cannot be written is reported',startsWithLabel(fig,'Warning: report not saved'),'export');
 rmappdata(0,'cltGuiTestFile');
+end
+
+function s = studyLine(fig)
+% the status line of the last study (or its failure message), for the detail of a study check
+t = string(get(findall(fig,'Type','uilabel'),'Text')); i = find(startsWith(t,'Study'),1); s = '';
+if ~isempty(i), s = char(t(i)); end
 end
 
 function s = failLine(fig)

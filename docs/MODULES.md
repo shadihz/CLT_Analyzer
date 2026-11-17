@@ -37,6 +37,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `branchEntry` | private | `re = branchEntry(sm,sh,sg)` | load factor of every row at which the sign conditions sg (+1, -1, 0 per component 1, 2) start to hold on the ray s = r sm + sh: |
 | `branchSRV` | private | `R = branchSRV(Pd,p,sm,sh,sg)` | load factor of every row at which s'Ps + p's = 1 on the ray s = R sm + sh (Pd as qformV, p = [p1 p2] per row); sg = [sg1 sg2] |
 | `defaultFail` | public | `F = defaultFail(crit)` | DEFAULTFAIL  failure settings used by failAll / failEnvelope / plateRecover. |
 | `evLines` | private | `ev = evLines(it)` | evidence result from the rows it (level, text): level, text, nBad (NOT VALIDATED items) and the report block lines |
@@ -448,6 +449,11 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `basisTables` | private | `T = basisTables()` | factor tables for basis values (checked against the page images, see validation/benchmarks/basisvalues.source.txt): |
 | `basisValues` | public | `R = basisValues(x,opt)` | BASISVALUES  B- and A-basis values of one sample of test data, CMH-17-1H single-sample (unstructured) procedure (roadmap F2 stage C). |
 | `compositions` | private | `c = compositions(n,k)` | all k-tuples of non-negative integers summing to n (number of stacks of each kind in the half laminate) |
+| `formSorm` | public | `R = formSorm(g,n,opt)` | FORMSORM  first- and second-order reliability of a limit state in standard normal space (roadmap X28). |
+| `fsCurv` | private | `[kap,nE] = fsCurv(g,u,dg,h)` | main curvatures of the limit state at the design point u: central finite-difference Hessian, projected on the tangent plane |
+| `fsGrad` | private | `[gu,dg,nE] = fsGrad(g,u,h)` | value and central finite-difference gradient of g at u (2n + 1 evaluations) |
+| `fsSearch` | private | `S = fsSearch(g,n,o)` | improved HL-RF search of the design point from the origin: S.u, S.dg (gradient there), S.gu (g there), S.g0 (g at the origin), |
+| `fsStep` | private | `[un,gn,nE] = fsStep(g,u,gu,dg)` | one improved HL-RF step: the HL-RF point, halved (at most 10 times) until the merit 0.5 |u|^2 + c |g| falls |
 | `hasField` | private | `tf = hasField(r,f)` | true when struct r has a non-empty field f |
 | `kFactor` | public | `k = kFactor(n,p,conf)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
 | `layupOptimise` | public | `O = layupOptimise(M,mat,plate,loads,H,F,opt)` | LAYUPOPTIMISE  stacking sequence optimisation of a symmetric balanced laminate, exact (roadmap F3). |
@@ -486,12 +492,18 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `normalK` | private | `[kB,kA] = normalK(n)` | one-sided normal tolerance factors as STAT17 / NCAMP: table below n = 16, the CMH-17 approximations (Eqs. 8.5.10, 8.5.11) above |
 | `paramStudy` | public | `T = paramStudy(M,L,loads,H,F,par,values,opt)` | PARAMSTUDY  vary one input over a list of values (roadmap F2 stage A); everything else as given. |
 | `plateMonteCarlo` | public | `R = plateMonteCarlo(P,M,L,H,F,rv,N,opt)` | PLATEMONTECARLO  Monte Carlo of the plate (roadmap X25): random material properties, ply thicknesses and angles, and one random |
+| `pmcCheck` | private | `pmcCheck(o,P,M,N)` | refuses an unknown output, N < 1, and (pmcCheckModel) buckling without an in-plane load and frequencies without mass |
+| `pmcCheckModel` | private | `pmcCheckModel(o,P,M)` | buckling needs an in-plane load (edge line load or in-plane patch), natural frequencies the density of every material |
 | `pmcFast` | private | `Y = pmcFast(P,M,L,H,R0,F,rv,X,isStr,isLd,o)` | fast path (only strengths and the load scale random, linear): one solve at the current values; w and the buckling factor scale |
 | `pmcFastOk` | private | `ok = pmcFastOk(P,M,H,F,R0,strOrLoad,o)` | true when the fast path is exact: only strengths and the load scale random, linear static (no large deflection, no nonlinear |
 | `pmcInputs` | private | `[X,names,par,isStr,isLd] = pmcInputs(rv,M,L,N,o)` | samples of the random inputs (as monteCarlo: mcBase, mcDist, Gaussian copula with o.corr); kind 'load' is the plate's load scale |
 | `pmcOne` | private | `y = pmcOne(P,M,L,H,F,rv,x,o)` | one sample through the plate: [max |w|, first-ply load factor, largest failure index, buckling factor, first frequency], NaN where |
-| `pmcOptions` | private | `o = pmcOptions(opt,P,M,N)` | checked options of plateMonteCarlo with their defaults; refuses an unknown output, buckling without an in-plane load, frequencies |
+| `pmcOptions` | private | `o = pmcOptions(opt,P,M,N)` | options of plateMonteCarlo with their defaults, checked by pmcCheck |
 | `pmcScale` | private | `P = pmcScale(P,s)` | all mechanical loads of a plate input times s: pressure, in-plane patches, edge line loads, point loads (P.NM unchanged) |
+| `relInputs` | private | `[dist,par,names,Lc] = relInputs(rv,M,L,loads,isP,opt)` | distributions, parameters, names and the copula factor of the random inputs (as monteCarlo / plateMonteCarlo: mcBase, mcDist, |
+| `relLaminate` | private | `lam = relLaminate(M,L,loads,H,F,rv,x)` | first-ply load factor of the laminate at the input values x (1 x nr): sampled material (strengths included), layup and load |
+| `relPlate` | private | `lam = relPlate(P,M,L,H,F,rv,x,o)` | the plate's first-ply load factor (o.out {'fpf'}) or buckling factor (o.out {'buckle'}) at the input values x (pmcOne) |
+| `reliability` | public | `R = reliability(M,L,loads,H,F,rv,opt)` | RELIABILITY  FORM / SORM reliability of the laminate or the plate (roadmap X28): probability that the first-ply load factor (or |
 | `rvFromStats` | public | `rv = rvFromStats(stats,names)` | RVFROMSTATS  Monte Carlo random inputs from imported material statistics (roadmap F4 -> F2 stage B). |
 | `sensitivity` | public | `T = sensitivity(M,L,loads,H,F,delta,opt)` | SENSITIVITY  one-at-a-time sensitivity of the laminate results (roadmap F2 stage A). |
 | `studyApply` | private | `[Mk,Lk,ldk,Hk] = studyApply(M,L,loads,H,par,v)` | the model with the study parameter set to v: ply angles (each keeping its sign), thicknesses, a material property, a load |

@@ -7,7 +7,6 @@ Pft = [1./S(:,1).^2, o, o, iS]; Pfc = [1./S(:,2).^2, o, o, o]; Pmt = [o, o, 1./S
 pmc = [o, ((S(:,4)./(2*S23)).^2 - 1)./S(:,4)]; s = sm + sh;
 t1 = s(:,1) >= 0; t2 = s(:,2) >= 0;
 f1 = t1.*qformV(Pft,s,s) + ~t1.*qformV(Pfc,s,s); f2 = t2.*qformV(Pmt,s,s) + ~t2.*(qformV(Pmc,s,s) + pmc(:,2).*s(:,2));
-f1(isnan(s(:,1)) | isnan(s(:,2))) = NaN; f2(isnan(s(:,1)) | isnan(s(:,2))) = NaN;      % 0*NaN stays NaN, as the row loop
 FI = max(f1,f2);
 nm = {'Fibre compression','Fibre tension','Matrix compression','Matrix tension'};
 k = (f1 >= f2).*(1 + t1) + ~(f1 >= f2).*(3 + t2); mode = reshape(nm(k),[],1);

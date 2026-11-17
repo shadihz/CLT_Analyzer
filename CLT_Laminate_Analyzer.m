@@ -314,8 +314,9 @@ txFE = uitextarea(gFE,'Value',{'Uses the applied Nx (Loads & environment) and th
 gSt = uigridlayout(tStd,[4 1]); gSt.RowHeight = {'fit',178,'1x',170};   % row 2: Monte Carlo inputs and controls (six rows)
 gStc = uigridlayout(gSt,[2 1]); gStc.RowHeight = {'fit','fit'}; gStc.Padding = [0 0 0 0];
 gSt1 = uigridlayout(gStc,[1 5]); gSt1.ColumnWidth = {'fit','fit','fit','1x','fit'}; gSt1.Padding = [0 0 0 0];
-ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo','Monte Carlo (plate)','Basis values from test data'},'Tag','stKind', ...
-    'Tooltip','Monte Carlo (plate): the random inputs of the table through the last solved plate (a load row = one scale factor on all plate loads)');
+ddStK = uidropdown(gSt1,'Items',{'Parameter sweep','Sensitivity (one at a time)','Monte Carlo','Monte Carlo (plate)','Reliability (FORM / SORM)', ...
+    'Reliability (plate)','Basis values from test data'},'Tag','stKind', ...
+    'Tooltip','Monte Carlo / Reliability (plate): the random inputs of the table through the last solved plate (a load row = one scale factor on all plate loads)');
 ddStP = uidropdown(gSt1,'Items',{'Ply angle (group)','Ply thickness','Material property','Load component','Temperature','Moisture'},'Tag','stPar');
 uilabel(gSt1,'Text','plies / material and property / component');
 edStT = uieditfield(gSt1,'Value','1','Tag','stTarget','Tooltip',['Ply angle or thickness: ply numbers, e.g. 2 3 6 7 (angles keep their signs). ' ...
@@ -1423,6 +1424,8 @@ applyScale();
                 [T,colN,msg] = stMonteCarlo(ax,opt,o);
             elseif strcmp(ddStK.Value,'Monte Carlo (plate)')        % roadmap X25
                 [T,colN,msg] = stPlateMC(ax);
+            elseif startsWith(ddStK.Value,'Reliability')            % roadmap X28
+                [T,colN,msg] = stReliability(ax,endsWith(ddStK.Value,'(plate)'));
             elseif startsWith(ddStK.Value,'Sensitivity')
                 [T,colN,msg] = stSensitivity(ax,opt,o,oName);
             else
@@ -2677,6 +2680,25 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         colN = {'quantity','value'}; vn = matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(Rm.names(:)'));
         T = array2table([Rm.X Rm.w Rm.fpf],'VariableNames',[vn {'maxW','lambda'}]);
         msg = sprintf('Study: Monte Carlo of the plate, %d samples (%s path), probability of failure at the applied load %.3g.',Rm.N,Rm.path,pofP);
+    end
+
+    function [T,colN,msg] = stReliability(ax,onPlate)
+        % FORM / SORM reliability (roadmap X28) of the analysed laminate or the last solved plate: importance factors, design point (runStudy)
+        rvT = rvFromTable(); oR = struct('corr',corrFromText(edCorr.Value,numel(rvT))); mdl = 'laminate';
+        if onPlate
+            if ~isfield(S,'Pin') || isempty(S.Pin), error('solve the plate first (Plate tab).'); end
+            oR.plate = S.Pin; oR.plate.analysis = 'static'; oR.solve = @plateRun; oR.kappa = shearK(); mdl = 'plate';
+        end
+        Rr = reliability(S.M,S.L,S.R.loads,S.H,S.F,rvT,oR);
+        barh(ax,Rr.alpha.^2); ax.YTick = 1:numel(rvT); ax.YTickLabel = Rr.names; ax.YDir = 'reverse';
+        xlabel(ax,'importance factor alpha^2'); title(ax,sprintf('FORM / SORM (%s): beta = %.3f, pf = %.3g (SORM)',mdl,Rr.beta,Rr.pfSorm));
+        f4 = @(v) sprintf('%.4g',v);
+        tbSt.Data = [{'reliability index beta',f4(Rr.beta); 'probability of failure, FORM',f4(Rr.pfForm); 'probability of failure, SORM (Breitung)',f4(Rr.pfSorm); ...
+            'probability of failure, SORM (Hohenbichler-Rackwitz)',f4(Rr.pfSormHR); 'limit-state evaluations',sprintf('%d',Rr.nEval); ...
+            'converged',ternary(Rr.converged,'yes',['no: ' Rr.message])}; ...
+            [strcat({'design point: '},Rr.names) arrayfun(@(v,a) sprintf('%.4g (importance %.3f)',v,a^2),Rr.x(:),Rr.alpha(:),'UniformOutput',false)]];
+        colN = {'quantity','value'}; T = cell2table(tbSt.Data,'VariableNames',{'quantity','value'});
+        msg = sprintf('Study: reliability of the %s, beta %.3f, probability of failure %.3g (SORM), %d evaluations.',mdl,Rr.beta,Rr.pfSorm,Rr.nEval);
     end
 
     function [T,colN,msg] = stSensitivity(ax,opt,o,oName)

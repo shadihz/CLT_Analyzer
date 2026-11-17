@@ -7,7 +7,7 @@ function results = runValidation(verbose,groups)
 %   Run it after EVERY change of a module. Add your own rows (experimental or published data) in the
 %   section "F. your own data" (function v_F) - see validation/README_validation.md.
 if nargin < 1, verbose = true; end
-if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','BY','BZ','DA','DB','DD','CS','DV','D','F'}; end
+if nargin < 2 || isempty(groups), groups = {'A','B','C','C2','E','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ','BA','BC','BD','BE','BF','BF8','BG','BH','BI','BJ','BK','BL','BM','BN','BO','BP','BQ','BR','BS','BT','BU','BV','BW','BX','BY','BZ','DA','DB','DD','DE','FV','CS','DV','D','F'}; end
 addpath(genpath(fileparts(fileparts(mfilename('fullpath')))));
 fixture('reset'); rows = cell(0,7);
 for g = cellstr(groups), [rows,ws] = feval(str2func(['v_' g{1}]),rows); fixture(g{1},ws); end
@@ -3232,6 +3232,113 @@ c = histcounts(categorical(tr.evidence(ix(ix > 0)),kinds));
 rows(end+1,:) = rec('DC4 the per-type counts add up to the row count (difference)',0,size(rows,1) - 3 - sum(c),0,strjoin(strcat(kinds,{': '},string(c)),', '));
 [~,ix] = ismember(id(rows),tr.id); ev = repmat({''},size(rows,1),1); rs = NaN(size(rows,1),1);
 ev(ix > 0) = tr.evidence(ix(ix > 0)); rs(ix > 0) = tr.restated(ix(ix > 0));
+end
+
+function [rows,ws] = v_FV(rows)
+% FV. the vectorised failCalc (criteria 1-5, X25) on 4000 random states with mechanical and hygrothermal parts, two materials, against
+%   failure indices written out here row by row and against the defining properties of the strength ratio (added after the X28
+%   mutation lever: the fast groups did not check SR of criteria 1-2 nor hygrothermal Tsai-Wu)
+m = matNames(); M = libraryMaterial({m.T300,m.Egl}); F = defaultFail(4); F.f12 = -0.3; rng(11); n = 4000;
+sM = (2*rand(n,3) - 1).*[1500 60 80]; sH = (2*rand(n,3) - 1).*[200 30 20]; sH(rand(n,1) < 0.3,:) = 0; eM = sM/1e4; eH = sH/1e4; mr = randi(2,n,1);
+S = [M.Xt(mr) M.Xc(mr) M.Yt(mr) M.Yc(mr) M.S(mr)]; Ev = 1e3*[M.E1(mr) M.E2(mr) M.G12(mr)];
+lim = @(x,At,Ac) max([max(x(:,1)./At(:,1),-x(:,1)./Ac(:,1)) max(x(:,2)./At(:,2),-x(:,2)./Ac(:,2)) abs(x(:,3))./At(:,3)],[],2);
+fi = {@(s,e) lim(s,S(:,[1 3 5]),S(:,[2 4 5])), @(s,e) lim(e,S(:,[1 3 5])./Ev,S(:,[2 4 5])./Ev), @(s,e) fvTH(s,S), @(s,e) fvTW(s,S,F.f12), @(s,e) fvHashin(s,S)};
+e1 = 0; bad = 0;
+for c = 1:5
+    [FI,SR,md] = failCalc(sM,sH,eM,eH,mr,M,F,c); e1 = max(e1,max(abs(FI./fi{c}(sM + sH,eM + eH) - 1)));
+    if c == 5, e1 = e1 + ~isequal(md,fvHashinMode(sM + sH,S)); end      % mode names (added after the mutation lever)
+    f0 = fi{c}(sH,eH); fR = fi{c}(SR.*sM + sH,SR.*eM + eH); fb = fi{c}(0.999*SR.*sM + sH,0.999*SR.*eM + eH); in = SR > 0 & isfinite(SR);
+    bad = bad + nnz(fR(in) < 1 - 1e-9) + nnz(fb(in) >= 1) + nnz((f0 >= 1) ~= (SR == 0)) + nnz(isinf(SR));
+end
+rows(end+1,:) = rec('FV1 failCalc criteria 1-5 (max stress, max strain, Tsai-Hill, Tsai-Wu F12* = -0.3, Hashin) on 4000 random mechanical + hygrothermal states, two materials: FI equals the criterion written out row by row, Hashin also the mode name (restated: mode added after the mutation lever) (largest relative difference; 1 if a mode differs)',0, ...
+    e1,1e-12,'independent expressions');
+rows(end+1,:) = rec('FV2 the same states: at SR the criterion is at least 1 (1e-9; above 1 where it jumps, Hashin fibre tension at a sign change; restated: first written as equal to 1, which the jump breaks) and below 1 at 0.999 SR (the first failure), SR = 0 exactly when the hygrothermal part alone fails, no infinite SR with a non-zero mechanical stress (violations over 5 x 4000 rows)',0, ...
+    bad,0,'');
+ws = struct();
+end
+
+function md = fvHashinMode(s,S)
+% Hashin mode written out (group FV): the larger of the fibre and matrix indices names the mode, its sign the tension / compression
+S23 = S(:,4)/(2*tand(53)); t = (s(:,3)./S(:,5)).^2; n = size(s,1); md = cell(n,1);
+for r = 1:n
+    if s(r,1) >= 0, f1 = (s(r,1)/S(r,1))^2 + t(r); m1 = 'Fibre tension'; else, f1 = (s(r,1)/S(r,2))^2; m1 = 'Fibre compression'; end
+    if s(r,2) >= 0, f2 = (s(r,2)/S(r,3))^2 + t(r); m2 = 'Matrix tension'; else, f2 = (s(r,2)/(2*S23(r)))^2 + ((S(r,4)/(2*S23(r)))^2 - 1)*s(r,2)/S(r,4) + t(r); m2 = 'Matrix compression'; end
+    md{r} = m2; if f1 >= f2, md{r} = m1; end
+end
+end
+
+function f = fvTH(s,S)
+% Tsai-Hill written out row by row (group FV): X, Y follow the stress signs
+X = S(:,1); X(s(:,1) < 0) = S(s(:,1) < 0,2); Y = S(:,3); Y(s(:,2) < 0) = S(s(:,2) < 0,4);
+f = s(:,1).^2./X.^2 - s(:,1).*s(:,2)./X.^2 + s(:,2).^2./Y.^2 + s(:,3).^2./S(:,5).^2;
+end
+
+function f = fvTW(s,S,f12)
+% Tsai-Wu written out (group FV)
+F11 = 1./(S(:,1).*S(:,2)); F22 = 1./(S(:,3).*S(:,4));
+f = (1./S(:,1) - 1./S(:,2)).*s(:,1) + (1./S(:,3) - 1./S(:,4)).*s(:,2) + F11.*s(:,1).^2 + F22.*s(:,2).^2 + s(:,3).^2./S(:,5).^2 ...
+    + 2*f12*sqrt(F11.*F22).*s(:,1).*s(:,2);
+end
+
+function f = fvHashin(s,S)
+% Hashin 2-D written out (group FV), S23 = Yc / (2 tan 53 deg) as failCalc
+S23 = S(:,4)/(2*tand(53)); t = (s(:,3)./S(:,5)).^2;
+f1 = (s(:,1) >= 0).*((s(:,1)./S(:,1)).^2 + t) + (s(:,1) < 0).*(s(:,1)./S(:,2)).^2;
+f2 = (s(:,2) >= 0).*((s(:,2)./S(:,3)).^2 + t) + (s(:,2) < 0).*((s(:,2)./(2*S23)).^2 + ((S(:,4)./(2*S23)).^2 - 1).*s(:,2)./S(:,4) + t);
+f = max(f1,f2);
+end
+
+function [rows,ws] = v_DE(rows)
+% DE. reliability by FORM / SORM (roadmap X28, docs/plans/X28.md): formSorm against closed forms and Hohenbichler et al. 1987, reliability
+%   on the laminate and the plate against monteCarlo / plateMonteCarlo. Tolerances, N and seeds fixed before the first run.
+m = matNames(); H = struct('on',false,'T',23,'Tsf',23,'Mc',0,'Tref',23,'degrade',false); F1 = defaultFail(1); z6 = zeros(6,1);
+Phi = @(x) 0.5*erfc(-x/sqrt(2));
+M = libraryMaterial({m.T300}); L1 = makeLaminate(M,1,0,1); mR = M.Xt; mS = 1000; ld = [mS;0;0;0;0;0];
+rvN = [struct('kind','mat','mat',1,'prop','Xt','comp',[],'dist','normal','cov',0.08) struct('kind','load','mat',[],'prop','','comp',1,'dist','normal','cov',0.10)];
+bN = (mR - mS)/hypot(0.08*mR,0.10*mS); RN = reliability(M,L1,ld,H,F1,rvN,struct());
+rows(end+1,:) = rec('DE1 0 deg ply (1 mm) under Nx, Xt and Nx normal (cov 8 %, 10 %): FORM beta and SORM probability against the exact linear limit state R - S (largest relative error)',0, ...
+    max([abs(RN.beta/bN - 1) abs(RN.pfSorm/Phi(-bN) - 1)]),1e-6,sprintf('beta %.6f against %.6f',RN.beta,bN));
+rvL = rvN; rvL(1).dist = 'lognormal'; rvL(2).dist = 'lognormal'; sR = sqrt(log(1 + 0.08^2)); sS = sqrt(log(1 + 0.1^2));
+bL = ((log(mR) - sR^2/2) - (log(mS) - sS^2/2))/hypot(sR,sS); RL = reliability(M,L1,ld,H,F1,rvL,struct());
+rows(end+1,:) = rec('DE2 the same with lognormal Xt and Nx: beta against ln(medR / medS) / sqrt(sR^2 + sS^2) (relative error)',bL,RL.beta,1e-6,'exact');
+RC = reliability(M,L1,ld,H,F1,rvN,struct('corr',[1 0.5; 0.5 1])); bC = (mR - mS)/sqrt((0.08*mR)^2 + (0.1*mS)^2 - 2*0.5*0.08*mR*0.1*mS);
+rows(end+1,:) = rec('DE5 the normal pair of DE1 correlated 0.5 (Gaussian copula as the Monte Carlo): beta against (muR - muS) / sqrt(sR^2 + sS^2 - 2 rho sR sS) (relative error)',bC,RC.beta,1e-6,'exact');
+k = 0.2; RP = formSorm(@(u) 3 - u(3) + k/2*(u(1)^2 + u(2)^2),3,struct());
+rows(end+1,:) = rec('DE4 SORM on the paraboloid g = 3 - u3 + 0.1 (u1^2 + u2^2): both curvatures 0.2 (1e-4), pfSorm = Breitung Phi(-3) / (1 + 0.6) (1e-4), pfForm = Phi(-3) (1e-6) (largest error / allowance)',0, ...
+    max([max(abs(RP.kappa - k))/1e-4 abs(RP.pfSorm/(Phi(-3)/1.6) - 1)/1e-4 abs(RP.pfForm/Phi(-3) - 1)/1e-6]),1,sprintf('kappa %s',mat2str(RP.kappa,6)));
+% Der Kiureghian, Lin, Hwang 1987, Example 1 (benchmarks/form.source.txt; Hohenbichler et al. 1987 p. 280 does not reproduce: noted there)
+mu9 = [120 120 120 120 50 40]; sd9 = [12 12 12 12 15 12]; s9 = sqrt(log(1 + (sd9./mu9).^2)); m9 = log(mu9) - s9.^2/2; a9 = [1 2 2 1 -5 -5];
+R9 = formSorm(@(u) a9*exp(m9 + s9.*u)',6,struct()); rng(9); X9 = exp(m9 + s9.*randn(1e6,6)); p9 = mean(X9*a9' <= 0);
+se9 = hypot(sqrt(p9*(1 - p9)/1e6),sqrt(1.21e-2*(1 - 1.21e-2)/1e5));
+e9 = max([abs(R9.pfForm/(0.78*1.21e-2) - 1)/0.015 abs(R9.pfSorm/(0.992*1.21e-2) - 1)/0.015 abs(p9 - 1.21e-2)/(3*se9)]);
+rows(end+1,:) = rec('DE9 Der Kiureghian, Lin, Hwang 1987 Example 1 (one-bay frame, six lognormal variables): FORM = pf (1 - 22 %), Breitung (curvature-fitted) = pf (1 - 0.8 %) with pf = 1.21e-2, each within 1.5 %; our Monte Carlo (1e6) within 3 standard errors of 1.21e-2 (largest error / allowance)',0, ...
+    e9,1,sprintf('FORM %.4g, Breitung %.4g, Monte Carlo %.4g; beta %.4f',R9.pfForm,R9.pfSorm,p9,R9.beta));
+rng(10); [Q,~] = qr(randn(3)); gR = @(u) 3 - u*Q(:,3) + k/2*((u*Q(:,1))^2 + (u*Q(:,2))^2); RR = formSorm(gR,3,struct()); R1 = formSorm(gR,3,struct('maxit',1));
+rows(end+1,:) = rec('DE10 the paraboloid of DE4 in rotated coordinates (Hessian with off-diagonal terms; added after the mutation lever): curvatures 0.2 (1e-4) and beta 3 (1e-6); opt.maxit = 1 is respected (not converged) (largest error / allowance; 2 if the option is ignored)',0, ...
+    max(max(abs(RR.kappa - k))/1e-4,abs(RR.beta - 3)/1e-6) + 2*R1.converged,1,sprintf('kappa %s',mat2str(RR.kappa,6)));
+ok7 = 0; try, reliability(M,L1,ld,H,F1,rvN([]),struct()); catch ME, ok7 = ok7 + strcmp(ME.identifier,'reliability:rv'); end
+try, reliability(M,L1,ld,H,F1,rvN,struct('out','stress')); catch ME, ok7 = ok7 + strcmp(ME.identifier,'reliability:out'); end
+Rn = formSorm(@(u) 1 + u(1)^2,1,struct()); ok7 = ok7 + (~Rn.converged && ~isempty(Rn.message));
+Rm1 = formSorm(@(u) -1 - u(1),1,struct()); ok7 = ok7 + (abs(Rm1.beta + 1) < 1e-6 && abs(Rm1.pfForm - Phi(1)) < 1e-6);
+rows(end+1,:) = rec('DE7 no random input and an unknown output are refused; a limit state that never fails is reported (converged false, message); failing at the mean gives beta = -1 and pf = Phi(1) (cases)',4,ok7,0,'');
+% laminate against Monte Carlo
+L3 = makeLaminate(M,1,[0 90 90 0],0.25); F4 = defaultFail(4); R0 = cltAnalyze(M,L3,ld,0,H); [~,S0] = failCalc(R0.sigMm,R0.sigMh,R0.epsMm,R0.epsMh,R0.mrow,R0.Me,F4,4);
+ld3 = ld*min(S0)/1.3; rv3 = [struct('kind','mat','mat',1,'prop','Xt','comp',[],'dist','weibull','cov',0.08) struct('kind','mat','mat',1,'prop','Yt','comp',[],'dist','weibull','cov',0.10) ...
+    struct('kind','load','mat',[],'prop','','comp',1,'dist','lognormal','cov',0.10)];
+R3 = reliability(M,L3,ld3,H,F4,rv3,struct()); N3 = 200000; Mc3 = monteCarlo(M,L3,ld3,H,F4,rv3,N3,struct()); p3 = Mc3.pof;
+rows(end+1,:) = rec('DE3 [0/90]s, Tsai-Wu, Weibull Xt and Yt, lognormal Nx (factor 1.3 at the mean): pfSorm against monteCarlo (N = 200000) within 3 standard errors plus 10 % of pf (error / allowance)',0, ...
+    abs(R3.pfSorm - p3)/(3*sqrt(p3*(1 - p3)/N3) + 0.1*p3),1,sprintf('FORM %.4g, SORM %.4g, Monte Carlo %.4g; %d evaluations',R3.pfForm,R3.pfSorm,p3,R3.nEval));
+% plate against plateMonteCarlo
+P = ssPlateInput(R0,L3,100,100,8,8); P.press = [1e-3 0 0 100 100]; Rp = plateSolve(P); Rr = plateRecover(Rp,R0,L3,F4,z6);
+P.press(1) = P.press(1)*plateFailureLoad(Rp,Rr,R0,L3,F4,z6).lambda/1.25;
+rv6 = [struct('kind','mat','mat',1,'prop','Yt','comp',[],'plies',[],'dist','lognormal','cov',0.10) struct('kind','thick','mat',[],'prop','','comp',[],'plies',1:4,'dist','lognormal','cov',0.05) ...
+    struct('kind','load','mat',[],'prop','','comp',[],'plies',[],'dist','lognormal','cov',0.10)];
+R6 = reliability(M,L3,z6,H,F4,rv6,struct('plate',P)); N6 = 4000; Mc6 = plateMonteCarlo(P,M,L3,H,F4,rv6,N6,struct('out',{{'fpf'}})); p6 = mean(Mc6.fpf <= 1);
+rows(end+1,:) = rec('DE6 simply supported [0/90]s plate under pressure (factor 1.25 at the mean), lognormal Yt, thickness and load: pfSorm against plateMonteCarlo (N = 4000) within 3 standard errors plus 10 %, and FORM / SORM with fewer than 1/20 of the evaluations (error / allowance; 2 if more evaluations)',0, ...
+    abs(R6.pfSorm - p6)/(3*sqrt(p6*(1 - p6)/N6) + 0.1*p6) + 2*(R6.nEval > N6/20),1,sprintf('FORM %.4g, SORM %.4g, Monte Carlo %.4g; %d evaluations',R6.pfForm,R6.pfSorm,p6,R6.nEval));
+e8 = max([abs(sum(R3.alpha.^2) - 1) abs(sum(R6.alpha.^2) - 1)])/1e-9 + max(abs([R3.gStar R6.gStar]))/1e-6;
+rows(end+1,:) = rec('DE8 importance factors alpha^2 sum to 1 (1e-9) and the design point lies on the limit state, |g(u*)| / |g(0)| < 1e-6, in DE3 and DE6 (sum of error / allowance)',0,e8,1,'');
+ws = struct();
 end
 
 function [rows,ws] = v_DD(rows)
