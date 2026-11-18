@@ -688,3 +688,4 @@ DH6,published analytic,0,
 DH7,internal consistency,0,
 DH8,internal consistency,0,
 DH9,internal consistency,0,
+DI1,internal consistency,1,row text (NaN guard added after the mutation lever)

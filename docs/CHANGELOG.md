@@ -1,5 +1,9 @@
 # Change log (validation-relevant)
 
+## sprint 8: X73 basisValues below the complexity gate (refactor, test-first for the gaps)
+- study/basisValues 17 -> 6: study/private bvAD (Anderson-Darling of the normal / lognormal model), bvPositive (lognormal, Weibull), bvNonpar (rank, Hanson-Koopmans), bvChoose (CMH-17 8.3.6.5.4); the modified CV from modCV (the inline copy removed).
+- Proved: 39 pinned calls replayed, outputs bit for bit equal except modcv.cv (now modCV's percent value, within 1.4e-14 on a percentage; B and A bit for bit). Row DI1 added for the gaps the mutation lever found (n = 2, zero and constant data, lognormal values, the n = 29 / 299 switches, Hanson-Koopmans A; restated once: a NaN must count). Mutation 63 of 67 killed (2 equivalent OSL boundaries; 2 = ROADMAP X74, Hanson-Koopmans with ties at the bottom: a decision for the user). DF3 readings recorded (none reproduces CMH17-STAT). runAll(true): runValidation 755 of 755, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 132 of 132, dependency check 519 files; dryer 0 pairs; pkgtool ALL CHECKS PASSED.
+
 ## sprint 8: X72 checks that kill the X26 mutation survivors (test-first)
 - Rows DH1-DH9: pooled k-factors = NCAMP NCP-RP-2009-028 eqns 8-13 and within 0.1 % of the exact noncentral-t factor (kFactor now takes the degrees of freedom; CMH-17-1H prints another constant set, up to 0.57 % off at f = 3), Levene critical values against the F distribution function, the modified-CV transformation (NCAMP 2.1.4.1: batch means, SD, positive per-batch scaling), pooled-CV basis values and opt.method, edges, Levene down to no pooling, MNR order, Scholz and Stephens 1987 Section 7 (A2akN 8.3926, sigma_N 1.2038 reproduced). basisPooled shows pooled.kB / kA and E(j).xmod.
 - Restated (traceability.csv): DH1 (nj 3 cannot pool: the ADK variance divides by n - 3), DH4 (positivity added after the mutation lever).

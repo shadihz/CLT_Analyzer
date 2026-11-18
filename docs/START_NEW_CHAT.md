@@ -49,7 +49,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X72, 2026-11-18): runValidation 754, smoke 36, benchmarks 39, runGuiTest 132 (runAll(true)). Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last full run (after X73, 2026-11-18): runValidation 755, smoke 36, benchmarks 39, runGuiTest 132 (runAll(true)). Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
   runBenchmarks 39 (runAll(false)); runGuiTest 127 after X56 (no GUI code changed since): all PASS.
   Run before (after X70 stage E, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
@@ -107,7 +107,17 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X26 done (2026-11-17): pooled CMH-17 basis values (study/basisPooled, basisAnova; rows DF1-DF9, G131).
 - X29 done (2026-11-17): design of experiments and response surfaces (study/doeDesign, rsFit, doeStudy; rows DG1-DG11, G132). All
   HIGH PRIORITY rows are done. X26 levers run: dryer clean, mutation survivors in ROADMAP X72.
-- X72 done (2026-11-18): checks that kill the X26 mutation survivors (rows DH1-DH9; 194 of 200 killed, 6 equivalent). NEXT: the user chooses.
+- X72 done (2026-11-18): checks that kill the X26 mutation survivors (rows DH1-DH9; 194 of 200 killed, 6 equivalent).
+- X73 done (2026-11-18): basisValues 17 -> 6 (row DI1). Open user decision: X74 (Hanson-Koopmans with ties at the bottom). DF3 readings recorded
+  in benchmarks/cmh17pool.source.txt (none reproduces CMH17-STAT).
+- NEXT (the user's choice, 2026-11-18, for a new chat), one plan each, in this order unless the user says otherwise:
+  1. ROADMAP X71(a): split validation/runValidation.m (about 3500 lines, one local function per group v_XX) into one file per group
+     behind a thin runner; proof: the full row list and every value unchanged (runValidation table before / after, isequaln on Got).
+  2. ROADMAP X40: the GUI functions still at complexity 10-18 (drawSolid, drawDeformed, playAnim, fitShearGui, ...); proof: guiLog_
+     logs of runGuiTest before / after, solve times masked; GUI test 132 of 132.
+  3. ROADMAP X28 left-out: a composite FORM / SORM row from S.C. Lin 2000, which needs the large-deflection first-ply failure of the
+     centrally loaded plates of Kam et al. 1996 (sources/Kam et al. 1996.pdf): first a plate step (centre point load, large
+     deflection, first-ply failure against Kam et al.), then the reliability row.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.

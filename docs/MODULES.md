@@ -452,6 +452,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `basisTables` | private | `T = basisTables()` | factor tables for basis values (checked against the page images, see validation/benchmarks/basisvalues.source.txt): |
 | `basisValues` | public | `R = basisValues(x,opt)` | BASISVALUES  B- and A-basis values of one sample of test data, CMH-17-1H single-sample (unstructured) procedure (roadmap F2 stage C). |
 | `bbdDesign` | private | `D = bbdDesign(k)` | Box-Behnken 1960 runs without centre points: every pair of factors at the four +-1 combinations, the other factors at 0 |
+| `bvAD` | private | `[ad,ads,osl] = bvAD(v)` | Anderson-Darling test of the normal model on sorted values v (CMH-17 8.3.6.5.1.2): statistic, adjusted statistic, observed |
+| `bvChoose` | private | `R = bvChoose(R)` | model choice of CMH-17 8.3.6.5.4: normal if its OSL > 0.05, else the better of Weibull and lognormal above 0.05, else |
+| `bvNonpar` | private | `np = bvNonpar(xs,T)` | nonparametric basis values of the sorted sample xs (CMH-17 8.3.4.5): rank method for n >= 29 (B) / 299 (A), Hanson-Koopmans below |
+| `bvPositive` | private | `[L,W] = bvPositive(xs,kB,kA)` | lognormal (L) and two-parameter Weibull (W, maximum likelihood on data scaled by the largest value: no overflow) models of the sorted |
 | `ccdAlpha` | private | `a = ccdAlpha(k,opt)` | axial distance of a central composite design: opt.alpha 'face' (1, default), 'rotatable' ((2^k)^(1/4)) or a positive number |
 | `compositions` | private | `c = compositions(n,k)` | all k-tuples of non-negative integers summing to n (number of stacks of each kind in the half laminate) |
 | `doeCheck` | private | `doeCheck(fac,M,n,x)` | refuse factors that do not fit the model (studyParCheck), a factor given twice, lo >= hi, and design points (x, physical) that turn a |
