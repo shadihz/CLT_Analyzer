@@ -118,7 +118,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   plate; Jing / Liu strip model as opt.shearModel = 'strip'; rows DJ1-DJ10, G140; benchmarks/shearbuckling.source.txt). New open rows:
   X75 (mutation survivors in older optimiser code); X32 rest (FE model in the search, D16 / D26, thick laminates).
 - NEXT (the user's choice, 2026-11-18), one plan each, in this order unless the user says otherwise:
-  1. ROADMAP X28 left-out: a composite FORM / SORM row from S.C. Lin 2000, which needs the large-deflection first-ply failure of the
+  1. ROADMAP X28 left-out (IN PROGRESS 2026-11-18: plan X28b approved, group DK written, first run fails, not registered; read the plan's Progress section first): a composite FORM / SORM row from S.C. Lin 2000, which needs the large-deflection first-ply failure of the
      centrally loaded plates of Kam et al. 1996 (sources/Kam et al. 1996.pdf): first a plate step (centre point load, large
      deflection, first-ply failure against Kam et al.), then the reliability row.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
