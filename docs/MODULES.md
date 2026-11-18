@@ -466,7 +466,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `fsStep` | private | `[un,gn,nE] = fsStep(g,u,gu,dg)` | one improved HL-RF step: the HL-RF point, halved (at most 10 times) until the merit 0.5 |u|^2 + c |g| falls |
 | `fullGrid` | private | `D = fullGrid(k,v)` | every combination of the levels v for k factors, the first factor changing fastest (Yates order for v = [-1 1]) |
 | `hasField` | private | `tf = hasField(r,f)` | true when struct r has a non-empty field f |
-| `kFactor` | public | `k = kFactor(n,p,conf)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
+| `kFactor` | public | `k = kFactor(n,p,conf,nu)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
 | `layupOptimise` | public | `O = layupOptimise(M,mat,plate,loads,H,F,opt)` | LAYUPOPTIMISE  stacking sequence optimisation of a symmetric balanced laminate, exact (roadmap F3). |
 | `leveneF` | private | `[F,Fc] = leveneF(z,g)` | Levene's test about the median (CMH-17 8.3.4.1, Brown and Forsythe 1974): one-way F of w = |z - median of its group|, and the 5 % |
 | `loCountBounds` | private | `[ub,lfC,siC,keep] = loCountBounds(cnt,ev,st,C,w)` | per stack count (rows of cnt): failure factor lfC and stiffness index siC (they depend only on the counts for in-plane loads), |

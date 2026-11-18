@@ -21,3 +21,12 @@ CMH-17-1H Vol. 1 (SAE 2022), Ch. 8, structured data (roadmap X26, rows DF1-DF9; 
   k0, k1 the normal one-sided factors for n and for k; check by hand: T = 4.548.
 - CMH17-STAT Example 2 (8.4.8.1.2) uses another dataset (not transcribed): ADK 0.506 1.785 2.369 0.772, critical (0.025) 2.233 2.217
   2.268 2.217; not used (plan DF9 changed to the decisions of Example 1).
+- X72 (rows DH1-DH9, 2026-11-18): the pooled k-factor approximation. NCAMP NCP-RP-2009-028 Rev B eqns 8-13 (page 15): q = 1 - 2.323/sqrt(f)
+  + 1.064/f + 0.9157/f^1.5 - 0.6530/f^2 (used by pooledK). CMH-17-1H 8.3.5.5.1.1 prints Q = f - 2.327 sqrt(f) + 1.138 + 0.6057/sqrt(f)
+  - 0.3287/f (Q = 0.05129 for f = 2), the same b and c, and states 1.2 % (B) / 0.9 % (A) accuracy; against the exact noncentral-t
+  factor (kFactor with nu = f) NCAMP is within 0.1 %, CMH-17's Q up to 0.57 % (f = 3). NCAMP 2.1.4.1 eqns 17-22 (pages 16-17): the
+  modified-CV transformation, as modTransform.
+- Scholz, Stephens 1987, K-sample Anderson-Darling tests, J. Am. Stat. Assoc. 82, 918-924 (sources/Scholz-KSampleAndersonDarlingTests-
+  1987.pdf), Section 7, Table 4 (Lehmann's paper smoothness, laboratories A-D, 8 values each): A2kN 8.3559, tie-adjusted A2akN 8.3926,
+  sigma_N 1.2038, standardized T 4.449 / 4.480. Our ADK = A2akN / (k - 1) and sigma = sigma_N / (k - 1): row DH6.
+- Brown, Forsythe 1974 (sources/Brown-RobustTestsEquality-1974.pdf): the median-based Levene test; background.

@@ -679,3 +679,12 @@ DG8,internal consistency,0,
 DG9,published analytic,1,row text (printed R2adj contradicts its ANOVA; intercept 50.263 against printed 50.27, 0.01 kept on the user's choice)
 DG10,closed form,0,
 DG11,internal consistency,0,
+DH1,internal consistency,1,row text (nj 3 cannot pool: the ADK variance divides by n - 3; set [4 4] used)
+DH2,closed form,0,
+DH3,closed form,0,
+DH4,internal consistency,1,row text (positivity of C added after the mutation lever)
+DH5,internal consistency,0,
+DH6,published analytic,0,
+DH7,internal consistency,0,
+DH8,internal consistency,0,
+DH9,internal consistency,0,
