@@ -821,11 +821,7 @@ applyScale();
             'Data, one point per line: gamma tau [MPa], or sx [MPa] ex ey of a [+-45]s tension test (ASTM D3518)'},'Fit shear law',[1 40; 1 40; 12 70],{num2str(r0f),'-',''});
         if isempty(aw), return; end
         try
-            rw_ = str2double(aw{1}); if ~(rw_ >= 1 && rw_ <= size(tblM.Data,1) && rw_ == round(rw_)), error('Material row must be 1 to %d.',size(tblM.Data,1)); end
-            ln_ = strtrim(splitlines(strjoin(cellstr(aw{3}),newline))); ln_ = ln_(~cellfun(@isempty,ln_));
-            dt_ = cellfun(@(x) str2double(regexp(x,'[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?','match')),ln_,'UniformOutput',false);
-            nc_ = cellfun(@numel,dt_); if isempty(nc_) || any(nc_ ~= nc_(1)) || ~ismember(nc_(1),[2 3]), error('Each line needs the same 2 (gamma tau) or 3 (sx ex ey) numbers.'); end
-            dt_ = vertcat(dt_{:}); if strcmp(strtrim(aw{2}),'%'), if nc_(1) == 2, dt_(:,1) = dt_(:,1)/100; else, dt_(:,2:3) = dt_(:,2:3)/100; end, end
+            rw_ = materialRow(aw{1}); dt_ = shearPoints(aw);
             G_ = tblM.Data{rw_,4}*1e3; [roF,inF] = fitShearLaw(dt_,G_);
         catch ME
             status.Text = ['Fit shear law: ' ME.message]; status.FontColor = [0.75 0 0]; return
@@ -840,6 +836,19 @@ applyScale();
         status.Text = sprintf('Shear law of %s: K = %.1f MPa, n = %.2f (%s, %d points, RMS %.2f MPa, largest error %.2f MPa); used when 7) Nonlinear in-plane shear is on.', ...
             tblM.Data{rw_,1},roF,inF.method,inF.N,inF.rms,inF.maxErr);
         status.FontColor = [0 0.5 0];
+    end
+
+    function rw_ = materialRow(s)
+        % material row number typed in the shear-fit dialog, checked against the material table (fitShearGui)
+        rw_ = str2double(s); if ~(rw_ >= 1 && rw_ <= size(tblM.Data,1) && rw_ == round(rw_)), error('Material row must be 1 to %d.',size(tblM.Data,1)); end
+    end
+
+    function dt_ = shearPoints(aw)
+        % pasted shear curve of the dialog: gamma tau, or sx ex ey of a +-45 test; strains in % are converted (fitShearGui)
+        ln_ = strtrim(splitlines(strjoin(cellstr(aw{3}),newline))); ln_ = ln_(~cellfun(@isempty,ln_));
+        dt_ = cellfun(@(x) str2double(regexp(x,'[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?','match')),ln_,'UniformOutput',false);
+        nc_ = cellfun(@numel,dt_); if isempty(nc_) || any(nc_ ~= nc_(1)) || ~ismember(nc_(1),[2 3]), error('Each line needs the same 2 (gamma tau) or 3 (sx ex ey) numbers.'); end
+        dt_ = vertcat(dt_{:}); if strcmp(strtrim(aw{2}),'%'), if nc_(1) == 2, dt_(:,1) = dt_(:,1)/100; else, dt_(:,2:3) = dt_(:,2:3)/100; end, end
     end
 
     function addMat()
@@ -1116,6 +1125,11 @@ applyScale();
         if abs(Fc.f12) >= 1, error('Tsai-Wu F12* must satisfy |F12*| < 1.'); end
         Fc.mech = struct('on',arrayfun(@(h) logical(h.Value),cbMech),'crit',arrayfun(@(h) h.Value,ddMech), ...
             'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value,'vf',edVf.Value,'le',edLe.Value,'geo',logical(cbGeo.Value),'zl',edZl.Value,'eta',edEta.Value);
+        checkScenario(Fc);
+    end
+
+    function checkScenario(Fc)
+        % parameters of the mechanism scenarios must be physical (readFail)
         if Fc.mech.d <= 0 || Fc.mech.ifss <= 0 || Fc.mech.le <= 0 || Fc.mech.vf <= 0 || Fc.mech.vf > 1 || Fc.mech.phi0 < 0 || Fc.mech.zl < 0 || Fc.mech.eta <= 0
             error('Scenario parameters: d, IFSS, l_e > 0, 0 < Vf <= 1, phi0 >= 0, process zone >= 0, BK exponent > 0.');
         end
@@ -1307,19 +1321,7 @@ applyScale();
         else
             envNote.Text = ['Overlapping curves: ' strjoin(notes,'   |   ')];
         end
-        if view_ == 3
-            psi = S.env{1}.psi; ref = S.env{c}.rad;
-            for cc = [1:c-1, c+1:7]
-                plot(ax,psi,100*(S.env{cc}.rad./ref - 1),styles{cc},'Color',cols(cc,:),'LineWidth',1.8, ...
-                    'DisplayName',names{cc});
-            end
-            h0 = yline(ax,0,'k-'); h0.HandleVisibility = 'off';
-            axis(ax,'normal'); xlim(ax,[0 360]); grid(ax,'on'); box(ax,'on'); styleLegend(ax,3);
-            xlabel(ax,'load direction angle in the (Nx,Ny) plane [deg]');
-            ylabel(ax,'capacity relative to the selected criterion [%]');
-            title(ax,sprintf('Difference to "%s" (0 %% = identical)',names{c}),'Interpreter','none');
-            hold(ax,'off'); return
-        end
+        if view_ == 3, drawEnvDiff(ax,c,names,cols,styles); return; end
         if view_ == 2, order = c; else, order = [setdiff(1:7,c), c]; end
         w = linspace(6,1.5,numel(order));
         for q = 1:numel(order)
@@ -1340,6 +1342,21 @@ applyScale();
         styleLegend(ax,3);
         xlabel(ax,'Nx at first-ply failure [N/mm]'); ylabel(ax,'Ny at first-ply failure [N/mm]');
         title(ax,'First-ply failure envelope (Nxy = M = 0)');
+        hold(ax,'off');
+    end
+
+    function drawEnvDiff(ax,c,names,cols,styles)
+        % envelope view 3: capacity of every criterion relative to the selected one c, over the load direction (drawFailEnvelope)
+        psi = S.env{1}.psi; ref = S.env{c}.rad;
+        for cc = [1:c-1, c+1:7]
+            plot(ax,psi,100*(S.env{cc}.rad./ref - 1),styles{cc},'Color',cols(cc,:),'LineWidth',1.8, ...
+                'DisplayName',names{cc});
+        end
+        h0 = yline(ax,0,'k-'); h0.HandleVisibility = 'off';
+        axis(ax,'normal'); xlim(ax,[0 360]); grid(ax,'on'); box(ax,'on'); styleLegend(ax,3);
+        xlabel(ax,'load direction angle in the (Nx,Ny) plane [deg]');
+        ylabel(ax,'capacity relative to the selected criterion [%]');
+        title(ax,sprintf('Difference to "%s" (0 %% = identical)',names{c}),'Interpreter','none');
         hold(ax,'off');
     end
 
@@ -1421,6 +1438,16 @@ applyScale();
         o = ddStO.Value; oName = ddStO.Items{strcmp(ddStO.ItemsData,o)}; ax = axSt; cla(ax,'reset');   % clears the tornado labels
         status.Text = 'Study running...'; status.FontColor = [0 0 0]; drawnow;
         try
+            [T,colN,msg] = studyDispatch(ax,opt,o,oName,isBasis);
+        catch ME
+            status.Text = ['Study failed: ' ME.message]; status.FontColor = [0.75 0 0]; return
+        end
+        grid(ax,'on'); box(ax,'on'); ax.Tag = 'stAx'; tbSt.ColumnName = colN; S.study = T;   % plot / barh reset the axes, tag included
+        status.Text = msg; status.FontColor = [0 0.5 0];
+    end
+
+    function [T,colN,msg] = studyDispatch(ax,opt,o,oName,isBasis)
+        % runs the study kind chosen in the Studies tab (runStudy)
             if strcmp(ddStK.Value,'Basis values (batches, environments)')   % roadmap X26
                 [T,colN,msg] = stPooled(ax);
             elseif isBasis                                          % roadmap F2 stage C
@@ -1438,11 +1465,6 @@ applyScale();
             else
                 [T,colN,msg] = stSweep(ax,opt,o,oName);
             end
-        catch ME
-            status.Text = ['Study failed: ' ME.message]; status.FontColor = [0.75 0 0]; return
-        end
-        grid(ax,'on'); box(ax,'on'); ax.Tag = 'stAx'; tbSt.ColumnName = colN; S.study = T;   % plot / barh reset the axes, tag included
-        status.Text = msg; status.FontColor = [0 0.5 0];
     end
 
     function rvT = rvFromTable()
@@ -1499,6 +1521,16 @@ applyScale();
         tbLo.Data = [arrayfun(@(k) sprintf('%d',k),(1:nd)','UniformOutput',false) arrayfun(@(k) strtrim(sprintf('%g ',[Ol.designs(k,:) fliplr(Ol.designs(k,:))])),(1:nd)','UniformOutput',false) ...
             num2cell(Ol.lam) num2cell(Ol.lamB) num2cell(Ol.lamF) govL num2cell(Ol.si) num2cell(Ol.fpfAll) ...
             arrayfun(@(k) sprintf('%d (%s)',Ol.critPly(k,Fc.crit),Ol.modes{k,Fc.crit}),(1:nd)','UniformOutput',false) num2cell(Ol.treq)];
+        drawLayup(Ol,Fc);
+        if Ol.proven, pf = sprintf('proven optimum (%d search nodes)',Ol.nodes); else, pf = sprintf('NOT proven: search limit reached, the optimum is at most %.4g',Ol.bound); end
+        title(axLo,sprintf('Best design, %d plies: objective %.4g',Ol.plies,Ol.lam(1)));
+        extra = ''; if strcmp(ol.objective,'minplies') && Ol.provenBelow, extra = sprintf('; no thinner laminate can carry the loads'); end
+        status.Text = sprintf('Layup optimisation: %d plies, %s%s. Buckling: closed form, simply supported, D16/D26 neglected; check the design with the plate solver.',Ol.plies,pf,extra);
+        status.FontColor = [0 0.5 0];
+    end
+
+    function drawLayup(Ol,Fc)
+        % best design of the layup optimisation as a ply stack, the critical ply of the chosen criterion outlined (runLayupOpt)
         full = [Ol.designs(1,:) fliplr(Ol.designs(1,:))]; cla(axLo); hold(axLo,'on'); cAng = containers.Map({0,45,-45,90},{[0.85 0.2 0.2],[0.2 0.65 0.2],[0.25 0.6 0.9],[0.3 0.3 0.85]});
         for kp = 1:numel(full)
             if isKey(cAng,full(kp)), cc = cAng(full(kp)); else, cc = [0.6 0.6 0.6]; end
@@ -1507,11 +1539,6 @@ applyScale();
         cpl = Ol.critPly(1,Fc.crit);                                                   % the critical ply of the chosen criterion, outlined
         if isfinite(cpl), patch(axLo,[0 1 1 0],[cpl-1 cpl-1 cpl cpl],'r','FaceColor','none','EdgeColor',[1 0 0],'LineWidth',2.5); end
         hold(axLo,'off'); axLo.XTick = []; ylabel(axLo,'ply (bottom = 1)'); axis(axLo,[0 1 0 numel(full)]); axLo.Tag = 'loAx';
-        if Ol.proven, pf = sprintf('proven optimum (%d search nodes)',Ol.nodes); else, pf = sprintf('NOT proven: search limit reached, the optimum is at most %.4g',Ol.bound); end
-        title(axLo,sprintf('Best design, %d plies: objective %.4g',Ol.plies,Ol.lam(1)));
-        extra = ''; if strcmp(ol.objective,'minplies') && Ol.provenBelow, extra = sprintf('; no thinner laminate can carry the loads'); end
-        status.Text = sprintf('Layup optimisation: %d plies, %s%s. Buckling: closed form, simply supported, D16/D26 neglected; check the design with the plate solver.',Ol.plies,pf,extra);
-        status.FontColor = [0 0.5 0];
     end
 
     function exportLayup()
@@ -1590,6 +1617,11 @@ applyScale();
         plot(ax,d(w),F.tyz(w,k),'-','LineWidth',1.6,'DisplayName','\tau_{yz}'); xline(ax,F.h0/h,'k:','averaging length','HandleVisibility','off');
         xlabel(ax,'distance from the free edge / laminate thickness'); ylabel(ax,'stress [MPa]'); legend(ax,'Location','northeast'); grid(ax,'on'); box(ax,'on'); hold(ax,'off');
         title(ax,sprintf('Interface %d (plies %d/%d): interlaminar stresses near the free edge',k,k,k + 1));
+        txFE.Value = freeEdgeText(F,Ft,R,k,Nx,h,d);
+    end
+
+    function L = freeEdgeText(F,Ft,R,k,Nx,h,d)
+        % report lines of the free-edge model at interface k: averaged stresses, delamination onset, ratios (computeFreeEdge)
         av = @(v) sum(v(d <= F.h0/h).*F.dy(d <= F.h0/h))/sum(F.dy(d <= F.h0/h)); i1 = S.L.mat(k); i2 = S.L.mat(k + 1);
         Zt = min(R.Me.Zt([i1 i2])); IL = min(R.Me.ILSS([i1 i2])); szT = 0; if ~isempty(Ft), szT = Ft.szAvg(k); end
         L = {sprintf('FREE EDGE (quasi-3-D strip, half width %.3g mm, Nx = %.4g N/mm%s): interface %d, averaged over %.3g mm (one ply, Kim and Soni) from the edge:', ...
@@ -1600,7 +1632,6 @@ applyScale();
         else, L{end+1} = '  sz is compressive (or no load) here: no delamination onset by sz; check the shear ratios.'; end
         L{end+1} = sprintf('  ratios at the applied load: sz/Zt = %.3g, shear/ILSS = %.3g. The stress AT the edge is singular (mesh dependent) and is not quoted.',F.szAvg(k)/Zt,hypot(av(F.txz(:,k)),av(F.tyz(:,k)))/IL);
         L{end+1} = '  CHECKED: equilibrium and lamination-theory far field (Pipes, Pagano 1970); onset of [+-30/90]s, [0/+-45/90]s within 20 % of Kim and Soni 1984. Thicker laminates: onset predicted too low.';
-        txFE.Value = L;
     end
 
     function drawHygro3()
