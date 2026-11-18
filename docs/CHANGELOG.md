@@ -1,5 +1,10 @@
 # Change log (validation-relevant)
 
+## sprint 8: X40 GUI functions below the complexity gate (refactor, test-first for the gaps)
+- 17 nested functions of CLT_Laminate_Analyzer (drawSolid 18 ... clickSnap 10) and gui_helpers plateColorLimits 18, plateGroupRef 11 split into 29 helpers (gui_helpers/private colorFixedScale, colorFullRange, colorConsistent); no function of the GUI file is above 9.
+- GUI checks G133-G139 for branches the profiled GUI run never reached (preset 6, node snapping on the four-sided and triangle meshes, slender-element warning, envelope views 3 and 4, stress field in the 3D map of the standard mesh, Play through load steps). New proof tool devtools/pin/guiSnap_.m (digest of what the GUI window shows, logged per check through guiLog_).
+- Proved: per stage runGuiTest 139 of 139 and every check's snapshot equal to a HEAD snapshot (masks and the two-window caveat in plan X40); stage D 128 pins bit for bit, mutation 26 of 28 (2 equivalent); runAll(true): runValidation 755 of 755, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 139 of 139, dependency check 652 files; dryer 0 pairs; pkgtool ALL CHECKS PASSED.
+
 ## sprint 8: X71(a) runValidation split into one file per group (refactor)
 - validation/runValidation.m 3820 -> 24 lines (the runner); the 92 groups v_<name>, fixture, rec and 35 helpers moved word for word to validation/private/<name>.m by devtools/splitgroups.py (only change: fileparts(mfilename('fullpath')) one level up, 16 sites).
 - Proved: the full table (755 rows, all nine columns) isequaln before / after, with the Note of DD5 masked (it holds measured times and differs between two runs of the same code; Got isequaln unmasked); groups A, BI, DH alone isequaln; complexity of all 130 functions unchanged; dryer 0 pairs (repeated blocks 23 -> 12: the 11 gone spanned group boundaries inside the one file); mutation not run (no logic changed). runAll(false): runValidation 755 of 755, smoke 36 of 36, benchmarks 39 of 39, dependency check 648 files; pkgtool ALL CHECKS PASSED (644 files). GUI test not run (calls nothing moved).

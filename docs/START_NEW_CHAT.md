@@ -49,7 +49,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last run (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Last full run (after X73, 2026-11-18): runValidation 755, smoke 36, benchmarks 39, runGuiTest 132 (runAll(true)). Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last full run (after X40, 2026-11-18): runValidation 755, smoke 36, benchmarks 39, runGuiTest 139 (runAll(true)). Run before (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Run before (after X73): runGuiTest 132. Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
   runBenchmarks 39 (runAll(false)); runGuiTest 127 after X56 (no GUI code changed since): all PASS.
   Run before (after X70 stage E, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
@@ -112,9 +112,11 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   in benchmarks/cmh17pool.source.txt (none reproduces CMH17-STAT).
 - X71(a) done (2026-11-18): runValidation.m is a 24-line runner; each group is validation/private/v_<name>.m, with fixture.m, rec.m
   and the shared helpers beside them (plan X71a).
+- X40 done (2026-11-18): no function of CLT_Laminate_Analyzer above 9 (plan X40); proof by guiSnap_ logs of runGuiTest (see the plan's
+  outcome for the masks and the two-window caveat).
 - NEXT (the user's choice, 2026-11-18), one plan each, in this order unless the user says otherwise:
-  1. ROADMAP X40: the GUI functions still at complexity 10-18 (drawSolid, drawDeformed, playAnim, fitShearGui, ...); proof: guiLog_
-     logs of runGuiTest before / after, solve times masked; GUI test 132 of 132.
+  1. ROADMAP X32 (part): shear Nxy in the buckling search of the layup optimisation (today refused with compression), from Jing, Fan,
+     Sun 2015 (sources/1-s2.0-S0263822314005492-main.pdf, Eq. 14 and the normal / shear interaction); the user needs it.
   2. ROADMAP X28 left-out: a composite FORM / SORM row from S.C. Lin 2000, which needs the large-deflection first-ply failure of the
      centrally loaded plates of Kam et al. 1996 (sources/Kam et al. 1996.pdf): first a plate step (centre point load, large
      deflection, first-ply failure against Kam et al.), then the reliability row.
