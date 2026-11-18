@@ -30,3 +30,10 @@ CMH-17-1H Vol. 1 (SAE 2022), Ch. 8, structured data (roadmap X26, rows DF1-DF9; 
   1987.pdf), Section 7, Table 4 (Lehmann's paper smoothness, laboratories A-D, 8 values each): A2kN 8.3559, tie-adjusted A2akN 8.3926,
   sigma_N 1.2038, standardized T 4.449 / 4.480. Our ADK = A2akN / (k - 1) and sigma = sigma_N / (k - 1): row DH6.
 - Brown, Forsythe 1974 (sources/Brown-RobustTestsEquality-1974.pdf): the median-based Levene test; background.
+- DF3 readings tried (2026-11-18, X72 follow-up; none reproduces CMH17-STAT's Levene F 6.331 / 4.399 / 0.276 of Figure 8.4.8.1.1(h)-(i)):
+  ours (median, data normalised by the environment mean, modified data by NCAMP 2.1.4.1) 6.256 / 4.870 / 0.135; modified data not
+  normalised 5.779 (original) / 4.430 / 0.256; only the environment scaled to its modified SD (no batch steps) 4.981 / 0.202 (normalised),
+  4.493 / 0.079 (not); step 1 only 4.993 / 0.062; Levene about the mean 14.30 / 11.34 / 0.124; lower middle value as the median of an
+  even group 6.358 / 4.949 / 0.136; upper 6.140 / 4.778 / 0.132; ETW outlier removed 5.490. Rounding of the printed data (uniform
+  +-0.05, 200 draws) moves the original F only within 6.237-6.281 and the unnormalised modified F within 4.415-4.446 / 0.250-0.264, so
+  the difference is not the rounding. DF3 stays: F 6.331 within 2 %, the modified-CV F reported only.
