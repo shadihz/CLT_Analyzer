@@ -366,6 +366,12 @@ rows(end+1,:) = check('G74 stiffness objective with allowed angles: stiffness in
     any(contains(cn_,'stiffness index')) && any(contains(cn_,'Hashin')) && any(contains(cn_,'max strain')) && any(contains(cn_,'critical ply')) && any(contains(cn_,'ply t for factor 1')) && any(ec_),'LaminateOptimizer features');
 fO_ = fullfile(d,'opt.csv'); setappdata(0,'cltGuiTestFile',fO_); push(fig,'Export optimisation CSV...'); tC2_ = table(); if isfile(fO_), tC2_ = readtable(fO_,'Delimiter',','); end
 rows(end+1,:) = check('G75 the optimisation table is exported as CSV',height(tC2_) == size(tO_.Data,1) && width(tC2_) == numel(tO_.ColumnName),'LaminateOptimizer features');
+lN_ = findall(fig,'Type','uilabel'); lN_ = lN_(ismember({lN_.Text},{'Nx','Nxy'})); fN_ = findall(lN_(1).Parent,'Type','uinumericeditfield');   % load fields share the label's column
+fx_ = fN_(arrayfun(@(f) isequal(f.Layout.Column,lN_(strcmp({lN_.Text},'Nx')).Layout.Column),fN_)); fs_ = fN_(arrayfun(@(f) isequal(f.Layout.Column,lN_(strcmp({lN_.Text},'Nxy')).Layout.Column),fN_));
+v0_ = [fx_.Value fs_.Value]; setEd(fx_,-50); setEd(fs_,100); sw_('loObj','buckling'); sw_('loPlies','16'); push(fig,'Run optimisation'); tO_ = findall(fig,'Tag','loTab');
+cB_ = find(contains(string(tO_.ColumnName),'buckling'),1); okSh_ = ~isempty(tO_.Data) && ~isempty(cB_) && all(isfinite(cell2mat(tO_.Data(:,cB_)))) && labelHas(fig,'Layup optimisation:') && ~labelHas(fig,'failed');
+rows(end+1,:) = check('G140 layup optimisation with shear and compression (Nx = -50, Nxy = 100 N/mm, buckling objective): designs tabulated with finite buckling factors (roadmap X32a)',okSh_,studyLine(fig));
+setEd(fx_,v0_(1)); setEd(fs_,v0_(2));
 fI_ = fullfile(d,'mat.csv'); fidI_ = fopen(fI_,'w'); fprintf(fidI_,'material,property,value,sd,n,unit,source\nImpGr,E1,127.5,2.1,12,GPa,lab report 7\nImpGr,E2,9.3,,,GPa,\nImpGr,G12,5.0,,,GPa,\nImpGr,nu12,0.3,,,,\nImpGr,Xt,2200,110,18,MPa,\nImpGr,Xc,1400,,,MPa,\nImpGr,Yt,60,4,20,MPa,\nImpGr,Yc,220,,,MPa,\nImpGr,S,90,,,MPa,\n'); fclose(fidI_);
 tbI_ = findall(fig,'Type','uitable'); tMI_ = tbI_(arrayfun(@(x) size(x.Data,2) == 30 && strcmp(x.ColumnName{1},'Name'),tbI_)); nI_ = size(tMI_.Data,1);
 setappdata(0,'cltGuiTestFile',fI_); push(fig,'Import materials...');

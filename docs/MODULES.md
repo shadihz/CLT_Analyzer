@@ -472,15 +472,17 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `fsSearch` | private | `S = fsSearch(g,n,o)` | improved HL-RF search of the design point from the origin: S.u, S.dg (gradient there), S.gu (g there), S.g0 (g at the origin), |
 | `fsStep` | private | `[un,gn,nE] = fsStep(g,u,gu,dg)` | one improved HL-RF step: the HL-RF point, halved (at most 10 times) until the merit 0.5 |u|^2 + c |g| falls |
 | `fullGrid` | private | `D = fullGrid(k,v)` | every combination of the levels v for k factors, the first factor changing fastest (Yates order for v = [-1 1]) |
+| `galerkinBuckling` | public | `lam = galerkinBuckling(Dv,a,b,N,mn)` | buckling factor of the simply supported a x b plate under in-plane loads N = [Nx Ny Nxy] (tension positive) by the Galerkin method: |
 | `hasField` | private | `tf = hasField(r,f)` | true when struct r has a non-empty field f |
 | `kFactor` | public | `k = kFactor(n,p,conf,nu)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
 | `layupOptimise` | public | `O = layupOptimise(M,mat,plate,loads,H,F,opt)` | LAYUPOPTIMISE  stacking sequence optimisation of a symmetric balanced laminate, exact (roadmap F3). |
 | `leveneF` | private | `[F,Fc] = leveneF(z,g)` | Levene's test about the median (CMH-17 8.3.4.1, Brown and Forsythe 1974): one-way F of w = |z - median of its group|, and the 5 % |
-| `loCountBounds` | private | `[ub,lfC,siC,keep] = loCountBounds(cnt,ev,st,C,w)` | per stack count (rows of cnt): failure factor lfC and stiffness index siC (they depend only on the counts for in-plane loads), |
+| `loBuckle` | private | `lam = loBuckle(Dv,ev,CM,setOf,shearOnly,isBound)` | buckling factor of the layup optimisation for Dv = [D11 D12+2D66 D22]: the closed-form modes CM of the load sets without shear, and for |
+| `loCountBounds` | private | `[ub,lfC,siC,keep] = loCountBounds(cnt,ev,st,C,w,lamUB)` | per stack count (rows of cnt): failure factor lfC and stiffness index siC (they depend only on the counts for in-plane loads), |
 | `loDetails` | private | `Ou = loDetails(Ou,fulls,ev)` | per design: all five criteria (factor, critical ply from the bottom, mode) and the required ply thickness (loThickness) |
 | `loEvaluate` | private | `O = loEvaluate(ev,st,lamBof)` | evaluate the given half layups ev.opt.designs instead of searching: lam (objective), lamB, lamF, si, ok (rules), details |
 | `loFpf` | private | `lfo = loFpf(ev,th,tt)` | first-ply load factor (criterion F.crit, divided by opt.sf) of the full laminate th with ply thickness tt, min over the load sets |
-| `loModes` | private | `CM = loModes(loads,a,b,opt)` | buckling mode coefficients of the simply supported a x b plate: lambda_mn = cm . [D11 D12+2D66 D22] for every compressed mode |
+| `loModes` | private | `[CM,setOf] = loModes(loads,a,b,opt)` | buckling mode coefficients of the simply supported a x b plate: lambda_mn = cm . [D11 D12+2D66 D22] for every compressed mode |
 | `loOptions` | private | `[opt,st] = loOptions(opt,loads)` | options of layupOptimise with their defaults, checked loads (6 rows, in-plane only) and objective; st = balanced 2-ply stacks |
 | `loOuterOk` | private | `ok = loOuterOk(stk,k,opt)` | outer45 rule: the outermost stack (k = 1) must be +-45 |
 | `loPack` | private | `O = loPack(O,N,best,st,stopped,bound,ev)` | result of the search at N plies: the kept designs (best.S >= best.thr) with their values, proof flag, bound and details |
@@ -488,8 +490,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `loRearr` | private | `u = loRearr(C,rem,ww)` | rearrangement bound per buckling mode: the best remaining stacks (counts rem) on the outermost positions (bending weights ww) |
 | `loRulesOk` | private | `ok = loRulesOk(h,opt,angs)` | full-sequence check of the stacking rules for the half layup h (independent of the search's incremental checks) |
 | `loScore` | private | `v = loScore(objective,lb,lfv,si)` | objective value from the buckling factor lb, failure factor lfv and stiffness index si |
+| `loShearStrip` | private | `lam = loShearStrip(Dv,b,Nxy,lamN,isBound)` | Jing et al. 2015 (Compos Struct 121): shear factor of the infinitely long strip of width b, Eq. 14, with beta_1 against |
 | `loStackQ` | private | `Q = loStackQ(ev,st)` | per unit bending weight: [Q11 Q12+2Q66 Q22] of each 2-ply stack (environment included) |
 | `loStackRules` | private | `[okc,la,ru] = loStackRules(stk,k,lastA,run,opt)` | can the 2-ply stack stk go at position k after a run of run plies of angle lastA? outer45, no090 and contig checked incrementally; |
+| `loStacks` | private | `st = loStacks(opt)` | balanced 2-ply stacks of the layup optimisation: opt.stacks, or from opt.angles (0_2, 90_2, +-theta); refuses an unbalanced stack |
 | `loStiffIndex` | private | `si = loStiffIndex(ev,th)` | stiffness index: strain energy of the smeared quasi-isotropic laminate of the same thickness / this one, min over the load sets |
 | `loThickness` | private | `treq = loThickness(lamB,lamF,th,ev)` | ply thickness for factor 1: buckling D ~ t^3; failure in-plane stresses ~ 1/t (exact without residual stresses, else bisection) |
 | `mcBase` | private | `[base,name,isStr] = mcBase(r,M,L,loads)` | current value, display name and strength flag of one random input r (kind mat, load, thick or angle); bad inputs are refused |

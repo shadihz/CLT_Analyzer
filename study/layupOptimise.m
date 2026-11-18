@@ -1,7 +1,8 @@
 function O = layupOptimise(M,mat,plate,loads,H,F,opt)
 % LAYUPOPTIMISE  stacking sequence optimisation of a symmetric balanced laminate, exact (roadmap F3).
 %   O = layupOptimise(M,mat,plate,loads,H,F,opt)  material row mat, plate.a x plate.b [mm] simply supported, loads 6 x K (one column per
-%   load set, in-plane Nx Ny Nxy only; buckling uses Nx, Ny), environment H, failure settings F (criterion F.crit).
+%   load set, in-plane Nx Ny Nxy only; buckling: Nx, Ny per mode in closed form, a set with Nxy by the Galerkin method, galerkinBuckling,
+%   roadmap X32a), environment H, failure settings F (criterion F.crit).
 %   Design: half laminate (outer ply first) of 2-ply stacks opt.stacks (rows, default [0 0; 45 -45; 90 90]), mirrored about the midplane.
 %   Buckling: closed form for the simply supported orthotropic plate, min over m, n <= opt.mn and the load sets (D16, D26 neglected,
 %   as Le Riche and Haftka 1993); failure: first-ply load factor of F divided by opt.sf, which for in-plane loads depends only on the counts.
@@ -19,11 +20,12 @@ function O = layupOptimise(M,mat,plate,loads,H,F,opt)
 %   depth-first search (loStackRules, loRearr, loScore), loPack (loDetails, loThickness).
 [opt,st] = loOptions(opt,loads);
 t = opt.t; a = plate.a; b = plate.b; nC = size(st,1); angs = unique(st(:))';
-CM = loModes(loads,a,b,opt);
-lamBof = @(Dv) min([Inf; CM*Dv(:)]); siV = 0; lf = 0;
-ev = struct('M',M,'mat',mat,'loads',loads,'H',H,'F',F,'opt',opt,'t',t,'angs',angs);   % fixed data of the evaluation helpers
+[CM,setOf] = loModes(loads,a,b,opt); nCM = size(CM,1); shr = loads(3,:) ~= 0;      % shr: load sets with shear (Galerkin factor)
+siV = 0; lf = 0;
+ev = struct('M',M,'mat',mat,'loads',loads,'H',H,'F',F,'opt',opt,'t',t,'angs',angs,'a',a,'b',b);   % fixed data of the evaluation helpers
+lamBof = @(Dv) loBuckle(Dv,ev,CM,setOf);
 if ~isempty(opt.designs), O = loEvaluate(ev,st,lamBof); return; end                   % evaluate given layups
-C = CM*loStackQ(ev,st)';                           % modes x stacks: contribution per unit weight
+Q = loStackQ(ev,st)'; C = [CM*Q; Q];               % modes x stacks: contribution per unit weight; last 3 rows [D11 D12+2D66 D22]
 Nl = loPlyCounts(opt);
 O = struct('designs',zeros(0,0),'lam',[],'lamB',[],'lamF',[],'si',[],'proven',false,'provenBelow',true,'bound',NaN,'nodes',0,'plies',NaN,'history',zeros(0,2),'stacks',st);
 nodes = 0; stopped = false; Ns = 0; w = []; K = opt.top; thr0 = -Inf; bS = []; bB = []; bD = []; bF = []; bI = []; nb = 0; seq = [];
@@ -31,7 +33,7 @@ for N = Nl
     Ns = N/4; zt = N*t/2 - (0:Ns)*2*t; w = 2*(zt(1:end-1).^3 - zt(2:end).^3)/3;          % bending weight of each stack position (pair), outer first
     if strcmp(opt.objective,'minplies'), thr0 = 1; end                                   % only feasible designs count
     bS = -Inf(K,1); bB = -Inf(K,1); bD = zeros(K,Ns); bF = NaN(K,1); bI = NaN(K,1); nb = 0;
-    cnt = compositions(Ns,nC); [ub,lfC,siC,keep] = loCountBounds(cnt,ev,st,C,w);          % failure, stiffness and buckling bound per count
+    cnt = compositions(Ns,nC); [ub,lfC,siC,keep] = loCountBounds(cnt,ev,st,C,w,@(u) lamOf(u,true));          % failure, stiffness and buckling bound per count
     bound = searchCounts(cnt,ub,lfC,siC,keep);
     O.nodes = nodes; nf = nnz(bS > -Inf & bS >= thr0);
     if strcmp(opt.objective,'minplies') && ~stopped && nf == 0, continue; end           % proven infeasible at N plies: try a thicker laminate
@@ -56,7 +58,7 @@ if strcmp(opt.objective,'minplies'), O.provenBelow = ~stopped && ~isnan(O.plies)
             [okc,la,ru] = loStackRules(st(c,:),k,lastA,run,opt);          % add the two plies, checking the rules incrementally
             if ~okc, continue; end
             S2 = S + w(k)*C(:,c); rem2 = rem; rem2(c) = rem2(c) - 1;
-            ubB = min([Inf; S2 + loRearr(C,rem2,w(k+1:end))]); us = score(ubB,lf);
+            ubB = lamOf(S2 + loRearr(C,rem2,w(k+1:end)),true); us = score(ubB,lf);
             if us == -Inf || ~better([us ubB],kth()) || us < thr0, continue; end
             seq(k) = c; dfs(k + 1,S2,rem2,la,ru);
             if stopped, return; end
@@ -64,7 +66,12 @@ if strcmp(opt.objective,'minplies'), O.provenBelow = ~stopped && ~isnan(O.plies)
     end
     function leaf(S,run)                                                % leaf: the midplane doubles the last run
         if opt.contig > 0 && 2*run > opt.contig, return; end
-        lb = min([Inf; S]); insert(score(lb,lf),lb);
+        lb = lamOf(S,false); insert(score(lb,lf),lb);
+    end
+    function lb = lamOf(u,isBound)                                      % buckling factor from accumulated rows u of C: the modes of the sets
+        r = ~shr(setOf); if isBound, r(:) = true; end                   % without shear (a bound: every mode is an upper bound), and the
+        lb = min([Inf; u(r)]);                                          % Galerkin factor of the sets with shear at u's D rows (loBuckle;
+        if any(shr), lb = min(lb,loBuckle(u(nCM+1:end),ev,CM,setOf,true,isBound)); end   % it grows with each D: a bound at the largest D)
     end
     function y = kth()
         if nb < K, y = [-Inf -Inf]; else, y = [bS(K) bB(K)]; end

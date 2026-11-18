@@ -1525,7 +1525,7 @@ applyScale();
         if Ol.proven, pf = sprintf('proven optimum (%d search nodes)',Ol.nodes); else, pf = sprintf('NOT proven: search limit reached, the optimum is at most %.4g',Ol.bound); end
         title(axLo,sprintf('Best design, %d plies: objective %.4g',Ol.plies,Ol.lam(1)));
         extra = ''; if strcmp(ol.objective,'minplies') && Ol.provenBelow, extra = sprintf('; no thinner laminate can carry the loads'); end
-        status.Text = sprintf('Layup optimisation: %d plies, %s%s. Buckling: closed form, simply supported, D16/D26 neglected; check the design with the plate solver.',Ol.plies,pf,extra);
+        status.Text = sprintf('Layup optimisation: %d plies, %s%s. Buckling: simply supported, closed form (with shear: Galerkin series), D16/D26 neglected; check the design with the plate solver.',Ol.plies,pf,extra);
         status.FontColor = [0 0.5 0];
     end
 

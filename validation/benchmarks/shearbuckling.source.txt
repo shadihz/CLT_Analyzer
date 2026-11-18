@@ -1,0 +1,46 @@
+Sources for rows DJ1-DJ9 (roadmap X32a: shear Nxy in the buckling search of the layup optimisation). Documents supplied by the user, kept
+locally in validation/benchmarks/sources (not in git); numbers read from the text layer and checked against page images (pdftoppm).
+
+Model used in the search (study/galerkinBuckling): simply supported a x b plate, w = sum A_mn sin(m pi x/a) sin(n pi y/b), m, n <= opt.mn,
+Galerkin / Rayleigh-Ritz with D11, D12 + 2 D66, D22 (D16 = D26 = 0), normal loads on the diagonal, shear coupling of modes with m + p and
+n + q odd: 32 Nxy m n p q / ((p^2 - m^2)(n^2 - q^2)) / (ab) after dividing the energy by ab/4 (Whitney 1985 as quoted in Jing et al. 2015 Eq. 13).
+The factor is a Rayleigh quotient: it never decreases when D11, D12 + 2D66 or D22 grow, which makes "the factor at the largest stiffness the
+remaining stacks can give" a valid branch-and-bound bound. A single (m, n) mode has no shear term, so the closed-form normal modes stay upper
+bounds of a set with shear.
+
+1) E. Seydel, Ueber das Ausbeulen von rechteckigen, isotropen oder orthogonal-anisotropen Platten bei Schubbeanspruchung, Ingenieur-Archiv
+   IV (1933) 169-191 (file "Seydel 1933.pdf"). Eq. 16a: t_k = c_a (D1 D2^3)^(1/4) / (b/2)^2 (= Jing Eq. 14 with beta_1 = c_a); theta =
+   sqrt(D1 D2)/D3. Tabelle 5 / p. 189: square isotropic plate c_a = 23.25 with m, n = 1..3 and 23.05 with 1..5; theta = inf, beta_a = 1:
+   12.07 with 1..3 and 11.735 with 1..5 ("um 2,85 % ab", read on the page image). Infinite strip exact: c_a = 8.125 (theta = inf),
+   c_b = 11.708 (theta = 0), c_a min = 13.165 (isotropic).
+   Ours (same series): 23.2473, 23.0523, 12.0716 (row DJ3, within 1.3e-4). theta = inf with 1..5: ours 11.970, converged 11.9497, our FE
+   (plateEigQ, D12 = D66 = 0, Richardson on 8 / 16 / 32 nine-node meshes) 11.9497: Seydel's 11.735 lies below the converged limit of a
+   Ritz series from above, so it cannot come from this basis; not used.
+2) B. Liu, R.T. Haftka, M.A. Akgun, A. Todoroki, Permutation genetic algorithm for stacking sequence design of composite laminates,
+   Comput. Methods Appl. Mech. Engrg. 186 (2000) 357-372 (file "Liu, Haftka, Akgun, Todoroki 2000.pdf"), Table 1 (from Whitney 1985):
+   beta_1 at Gamma = 0, 0.2, 0.5, 1, 2, 3, 5, 10, 20, 40, inf: 11.71, 11.80, 12.20, 13.17, 10.80, 9.95, 9.25, 8.70, 8.40, 8.25, 8.13.
+   Gamma = 0, 1, inf agree with Seydel's exact 11.708, 13.165, 8.125. Ours (study/private/loShearStrip): linear in Gamma up to 40, then
+   linear in 1/Gamma to 8.13 (the paper states no interpolation).
+3) M. Stein, J. Neff, Buckling stresses of simply supported rectangular flat plates in shear, NACA TN 1222 (1947) (file "Stein & Neff
+   1947.pdf"), Table 1 (p. 10, page image): k_s for i + j even / odd, a/b = 1.0 9.35 / 11.63, 1.2 8.00 / 9.70, 1.5 7.07 / 7.97,
+   2.0 6.59 / 6.61, 2.5 6.29 / 6.06, 3.0 6.04 / 5.89, 4.0 5.67 / 5.77; governing (smaller) 9.35, 8.00, 7.07, 6.59, 6.06, 5.89, 5.67.
+   Ours, converged (m, n <= 20): 9.325, 7.984, 7.070, 6.546, 6.033, 5.840, 5.625 (row DJ4: their truncated series lies above, as it must).
+4) Z. Jing, X. Fan, Q. Sun, Stacking sequence optimization of composite laminates for maximum buckling load using permutation search
+   algorithm, Composite Structures 121 (2015) 225-236 (file 1-s2.0-S0263822314005492-main.pdf). 24 x 24 in plate, simply supported;
+   Table 1: E1 = 127.59 GPa, E2 = 13.03 GPa, G12 = 6.4 GPa, nu12 = 0.3, t = 0.005 in. Eq. 14 (shear, infinite strip), Eq. 24
+   1/lam_c = 1/lam_n + 1/lam_s^2 per mode, Eq. 25 lam = min(|lam_s|, lam_c). Table 2 loads (lb/in, compression negative, page image):
+   1: -20000 -2000 1000; 2: -15000 -2000 1000; 3: -10000 -2000 1000; 4: -5000 -2000 1000; 5: 0 -2000 1000; 6: 0 -16000 8000;
+   7: 15980 -14764 10160; 8: -16657 1963 828. Table 3: layups (without / with continuity) and factors 0.9482 / 0.9481, 0.9484 / 0.9483,
+   0.9100 / 0.9097, 0.8713 / 0.8705, 0.7810 / 0.7756, 0.7810 / 0.7740, 1.6246 / 1.6153, 1.1024 / 1.1022.
+   Ours, strip model (row DJ8): cases 1-6 and 8 within 0.03 %. Not used: case 6 second layup (30 stacks against the stated 32: misprint);
+   case 7 (Fx tension): their 1.6246 / 1.6153 lie above our shear-only factor 1.6047 / 1.5946, which Eq. 25 does not allow with the stated
+   loads; with shear alone they are 1.2 % above ours (Gamma 1.20 / 1.24, the steep part of the beta_1 table: a smooth interpolation would
+   give their value). Galerkin model on the same layups (row DJ9): never below the strip model; ratio 1.001-1.125 for cases 1-6 and 8,
+   1.54 for case 7.
+5) Our FE as the independent check (row DJ6): plateEigQ, nine-node, Richardson on three meshes; Galerkin within 0.12 % for the T300
+   [0/90]2s plates (square shear, 2:1 Nx + Nxy) and 0.004 % for the classical isotropic square. Effects the search model leaves out, measured:
+   transverse shear deformation (isotropic, a/h = 50: FE 0.76 % lower) and D16 / D26 (T300 [+-45]4s square: Galerkin 22.83 against FE 22.58,
+   1.1 % high; FE the same for +Nxy and -Nxy here).
+6) Model behaviour found while testing (study/private/loShearStrip): Eq. 24 is not proportional in the load. Far from lambda = 1 it gives
+   very low factors (T300, 16 plies, 500 x 500 mm, Nx = -50, Nxy = 100 N/mm: strip 0.0155 against Galerkin 0.134): the strip model is an
+   option (opt.shearModel = 'strip') for reproducing the literature, not the default.

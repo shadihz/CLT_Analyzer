@@ -689,3 +689,13 @@ DH7,internal consistency,0,
 DH8,internal consistency,0,
 DH9,internal consistency,0,
 DI1,internal consistency,1,row text (NaN guard added after the mutation lever)
+DJ1,internal consistency,0,
+DJ2,internal consistency,0,
+DJ3,published analytic,0,
+DJ4,published analytic,1,rounding of the 3-digit table values allowed after the first run
+DJ5,internal consistency,0,
+DJ6,internal consistency,1,isotropic FE case made classical (stiff transverse shear) after the first run: shear deformation 0.76 % at a/h 50
+DJ7,internal consistency,0,
+DJ8,published analytic,1,case 7 excluded after the first run (printed factor above the shear-only factor; beta_1 interpolation not stated)
+DJ9,internal consistency,0,
+DJ10,internal consistency,0,added after the mutation lever
