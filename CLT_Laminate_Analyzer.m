@@ -1725,14 +1725,11 @@ applyScale();
         dc = cell(0,12); a_ = edA.Value; b_ = edB.Value;
         edge = @(ty,ri) makeCRow(ctypes{ty},cregions{ri},edgeXY(ri),typeFlags(ctypes{ty},orientG(edgeXY(ri))));
         pnt  = @(ty,x,y) makeCRow(ctypes{ty},cregions{5},[x y x y],typeFlags(ctypes{ty},'p'));
-        switch k
-            case 1, for ri = 1:4, dc(end+1,:) = edge(1,ri); end %#ok<AGROW>
-            case 2, for ri = 1:4, dc(end+1,:) = edge(3,ri); end %#ok<AGROW>
-            case 3, dc(end+1,:) = edge(4,1);
-            case 4, dc(end+1,:) = edge(1,1); dc(end+1,:) = edge(1,2);
-            case 5, dc(end+1,:) = edge(3,1); dc(end+1,:) = edge(1,2);
-            case 6
-                for xx = [0 a_], for yy = [0 b_], dc(end+1,:) = pnt(2,xx,yy); end, end %#ok<AGROW>
+        eds_ = {[1 1; 1 2; 1 3; 1 4],[3 1; 3 2; 3 3; 3 4],[4 1],[1 1; 1 2],[3 1; 1 2]};   % presets 1-5: rows [constraint type, edge]
+        if k == 6
+            for xx = [0 a_], for yy = [0 b_], dc(end+1,:) = pnt(2,xx,yy); end, end %#ok<AGROW>
+        elseif k >= 1 && k <= 5
+            for j_ = 1:size(eds_{k},1), dc(end+1,:) = edge(eds_{k}(j_,1),eds_{k}(j_,2)); end %#ok<AGROW>
         end
         tblC.Data = dc; S.selC = []; invalidatePlate();
     end
@@ -1796,6 +1793,14 @@ applyScale();
 
     function onGeoChange()
         if cbQuad.Value || cbMap.Value, cbTri.Value = false; end    % the four-sided plate or the exact mesh was switched on
+        syncOutlineSize();
+        syncEdgeConstraints();
+        invalidatePlate();
+        updateMeshInfo();
+    end
+
+    function syncOutlineSize()
+        % a, b follow the outline's bounding box while the four-sided plate or the free outline is on, and come back when it is off (onGeoChange)
         if cbQuad.Value || cbTri.Value                               % four-sided or free outline: a, b = bounding box; the mapped hole mesh is off
             if cbMap.Value, cbMap.Value = false; end
             if isempty(S.rectAB), S.rectAB = [edA.Value edB.Value]; end   % remember the rectangle, restored when the outline is switched off
@@ -1805,6 +1810,10 @@ applyScale();
             edA.Enable = 'on'; edB.Enable = 'on';
             if ~isempty(S.rectAB), edA.Value = S.rectAB(1); edB.Value = S.rectAB(2); S.rectAB = []; end
         end
+    end
+
+    function syncEdgeConstraints()
+        % edge constraints follow the plate edges: coordinates, and the DOF flags in the edge frame (onGeoChange)
         dc = tblC.Data;
         for r = 1:size(dc,1)
             ri = find(strcmp(cregions,dc{r,3}),1);
@@ -1814,8 +1823,6 @@ applyScale();
             end
         end
         tblC.Data = dc;
-        invalidatePlate();
-        updateMeshInfo();
     end
 
     function onEditC(~,ev)
@@ -2016,15 +2023,23 @@ applyScale();
         Pin = mergeStruct(Pin,readLoads(Pin.a,Pin.b));
         Pin = mergeStruct(Pin,readAnalysis());
         Pin.ABD = S.R.ABD; Pin.As = shearStiffness(S.R,S.L,shearK()); Pin.I = plateInertia(S.R,S.L,S.M);   % laminate
-        if ~Pin.mapOn && ~strcmp(ddMesh.Value,'manual')   % mesh advisor (roadmap B6): lines from the scenario, then refined to the error target
-            [Pin.xs,Pin.ys,S.meshWhy] = plateMeshAdvice(Pin,edGr.Value);
-            if strcmp(ddMesh.Value,'error')
-                if isempty(S.adapt), [Pa_,S.adapt] = plateMeshAdapt(Pin,edTarget.Value/100); S.adapt.xs = Pa_.xs; S.adapt.ys = Pa_.ys; end   % kept until the model changes
-                Pin.xs = S.adapt.xs; Pin.ys = S.adapt.ys; Pin.nx = numel(Pin.xs) - 1; Pin.ny = numel(Pin.ys) - 1;
-            end
-        end
+        if ~Pin.mapOn && ~strcmp(ddMesh.Value,'manual'), Pin = gridMeshAdvice(Pin); end   % mesh advisor (roadmap B6)
         ro_ = shearLaws(S.M); if ~isempty(ro_) && any(ro_(:,1) > 0), Pin.sec = struct('R',S.R,'L',S.L,'ro',ro_,'steps',10); end   % nonlinear in-plane shear in the plate (option 7, roadmap E9)
         Pin.order = ddOrder.Value;                        % element order of the quadrilateral meshes (roadmap B5)
+        Pin = generalMeshSetup(Pin);
+    end
+
+    function Pin = gridMeshAdvice(Pin)
+        % mesh advisor on the rectangular grid (roadmap B6): lines from the scenario, then refined to the error target (buildPlateInput)
+        [Pin.xs,Pin.ys,S.meshWhy] = plateMeshAdvice(Pin,edGr.Value);
+        if strcmp(ddMesh.Value,'error')
+            if isempty(S.adapt), [Pa_,S.adapt] = plateMeshAdapt(Pin,edTarget.Value/100); S.adapt.xs = Pa_.xs; S.adapt.ys = Pa_.ys; end   % kept until the model changes
+            Pin.xs = S.adapt.xs; Pin.ys = S.adapt.ys; Pin.nx = numel(Pin.xs) - 1; Pin.ny = numel(Pin.ys) - 1;
+        end
+    end
+
+    function Pin = generalMeshSetup(Pin)
+        % scenario rules (X62) or the error-target mesh (roadmap X7 / X53) on the general meshes (buildPlateInput)
         if (Pin.triOn || Pin.quadOn) && strcmp(ddMesh.Value,'scenario'), [Pin,S.meshWhy] = plateScenarioQ(Pin,edGr.Value); end   % scenario rules on the general meshes (X62)
         if Pin.mapOn && strcmp(ddMesh.Value,'error')      % error-target mesh on the general meshes (roadmap X7 / X53): kept until the model changes
             if isempty(S.adapt), [S.adapt.P,ad_] = plateMeshAdaptQ(Pin,edTarget.Value/100); S.adapt.lines = ad_.lines; end
@@ -2107,28 +2122,8 @@ applyScale();
         auto_ = ~strcmp(ddMesh.Value,'manual'); grid_ = ~cbQuad.Value && ~cbMap.Value && ~cbTri.Value;
         edTarget.Enable = strcmp(ddMesh.Value,'error');
         ddGx.Enable = ~(auto_ && grid_); ddGy.Enable = ddGx.Enable;
-        if auto_ && grid_
-            lblMesh.Text = sprintf('Auto mesh (%s): the node lines are placed at SOLVE PLATE, starting from %d x %d elements; the report lists them.',ddMesh.Value,round(edNx.Value),round(edNy.Value));
-            lblMesh.FontColor = [0.25 0.25 0.25]; return;
-        end
-        if ~grid_ && strcmp(ddMesh.Value,'error')               % general meshes (roadmap X7 / X53)
-            lblMesh.Text = sprintf('Auto mesh (error target %g %%): the mesh set below is the start mesh; SOLVE PLATE adapts it (the report lists the rounds).',edTarget.Value);
-            lblMesh.FontColor = [0.25 0.25 0.25]; return;
-        end
-        if cbTri.Value                                           % free outline (roadmap X51): the triangle count follows from h at SOLVE PLATE
-            lblMesh.Text = sprintf('Free outline: triangle mesh, element size %g mm, %s (about %d elements; the grid above is not used).',edTriH.Value,ternary(ddTri.Value == 1,'MITC3+','MITC3'),round(2.3*triArea()/edTriH.Value^2));
-            lblMesh.FontColor = [0.25 0.25 0.25]; return;
-        end
-        if cbQuad.Value
-            lblMesh.Text = sprintf('Quadrilateral outline: %d x %d = %d elements, %d DOF (uniform; grading and the grid snap are not used).',round(edNx.Value),round(edNy.Value),round(edNx.Value)*round(edNy.Value),5*(round(edNx.Value) + 1)*(round(edNy.Value) + 1));
-            lblMesh.FontColor = [0.25 0.25 0.25]; return;
-        end
-        if cbMap.Value
-            around_ = 2*(round(edMn1.Value) + round(edMn2.Value)); dcu = tblCut.Data; isN_ = size(dcu,1) == 1 && startsWith(dcu{1,2},'V-notch');
-            if isN_, around_ = 2*round(edMn1.Value) + round(edMn2.Value); end
-            lblMesh.Text = sprintf('Mapped mesh: %d elements, %d DOF (the grid above, nx and ny, is not used while the mapped mesh is on).',around_*round(edMnr.Value),5*(around_ + isN_)*(round(edMnr.Value) + 1));
-            lblMesh.FontColor = [0.25 0.25 0.25]; return;
-        end
+        t_ = specialMeshText(auto_,grid_);
+        if ~isempty(t_), lblMesh.Text = t_; lblMesh.FontColor = [0.25 0.25 0.25]; return; end
         [xs,ys] = gridLines(); nx = numel(xs) - 1; ny = numel(ys) - 1; dxv = diff(xs); dyv = diff(ys);
         ar = max(max(dxv)/min(dyv),max(dyv)/min(dxv));
         t = sprintf('%d x %d = %d elements, %d DOF | element size x %.3g..%.3g mm, y %.3g..%.3g mm | max aspect ratio %.1f', ...
@@ -2140,6 +2135,29 @@ applyScale();
             lblMesh.FontColor = [0.25 0.25 0.25];
         end
         lblMesh.Text = t;
+    end
+
+    function t_ = specialMeshText(auto_,grid_)
+        % mesh summary of the auto modes, the free outline, the four-sided plate and the mapped mesh; '' for the manual grid (updateMeshInfo)
+        t_ = '';
+        if auto_ && grid_
+            t_ = sprintf('Auto mesh (%s): the node lines are placed at SOLVE PLATE, starting from %d x %d elements; the report lists them.',ddMesh.Value,round(edNx.Value),round(edNy.Value));
+        elseif ~grid_ && strcmp(ddMesh.Value,'error')           % general meshes (roadmap X7 / X53)
+            t_ = sprintf('Auto mesh (error target %g %%): the mesh set below is the start mesh; SOLVE PLATE adapts it (the report lists the rounds).',edTarget.Value);
+        elseif cbTri.Value                                       % free outline (roadmap X51): the triangle count follows from h at SOLVE PLATE
+            t_ = sprintf('Free outline: triangle mesh, element size %g mm, %s (about %d elements; the grid above is not used).',edTriH.Value,ternary(ddTri.Value == 1,'MITC3+','MITC3'),round(2.3*triArea()/edTriH.Value^2));
+        elseif cbQuad.Value
+            t_ = sprintf('Quadrilateral outline: %d x %d = %d elements, %d DOF (uniform; grading and the grid snap are not used).',round(edNx.Value),round(edNy.Value),round(edNx.Value)*round(edNy.Value),5*(round(edNx.Value) + 1)*(round(edNy.Value) + 1));
+        elseif cbMap.Value
+            t_ = mappedMeshText();
+        end
+    end
+
+    function t_ = mappedMeshText()
+        % mesh summary of the mapped hole / notch mesh (specialMeshText)
+        around_ = 2*(round(edMn1.Value) + round(edMn2.Value)); dcu = tblCut.Data; isN_ = size(dcu,1) == 1 && startsWith(dcu{1,2},'V-notch');
+        if isN_, around_ = 2*round(edMn1.Value) + round(edMn2.Value); end
+        t_ = sprintf('Mapped mesh: %d elements, %d DOF (the grid above, nx and ny, is not used while the mapped mesh is on).',around_*round(edMnr.Value),5*(around_ + isN_)*(round(edMnr.Value) + 1));
     end
 
     function Res = plateRun(Pin)
@@ -2387,6 +2405,31 @@ applyScale();
 
     function showConvergence(cv)
         % report in the text area and a two-panel figure (trend, estimated error)
+        txtPl.Value = convText(cv); nq = size(cv.val,1);
+        fh = figure('Name','Mesh convergence','NumberTitle','off','Position',figPos(900,420));
+        tl = tiledlayout(fh,1,2,'TileSpacing','compact'); cols = lines(nq);
+        ax1 = nexttile(tl); hold(ax1,'on');
+        for k = 1:nq, plot(ax1,cv.h,cv.val(k,:)/cv.val(k,end),'-o','Color',cols(k,:),'LineWidth',1.5,'DisplayName',cv.name{k}); end
+        set(ax1,'XScale','log'); grid(ax1,'on'); xlabel(ax1,'mean element size [mm]'); ylabel(ax1,'value / value on the finest mesh');
+        title(ax1,'trend with mesh refinement'); legend(ax1,'Location','southwest');
+        ax2 = nexttile(tl); hold(ax2,'on'); anyEst = false;
+        for k = 1:nq
+            if cv.est(k).ok && cv.est(k).err > 0
+                er = abs(cv.val(k,:) - cv.est(k).fext)/abs(cv.est(k).fext); er(er == 0) = NaN; anyEst = true;
+                plot(ax2,cv.h,er,'-o','Color',cols(k,:),'LineWidth',1.5,'DisplayName',cv.name{k});
+            end
+        end
+        if anyEst
+            set(ax2,'XScale','log','YScale','log'); yline(ax2,0.02,'k--','2 %','HandleVisibility','off'); yline(ax2,0.05,'k:','5 %','HandleVisibility','off');
+            legend(ax2,'Location','northwest');
+        else
+            text(ax2,0.5,0.5,'no Richardson estimate (sequences not monotone)','Units','normalized','HorizontalAlignment','center');
+        end
+        grid(ax2,'on'); xlabel(ax2,'mean element size [mm]'); ylabel(ax2,'estimated relative error'); title(ax2,'Richardson error estimate');
+    end
+
+    function o = convText(cv)
+        % report lines of the mesh convergence study (showConvergence)
         o = {}; nq = size(cv.val,1);
         o{end+1} = sprintf('MESH CONVERGENCE STUDY (static, element splitting x%s)',strjoin(string(cv.mult),', x'));
         o{end+1} = sprintf('meshes %s | elements %s | DOF %s | solve time %.1f s',strjoin(compose('%dx%d',[cv.nx' cv.ny']),'  '), ...
@@ -2411,27 +2454,6 @@ applyScale();
         o{end+1} = 'Accuracy policy: global quantities (deflection, energy) within 2 %, local stresses within 5 % away from singularities.';
         o{end+1} = 'A failure index at a clamped edge, point load, point support or re-entrant corner may never converge: do not quote it.';
         o{end+1} = 'This study covers the DISCRETISATION error only; model-form errors (linear theory, first-order shear, first-ply failure) are separate.';
-        txtPl.Value = o;
-        fh = figure('Name','Mesh convergence','NumberTitle','off','Position',figPos(900,420));
-        tl = tiledlayout(fh,1,2,'TileSpacing','compact'); cols = lines(nq);
-        ax1 = nexttile(tl); hold(ax1,'on');
-        for k = 1:nq, plot(ax1,cv.h,cv.val(k,:)/cv.val(k,end),'-o','Color',cols(k,:),'LineWidth',1.5,'DisplayName',cv.name{k}); end
-        set(ax1,'XScale','log'); grid(ax1,'on'); xlabel(ax1,'mean element size [mm]'); ylabel(ax1,'value / value on the finest mesh');
-        title(ax1,'trend with mesh refinement'); legend(ax1,'Location','southwest');
-        ax2 = nexttile(tl); hold(ax2,'on'); anyEst = false;
-        for k = 1:nq
-            if cv.est(k).ok && cv.est(k).err > 0
-                er = abs(cv.val(k,:) - cv.est(k).fext)/abs(cv.est(k).fext); er(er == 0) = NaN; anyEst = true;
-                plot(ax2,cv.h,er,'-o','Color',cols(k,:),'LineWidth',1.5,'DisplayName',cv.name{k});
-            end
-        end
-        if anyEst
-            set(ax2,'XScale','log','YScale','log'); yline(ax2,0.02,'k--','2 %','HandleVisibility','off'); yline(ax2,0.05,'k:','5 %','HandleVisibility','off');
-            legend(ax2,'Location','northwest');
-        else
-            text(ax2,0.5,0.5,'no Richardson estimate (sequences not monotone)','Units','normalized','HorizontalAlignment','center');
-        end
-        grid(ax2,'on'); xlabel(ax2,'mean element size [mm]'); ylabel(ax2,'estimated relative error'); title(ax2,'Richardson error estimate');
     end
 
     function runBuckling()
@@ -3284,13 +3306,18 @@ end
             edP.Value = in.plate.p; cbPHT.Value = logical(in.plate.hygro); cbStab.Value = logical(in.plate.stab);
             if isfield(in.plate,'notched'), edNs0.Value = in.plate.notched(1); edNd0.Value = in.plate.notched(2); edNa0.Value = in.plate.notched(3); edCW.Value = in.plate.contact; cbEqShear.Value = logical(in.plate.eqShear); else, edNs0.Value = 0; edCW.Value = 0; cbEqShear.Value = false; end   % older models
             if isfield(in.plate,'theory'), ddTheory.Value = in.plate.theory; else, ddTheory.Value = 'fsdt'; end   % old models: first-order shear theory
+            apPlateMesh(in);
+            S.rectAB = []; if cbQuad.Value || cbTri.Value, edA.Enable = 'off'; edB.Enable = 'off'; else, edA.Enable = 'on'; edB.Enable = 'on'; end   % a loaded model brings its own a, b
+    end
+
+    function apPlateMesh(in)
+        % mesh settings of a model (older models: defaults for the newer inputs) (apPlate)
             ddOrder.Value = 4; if isfield(in.plate,'order'), ddOrder.Value = in.plate.order; end   % old models: 4-node elements
             if isfield(in.plate,'mesh'), ddMesh.Value = in.plate.mesh; edTarget.Value = in.plate.target; else, ddMesh.Value = 'manual'; end   % old models: manual mesh
             if isfield(in.plate,'gx'), ddGx.Value = in.plate.gx; ddGy.Value = in.plate.gy; edGr.Value = in.plate.gr; else, ddGx.Value = 'uniform'; ddGy.Value = 'uniform'; end   % old models: uniform mesh
             if isfield(in.plate,'map'), cbMap.Value = logical(in.plate.map(1)); edMn1.Value = in.plate.map(2); edMn2.Value = in.plate.map(3); edMnr.Value = in.plate.map(4); edMgr.Value = in.plate.map(5); else, cbMap.Value = false; end   % old models: standard mesh
             if isfield(in.plate,'quad'), q_ = in.plate.quad; cbQuad.Value = logical(q_(1)); edQ2x.Value = q_(2); edQ2y.Value = q_(3); edQ3x.Value = q_(4); edQ3y.Value = q_(5); edQ4x.Value = q_(6); edQ4y.Value = q_(7); else, cbQuad.Value = false; end
             if isfield(in.plate,'tri'), cbTri.Value = logical(in.plate.tri(1)); edTriH.Value = in.plate.tri(2); ddTri.Value = in.plate.tri(3); tblOut.Data = in.plate.outline; else, cbTri.Value = false; end   % models before X51: no free outline
-            S.rectAB = []; if cbQuad.Value || cbTri.Value, edA.Enable = 'off'; edB.Enable = 'off'; else, edA.Enable = 'on'; edB.Enable = 'on'; end   % a loaded model brings its own a, b
     end
 
     function apReproduce(m)
