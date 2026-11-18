@@ -2879,13 +2879,20 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
 
     function [x,y] = clickSnap(x,y,mode)
         % snap the click: point constraints on the quadrilateral mesh to a node, otherwise to the grid when asked (onPlateClick)
-        if cbQuad.Value && mode == 2                                  % point constraints must lie on a mesh node
-            mq_ = plateSkewMesh(quadCorners(),linspace(0,1,round(edNx.Value) + 1),linspace(0,1,round(edNy.Value) + 1));
-            [~,iq_] = min(hypot(mq_.X(:,1) - x,mq_.X(:,2) - y)); x = mq_.X(iq_,1); y = mq_.X(iq_,2);
-        elseif cbTri.Value && mode == 2                              % free outline: point constraints on a node of the triangle mesh
-            try, mt_ = triPreviewMesh(); [~,iq_] = min(hypot(mt_.X(:,1) - x,mt_.X(:,2) - y)); x = mt_.X(iq_,1); y = mt_.X(iq_,2); catch, end
+        if mode == 2 && (cbQuad.Value || cbTri.Value)                % point constraints must lie on a mesh node
+            [x,y] = snapToMesh(x,y);
         elseif mode ~= 3 && cbSnap.Value && ~cbQuad.Value && ~cbTri.Value
             [gxs,gys] = gridLines(); [~,ixs] = min(abs(gxs-x)); [~,iys] = min(abs(gys-y)); x = gxs(ixs); y = gys(iys);
+        end
+    end
+
+    function [x,y] = snapToMesh(x,y)
+        % a point constraint moves to the nearest node of the four-sided plate's mesh or of the free outline's triangle mesh (clickSnap)
+        if cbQuad.Value
+            mq_ = plateSkewMesh(quadCorners(),linspace(0,1,round(edNx.Value) + 1),linspace(0,1,round(edNy.Value) + 1));
+            [~,iq_] = min(hypot(mq_.X(:,1) - x,mq_.X(:,2) - y)); x = mq_.X(iq_,1); y = mq_.X(iq_,2);
+        else                                                         % free outline: point constraints on a node of the triangle mesh
+            try, mt_ = triPreviewMesh(); [~,iq_] = min(hypot(mt_.X(:,1) - x,mt_.X(:,2) - y)); x = mt_.X(iq_,1); y = mt_.X(iq_,2); catch, end
         end
     end
 
@@ -2910,20 +2917,7 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
 
     function o = ptQuadHeader(Res,Rec)
         % model line of a quadrilateral-mesh result and the largest tangential resultant at the hole / notch edge (showPlateText)
-        o = {};
-        if isfield(Res,'notch')
-            o{end+1} = sprintf('Plate %g x %g mm with a V-notch (root at %g, %g; opening %g deg; root radius %g), MAPPED mesh: %d quadrilateral elements, %d DOF, minimum element angle %.1f deg, FSDT/MITC4, solve %.2f s', ...
-                Res.a,Res.b,Res.notch,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.tt);
-        elseif isfield(Res,'tri') && Res.tri
-            o{end+1} = sprintf('Free outline (bounding box %g x %g mm), TRIANGLE mesh: %d elements (%s), %d DOF, element angles %.1f..%.1f deg, FSDT, solve %.2f s', ...
-                Res.a,Res.b,Res.mesh.E,ternary(isfield(Res.mesh,'plus') && Res.mesh.plus,'MITC3+','MITC3'),Res.nd,Res.quality.minAngle,Res.quality.maxAngle,Res.tt);
-        elseif isempty(Res.hole)
-            o{end+1} = sprintf('Quadrilateral plate (bounding box %g x %g mm): %d quadrilateral elements, %d DOF, element angles %.1f..%.1f deg, FSDT/MITC4, solve %.2f s', ...
-                Res.a,Res.b,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.quality.maxAngle,Res.tt);
-        else
-            o{end+1} = sprintf('Plate %g x %g mm with a circular hole (centre %g, %g; radius %g), MAPPED mesh: %d quadrilateral elements, %d DOF, minimum element angle %.1f deg, FSDT/MITC4, solve %.2f s', ...
-                Res.a,Res.b,Res.hole,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.tt);
-        end
+        o = {quadModelLine(Res)};
         if isfield(Res.mesh,'nr') && all(isfinite(Rec.Nx))
             [Nt_,xr_,yr_] = plateRimStress(Res,Rec); [Ntm_,ir_] = max(abs(Nt_));
             if Ntm_ > 1e-9, o{end+1} = sprintf('Edge of the hole / notch: largest tangential membrane resultant |N_t| = %.4g N/mm (mean stress %.4g MPa) at (%.2f, %.2f), extrapolated to the edge. Divide by your nominal resultant for Kt.',Ntm_,Ntm_/S.R.h,xr_(ir_),yr_(ir_)); end   % zero in pure bending
@@ -2931,6 +2925,23 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         if ~isempty(S.adapt), o = [o S.adapt.lines];
         elseif strcmp(ddMesh.Value,'scenario') && ~isempty(S.meshWhy), o{end+1} = ['Mesh advisor (scenario rules) on the general mesh, graded toward: ' strjoin(S.meshWhy,'; ')];
         elseif strcmp(ddMesh.Value,'scenario'), o{end+1} = 'Mesh advisor (scenario rules) works on the rectangular grid only: the mesh as set is used (choose auto: error target).';
+        end
+    end
+
+    function o = quadModelLine(Res)
+        % model line of a quadrilateral-mesh result: V-notch, free outline, four-sided plate or circular hole (ptQuadHeader)
+        if isfield(Res,'notch')
+            o = sprintf('Plate %g x %g mm with a V-notch (root at %g, %g; opening %g deg; root radius %g), MAPPED mesh: %d quadrilateral elements, %d DOF, minimum element angle %.1f deg, FSDT/MITC4, solve %.2f s', ...
+                Res.a,Res.b,Res.notch,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.tt);
+        elseif isfield(Res,'tri') && Res.tri
+            o = sprintf('Free outline (bounding box %g x %g mm), TRIANGLE mesh: %d elements (%s), %d DOF, element angles %.1f..%.1f deg, FSDT, solve %.2f s', ...
+                Res.a,Res.b,Res.mesh.E,ternary(isfield(Res.mesh,'plus') && Res.mesh.plus,'MITC3+','MITC3'),Res.nd,Res.quality.minAngle,Res.quality.maxAngle,Res.tt);
+        elseif isempty(Res.hole)
+            o = sprintf('Quadrilateral plate (bounding box %g x %g mm): %d quadrilateral elements, %d DOF, element angles %.1f..%.1f deg, FSDT/MITC4, solve %.2f s', ...
+                Res.a,Res.b,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.quality.maxAngle,Res.tt);
+        else
+            o = sprintf('Plate %g x %g mm with a circular hole (centre %g, %g; radius %g), MAPPED mesh: %d quadrilateral elements, %d DOF, minimum element angle %.1f deg, FSDT/MITC4, solve %.2f s', ...
+                Res.a,Res.b,Res.hole,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.tt);
         end
     end
 
@@ -3497,7 +3508,19 @@ end
         % animation (roadmap C3) in the 3D view: a vibration mode oscillates, a buckling mode grows, a static result is ramped up
         frames = {}; isMode = ddField.Value == 22 && ~isempty(S.eig);
         if ~isMode && isempty(S.plt), plStatus.Text = 'Animation: solve the plate or run Natural frequencies / Buckling first.'; plStatus.FontColor = [0.75 0 0]; return; end
-        n = round(edAnimN.Value); note = '';
+        [vals,nl,note] = animPlan(isMode,round(edAnimN.Value));
+        S.animStop = false; hf = [];
+        if record, hf = figure('Visible','off','Position',[0 0 900 600],'Color','w'); S.animAx = axes(hf); end
+        drawDeformed(); lim = axis(drawAxes());                      % limits of the full result, kept for every frame so the view does not jump
+        [frames,k,note] = animLoop(vals,nl,lim,record,note);
+        if ~isempty(hf), delete(hf); end
+        S.animF = 1; S.animRes = []; S.animAx = []; drawDeformed();   % back to the full result, in the app
+        plStatus.Text = sprintf('Animation: %d frames%s.',k,note); plStatus.FontColor = [0 0.5 0];
+    end
+
+    function [vals,nl,note] = animPlan(isMode,n)
+        % frame values of playAnim: mode factors, times (transient), load steps (large deflection) or a linear ramp; nl: frames are stored states
+        note = '';
         if isMode
             kinds = {'grow','mode'}; Fr = plateAnimFrames(kinds{1 + strcmp(S.eig.kind,'modal')},n); vals = Fr.f; nl = false;
         elseif isfield(S.plt,'trans')                              % transient (roadmap E7): frames are times, states from plateAtStep
@@ -3508,9 +3531,11 @@ end
             Fr = plateAnimFrames('grow',n); vals = Fr.f; nl = false;
             if isfield(S.plt,'nl'), note = ' (no stored load steps in this result: linear ramp; solve again for the real steps)'; end
         end
-        S.animStop = false; k = 0; hf = [];
-        if record, hf = figure('Visible','off','Position',[0 0 900 600],'Color','w'); S.animAx = axes(hf); end
-        drawDeformed(); lim = axis(drawAxes());                      % limits of the full result, kept for every frame so the view does not jump
+    end
+
+    function [frames,k,note] = animLoop(vals,nl,lim,record,note)
+        % draws the frames of playAnim (k = frames drawn; a failing frame stops the loop with a note); hf is playAnim's recording figure
+        frames = {}; k = 0;
         try
             for k = 1:numel(vals)
                 if S.animStop, break; end
@@ -3521,9 +3546,6 @@ end
         catch ME
             note = [' - stopped: ' ME.message];
         end
-        if ~isempty(hf), delete(hf); end
-        S.animF = 1; S.animRes = []; S.animAx = []; drawDeformed();   % back to the full result, in the app
-        plStatus.Text = sprintf('Animation: %d frames%s.',k,note); plStatus.FontColor = [0 0.5 0];
     end
 
     function ax = drawAxes()
@@ -3550,41 +3572,20 @@ end
     function drawSolid(f)
         % real thickness (roadmap C2): one layer per ply, walls on the free edges and on the cut; colour by ply, fibre angle or field
         ax = drawAxes(); Res = S.plt; n = numel(S.L.t); N = numel(Res.X); s = plateDeformScale(Res,edScale3.Value);
-        isCore = S.R.Me.Ez(S.L.mat(:)) > 0; td = S.L.t(:); cf = 1;
-        if edExag.Value == 0 && any(isCore)                     % auto, sandwich: the core is drawn as thick as the faces together, else the faces are hairlines
-            cf = min(1,sum(td(~isCore))/sum(td(isCore))); td(isCore) = cf*td(isCore);
-        end
-        ex = edExag.Value; if ex == 0, ex = max(1,0.05*max(Res.a,Res.b)/sum(td)); end   % auto: the thickness shows as 5 % of the plate size
+        isCore = S.R.Me.Ez(S.L.mat(:)) > 0; [td,cf,ex] = solidThickness(Res,isCore);
         cut = cutNow();
         Rd = Res; if ~isempty(S.animRes), Rd = S.animRes; end; Sd = plateSolid(Rd,S.R,struct('scale',s*S.animF,'cut',cut,'zDraw',ex*(S.R.z(1) + [0; cumsum(td)]))); V = Sd.V; F = Sd.F;
         if ~any(~Sd.wall), text(ax,0.5,0.5,'Nothing is left after the cut: move the cut position.','Units','normalized','HorizontalAlignment','center'); title(ax,'Real thickness'); return; end
         if isfield(Res,'quad') && Res.quad, nodal = @(v) reshape(plateSPR(Res.mesh,v(:)),[],1); else, nodal = @(v) reshape(elem2node(v,Res.nx,Res.ny),[],1); end
         ttl = sprintf('thickness x %.3g, displ. x %.3g',ex,s); if cf < 1, ttl = sprintf('%s, core drawn x %.2g',ttl,cf); end
         if ddSolidCol.Value == 1
-            patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',Sd.ply,'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
-            cm = lines(7); if n > 7, cm = turbo(n); else, cm = cm(1:n,:); end; cm(isCore,:) = 0.75;   % one colour per ply (lines has only 7), the core grey
-            colormap(ax,cm); clim(ax,[0.5 n + 0.5]); cb = colorbar(ax); cb.Ticks = 1:n; cb.Label.String = 'ply (1 = bottom)'; ttl = ['Plies | ' ttl];
+            ttl = solidPlyColour(ax,F,V,Sd,isCore,n,ttl);
         elseif ddSolidCol.Value == 2
             Ca = cell2mat(arrayfun(@(k) angColor(S.L.th(k)),Sd.ply,'UniformOutput',false)); Ca(isCore(Sd.ply),:) = 0.75;   % a core has no fibre angle
             patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',Ca,'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
             ttl = ['Fibre angle (colour as the ply stack, core grey) | ' ttl];
         else
-            if any(f == 12:18)                                  % through-thickness field: each ply its own bottom and top value, the top face at the chosen z
-                C = zeros(size(V,1),1); zi = S.R.z;
-                for k = 1:n
-                    C((2*k - 2)*N + (1:N)) = nodal(plateFieldAtZ(S.rec,S.R,f,zi(k),k)); C((2*k - 1)*N + (1:N)) = nodal(plateFieldAtZ(S.rec,S.R,f,zi(k + 1),k));
-                end
-                zc = zi(end); if ~isempty(edSolidZ.Value), zc = min(max(edSolidZ.Value,zi(1)),zi(end)); end; nt = nnz(~Sd.wall)/2;
-                V = [V; V(end - N + 1:end,:)]; F(1:nt,:) = F(1:nt,:) + N; C = [C; nodal(plateFieldAtZ(S.rec,S.R,f,zc))];
-                info = plateFieldInfo(f); ttl = sprintf('%s through the plies, top at z = %.3g mm | %s',info.name,zc,ttl);
-            else                                                % no variation through the thickness here
-                if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Cn = flds{f}(:); else, Cn = nodal(elemField(f)); end
-                C = Cn(Sd.node); ttl = sprintf('%s (same at every depth) | %s',fieldTitle(f),ttl);
-            end
-            patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',C,'FaceColor','interp','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
-            lim = fieldLimits(f,C); if ~(lim(2) > lim(1)), lim = lim(1) + [-1 1]; end
-            nb = 256; if chkBands.Value, nb = 12; end
-            info = plateFieldInfo(f); colormap(ax,feval(fieldColormap(f),nb)); clim(ax,lim); cb = colorbar(ax); cb.Label.String = sprintf('%s [%s]',info.name,info.unit); cb.Label.Interpreter = 'none';
+            ttl = solidFieldColour(ax,f,Res,Sd,V,F,N,n,nodal,ttl);
         end
         ax.CameraUpVector = [0 0 1]; applyView(ax); daspect(ax,[1 1 1]); grid(ax,'on'); box(ax,'on');
         ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
@@ -3592,20 +3593,47 @@ end
         title(ax,strsplit(ttl,' | '),'Interpreter','none');                % two lines: the panel is narrow
     end
 
+    function [td,cf,ex] = solidThickness(Res,isCore)
+        % drawn ply thicknesses, core factor and thickness exaggeration of the real-thickness view (drawSolid)
+        td = S.L.t(:); cf = 1;
+        if edExag.Value == 0 && any(isCore)                     % auto, sandwich: the core is drawn as thick as the faces together, else the faces are hairlines
+            cf = min(1,sum(td(~isCore))/sum(td(isCore))); td(isCore) = cf*td(isCore);
+        end
+        ex = edExag.Value; if ex == 0, ex = max(1,0.05*max(Res.a,Res.b)/sum(td)); end   % auto: the thickness shows as 5 % of the plate size
+    end
+
+    function ttl = solidPlyColour(ax,F,V,Sd,isCore,n,ttl)
+        % real-thickness view coloured by ply, the core grey (drawSolid)
+        patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',Sd.ply,'FaceColor','flat','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
+        cm = lines(7); if n > 7, cm = turbo(n); else, cm = cm(1:n,:); end; cm(isCore,:) = 0.75;   % one colour per ply (lines has only 7), the core grey
+        colormap(ax,cm); clim(ax,[0.5 n + 0.5]); cb = colorbar(ax); cb.Ticks = 1:n; cb.Label.String = 'ply (1 = bottom)'; ttl = ['Plies | ' ttl];
+    end
+
+    function ttl = solidFieldColour(ax,f,Res,Sd,V,F,N,n,nodal,ttl)
+        % real-thickness view coloured by field f: per ply through the thickness (fields 12-18) or the same at every depth (drawSolid)
+        if any(f == 12:18)                                  % through-thickness field: each ply its own bottom and top value, the top face at the chosen z
+            C = zeros(size(V,1),1); zi = S.R.z;
+            for k = 1:n
+                C((2*k - 2)*N + (1:N)) = nodal(plateFieldAtZ(S.rec,S.R,f,zi(k),k)); C((2*k - 1)*N + (1:N)) = nodal(plateFieldAtZ(S.rec,S.R,f,zi(k + 1),k));
+            end
+            zc = zi(end); if ~isempty(edSolidZ.Value), zc = min(max(edSolidZ.Value,zi(1)),zi(end)); end; nt = nnz(~Sd.wall)/2;
+            V = [V; V(end - N + 1:end,:)]; F(1:nt,:) = F(1:nt,:) + N; C = [C; nodal(plateFieldAtZ(S.rec,S.R,f,zc))];
+            info = plateFieldInfo(f); ttl = sprintf('%s through the plies, top at z = %.3g mm | %s',info.name,zc,ttl);
+        else                                                % no variation through the thickness here
+            if f <= 5, flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Cn = flds{f}(:); else, Cn = nodal(elemField(f)); end
+            C = Cn(Sd.node); ttl = sprintf('%s (same at every depth) | %s',fieldTitle(f),ttl);
+        end
+        patch(ax,'Faces',F,'Vertices',V,'FaceVertexCData',C,'FaceColor','interp','EdgeColor',[.3 .3 .3],'EdgeAlpha',0.2);
+        lim = fieldLimits(f,C); if ~(lim(2) > lim(1)), lim = lim(1) + [-1 1]; end
+        nb = 256; if chkBands.Value, nb = 12; end
+        info = plateFieldInfo(f); colormap(ax,feval(fieldColormap(f),nb)); clim(ax,lim); cb = colorbar(ax); cb.Label.String = sprintf('%s [%s]',info.name,info.unit); cb.Label.Interpreter = 'none';
+    end
+
     function drawDeformed()
         % 3D height map of the SAME field that is selected in the "Show" list
-        if ddView3p.Value == 5 && isempty(S.animAx), S.view3Keep = axPl3.View; end   % keep mine: remember a rotation by hand before redrawing
-        ax = drawAxes(); cla(ax); try, colorbar(ax,'off'); catch, end %#ok<NOCOMMA>
-        ax.XLimMode = 'auto'; ax.YLimMode = 'auto'; ax.ZLimMode = 'auto'; daspect(ax,'auto'); try, legend(ax,'off'); catch, end %#ok<NOCOMMA>
+        ax = resetAxes3();
         f = ddField.Value;
-        if f == 22 && ~isempty(S.eig)
-            Eg = S.eig; ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
-            eigDraw(ax,S.animF,false);
-            colormap(ax,'jet'); clim(ax,[-1 1]); zlim(ax,[-1.1 1.1]); colorbar(ax);
-            applyView(ax); grid(ax,'on'); box(ax,'on');
-            xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'normalised mode shape [-]');
-            title(ax,Eg.titles{ddEig.Value},'Interpreter','none'); return;
-        end
+        if f == 22 && ~isempty(S.eig), drawEigMode(ax); return; end
         if isempty(S.plt)
             text(ax,0.5,0.5,'Solve the plate to see the 3D map of the selected field','Units','normalized','HorizontalAlignment','center');
             ax.XTick = []; ax.YTick = []; ax.ZTick = []; title(ax,'3D field map'); return;
@@ -3613,7 +3641,37 @@ end
         if f == 22, f = 1; end
         if ddView3.Value == 1, drawTrueDeformed(f); return; end
         if ddView3.Value == 3, drawSolid(f); return; end
-        Res = S.plt; info = plateFieldInfo(f); quadRes = isfield(Res,'quad') && Res.quad;
+        Res = S.plt; info = plateFieldInfo(f);
+        [Z,lim] = heightMapZ(f,Res);
+        ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
+        patch(ax,'Faces',Res.nodes(plateClipMask(Res,cutNow()),:),'Vertices',[Res.X(:) Res.Y(:) Z(:)],'FaceVertexCData',Z(:),'FaceColor','interp','EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);   % patch on every mesh, so the cut applies
+        colormap(ax,fieldColormap(f)); clim(ax,lim); zlim(ax,lim); colorbar(ax);
+        applyView(ax); grid(ax,'on'); box(ax,'on');
+        xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,sprintf('%s [%s]',info.name,info.unit),'Interpreter','none');
+        tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ nodalNote(Res)]; end
+        title(ax,tt_,'Interpreter','none');
+    end
+
+    function ax = resetAxes3()
+        % the 3D view cleared for a redraw (drawDeformed)
+        if ddView3p.Value == 5 && isempty(S.animAx), S.view3Keep = axPl3.View; end   % keep mine: remember a rotation by hand before redrawing
+        ax = drawAxes(); cla(ax); try, colorbar(ax,'off'); catch, end %#ok<NOCOMMA>
+        ax.XLimMode = 'auto'; ax.YLimMode = 'auto'; ax.ZLimMode = 'auto'; daspect(ax,'auto'); try, legend(ax,'off'); catch, end %#ok<NOCOMMA>
+    end
+
+    function drawEigMode(ax)
+        % normalised mode shape in the 3D view (drawDeformed)
+        Eg = S.eig; ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
+        eigDraw(ax,S.animF,false);
+        colormap(ax,'jet'); clim(ax,[-1 1]); zlim(ax,[-1.1 1.1]); colorbar(ax);
+        applyView(ax); grid(ax,'on'); box(ax,'on');
+        xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,'normalised mode shape [-]');
+        title(ax,Eg.titles{ddEig.Value},'Interpreter','none');
+    end
+
+    function [Z,lim] = heightMapZ(f,Res)
+        % nodal values of field f for the height map and their colour limits; an animation frame scales or replaces a displacement (drawDeformed)
+        quadRes = isfield(Res,'quad') && Res.quad;
         if f <= 5
             flds = {Res.w,Res.u,Res.v,Res.bx,Res.by}; Z = flds{f};
         elseif quadRes
@@ -3623,13 +3681,6 @@ end
         end
         lim = fieldLimits(f,Z);
         if f <= 5, Z = S.animF*Z; if ~isempty(S.animRes), fn_ = {'w','u','v','bx','by'}; Z = S.animRes.(fn_{f}); end, end   % animation frame, axes of the full result
-        ax.XTickMode = 'auto'; ax.YTickMode = 'auto'; ax.ZTickMode = 'auto';
-        patch(ax,'Faces',Res.nodes(plateClipMask(Res,cutNow()),:),'Vertices',[Res.X(:) Res.Y(:) Z(:)],'FaceVertexCData',Z(:),'FaceColor','interp','EdgeColor',[.5 .5 .5],'EdgeAlpha',0.3);   % patch on every mesh, so the cut applies
-        colormap(ax,fieldColormap(f)); clim(ax,lim); zlim(ax,lim); colorbar(ax);
-        applyView(ax); grid(ax,'on'); box(ax,'on');
-        xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); zlabel(ax,sprintf('%s [%s]',info.name,info.unit),'Interpreter','none');
-        tt_ = fieldTitle(f); if f > 5, tt_ = [tt_ nodalNote(Res)]; end
-        title(ax,tt_,'Interpreter','none');
     end
 
 end   % ============================ end of main function ======================
