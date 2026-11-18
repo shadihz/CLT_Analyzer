@@ -239,6 +239,36 @@ pick(ex,ex.ItemsData(ids(1))); tbs = findall(fig,'Type','uitable'); tP = tbs(arr
 rows(end+1,:) = check('G14 point load with a contact width reports indentation on a sandwich',startsWithLabel(fig,'Solved') && hasText(fig,'Indentation (point load)'),'loads tab');
 tP.Data = {150,100,0,0,50,0,0}; pick(pre,3); setBox(cbMap,true); solve(fig); rows(end+1,:) = check('G15 point load inside the hole is refused with a clear message, exact mesh',startsWithLabel(fig,'Warning: Point load 1'),'no material there');
 setBox(cbMap,false); solve(fig); rows(end+1,:) = check('G16 point load inside the hole is refused, standard mesh',startsWithLabel(fig,'Warning: Point load 1'),'no material there');
+% roadmap X40: branches of the functions split in X40 that no check reached before (profiled GUI run, 2026-11-18)
+tCx_ = findall(fig,'Type','uitable'); tCx_ = tCx_(arrayfun(@(x) numel(x.ColumnName) == 12 && strcmp(x.ColumnName{3},'Region'),tCx_)); dC0_ = tCx_.Data;
+dPr_ = findall(fig,'Type','uidropdown'); dPr_ = dPr_(arrayfun(@(x) any(strcmp(x.Items,'Four corner point supports')),dPr_)); dPr_.Value = 6;   % no callback: Apply reads it
+bPr_ = findall(dPr_.Parent,'Type','uibutton','Text','Apply'); bPr_.ButtonPushedFcn(bPr_,[]); drawnow; xy_ = cell2mat(tCx_.Data(:,4:7));
+rows(end+1,:) = check('G133 preset Four corner point supports: four point constraints at the plate corners (roadmap X40)', ...
+    size(xy_,1) == 4 && isequal(xy_(:,1:2),xy_(:,3:4)) && numel(unique(xy_(:,1))) == 2 && numel(unique(xy_(:,2))) == 2 && min(xy_(:)) == 0,'roadmap X40');
+a2_ = tg('plate2d'); cmX_ = tg('clickMode'); okSn_ = false(1,2); oOu_ = tOu_.Data; tOu_.Data = num2cell([0 0; 200 0; 200 150; 0 150]);
+for q_ = 1:2
+    tCx_.Data = cell(0,12); if q_ == 1, setBox(cq_,true); else, setBox(ctr_,true); end; cmX_.Value = 2;
+    a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[101.3 98.7 0])); drawnow; p1_ = cell2mat(tCx_.Data(end,4:5));
+    a2_.ButtonDownFcn(a2_,struct('IntersectionPoint',[p1_ 0])); drawnow; p2_ = cell2mat(tCx_.Data(end,4:5));
+    okSn_(q_) = size(tCx_.Data,1) == 2 && ~isequal(p1_,[101.3 98.7]) && isequal(p1_,p2_); setBox(cq_,false); setBox(ctr_,false);
+end
+cmX_.Value = 1; tOu_.Data = oOu_; tCx_.Data = dC0_;
+rows(end+1,:) = check('G134 four-sided plate: a clicked point constraint moves to a mesh node, a click on that node keeps it (roadmap X40)',okSn_(1),'roadmap X40');
+rows(end+1,:) = check('G135 free outline: a clicked point constraint moves to a node of the triangle mesh, a click on that node keeps it (roadmap X40)',okSn_(2),'roadmap X40');
+pick(tg('meshMode'),'manual'); eGr_ = findall(dG_(1).Parent,'Type','uinumericeditfield'); eGr_ = eGr_(arrayfun(@(x) isequal(x.Limits,[1 50]),eGr_)); g0_ = eGr_.Value;
+setEd(eGr_,50); pick(dG_(1),'start'); okSl_ = labelHas(fig,'slender elements'); pick(dG_(1),'uniform'); setEd(eGr_,g0_);
+rows(end+1,:) = check('G136 strongly graded manual mesh: the mesh line warns about slender elements (roadmap X40)',okSl_ && ~labelHas(fig,'slender elements'),'roadmap X40');
+dEv_ = findall(fig,'Type','uidropdown'); dEv_ = dEv_(arrayfun(@(x) any(strcmp(x.Items,'Difference to the selected criterion [%]')),dEv_));
+pick(dEv_,3); aEv_ = findall(fig,'Type','axes'); aEv_ = aEv_(arrayfun(@(a) startsWith(strjoin(cellstr(a.Title.String),' '),'Difference to'),aEv_));
+okEv_ = isscalar(aEv_) && numel(findall(aEv_,'Type','line')) >= 6; pick(dEv_,1); xl1_ = aEv_.XLim; pick(dEv_,4); okEv_ = okEv_ && ~isequal(aEv_.XLim,xl1_); pick(dEv_,1);
+rows(end+1,:) = check('G137 failure envelope views: difference to the selected criterion (six curves) and zoomed to it (other limits) (roadmap X40)',okEv_,'roadmap X40');
+tP.Data = cell(0,7); tcM_.Data = cell(0,6); solve(fig); iSx_ = find(contains(string(dF_.Items),'sigma_x'),1); pick(dF_,dF_.ItemsData(iSx_)); pick(tg('view3'),2);
+p3_ = findall(tg('plate3d'),'Type','patch'); okG3_ = startsWithLabel(fig,'Solved') && ~isempty(p3_) && contains(strjoin(cellstr(get(get(tg('plate3d'),'Title'),'String')),' '),'sigma');
+rows(end+1,:) = check('G138 standard mesh: the 3D height map of a stress field is drawn from element values averaged to the nodes (roadmap X40)',okG3_,'roadmap X40');
+setBox(cbNL_(fig),true); solve(fig); bP_ = tg('animPlay'); bP_.ButtonPushedFcn(bP_,[]); drawnow;
+lA_ = string({findall(fig,'Type','uilabel').Text}); lA_ = lA_(startsWith(lA_,'Animation')); okAn_ = isscalar(lA_) && ~isempty(regexp(lA_,'^Animation: \d+ frames\.$','once'));   % no ramp note, no stop
+rows(end+1,:) = check('G139 Play on a large-deflection result runs through the solved load steps (roadmap X40)',okAn_,char(strjoin(lA_,' | ')));
+setBox(cbNL_(fig),false); pick(dF_,1);
 rows = [rows; staleChecks()];
 results = cell2table(rows,'VariableNames',{'Test','Pass','Detail'});
 if verbose
