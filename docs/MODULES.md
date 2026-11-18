@@ -90,13 +90,16 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `angColor` | public | `c = angColor(th)` | colour that depends on fibre angle (period 180 deg) |
 | `barSafe` | public | `barSafe(ax,Y)` | grouped bar chart that also works for a single group |
 | `coincidenceLabels` | public | `lbl = coincidenceLabels(rad,names)` | rad: one row per criterion (radius of the failure envelope vs. load direction). |
+| `colorConsistent` | private | `lim = colorConsistent(vmin,vmax,scale,ref)` | consistent mode: values below 1e-6*ref count as numerical noise; at least 10 % of the magnitude stays visible |
+| `colorFixedScale` | private | `lim = colorFixedScale(kind,vmax,nmax)` | colour limits of the fields with a natural, fixed scale; [] for the other kinds |
+| `colorFullRange` | private | `lim = colorFullRange(vmin,vmax)` | full data range; a flat field gets a small band around its value |
 | `consColor` | public | `col = consColor(ty)` |  |
 | `elem2node` | public | `N = elem2node(v,nx,ny)` | average the values of the (up to 4) elements around each node; NaN (removed elements) are ignored |
 | `fibreLines` | public | `XY = fibreLines(th,sp)` | parallel lines at angle th (deg) clipped to the square [-.5,.5]^2 |
 | `figPos` | public | `pos = figPos(w,h)` | window position of size (w,h) centred on the screen and never larger than the screen |
 | `plateColorLimits` | public | `lim = plateColorLimits(v,kind,mode,ref,nmax)` | mode 1 = consistent, 2 = full data range, 3 = symmetric about zero |
 | `plateFieldInfo` | public | `info = plateFieldInfo(code)` | kind: 'sign' free signed field | 'index' >=0, anchored at 0 | 'sr' strength ratio | |
-| `plateGroupRef` | public | `ref = plateGroupRef(code,Res,Rec)` | largest magnitude among the fields that share units with field "code" |
+| `plateGroupRef` | public | `ref = plateGroupRef(code,Res,Rec)` | largest magnitude among the fields that share units with field "code" (0 when the recovery Rec is needed and empty) |
 | `plateGuideText` | public | `t = plateGuideText()` |  |
 | `styleLegend` | public | `lg = styleLegend(ax,ncol)` | STYLELEGEND  compact legend BELOW the axes: never covers the data or the title. |
 | `tooltipTable` | public | `tt = tooltipTable()` | {text shown on the control, tooltip}  - applied by findobj on the Text property |
