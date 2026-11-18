@@ -37,7 +37,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   code, level full, switched on by a session hook), code-review / ponytail:ponytail-review (reviews), MATLAB MCP (short calls only).
 - Graphify (installed 2026-11-16, user's wish): ONE structure review at the start of the next chat, before X68. Scope: the code
   and docs only (*.m, docs/*.md, validation/benchmarks/*.source.txt; NOT the PDFs in sources/, which cost much and add little), output
-  graphify-out/ (in .gitignore, never committed). Use it for: the hubs (runValidation 3356 lines, CLT_Laminate_Analyzer 3528 lines),
+  graphify-out/ (in .gitignore, never committed). Use it for: the hubs (runValidation 3356 lines then, split in X71a; CLT_Laminate_Analyzer 3528 lines),
   the module clusters against docs/MODULES.md and the pkgtool layering, files that belong to another module. Report in 10 lines;
   findings become ROADMAP 'Future possibilities' rows (e.g. splitting runValidation into group files), not changes in that chat.
   Re-run only after a large restructuring; answers to 'where is X / what calls Y' can use graphify-out/ when it exists.
@@ -49,7 +49,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X73, 2026-11-18): runValidation 755, smoke 36, benchmarks 39, runGuiTest 132 (runAll(true)). Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last run (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Last full run (after X73, 2026-11-18): runValidation 755, smoke 36, benchmarks 39, runGuiTest 132 (runAll(true)). Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
   runBenchmarks 39 (runAll(false)); runGuiTest 127 after X56 (no GUI code changed since): all PASS.
   Run before (after X70 stage E, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
@@ -110,12 +110,12 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X72 done (2026-11-18): checks that kill the X26 mutation survivors (rows DH1-DH9; 194 of 200 killed, 6 equivalent).
 - X73 done (2026-11-18): basisValues 17 -> 6 (row DI1). Open user decision: X74 (Hanson-Koopmans with ties at the bottom). DF3 readings recorded
   in benchmarks/cmh17pool.source.txt (none reproduces CMH17-STAT).
-- NEXT (the user's choice, 2026-11-18, for a new chat), one plan each, in this order unless the user says otherwise:
-  1. ROADMAP X71(a): split validation/runValidation.m (about 3500 lines, one local function per group v_XX) into one file per group
-     behind a thin runner; proof: the full row list and every value unchanged (runValidation table before / after, isequaln on Got).
-  2. ROADMAP X40: the GUI functions still at complexity 10-18 (drawSolid, drawDeformed, playAnim, fitShearGui, ...); proof: guiLog_
+- X71(a) done (2026-11-18): runValidation.m is a 24-line runner; each group is validation/private/v_<name>.m, with fixture.m, rec.m
+  and the shared helpers beside them (plan X71a).
+- NEXT (the user's choice, 2026-11-18), one plan each, in this order unless the user says otherwise:
+  1. ROADMAP X40: the GUI functions still at complexity 10-18 (drawSolid, drawDeformed, playAnim, fitShearGui, ...); proof: guiLog_
      logs of runGuiTest before / after, solve times masked; GUI test 132 of 132.
-  3. ROADMAP X28 left-out: a composite FORM / SORM row from S.C. Lin 2000, which needs the large-deflection first-ply failure of the
+  2. ROADMAP X28 left-out: a composite FORM / SORM row from S.C. Lin 2000, which needs the large-deflection first-ply failure of the
      centrally loaded plates of Kam et al. 1996 (sources/Kam et al. 1996.pdf): first a plate step (centre point load, large
      deflection, first-ply failure against Kam et al.), then the reliability row.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
@@ -143,7 +143,8 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - guiLog_.m: append `guiLog_('tag',cellText); %GUITEMP` to a GUI line and set CLT_GUILOG to log texts during runGuiTest (GUI functions
   cannot be replayed); diff the logs before / after with solve times masked.
 - extract.py: moves line ranges of a MATLAB file word for word into new nested functions (spec JSON, see the header).
-- runValidation(verbose,{'BI','BJ'}) runs single groups (seconds to minutes).
+- runValidation(verbose,{'BI','BJ'}) runs single groups (seconds to minutes); group BI is validation/private/v_BI.m (X71a).
+- Comparing two full runValidation tables: the Note of DD5 holds measured times and differs between runs; mask it (X71a).
 
 ## Practical notes
 - Long MATLAB runs: powershell -NoProfile -ExecutionPolicy Bypass -File devtools/runBatch.ps1 -Script <script.m> -Log <log> in the
