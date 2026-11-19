@@ -4,19 +4,19 @@ function [rows,ws] = v_DK(rows)
 %   Tolerances fixed in the plan before the first run.
 z6 = zeros(6,1); m = matNames(); H = defaultEnv(); H.on = false;
 % DK1 Table 4: normalised centre deflection w/h under uniform load, 16-ply laminates I-IV (Table 3 material), simply supported with
-% immovable edges and clamped; a/h and b not stated (Reddy and Reddy 1992 not supplied): a/h = 100 assumed, b = 5a/9 inferred from
-% Reddy and Reddy's 5 x 9 mesh (restated after the first run: the square plate gave 2x Kam's w/h; traceability.csv)
+% immovable edges and clamped; plate 229 x 127 mm (Reddy and Reddy 1992, p. 229, the source of Kam's Table 4), h = 16 x 0.127 mm. The
+% first run used a square plate (2x Kam's w/h); then b = 5a/9 inferred from Reddy and Reddy's 5 x 9 mesh, a/h = 100; now as printed
 Mr = libraryMaterial({m.T300}); vr = {'E1',132.5;'E2',10.8;'G12',5.7;'G13',5.7;'G23',3.4;'nu12',0.24}; for k = 1:size(vr,1), Mr.(vr{k,1}) = vr{k,2}; end
 lay = {[45 -45 90 0 45 90 -45 0],[45 -45 0 90 45 0 -45 90],[45 0 -45 0 -45 90 0 45],[45 0 -45 0 -45 0 45 0]};
 pn = [9689.1 9030.1 6177.7 4517.8; 5144.9 3833.8 2442.6 2083.1]; wk = [1.950 1.913 1.842 1.838; 1.282 1.163 1.055 1.066];
-h = 16*0.127; a = 100*h; b = 5*a/9; wg = zeros(2,4); tp = {'Simply supported (hard)','Fixed (all DOF)'};
+h = 16*0.127; a = 229; b = 127; wg = zeros(2,4); tp = {'Simply supported (hard)','Fixed (all DOF)'};
 for bc = 1:2, for k = 1:4
     L = makeLaminate(Mr,1,[lay{k} fliplr(lay{k})],0.127); R = cltAnalyze(Mr,L,z6,0,H); P = ssPlateInput(R,L,a,b,18,10,tp{bc});
     if bc == 1, Pf = ssPlateInput(R,L,a,b,18,10,'In-plane fixed (u,v)'); P.cons = [P.cons Pf.cons]; end    % immovable edges
-    P.press = [pn(bc,k)*10.8e3/100^4 0 0 a b]; P.nlin = struct('on',true,'steps',20,'tol',1e-6,'maxit',30);
+    P.press = [pn(bc,k)*10.8e3*(h/a)^4 0 0 a b]; P.nlin = struct('on',true,'steps',20,'tol',1e-6,'maxit',30);
     Rs = plateSolve(P); wg(bc,k) = max(abs(Rs.w(:)))/h;
 end, end
-rows(end+1,:) = rec('DK1 Kam et al. 1996 Table 4: large-deflection centre deflection w/h of 16-ply laminates I-IV under uniform load, simply supported (immovable) and clamped, 18 x 10 mesh, a/h = 100 assumed, b = 5a/9 inferred (largest relative difference)', ...
+rows(end+1,:) = rec('DK1 Kam et al. 1996 Table 4: large-deflection centre deflection w/h of 16-ply laminates I-IV under uniform load, simply supported (immovable) and clamped, 18 x 10 mesh, plate 229 x 127 mm of Reddy and Reddy 1992 (largest relative difference)', ...
     0,max(abs(wg(:)./wk(:) - 1)),0.02,sprintf('ours %s; Kam %s',mat2str(round(wg,3)),mat2str(wk)));
 % DK2 Tables 6-9: Q-1115 cross-ply plates, a = 100 mm, partially clamped (rotations held, in-plane free), centre point load, Kam's
 % idealisation: point force, 14 x 14 four-node mesh (element centres 3.57 mm from the load, Kam's 2 x 2 Gauss points of his 6 x 6

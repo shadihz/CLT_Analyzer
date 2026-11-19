@@ -10,9 +10,11 @@ Documents supplied by the user, kept locally in validation/benchmarks/sources (n
    Table 4 (p. 385): normalised load "(P/E2)/(a/h)^4" (read as P a^4 / (E2 h^4)), centre deflection w/h:
      SS   I 9689.1 1.950, II 9030.1 1.913, III 6177.7 1.842, IV 4517.8 1.838
      CL   I 5144.9 1.282, II 3833.8 1.163, III 2442.6 1.055, IV 2083.1 1.066
-   The plate size is not printed (taken from Reddy and Reddy 1992, not supplied). Text p. 385: Reddy and Reddy used "a 5 x 9 mesh of
-   nine-node Lagrangian elements". DK1 uses b = 5a/9 (square elements), a/h = 100: an INFERENCE, restated after the first run (the square
-   plate gave about 2x Kam's w/h at every load; no single load factor fitted the eight plates; with b = 5a/9 all eight within 0.6-1.3 %).
+   The plate size is not printed by Kam (text p. 385: Reddy and Reddy used "a 5 x 9 mesh of nine-node Lagrangian elements"). History of
+   DK1: first run on a square plate (about 2x Kam's w/h at every load; no single load factor fitted the eight plates); then b = 5a/9
+   inferred from that mesh with a/h = 100 (all eight within 0.6-1.3 %); now the printed plate of Reddy and Reddy 1992 (Compos. Sci.
+   Technol. 44, 227-255, file "Reddy Y.S.N., Reddy J.N.pdf", p. 229: "Flat rectangular laminates, 229 mm x 127mm (9 in x 5 in)"),
+   h = 16 x 0.127 = 2.032 mm (a/h 112.7), which confirms the inference.
    Tables 6-9 (pp. 391-392): Q-1115, E1 142.5, E2 9.79, G12 = G13 4.72, G23 1.192 GPa, nu12 0.27; Xt 2193.5, Xc 2457.0, Yt 41.3, Yc 206.8,
    S 78.78 MPa (Table 1); a = 100 mm, ply 0.155 mm; [0_2/90_2]s, [0/90/0/90]s (a/h 80.645), [0_2/90]s (a/h 105.26), [0/90]s (a/h 152.67);
    partially clamped (Fig. 5, p. 386: w and both rotations held, in-plane free); centre point load; Element C (nine-node, 3 x 3 Gauss for

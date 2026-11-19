@@ -3,6 +3,7 @@
 ## sprint 8: X28(c) reliability of centrally loaded clamped composite plates, S.C. Lin 2000 (validation only)
 - Group DL (validation/private/v_DL.m, helpers dlLam.m, dlRv.m, benchmarks/lin2000.source.txt), no product code changed. Plates [45_6/-45_6]s and [45/-45_2/45_9]s, 100 x 100 mm (size from Kam, Lai, Liao 1996), fully clamped, Lin's 12 plane-stress random inputs. DL1: first-order COV of the first-ply failure load split into materials / thickness / strengths / all within the allowance of Lin Table 4 (Tsai-Wu, Tsai-Hill). DL2: the effect of the two Yt statistics (Tables 3 / 4). DL6: mean uniform-load first-ply failure load within 1.5 % of Table 7 (14 x 14 mesh, restated). DL4: FORM / SORM against plateMonteCarlo of the same plate model.
 - Dropped after the first run (user decision 2026-11-19; ROADMAP X77): FORM reliabilities against Lin's beta method (Tables 5-7, 0.02-0.04 low) and the measured COV (20.1 % off, limit 20 %): our COV is 4-9 % above Lin's.
+- DK1 (X28b) now uses the printed plate of Reddy and Reddy 1992 (229 x 127 mm, p. 229, supplied during the step): within 0.67 % (was 0.96 % with the inferred b = 5a/9, a/h 100); group DK 3 of 3 re-run.
 - Proved: first run of DL failed 3 of 6; group DL 4 of 4 with DC1-DC4; pkgtool ALL CHECKS PASSED; runAll(true): runValidation 772 of 772, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 140 of 140, dependency check 664 files
 
 ## sprint 8: X28(b) large-deflection first-ply failure of centrally loaded plates, Kam et al. 1996 (validation only)
