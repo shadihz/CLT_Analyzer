@@ -231,6 +231,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `freeStrain` | private | `eHTp = freeStrain(R,NM)` | hygrothermal free strain per ply surface (a temperature gradient varies within a ply); zero when the hygrothermal load is not |
 | `gradedLines` | public | `t = gradedLines(L,n,ratio,where)` | GRADEDLINES  node coordinates (1 x n+1, from 0 to L) of n elements with geometric grading (roadmap B1). |
 | `gridRound` | private | `[Res,eta,etaG,nx,ny] = gridRound(P)` | one adaptive round on the rectangular grid: linear static solve and the nodal-averaging error estimate (plateErrorIndicator) |
+| `gridSecantPass` | private | `st = gridSecantPass(c,ABDe,Fs)` | one linear pass of nonlinear in-plane shear on the rectangular grid (roadmap E9): stiffness of the element ABD, springs, |
 | `gridStep` | private | `[P,grew] = gridStep(P,eta,etaG,target,o)` | next grid of an adaptive round: element counts from the global error, every column / row of elements an equal share of the error |
 | `historyCrossing` | private | `[lambda,exact] = historyCrossing(lam,FI)` | load factor where the maximum failure index of a load history reaches 1: power law FI ~ lambda^p between the neighbouring steps, |
 | `holeCutCheck` | private | `holeCutCheck(P)` | exactly one circular hole or V-notch; a hole inside the plate with a clear margin to every edge |
@@ -250,9 +251,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
 | `nlAssembler` | private | `[asmF,strF] = nlAssembler(mesh,opt)` | internal force / tangent and centroid strain functions of the large-deflection solve: 4-node rectangles (plateNLAssemble), the |
 | `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
-| `nlPrepQ` | private | `m = nlPrepQ(PQ,m,useT)` | large deflection on a general mesh (static and transient): refusals (inclined constraints, hygrothermal loads; triangles accepted since X63) and the |
+| `nlPrepQ` | private | `m = nlPrepQ(PQ,m,useT)` | large deflection on a general mesh (static and transient): refusals (inclined constraints, hygrothermal loads, nonlinear in-plane shear |
 | `nlSecant` | private | `sec = nlSecant(P,nl)` | Res.secant of a large-deflection result with nonlinear in-plane shear (roadmap X43): the ply secant ratios of every stored Newton |
-| `nlShearTangent` | private | `Kc = nlShearTangent(d,hx,hy,T,dr)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43), elements of one size: the element force |
+| `nlShearTangent` | private | `Kc = nlShearTangent(d,gp,c0,T,dr)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43; any element since X44): the element force |
 | `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |
@@ -300,7 +301,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateModal` | private | `Res = plateModal(P,g,Kf,free)` | free vibration: the lowest P.nmodes natural frequencies above the rigid-mode limit of modalKeep (shifted eigenproblem), normalised mode shapes (bending |
 | `plateMpc` | private | `[Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf)` | penalty stiffness of the multi-point constraints on the free DOF (weight 1e8 x mean diagonal); mpc gains act (constraints that |
 | `plateNLAssemble` | private | `[fint,KT] = plateNLAssemble(U,mesh,ABD,As,act,edof,sec)` | Internal force vector and tangent stiffness of the plate for the displacement vector U, von Karman geometric nonlinearity |
-| `plateNLAssembleQ` | private | `[fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of a plate on a quadrilateral mesh (roadmap B3, von Karman geometric nonlinearity); same |
+| `plateNLAssembleQ` | private | `[fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof,sec)` | Internal force vector and tangent stiffness of a plate on a quadrilateral mesh (roadmap B3, von Karman geometric nonlinearity); same |
 | `plateNLSolve` | private | `[Uf,info,fintFull] = plateNLSolve(Kc,Ff,free,nd,mesh,ABD,As,act,edof,opt)` | Geometrically nonlinear static solution: load stepping (lambda = 0 ... 1 of the full load) with Newton-Raphson iterations |
 | `plateNLStrain` | private | `e6 = plateNLStrain(Ue,mesh)` | generalised strains [eps0 kappa] at the element centroids INCLUDING the von Karman membrane term |
 | `plateNLStrainQ` | private | `e6 = plateNLStrainQ(Ue,mesh)` | generalised strains [eps0 kappa] at the element centres of a quadrilateral mesh INCLUDING the von Karman membrane term |
@@ -328,7 +329,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateSPR` | public | `N = plateSPR(m,V)` | PLATESPR  nodal values from element-centre values by superconvergent patch recovery on a general mesh (roadmap X52). |
 | `plateSandwich` | public | `sf = plateSandwich(Rec,R,L,press,Fpt,cw,span)` | PLATESANDWICH  sandwich failure modes of a plate result (roadmap D3): failSandwich over all elements, core shear from the interlaminar shear at each core's interfaces. |
 | `plateScenarioQ` | public | `[P,why] = plateScenarioQ(P,ratio)` | PLATESCENARIOQ  scenario rules of plateMeshAdvice on the general meshes (roadmap X62). |
-| `plateSecant` | private | `[st,sec] = plateSecant(P,g,md,F,fixed,free,map,mpc,amode)` | nonlinear in-plane shear (roadmap E9): P.sec = struct R, L (cltAnalyze / makeLaminate), ro ([K n] per material row), steps |
+| `plateSecant` | private | `[st,sec] = plateSecant(P,g,md,F,fixed,free,map,mpc,amode)` | nonlinear in-plane shear (roadmap E9) on the rectangular grid: P.sec = struct R, L (cltAnalyze / makeLaminate), ro ([K n] per |
 | `plateSingularities` | public | `sg = plateSingularities(P,Res)` | PLATESINGULARITIES  locations where local results depend on the mesh (roadmap A6, accuracy policy item 2). |
 | `plateSkewMesh` | public | `m = plateSkewMesh(C,sx,sy)` | PLATESKEWMESH  structured quadrilateral mesh of a plate with four straight edges (parallelogram, trapezoid, any convex or mildly non-convex quadrilateral), roadmap B2. |
 | `plateSolid` | public | `Sd = plateSolid(Res,R,opt)` | PLATESOLID  the plate result as a solid with its real thickness and one layer per ply (roadmap C2). |
@@ -381,8 +382,11 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
 | `quadPoints` | private | `[N,Gx,Gy,w] = quadPoints(xy)` | integration points of one element of a general mesh for the mass and geometric matrices: N shape functions (points x nodes), |
 | `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |
+| `quadResultNL` | private | `Res = quadResultNL(Res,PQ,nlOn,nlinfo,sec)` | nonlinear fields of a general-mesh result: Res.nl and Res.e6c (centre strains with the von Karman term) after large deflection, and |
 | `quadRound` | private | `[Res,eta,etaG,nx,ny] = quadRound(P)` | one adaptive round on a general mesh: linear static solve (the solver of the convergence study, factor 1) and the patch-recovery |
 | `quadRun` | private | `Res = quadRun(PQ,P)` | the run of a general-mesh wrapper (roadmap X58): P.analysis 'modal' or 'buckle' goes to plateEigQ (linear: P.nlin is not used, as |
+| `quadSecant` | private | `[K,Kp,sec] = quadSecant(PQ,K,Kp,Fp,free,edof,T,useT)` | nonlinear in-plane shear (E9) on a general mesh without large deflection (roadmap X44): the secant fixed point of secantPath with |
+| `quadSecantPass` | private | `st = quadSecantPass(c,ABDe,Fs)` | one linear pass of nonlinear in-plane shear on a general mesh (roadmap X44): stiffness of the element ABD (plateQuadAssemble, |
 | `quadShear` | private | `g = quadShear(m,Ue,PQ)` | assumed (MITC) transverse shear strains [w,x + bx, w,y + by] at the element centres of a general mesh (E x 2); Ue = element DOF |
 | `quadSideAttract` | private | `[as,at,why] = quadSideAttract(C,c)` | attractors in (s, t) of the fixed or clamped edge constraints c that lie on a side of the four-sided plate with corners C: side 1 |
 | `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T)` | solution in the edge frames Up: linear, transient (PQ.analysis = 'transient', PQ.trans as plateSolve; tr = plateNewmark history, Up at |
@@ -395,8 +399,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `recoverMesh` | private | `[quad,mesh,E,nx,ny,Gqx,Gqy] = recoverMesh(Res)` | mesh of a plate result: quadrilateral (plateSolveQ, with centroid gradient operators Gqx, Gqy) or structured grid (nx x ny) |
 | `recoverPlies` | private | `[Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf,sx,gs)` | ply stresses and strains (x-y and ply axes) at the bottom and top of every ply, failure index FI and strength ratio SR of the |
 | `recoverStrain` | private | `[e6,res6,zeta,Zf] = recoverStrain(Res,R,NM,mesh,quad,sx)` | centroid strains e6 = [eps0 kappa] (nonlinear result: incl. the von Karman term) and resultants res6 = [N M] net of the |
+| `rectPoints` | private | `[gp,c0] = rectPoints(hx,hy)` | integration data of the 4-node rectangle (half sizes hx, hy) in the form nlShearTangent takes (roadmap X44): gp(q) for the 2 x 2 |
 | `refineLines` | private | `t = refineLines(t0,m)` | subdivide every interval of the node lines t0 into m equal parts (nested mesh refinement; keeps a graded spacing) |
-| `refuseSecantQ` | private | `refuseSecantQ(PQ)` | nonlinear in-plane shear (roadmap E9) is not available on the quadrilateral, hole and skew meshes yet |
+| `refuseSecantQ` | private | `refuseSecantQ(PQ)` | nonlinear in-plane shear (roadmap E9) on the general meshes works with the static analysis only (with or without large deflection, |
 | `resultHistory` | private | `[lam,e6h,rh] = resultHistory(Res)` | load history of a nonlinear result: load factors, centroid strains per step and (nonlinear shear) the secant ratios per step |
 | `richardsonEstimate` | public | `e = richardsonEstimate(f,r)` | RICHARDSONESTIMATE  discretisation-error estimate from three mesh levels with a constant refinement ratio (roadmap A4). |
 | `rigidCheck` | private | `rigidCheck(Uf,wmsg)` | refuse a solution of an under-constrained model: non-finite or huge displacements, or a singular-matrix warning wmsg |
@@ -405,10 +410,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `rztStiffness` | public | `Zs = rztStiffness(R,L)` | RZTSTIFFNESS  laminate stiffness of the refined zigzag theory (RZT) for the plate element (roadmap D5 stage 2). |
 | `rztZigzag` | public | `Z = rztZigzag(R,L)` | RZTZIGZAG  zigzag functions of the refined zigzag theory (RZT; Tessler, Di Sciuva and Gherlone 2009) (roadmap D5). |
 | `secantABD` | private | `ABDe = secantABD(T,ratio)` | ABD of every element (E x 36, column-major 6 x 6) for the ply secant ratios (E x n); ratio 1 gives the initial ABD exactly |
+| `secantLaw` | private | `c = secantLaw(Psec)` | nonlinear in-plane shear (roadmap E9) of P.sec (R, L, ro): T = secantTerms (ABD parts per ply) and rp = the law [K n] of every ply |
 | `secantMode` | private | `secOn = secantMode(P,amode,isR)` | nonlinear in-plane shear (P.sec, roadmap E9) for the static analysis; natural frequencies and buckling keep the initial stiffness. |
+| `secantPath` | private | `[st,sec] = secantPath(Psec,E,F,solveFn)` | load steps of nonlinear in-plane shear (roadmap E9, any mesh since X44): Psec = P.sec (R, L, ro, steps, default 10), E elements, |
 | `secantRecover` | private | `sx = secantRecover(Res,R,L)` | secant state of a nonlinear-shear result for the recovery: ratio (E x n), Dq (3 x 3 x n, Qbar part per unit (ratio - 1)) and the |
 | `secantSlope` | private | `[r,dr] = secantSlope(T,rp,e6)` | ply secant ratios r = Gs/G (E x n, plySecant) and their slopes dr / d gamma for the consistent tangent (roadmap X43): with |
-| `secantStep` | private | `[st,ratio] = secantStep(c,Fs,ratio)` | secant fixed point at the load Fs (roadmap E9): build the stiffness from the ply ratios, solve, take the new ratios from the |
+| `secantStep` | private | `[st,ratio] = secantStep(c,Fs,ratio)` | secant fixed point at the load Fs (roadmap E9): one linear pass c.solve(ABD of the ratios, Fs) of the mesh, new ratios from its |
 | `secantTerms` | private | `T = secantTerms(R,L)` | the part of the laminate stiffness that follows the ply shear moduli (roadmap E9). Q66 enters Qbar linearly, so a ply with secant |
 | `sgCorners` | private | `sg = sgCorners(m,act,X,Y,holes,notches)` | re-entrant corners (3 of the 4 elements around a node active); staircase corners along a hole or notch flank are not listed (the |
 | `sgEmpty` | private | `sg = sgEmpty()` | empty list of mesh-dependent locations (fields type, x, y, r, dev, note) |
@@ -434,7 +441,6 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `triSizeFun` | private | `[f,hmin,hmx] = triSizeFun(hf,hmax)` | element size function of a size field hf (k x 3 rows [x y h]): linear interpolation, nearest value outside the points, capped at |
 | `triSmooth` | private | `[X,T] = triSmooth(P,Xi,Cn,nf)` | constrained Delaunay triangulation of the fixed points P (first nf nodes, boundary and required points) and the interior nodes Xi, |
 | `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point |
-| `vkTerms` | private | `[Bmb,tx,ty,G1,G2] = vkTerms(d,xi,et,hx,hy)` | membrane-bending B (6 x 20) of the 4-node element at (xi, eta), the w-gradient rows G1, G2 (1 x 20) and the slopes |
 
 ## report
 

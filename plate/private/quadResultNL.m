@@ -1,0 +1,7 @@
+function Res = quadResultNL(Res,PQ,nlOn,nlinfo,sec)
+% Module: plate (private)  |  used by: plateSolveQ
+% nonlinear fields of a general-mesh result: Res.nl and Res.e6c (centre strains with the von Karman term) after large deflection, and
+% Res.secant (nonlinear in-plane shear: sec of the linear fixed point of quadSecant, or nlSecant of every Newton step; roadmap X44)
+if nlOn, Res.nl = nlinfo; Res.e6c = plateNLStrainQ(edofU(Res.U,Res.edof),Res.mesh); sec = nlSecant(PQ,nlinfo); end
+if ~isempty(sec), Res.secant = sec; end
+end

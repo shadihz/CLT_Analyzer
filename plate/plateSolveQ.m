@@ -10,15 +10,17 @@ function Res = plateSolveQ(PQ)
 %   both components of the affected pair are locked. Large deflection is not available with inclined constraints.
 %   Result: nodal vectors u v w bx by (nn x 1), X Y (nn x 1), nodes (E x 4), react (one row [Rx Ry Rz Mbx Mby] per constraint row, global
 %   components), sumLoad, sumReact, nd, nfixed, nmpc (0), active, a, b, mesh, quad (true).
-%   Steps (plate/private): quadConstraints, quadFrameT, quadStab, quadSolve, quadSprings, quadReactions.
+%   PQ.sec (optional, roadmap X44): nonlinear in-plane shear as in plateSolve (static analysis, with or without large deflection; Res.secant).
+%   Steps (plate/private): quadConstraints, quadFrameT, quadSecant, quadStab, quadSolve, quadSprings, quadReactions, quadResultNL.
 % Module: plate (public)  |  used by: validation, <GUI>
-refuseSecantQ(PQ);                                % nonlinear in-plane shear (E9) not on these meshes yet
+refuseSecantQ(PQ);                                % nonlinear in-plane shear (E9): static analysis only
 m = PQ.mesh; nn = m.nn; nd = 5*nn; tol = 1e-6*max(m.a,m.b);
 [K,F,edof,info] = plateQuadAssemble(PQ);
 [owner,fixed,st,warnC] = quadConstraints(PQ,m,nd,tol);
 [T,useT] = quadFrameT(st,nd);
 if useT, Kp = T'*K*T; Fp = T'*F; else, Kp = K; Fp = F; end
 free = find(~fixed);
+[K,Kp,sec] = quadSecant(PQ,K,Kp,Fp,free,edof,T,useT);   % nonlinear in-plane shear without large deflection (X44): the secant stiffness
 [Kf,ks,inpl] = quadStab(PQ,K,Kp(free,free),free,nn);
 [Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T);
 U = T*Up; if ~isempty(tr), F = F*tr.ftp; Res.trans = rmfield(tr,'ftp'); end   % transient: the load at the peak (reactions), saved states (playback)
@@ -31,6 +33,6 @@ Res.mesh = m; Res.U = U; Res.F = F; Res.edof = edof; Res.nodes = m.quads; Res.X 
 Res.u = U(1:5:end); Res.v = U(2:5:end); Res.w = U(3:5:end); Res.bx = U(4:5:end); Res.by = U(5:5:end);
 Res.nd = nd; Res.nfixed = nnz(fixed); Res.nmpc = 0; Res.active = true(m.E,1); Res.a = m.a; Res.b = m.b; Res.react = rea; Res.consRow = [PQ.cons.row];
 Res.sumLoad = [sum(F(1:5:end)) sum(F(2:5:end)) sum(F(3:5:end))]; Res.sumReact = sum(rea,1); Res.snap = info.snap; Res.quad = true; Res.warn = warnC;
-if nlOn, Res.nl = nlinfo; Res.e6c = plateNLStrainQ(edofU(U,edof),m); end
+Res = quadResultNL(Res,PQ,nlOn,nlinfo,sec);    % large deflection (Res.nl, Res.e6c) and nonlinear in-plane shear (Res.secant, X44)
 Res = quadGradients(Res,m);                    % gradient operators for the interlaminar recovery (left out on a 1 x 1 mesh)
 end

@@ -7,6 +7,7 @@ function [K,F,edof,info] = plateQuadAssemble(PQ)
 %   2 right, 3 bottom, 4 top of the rectangle 0..a x 0..b, or of PQ.corners (4 x 2, four-sided outline: left = corner 1 -> 4, right = 2 -> 3,
 %   bottom = 1 -> 2, top = 4 -> 3); s from the first corner of the side, s1 = s2 = 0 = the whole side; it acts on the mesh edges on that
 %   side, so a hole or notch mouth that opens onto it carries nothing).
+%   PQ.ABDe (optional, E x 36, roadmap X44): one ABD per element (nonlinear in-plane shear), used instead of PQ.ABD.
 %   K sparse (5 DOF per node: u v w bx by), F load vector, edof (E x 20), info.snap = distance of every point load to its node [mm].
 % Module: plate (public)  |  used by: plateSolveQ, validation
 %   Steps (plate/private): quadSurfaceLoads, quadElement per element, quadEdgeLoads, quadPointLoads.
@@ -17,6 +18,7 @@ edof = zeros(E,ne); for i = 1:size(C,2), edof(:,5*(i-1) + (1:5)) = 5*(C(:,i) - 1
 Kall = zeros(ne,ne,E); F = zeros(nd,1);
 tol = 1e-9*max(m.a,m.b);
 for e = 1:E
+    if isfield(PQ,'ABDe'), PQ.ABD = reshape(PQ.ABDe(e,:),6,6); end   % nonlinear in-plane shear: the secant ABD of the element (X44)
     [Ke,fe] = elemFn(m.X(C(e,:),:),PQ,NMv,sl,tol);
     Kall(:,:,e) = Ke; F(edof(e,:)) = F(edof(e,:)) + fe;
 end

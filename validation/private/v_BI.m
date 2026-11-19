@@ -55,8 +55,9 @@ P12 = P10; P12.sec.steps = 1; S12 = plateSolve(P12); ff12 = plateFailureLoad(S12
 rows(end+1,:) = rec('BI12 a one-step load history that has failed: the failure load is the full-load estimate 1 / FI (marked not exact; error)',0, ...
     abs(ff12.lambda*ff12.FIfull - 1) + double(ff12.exact),1e-12,'roadmap E9: the fallback branch of historyCrossing');
 for q = 1:3, try, plateSolve(bad{q}); catch ME, okR = okR + strcmp(ME.identifier,'plateSolve:secant'); end, end
-try, plateSolveQ(struct('mesh',plateSkewMesh([0 0; 100 0; 100 50; 0 50],linspace(0,1,5),linspace(0,1,3)),'ABD',RA.ABD,'As',P1.As,'cons',P1.cons,'sec',P1.sec)); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:secant'); end
-try, plateSolveHole(P1); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:secant'); end   % the GUI's hole / notch path
-rows(end+1,:) = rec('BI9 nonlinear shear is refused with the large-deflection transient, the zigzag theory, transient analysis, the quadrilateral meshes and the hole / notch path (refused)',5,okR,0,'roadmap E9; X43: large deflection itself is no longer refused (group DP)');
+try, plateSolveQ(struct('mesh',plateSkewMesh([0 0; 100 0; 100 50; 0 50],linspace(0,1,5),linspace(0,1,3)),'ABD',RA.ABD,'As',P1.As,'cons',P1.cons,'sec',P1.sec,'analysis','transient')); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:secant'); end
+mP = plateTriMesh([0 0; 200 0; 200 100; 0 100],{},50); mP.plus = true;   % X44: MITC3+ with large deflection
+try, plateSolveQ(struct('mesh',mP,'ABD',RA.ABD,'As',P1.As,'cons',P1.cons,'sec',P1.sec,'nlin',struct('on',true))); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:secantPlus'); end
+rows(end+1,:) = rec('BI9 nonlinear shear is refused with the large-deflection transient, the zigzag theory, transient analysis (grid and general meshes) and large deflection on MITC3+ triangles (refused)',5,okR,0,'roadmap E9; X43: large deflection itself is no longer refused (group DP); X44: the general meshes take it (group DR)');
 ws = struct();
 end

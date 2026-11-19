@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 8: X44 nonlinear in-plane shear on the general meshes (test-first)
+- plateSolveQ accepts option 7 (P.sec) on 4-node, nine-node, MITC3 and MITC3+ meshes (exact hole / notch mesh, four-sided plate, free outline): linear through the secant fixed point of plateSolve, now mesh-free (secantPath / secantStep with a pass handle: gridSecantPass for the grid, quadSecantPass for the general meshes; plateQuadAssemble takes PQ.ABDe, one ABD per element); with large deflection through plateNLAssembleQ (element ABD from the centre strain incl. von Karman, consistent tangent; nlShearTangent rewritten once on integration-point pages for both meshes, rectPoints replaces vkTerms). One ratio per element and ply at the element centre. Refused: transient with option 7, MITC3+ with option 7 and large deflection (plateSolveQ:secantPlus); frequencies and buckling use the initial stiffness.
+- Fix found by DR5: plateNLSolve clears lastwarn when it bisects a load step, so a near-singular warning of a discarded Newton trial no longer makes plateSolveQ refuse a converged solution.
+- GUI: no refusal on the general meshes; the nonlinear-shear text takes the element centre from xc / yc there. Row G143.
+- Rows DR1-DR5, DR7-DR11 (group DR, benchmarks/x44.source.txt); BI9 now refuses the general-mesh transient and MITC3+ with large deflection. ROADMAP X80-X82 for the parts left.
+- Proved: RED on group DR (plateSolveQ:secant) and BI9; group DR 10 of 10 (DR1 6.2e-11 against plateSolve, DR5 1.8e-4 against the independent strip); tangent finite differences 4.4e-11 / 1.1e-10 / 5.4e-11; pin replay 89 of 93 bit-identical, 4 expected differences; complexity <= 9 on touched functions (plateSolveQ 8); dryer 0 pairs; mutation 121 of 139 (X44-line survivors equivalent or moved code; one killed by the new converged check); pkgtool ALL CHECKS PASSED; runAll(true): runValidation 804 of 804, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 143 of 143, dependency check 695 files.
+
 ## sprint 8: X74 Hanson-Koopmans basis values with ties at the bottom (test-first, user decision)
 - study/private/bvNonpar: no Hanson-Koopmans value when x(r) = x(1) (B; CMH-17-1H Vol. 1 (2022) 8.3.6.6.4.2: the equation "should not be employed") or x(n) = x(1) (A; all values equal, no scatter), as before, and now R.nonpar.note says why (empty otherwise). GUI basis-value study: a row "nonparametric: why NaN" and the reason in the status line.
 - Rows DQ1 (group DQ), G142.

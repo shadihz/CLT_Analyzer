@@ -7,7 +7,6 @@ function Res = plateSolveTri(P)
 %   The result is the plateSolveQ result with the fields the GUI reads from the other mesh paths (nx = number of elements, ny = 1,
 %   springF, hole = [], tri = true, quality). Large deflection runs with P.nlin (centroid von Karman terms, X63).
 % Module: plate (public)  |  used by: <GUI>, validation
-refuseSecantQ(P);
 if ~isfield(P,'outline'), error('plateSolveTri:outline','Give the outline as at least three vertices [x y].'); end
 pts = zeros(0,2); if isfield(P,'pts') && ~isempty(P.pts), pts = P.pts(:,1:2); end
 c = P.cons; c = c([c.x1] == [c.x2] & [c.y1] == [c.y2]); pts = [pts; [c.x1]' [c.y1]'];   % point constraints are nodes (X61: every adapted round)

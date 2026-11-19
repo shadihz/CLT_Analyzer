@@ -47,7 +47,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X74, 2026-11-19): runValidation 794, smoke 36, benchmarks 39, runGuiTest 142 (runAll(true)). Run before (after X43): runValidation 793, runGuiTest 141. Run before (after X78 / X42): runValidation 784, runGuiTest 140. Run before (after X77 stage B): runValidation 783. Run before (after X77 stage A): runValidation 779. Run before (after X28c): runValidation 772. Run before (after X28b): runValidation 768. Run before (after X32a): runValidation 765, runGuiTest 140. Run before (after X40): runValidation 755, runGuiTest 139. Run before (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Run before (after X73): runGuiTest 132. Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last full run (after X44, 2026-11-19): runValidation 804, smoke 36, benchmarks 39, runGuiTest 143 (runAll(true)). Run before (after X74): runValidation 794, runGuiTest 142. Run before (after X43): runValidation 793, runGuiTest 141. Run before (after X78 / X42): runValidation 784, runGuiTest 140. Run before (after X77 stage B): runValidation 783. Run before (after X77 stage A): runValidation 779. Run before (after X28c): runValidation 772. Run before (after X28b): runValidation 768. Run before (after X32a): runValidation 765, runGuiTest 140. Run before (after X40): runValidation 755, runGuiTest 139. Run before (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Run before (after X73): runGuiTest 132. Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
   runBenchmarks 39 (runAll(false)); runGuiTest 127 after X56 (no GUI code changed since): all PASS.
   Run before (after X70 stage E, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
@@ -132,10 +132,12 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X43 done (2026-11-19, plan X43): nonlinear in-plane shear together with large deflection on the rectangular mesh (consistent tangent, group DP, G141).
   The published check (Hu 1995 Fig. 5, compression postbuckling) needs an initial-imperfection input: ROADMAP X79 (user decision).
 - X74 done (2026-11-19, user decision): Hanson-Koopmans ties stay NaN and the result says why (R.nonpar.note, CMH-17-1H 8.3.6.6.4.2; DQ1, G142).
-- NEXT (suggested 2026-11-19, the user confirms in the new chat): X44 (nonlinear shear on quadrilateral meshes, plateNLAssembleQ / plateSolveQ) or X79
-  (imperfection input + Hu 1995). Superseded suggestion kept for reference: X43, nonlinear in-plane shear (E9, Hahn-Tsai) together with large
-  deflection (a combined tangent in plateNLSolve; refused today with a message). Plan first (ub-mode), papers asked in the plan. Other
-  open: X77 Tsai-Wu gap, X76 ratio / experiments, X75 survivors, X44 (nonlinear shear on quadrilateral meshes).
+- X44 done (2026-11-19, plan X44): nonlinear in-plane shear (option 7) on the general meshes of plateSolveQ (4-node, nine-node, MITC3, MITC3+;
+  linear secant fixed point and large deflection with the consistent tangent; MITC3+ refused with large deflection), group DR, G143; plateNLSolve
+  clears lastwarn when it bisects (found by DR5). Left: ROADMAP X80 (large deflection on inclined edges), X81 (Gauss-point ratios), X82 (MITC3+).
+- NEXT (suggested 2026-11-19, the user confirms in the new chat): X79 (imperfection input + Hu 1995 Fig. 5) or X80 (large deflection with
+  inclined edge constraints; X79 + X80 open Hu, Yang, Lin 2006 skew plates). Plan first (ub-mode), papers asked in the plan. Other
+  open: X77 Tsai-Wu gap, X76 ratio / experiments, X75 survivors, X81, X82.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.

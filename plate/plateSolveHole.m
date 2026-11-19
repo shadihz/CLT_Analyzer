@@ -6,7 +6,6 @@ function Res = plateSolveHole(P)
 %   reads from a plateSolve result (nx = number of elements, ny = 1, springF, warn, hole = [xc yc r], quality).
 %   Large deflection (P.nlin.on) is supported. Not supported on this mesh yet: modal / buckling analysis, rectangular cutouts.
 % Module: plate (public)  |  used by: <GUI>, validation
-refuseSecantQ(P);                                 % nonlinear in-plane shear (E9) is not on this mesh yet
 holeModeCheck(P); holeCutCheck(P);
 c = P.cut(1,:); cx = c(2); cy = c(3); r = c(4); isNotch = c(1) == 3;
 m = meshOrder(holeMesh(P,c),P);

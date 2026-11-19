@@ -35,7 +35,7 @@ while lam < 1 - 1e-12
             error(['The nonlinear solution did not converge (load factor %.3g of the full load). The load may be too large for ' ...
                 'the model (snap-through or buckling) - reduce the load or increase the number of load steps.'],lam);
         end
-        lamList = [lamList(1:k-1), (lam + lamN)/2, lamList(k:end)];       % bisect: try the midpoint first
+        lamList = [lamList(1:k-1), (lam + lamN)/2, lamList(k:end)]; lastwarn('');   % bisect: try the midpoint first; a warning of the discarded trial must not reach the singular checks (X44)
     end
 end
 U(free) = Uf; [fi,~] = asmF(U,mesh,ABD,As,act,edof); fintFull = fi;

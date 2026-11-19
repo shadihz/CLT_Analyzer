@@ -728,3 +728,13 @@ DP5,internal consistency,0,
 DP6,internal consistency,1,restated before the combined code ran: the planned <= 8 iterations (R3) fails for large deflection alone on this strip (15); now at most 3 more than large deflection alone
 DP7,internal consistency,0,added after the mutation lever: sign mutants of the von Karman terms of nlShearTangent survived on the y-invariant strip (w,y = 0) and on +-45 plies (te3(3) = 0)
 DQ1,closed form,0,CMH-17-1H Vol. 1 (2022) 8.3.6.6.4.2: the B-basis equation should not be employed if x(r) = x(1); the A-basis case (all values equal) by the same reason (user decision X74)
+DR1,internal consistency,0,
+DR2,internal consistency,0,
+DR3,closed form,0,
+DR4,closed form,0,
+DR5,internal consistency,0,
+DR7,internal consistency,0,
+DR8,internal consistency,0,
+DR9,internal consistency,0,pressures 0.015 MPa (linear) and 0.1 MPa (large deflection) chosen so that the law acts (0.005 gave a smallest ratio 0.998); the tolerances are those of the plan
+DR10,internal consistency,0,
+DR11,internal consistency,0,

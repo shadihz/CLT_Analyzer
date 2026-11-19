@@ -11,7 +11,8 @@ if trOn
     [Up(free),tr] = quadTransient(PQ,m,Kf,Fp,free,T,nl{:});
     if nlOn, fintNL = plateNLAssembleQ(Up,m,PQ.ABD,PQ.As,true(m.E,1),edof); end   % X64: reactions with the membrane force
 elseif nlOn
-    [Uf,nlinfo,fintNL] = plateNLSolve(Kf - Kp(free,free),Fp(free),free,nd,m,PQ.ABD,PQ.As,true(m.E,1),edof,PQ.nlin); Up(free) = Uf;
+    o = PQ.nlin; if isfield(PQ,'sec') && ~isempty(PQ.sec), o.sec = secantLaw(PQ.sec); end   % nonlinear in-plane shear (X44)
+    [Uf,nlinfo,fintNL] = plateNLSolve(Kf - Kp(free,free),Fp(free),free,nd,m,PQ.ABD,PQ.As,true(m.E,1),edof,o); Up(free) = Uf;
 else
     Up(free) = Kf\Fp(free);
 end

@@ -1,0 +1,31 @@
+Sources for rows DR1-DR11 and GUI check G143 (roadmap X44, nonlinear in-plane shear on the general meshes of plateSolveQ; plan
+docs/plans/X44.md). Papers supplied by the user, kept locally in validation/benchmarks/sources (not in git).
+
+1) H.T. Hahn, S.W. Tsai 1973 (J. Compos. Mater. 7, 102-118, DOI 10.1177/002199837300700108) and H.T. Hahn 1973 (J. Compos. Mater. 7,
+   257-271, DOI 10.1177/002199837300700210): the lamina law and the closed forms of the uniform states (eq. 17: [+-45]s under Nx;
+   eq. 10: cross-ply under Nxy), reached through cltSecant. DR3 / DR4 put them on distorted 4-node, nine-node, MITC3 and MITC3+
+   meshes (interior nodes moved by up to 0.2 element sizes, fixed seed): constant-strain patch states, so every element must carry the
+   cltSecant ply moduli exactly.
+
+2) Independent references without a paper: plateSolve on the same rectangle (DR1, DR2: the general-mesh solver on the grid's own nodes
+   must give the grid result to the iteration tolerance), the beam-column strip dpStrip of group DP (DR5; Kirchhoff, no plate code)
+   and the cltSecant bisection of BI8 (DR8).
+
+3) Published cases with nonlinear shear on skew / irregular plates: H.-T. Hu, C.-H. Yang, F.-M. Lin, Buckling analyses of composite
+   laminate skew plates with material nonlinearity, Compos. Part B 37 (2006) 26-36 ("Hu, Yang, Lin 2006, Composites Part B.pdf"),
+   checked 2026-11-19: ABAQUS modified Riks with an initial imperfection of 0.005 times the lowest mode, 10 x 10 eight-node shells,
+   simply supported skew plates under uniaxial compression, curves only (linear, nonlinear shear, nonlinear shear with Tsai-Wu
+   degradation). Not usable now: it needs the imperfection input (ROADMAP X79) and large deflection with simply supported INCLINED
+   edges, which plateSolveQ refuses (plateSolveQ:nlInclined; ROADMAP X80). No laterally loaded plate with a hole or a skew outline
+   and nonlinear shear with tabulated results was found.
+
+4) Not a row: the consistent tangent of plateNLAssembleQ with the secant law was checked by central finite differences at a softened
+   state (smallest ratio 0.47) on distorted 4-node, nine-node and MITC3 meshes: relative errors 4.4e-11, 1.1e-10, 5.4e-11 (without
+   the ratio term 0.9-2.2 %). The plan's row DR6 was moved to this proof before the first run because validation cannot call the
+   private assembler (traceability: no DR6 row). The MITC3 constant element part pre.Kx does not depend on the ABD (1e-16 when the
+   ABD is tripled), so the secant ABD of the centroid point is complete there; MITC3+ keeps a condensed bubble built from the initial
+   ABD and is refused with large deflection (plateSolveQ:secantPlus).
+
+5) Found by DR5: a Newton trial that plateNLSolve discards (bisection) could leave a "nearly singular" warning in lastwarn, and the
+   singular check of plateSolveQ then refused a converged solution (distorted strip, 10 load steps). plateNLSolve now clears lastwarn
+   when it bisects.

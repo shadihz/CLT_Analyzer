@@ -35,7 +35,7 @@ for q = 1:size(mesh.sizes,1)
             Keq = Keq + w*(Kp + reshape(Kg,20,20,Eq));
         end
     end
-    if ~isempty(ABDe), Keq = Keq + nlShearTangent(d,hx,hy,sec.T,dr(idx,:)); end   % consistent tangent of the secant law (X43)
+    if ~isempty(ABDe), [gp,c0] = rectPoints(hx,hy); Keq = Keq + nlShearTangent(d,gp,c0,sec.T,dr(idx,:)); end   % consistent tangent of the secant law (X43)
     fe(idx,:) = feq; Kall(:,:,idx) = Keq;
 end
 fe = fe.*act; Kall = Kall.*reshape(act,1,1,E);
