@@ -5,8 +5,9 @@ function Res = plateSolve(P)
 %    Steps (plate/private): solveMode, plateGeom, plateStiffness, plateLoads, plateConstraints, plateStab, plateMpc, then plateModal
 %    or plateStaticSolve, plateSprings, plateReactions, plateStaticResult and plateBuckling.
 %    P.sec (optional, roadmap E9): nonlinear in-plane shear, struct R, L, ro ([K n] per material row), steps: plateSecant; the
-%    result then has Res.secant (secant ratio per element and ply, strains, iterations, load history).
-[amode,isR,md.nlin,md.nlOn,md.trOn,md.secOn] = solveMode(P);
+%    result then has Res.secant (secant ratio per element and ply, strains, iterations, load history). With P.nlin.on (X43) the
+%    large-deflection path takes it (plateNLSolve, consistent tangent) and Res.secant holds the ratios of every Newton step (nlSecant).
+[amode,isR,md.nlin,md.nlOn,md.trOn,md.secOn,md.nlSec] = solveMode(P);
 g = plateGeom(P); nd = g.nd;
 K = plateStiffness(P,g,isR);
 F = plateLoads(P,g);
@@ -33,7 +34,7 @@ springF = plateSprings(P,U,F,uv,ks);
 if ~isempty(fintNL), Rf = fintNL - F; else, Rf = K*U - F; end   % large deflection, static or transient (X64)
 rea = plateReactions(Rf,U,numel(P.cons),fixed,owner,mpc);
 Res = plateStaticResult(P,g,struct('U',U,'F',F,'rea',rea,'fixed',fixed,'free',free,'nmpc',numel(mpc.act),'warn',{warn}, ...
-    'springF',springF,'isR',isR,'nlOn',md.nlOn,'trOn',md.trOn,'nlinfo',nlinfo,'tr',tr));
+    'springF',springF,'isR',isR,'nlOn',md.nlOn,'nlSec',md.nlSec,'trOn',md.trOn,'nlinfo',nlinfo,'tr',tr));
 if md.secOn, Res.secant = sec; end
 if strcmp(amode,'buckle'), Res.buck = plateBuckling(P,g,U,Kf,free); end   % linear buckling (reference = the static load case just solved)
 end

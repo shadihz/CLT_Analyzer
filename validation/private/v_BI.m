@@ -44,7 +44,7 @@ for it = 1:60
     if max(FIm) >= 1, hi = md; else, lo = md; end
 end
 rows(end+1,:) = rec('BI8 first-ply failure load of the nonlinear plate from its load history = the load factor where cltSecant reaches FI = 1 (bisection; relative error)',0,abs(ffI.lambda/hi - 1),0.01,'roadmap E9');
-bad = {P1,P1,P1}; bad{1}.nlin = struct('on',true); bad{2}.theory = 'rzt'; bad{3}.analysis = 'transient'; okR = 0;
+bad = {P1,P1,P1}; bad{1}.nlin = struct('on',true); bad{1}.analysis = 'transient'; bad{2}.theory = 'rzt'; bad{3}.analysis = 'transient'; okR = 0;
 N10 = 15*N8; P10 = P1; P10.lines = [1 0 0 -N10 0 0; 2 0 0 N10 0 0]; S10 = plateSolve(P10); ff10 = plateFailureLoad(S10,plateRecover(S10,RA,LA,FI4,zeros(6,1)),RA,LA,FI4,zeros(6,1));
 rows(end+1,:) = rec('BI10 a plate that fails already at the first load step: the failure load is extrapolated below it (marked not exact) and lies within 5 % of the cltSecant bisection (tolerance fixed before the run; relative error)',0, ...
     abs(ff10.lambda*N10/(hi*N8) - 1) + double(ff10.exact),0.05,'roadmap E9: the extrapolation branch of historyCrossing');
@@ -57,6 +57,6 @@ rows(end+1,:) = rec('BI12 a one-step load history that has failed: the failure l
 for q = 1:3, try, plateSolve(bad{q}); catch ME, okR = okR + strcmp(ME.identifier,'plateSolve:secant'); end, end
 try, plateSolveQ(struct('mesh',plateSkewMesh([0 0; 100 0; 100 50; 0 50],linspace(0,1,5),linspace(0,1,3)),'ABD',RA.ABD,'As',P1.As,'cons',P1.cons,'sec',P1.sec)); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:secant'); end
 try, plateSolveHole(P1); catch ME, okR = okR + strcmp(ME.identifier,'plateSolveQ:secant'); end   % the GUI's hole / notch path
-rows(end+1,:) = rec('BI9 nonlinear shear is refused with large deflection, the zigzag theory, transient analysis, the quadrilateral meshes and the hole / notch path (refused)',5,okR,0,'roadmap E9');
+rows(end+1,:) = rec('BI9 nonlinear shear is refused with the large-deflection transient, the zigzag theory, transient analysis, the quadrilateral meshes and the hole / notch path (refused)',5,okR,0,'roadmap E9; X43: large deflection itself is no longer refused (group DP)');
 ws = struct();
 end

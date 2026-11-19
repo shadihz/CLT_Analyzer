@@ -1,7 +1,8 @@
-function [amode,isR,nlin,nlOn,trOn,secOn] = solveMode(P)
+function [amode,isR,nlin,nlOn,trOn,secOn,nlSec] = solveMode(P)
 % Module: plate (private)  |  used by: plateSolve
 % analysis mode of a plateSolve input: amode (static, modal, buckle, transient), isR (refined zigzag theory), nlin (large deflection
-% requested), nlOn (large-deflection static path), trOn (transient), secOn (nonlinear in-plane shear, static: secantMode);
+% requested), nlOn (large-deflection static path), trOn (transient), secOn (nonlinear in-plane shear, static, linear geometry: the E9
+% path), nlSec (nonlinear in-plane shear with large deflection, roadmap X43: the plateNLSolve path);
 % RZT is refused outside the linear static analysis
 amode = 'static'; if isfield(P,'analysis'), amode = P.analysis; end
 nlin = nlinRequested(P);
@@ -10,5 +11,5 @@ if isR && (~strcmp(amode,'static') || nlin)
     error('plateSolve:theory','The refined zigzag theory (RZT) is available for the linear static analysis only (not for natural frequencies, buckling or large deflection yet): choose first-order shear (FSDT) as the plate theory on the Analysis tab for those.');
 end
 nlOn = strcmp(amode,'static') && nlin; trOn = strcmp(amode,'transient');
-secOn = secantMode(P,amode,isR,nlin);
+secOn = secantMode(P,amode,isR); nlSec = secOn && nlOn; secOn = secOn && ~nlOn;
 end

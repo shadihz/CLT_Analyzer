@@ -487,7 +487,10 @@ tMG_.Data(rG_,25:26) = {100,5}; setBox(cNs3_,true); push(fig,'Analyze'); okInv_ 
 tic; push(fig,'SOLVE PLATE'); tSG_ = toc; wNG_ = wOf_(); txG_ = tPl_();
 okNl_ = contains(txG_,'NONLINEAR IN-PLANE SHEAR') && contains(txG_,'Nonlinear in-plane shear in the plate') && abs(wNG_/wLG_ - 1) > 1e-9;
 okFd_ = true; try, pick(dF_(1),30); pick(dF_(1),19); catch, okFd_ = false; end
+cNL_ = findall(fig,'Type','uicheckbox'); cNL_ = cNL_(arrayfun(@(x) startsWith(x.Text,'large deflection'),cNL_)); setBox(cNL_,true);   % X43: both together
+push(fig,'SOLVE PLATE'); txB_ = tPl_(); okB43_ = startsWithLabel(fig,'Solved (large deflection') && contains(txB_,'Newton iterations (with large deflection)') && (contains(txB_,'from the load history') || contains(txB_,'no first-ply failure up to the applied load')); setBox(cNL_,false);
 tMG_.Data(rG_,25:26) = m0G_; setBox(cNs3_,false); push(fig,'Analyze');
+rows(end+1,:) = check('G141 option 7 together with large deflection solves on the rectangular plate (first refused): status, nonlinear-shear block with Newton iterations, first-ply failure from the load history (or none up to the load)',okB43_,'roadmap X43');
 rows(end+1,:) = check(sprintf('G91 option 7 in the plate (E9): the nonlinear-shear plate result differs from the linear one, the plate text and its trust notes say so, the secant-ratio field is shown (solve %.1f s)',tSG_),okNl_ && okFd_,'roadmap E9');
 rows(end+1,:) = check('G92 a new shear law (option 7 on, K, n set) invalidates the plate result of the old one',okInv_,'roadmap E9');
 setappdata(0,'cltGuiTestFile',fm);                                                % the next checks load the model file again

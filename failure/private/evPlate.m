@@ -8,6 +8,8 @@ if ~hasCore
     else, it(end+1,:) = {'CHECKED',sprintf('Plate deflection and in-plane stress: 3-D solutions (Pagano, Zenkour), error under 1 percent above side / h = 50, about 5 percent at 20 (here %.0f).',S)};
     end
 end
-if isfield(ctx,'large') && ctx.large, it(end+1,:) = {'CHECKED','Large deflection: exact strip solution only; no plate tests.'}; end
-if isfield(ctx,'nlshear') && ctx.nlshear, it(end+1,:) = {'CHECKED','Nonlinear in-plane shear in the plate (option 7, secant moduli per element, roadmap E9): equal to the laminate solution in uniform states and to an integrated strip (BI1-BI8); the law itself from tests (Soden 1998, Hahn 1973). Proportional loading assumed; natural frequencies and buckling use the initial stiffness.'}; end
+lg = isfield(ctx,'large') && ctx.large;
+if lg, it(end+1,:) = {'CHECKED','Large deflection: exact strip solution only; no plate tests.'}; end
+both = {'',' With large deflection (roadmap X43, consistent tangent): equal to the laminate solution in uniform states and to an independent beam-column strip (DP1-DP6); no published plate case yet (ROADMAP X79).'};
+if isfield(ctx,'nlshear') && ctx.nlshear, it(end+1,:) = {'CHECKED',['Nonlinear in-plane shear in the plate (option 7, secant moduli per element, roadmap E9): equal to the laminate solution in uniform states and to an integrated strip (BI1-BI8); the law itself from tests (Soden 1998, Hahn 1973). Proportional loading assumed; natural frequencies and buckling use the initial stiffness.' both{1 + lg}]}; end
 end

@@ -12,8 +12,7 @@ if ~isfield(opt,'steps') || isempty(opt.steps), opt.steps = 10; end
 if ~isfield(opt,'tol') || isempty(opt.tol), opt.tol = 1e-6; end
 if ~isfield(opt,'maxit') || isempty(opt.maxit), opt.maxit = 30; end
 if ~isfield(opt,'power') || isempty(opt.power), opt.power = 2; end
-asmF = @plateNLAssemble; strF = @plateNLStrain;                      % quadrilateral mesh (plateSolveQ): mesh.pre holds the element geometry
-if isfield(mesh,'pre'), asmF = @plateNLAssembleQ; strF = @plateNLStrainQ; end
+[asmF,strF] = nlAssembler(mesh,opt);                                 % 4-node, quadrilateral (mesh.pre) or with nonlinear shear (opt.sec)
 U = zeros(nd,1); Uf = zeros(numel(free),1); lam = 0; lamList = ((1:opt.steps)/opt.steps).^opt.power; k = 1;
 info = struct('lambda',0,'wmax',0,'iter',0,'steps',0,'converged',false,'maxIter',0);
 info.e6hist = {}; info.Uhist = {};                      % centroid strains and full displacement vector of every converged load step

@@ -2337,9 +2337,9 @@ applyScale();
         % nonlinear in-plane shear (option 7, roadmap E9): load steps, passes, smallest secant ratio and where (showPlateText)
         o = {}; if ~isfield(Res,'secant'), return; end
         sc = Res.secant; r = sc.ratio; r(~Res.active(:),:) = NaN; [rm,ix] = min(r(:)); [ie,kp] = ind2sub(size(r),ix);
-        o{end+1} = sprintf(['NONLINEAR IN-PLANE SHEAR (option 7, Ramberg-Osgood, secant moduli per element and ply): %d load steps, at most %d passes per step%s; ' ...
+        o{end+1} = sprintf(['NONLINEAR IN-PLANE SHEAR (option 7, Ramberg-Osgood, secant moduli per element and ply): %d load steps, at most %d %s per step%s; ' ...
             'smallest secant ratio G12s/G12 = %.3f (layer %d, element %d at x = %.1f, y = %.1f). Proportional loading assumed; natural frequencies and buckling use the initial stiffness.'], ...
-            numel(sc.iter),max(sc.iter),ternary(sc.converged,'',' (NOT converged at every step)'),rm,kp,ie,Res.mesh.xcE(ie),Res.mesh.ycE(ie));
+            numel(sc.iter),max(sc.iter),ternary(isfield(Res,'nl'),'Newton iterations (with large deflection)','passes'),ternary(sc.converged,'',' (NOT converged at every step)'),rm,kp,ie,Res.mesh.xcE(ie),Res.mesh.ycE(ie));
     end
 
     function s = shearSig()

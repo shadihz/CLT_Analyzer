@@ -49,7 +49,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X78 / X42, 2026-11-19): runValidation 784, smoke 36, benchmarks 39, runGuiTest 140 (runAll(true)). Run before (after X77 stage B): runValidation 783. Run before (after X77 stage A): runValidation 779. Run before (after X28c): runValidation 772. Run before (after X28b): runValidation 768. Run before (after X32a): runValidation 765, runGuiTest 140. Run before (after X40): runValidation 755, runGuiTest 139. Run before (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Run before (after X73): runGuiTest 132. Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last full run (after X43, 2026-11-19): runValidation 793, smoke 36, benchmarks 39, runGuiTest 141 (runAll(true)). Run before (after X78 / X42): runValidation 784, runGuiTest 140. Run before (after X77 stage B): runValidation 783. Run before (after X77 stage A): runValidation 779. Run before (after X28c): runValidation 772. Run before (after X28b): runValidation 768. Run before (after X32a): runValidation 765, runGuiTest 140. Run before (after X40): runValidation 755, runGuiTest 139. Run before (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Run before (after X73): runGuiTest 132. Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
   runBenchmarks 39 (runAll(false)); runGuiTest 127 after X56 (no GUI code changed since): all PASS.
   Run before (after X70 stage E, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
@@ -131,7 +131,10 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   matches Lin's measured scatter (DN7).
 - X78 and X42 done (2026-11-19): plate/private/edofU at all 13 readers of element displacements (1 x 1 meshes work, row DO1);
   backslash instead of inv in plateQuadB and plateErrorIndicator (private cornerEnergy).
-- NEXT (suggested 2026-11-19, the user confirms in the new chat): X43, nonlinear in-plane shear (E9, Hahn-Tsai) together with large
+- X43 done (2026-11-19, plan X43): nonlinear in-plane shear together with large deflection on the rectangular mesh (consistent tangent, group DP, G141).
+  The published check (Hu 1995 Fig. 5, compression postbuckling) needs an initial-imperfection input: ROADMAP X79 (user decision).
+- NEXT (suggested 2026-11-19, the user confirms in the new chat): X44 (nonlinear shear on quadrilateral meshes, plateNLAssembleQ / plateSolveQ) or X79
+  (imperfection input + Hu 1995). Superseded suggestion kept for reference: X43, nonlinear in-plane shear (E9, Hahn-Tsai) together with large
   deflection (a combined tangent in plateNLSolve; refused today with a message). Plan first (ub-mode), papers asked in the plan. Other
   open: X77 Tsai-Wu gap, X76 ratio / experiments, X74 decision, X75 survivors, X44 (nonlinear shear on quadrilateral meshes).
   billion-context installed 2026-11-12 (bili CLI in ~/.local,

@@ -72,7 +72,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `pkLimit` | private | `[hit,fr,cause] = pkLimit(q0,q,st,o)` | final-failure limits of Puck and Schuermann 2002 between two load steps: fibre failure (effort q(2) = 1), ply shear strain q(3) = |
 | `pkState` | private | `[eta,st] = pkState(Mp,Lp,loads,H,lam,eta,o)` | state of the laminate at load factor lam with Puck's self-controlled degradation (Puck and Schuermann 1998, Section 7.2): a ply |
 | `plyBlock` | private | `blk = plyBlock(L,isUD)` | thickest block of adjacent plies with the same angle [mm]; 0 when no ply is unidirectional (fabric plies are not blocks) |
-| `plySecant` | public | `ratio = plySecant(T,rp,e6)` | PLYSECANT  secant / initial shear modulus of every ply of every plate element from its centroid strains (roadmap E9). |
+| `plySecant` | public | `[ratio,gam] = plySecant(T,rp,e6)` | PLYSECANT  secant / initial shear modulus of every ply of every plate element from its centroid strains (roadmap E9). |
 | `progressiveFailure` | public | `P = progressiveFailure(M,L,loads,H,F,crit,opt)` | PROGRESSIVEFAILURE  progressive damage of a laminate by ply discount: first-ply failure, knee, ultimate load (roadmap E2). |
 | `puckDamage` | public | `P = puckDamage(M,L,loads,H,opt)` | PUCKDAMAGE  progressive damage of a laminate with Puck's action-plane model and gradual degradation (roadmap X1 stage A). |
 | `puckEffort` | private | `[f,md] = puckEffort(s,st,p)` | Puck stress exposure of ply stress s = [s1 s2 t21]: the larger of the fibre effort (s1 / Xt or -s1 / Xc) and the inter-fibre effort |
@@ -248,8 +248,11 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `modalKeep` | private | `keep = modalKeep(fq)` | indices of the elastic modes among the computed frequencies fq: above 0.01 Hz and above 1e-4 of the largest computed one, so a |
 | `nearDist` | private | `d = nearDist(A,B)` | distance of every point of A (n x 2) to the nearest point of B (k x 2): a distance matrix when small, else the Delaunay |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
+| `nlAssembler` | private | `[asmF,strF] = nlAssembler(mesh,opt)` | internal force / tangent and centroid strain functions of the large-deflection solve: 4-node rectangles (plateNLAssemble), the |
 | `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
 | `nlPrepQ` | private | `m = nlPrepQ(PQ,m,useT)` | large deflection on a general mesh (static and transient): refusals (inclined constraints, hygrothermal loads; triangles accepted since X63) and the |
+| `nlSecant` | private | `sec = nlSecant(P,nl)` | Res.secant of a large-deflection result with nonlinear in-plane shear (roadmap X43): the ply secant ratios of every stored Newton |
+| `nlShearTangent` | private | `Kc = nlShearTangent(d,hx,hy,T,dr)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43), elements of one size: the element force |
 | `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |
@@ -257,6 +260,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `onSide` | private | `S = onSide(C,c)` | S(r, j) true when the edge constraint c(r) lies on side j of the four-sided plate with corners C (side j runs from C(j) to C(j+1)) |
 | `orientOf` | public | `o = orientOf(xy)` |  |
 | `outlineCrossing` | private | `ij = outlineCrossing(V)` | first pair [i j] of non-adjacent edges of the closed polygon V (n x 2; edge k from vertex k to k + 1) that cross or touch, [] when |
+| `pageStress` | private | `s = pageStress(e,A)` | resultants s = e A' row by row (e: Eq x 6 strains); A is one 6 x 6 matrix (the unchanged expression) or Eq pages, one per element (X43) |
 | `patchLoad` | private | `F = patchLoad(F,g,box,dof,q)` | force per area q on DOF dof (1 u, 2 v, 3 w) over the rectangle box = [x1 y1 x2 y2]: 2 x 2 Gauss points of each active element inside it |
 | `plateAccuracy` | public | `acc = plateAccuracy(P,Res,h,lin,cv,locs)` | PLATEACCURACY  accuracy report of a static plate result: model-form limits, discretisation error, singular locations (roadmap A6). |
 | `plateAccuracyQ` | public | `acc = plateAccuracyQ(P,Res,h,lin,cv,locs)` | PLATEACCURACYQ  accuracy report of a static result on the mapped hole mesh (roadmap B3, accuracy policy). |
@@ -295,7 +299,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateMeshAdvice` | public | `[xs,ys,why] = plateMeshAdvice(P,ratio)` | PLATEMESHADVICE  node lines graded toward the places where the stresses change fast (roadmap B6 level 1, scenario rules). |
 | `plateModal` | private | `Res = plateModal(P,g,Kf,free)` | free vibration: the lowest P.nmodes natural frequencies above the rigid-mode limit of modalKeep (shifted eigenproblem), normalised mode shapes (bending |
 | `plateMpc` | private | `[Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf)` | penalty stiffness of the multi-point constraints on the free DOF (weight 1e8 x mean diagonal); mpc gains act (constraints that |
-| `plateNLAssemble` | private | `[fint,KT] = plateNLAssemble(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of the plate for the displacement vector U, von Karman geometric nonlinearity |
+| `plateNLAssemble` | private | `[fint,KT] = plateNLAssemble(U,mesh,ABD,As,act,edof,sec)` | Internal force vector and tangent stiffness of the plate for the displacement vector U, von Karman geometric nonlinearity |
 | `plateNLAssembleQ` | private | `[fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof)` | Internal force vector and tangent stiffness of a plate on a quadrilateral mesh (roadmap B3, von Karman geometric nonlinearity); same |
 | `plateNLSolve` | private | `[Uf,info,fintFull] = plateNLSolve(Kc,Ff,free,nd,mesh,ABD,As,act,edof,opt)` | Geometrically nonlinear static solution: load stepping (lambda = 0 ... 1 of the full load) with Newton-Raphson iterations |
 | `plateNLStrain` | private | `e6 = plateNLStrain(Ue,mesh)` | generalised strains [eps0 kappa] at the element centroids INCLUDING the von Karman membrane term |
@@ -335,7 +339,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateSolveTri` | public | `Res = plateSolveTri(P)` | PLATESOLVETRI  static plate analysis on a free polygon outline with a triangle mesh (roadmap X51), as the GUI uses it. |
 | `plateSprings` | private | `springF = plateSprings(P,U,F,uv,ks)` | in-plane loads must be carried by constraints, not by the weak stabilisation springs (uv spring DOF, ks spring stiffness): |
 | `plateStab` | private | `[Kf,uv,ks] = plateStab(P,amode,fixed,dK,g,map,Kf)` | weak in-plane stabilisation springs (P.stab, not for free vibration): stiffness ks = 1e-9 x mean u diagonal of the used nodes |
-| `plateStaticResult` | private | `Res = plateStaticResult(P,g,s)` | result of a static (or transient) solve; s holds U, F, rea, fixed, free, nmpc, warn, springF, isR, nlOn, trOn, nlinfo, tr. |
+| `plateStaticResult` | private | `Res = plateStaticResult(P,g,s)` | result of a static (or transient) solve; s holds U, F, rea, fixed, free, nmpc, warn, springF, isR, nlOn, nlSec, trOn, nlinfo, tr. |
 | `plateStaticSolve` | private | `[Uf,F,tr,nlinfo,fintNL] = plateStaticSolve(P,g,md,K,Kf,F,free,map)` | solution on the free DOF: transient (F scaled to the load at the peak, for the reactions), large deflection, or linear; |
 | `plateStiffness` | private | `K = plateStiffness(P,g,isR)` | global stiffness (FSDT, or RZT with psix, psiy per node after the 5*nn DOF); removed elements carry none |
 | `plateStiffnessE` | private | `K = plateStiffnessE(P,g,ABDe)` | global stiffness with one ABD per element (E x 36); elements of one size and (within 1e-12) one ABD share their element matrix, |
@@ -401,8 +405,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `rztStiffness` | public | `Zs = rztStiffness(R,L)` | RZTSTIFFNESS  laminate stiffness of the refined zigzag theory (RZT) for the plate element (roadmap D5 stage 2). |
 | `rztZigzag` | public | `Z = rztZigzag(R,L)` | RZTZIGZAG  zigzag functions of the refined zigzag theory (RZT; Tessler, Di Sciuva and Gherlone 2009) (roadmap D5). |
 | `secantABD` | private | `ABDe = secantABD(T,ratio)` | ABD of every element (E x 36, column-major 6 x 6) for the ply secant ratios (E x n); ratio 1 gives the initial ABD exactly |
-| `secantMode` | private | `secOn = secantMode(P,amode,isR,nlin)` | nonlinear in-plane shear (P.sec, roadmap E9) for the static analysis; natural frequencies and buckling keep the initial stiffness. |
+| `secantMode` | private | `secOn = secantMode(P,amode,isR)` | nonlinear in-plane shear (P.sec, roadmap E9) for the static analysis; natural frequencies and buckling keep the initial stiffness. |
 | `secantRecover` | private | `sx = secantRecover(Res,R,L)` | secant state of a nonlinear-shear result for the recovery: ratio (E x n), Dq (3 x 3 x n, Qbar part per unit (ratio - 1)) and the |
+| `secantSlope` | private | `[r,dr] = secantSlope(T,rp,e6)` | ply secant ratios r = Gs/G (E x n, plySecant) and their slopes dr / d gamma for the consistent tangent (roadmap X43): with |
 | `secantStep` | private | `[st,ratio] = secantStep(c,Fs,ratio)` | secant fixed point at the load Fs (roadmap E9): build the stiffness from the ply ratios, solve, take the new ratios from the |
 | `secantTerms` | private | `T = secantTerms(R,L)` | the part of the laminate stiffness that follows the ply shear moduli (roadmap E9). Q66 enters Qbar linearly, so a ply with secant |
 | `sgCorners` | private | `sg = sgCorners(m,act,X,Y,holes,notches)` | re-entrant corners (3 of the 4 elements around a node active); staircase corners along a hole or notch flank are not listed (the |
@@ -414,7 +419,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `shearFull` | private | `Bs = shearFull(xi,et,hx,hy)` |  |
 | `shearStiffness` | public | `As = shearStiffness(R,L,kappa)` | transverse shear stiffness [gxz;gyz] -> [Qx;Qy] from the material inputs G13, G23 (environment-adjusted, R.Me) |
 | `shp` | private | `[N,Nx,Ny] = shp(xi,et,hx,hy)` | bilinear shape functions of a rectangular element hx x hy and their x, y derivatives (natural derivatives / element size) |
-| `solveMode` | private | `[amode,isR,nlin,nlOn,trOn,secOn] = solveMode(P)` | analysis mode of a plateSolve input: amode (static, modal, buckle, transient), isR (refined zigzag theory), nlin (large deflection |
+| `solveMode` | private | `[amode,isR,nlin,nlOn,trOn,secOn,nlSec] = solveMode(P)` | analysis mode of a plateSolve input: amode (static, modal, buckle, transient), isR (refined zigzag theory), nlin (large deflection |
 | `stPoints` | private | `P = stPoints(P)` | the parameter lines s, t of the four-sided plate pass through every point support (roadmap X62), so the point stays a node of the |
 | `t3Cov` | private | `row = t3Cov(J,r,s,k)` | covariant shear row (1 x 15) at (r,s): k = 1: gamma_r = w,r + x_r bx + y_r by; k = 2: gamma_s |
 | `t3Element` | private | `[Ke,fe] = t3Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 3-node MITC3 element (xy 3 x 2): membrane-bending part exact with one point (constant strains), |
@@ -429,6 +434,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `triSizeFun` | private | `[f,hmin,hmx] = triSizeFun(hf,hmax)` | element size function of a size field hf (k x 3 rows [x y h]): linear interpolation, nearest value outside the points, capped at |
 | `triSmooth` | private | `[X,T] = triSmooth(P,Xi,Cn,nf)` | constrained Delaunay triangulation of the fixed points P (first nf nodes, boundary and required points) and the interior nodes Xi, |
 | `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point |
+| `vkTerms` | private | `[Bmb,tx,ty,G1,G2] = vkTerms(d,xi,et,hx,hy)` | membrane-bending B (6 x 20) of the 4-node element at (xi, eta), the w-gradient rows G1, G2 (1 x 20) and the slopes |
 
 ## report
 

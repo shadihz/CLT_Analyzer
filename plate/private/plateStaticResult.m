@@ -1,6 +1,6 @@
 function Res = plateStaticResult(P,g,s)
 % Module: plate (private)  |  used by: plateSolve
-% result of a static (or transient) solve; s holds U, F, rea, fixed, free, nmpc, warn, springF, isR, nlOn, trOn, nlinfo, tr.
+% result of a static (or transient) solve; s holds U, F, rea, fixed, free, nmpc, warn, springF, isR, nlOn, nlSec, trOn, nlinfo, tr.
 % The result keeps the FSDT layout; RZT zigzag amplitudes go to psx, psy
 nx = g.nx; ny = g.ny; nd = g.nd; orphM = g.orphM; U = s.U; F = s.F; rea = s.rea; fixed = s.fixed;
 if s.isR, psi = U(nd+1:end); U = U(1:nd); F = F(1:nd); end
@@ -13,6 +13,7 @@ Res.active = g.active; Res.orphan = orphM;
 Res.U = U; Res.F = F; Res.edof = g.edof; Res.nodes = g.nodes; Res.react = rea; Res.consRow = [P.cons.row];
 Res.sumLoad = [sum(F(1:5:end)) sum(F(2:5:end)) sum(F(3:5:end))];
 if s.nlOn, Res.nl = s.nlinfo; Res.e6c = plateNLStrain(edofU(U,g.edof),g.mesh); end
+if s.nlSec, Res.secant = nlSecant(P,s.nlinfo); end   % large deflection with nonlinear in-plane shear (X43): ratios of every Newton step
 Res.sumReact = [sum(rea(:,1)) sum(rea(:,2)) sum(rea(:,3))];
 Res.springF = s.springF; Res.nfixed = nnz(fixed) - 5*nnz(g.orph); Res.nmpc = s.nmpc; Res.warn = unique(s.warn);
 if s.isR, Res.psx = reshape(psi(1:2:end),nx+1,ny+1); Res.psy = reshape(psi(2:2:end),nx+1,ny+1); Res.rzt = P.rzt; Res.nd = nd + 2*g.nn; end

@@ -1,0 +1,26 @@
+Sources for rows DP1-DP6 and GUI check G141 (roadmap X43, nonlinear in-plane shear together with large deflection; plan docs/plans/X43.md).
+Papers supplied by the user, kept locally in validation/benchmarks/sources (not in git).
+
+1) H.T. Hahn, S.W. Tsai 1973 (J. Compos. Mater. 7, 102-118) and H.T. Hahn 1973 (J. Compos. Mater. 7, 257-271): the lamina law
+   (Hahn-Tsai = Ramberg-Osgood with n = 3) and the closed forms of the uniform states (see plateshear.source.txt). DP2 repeats BI1 / BI2
+   with large deflection switched on: under in-plane loads only the plate stays flat and must give the same uniform state.
+
+2) Independent references without a paper: cltSecant (uniform states, the BI8 bisection for DP5) and validation/private/dpStrip.m, a
+   1-D beam-column strip with immovable ends (narrow strip: Ny = Nxy = My = Mxy = 0) that takes curvature and axial strain from
+   cltSecant at 201 points; with the linear law it reproduces the exact strip of stripImmovable (DP3a). The load p = 0.03 MPa on the
+   [+-45]s strip (a = 400 mm, h = 1 mm) was chosen by probing this reference only, before any plate run: the law changes the centre
+   deflection by 7.4 % there (0.8-1.5 % on the quasi-isotropic laminate of BI5, too little to test).
+
+3) Published combined cases checked 2026-11-19 (all IN-PLANE COMPRESSION POSTBUCKLING with an initial imperfection; none used, because
+   the solver has no imperfection input; ROADMAP X79):
+   - H.-T. Hu, Buckling analyses of fiber-composite laminate plates with material nonlinearity, Finite Elem. Anal. Des. 19 (1995)
+     169-179, DOI 10.1016/0168-874X(95)00009-7 ("Hu 1995, Finite Elements in Analysis and Design.pdf", scanned): square [90/0]2s and
+     [45/-45]2s plates, ply 1.02 mm, simply supported, in-plane free, uniaxial Nx, imperfection 0.001 h of the first mode, 6 x 6
+     eight-node shells (ABAQUS, modified Riks). Fig. 5: for [45/-45]2s nonlinear shear alone changes the Nx - u_x curve strongly
+     (linear Ncr 85.4 kN/cm); curves only.
+   - S.S. Wang, S. Srinivasan, H.T. Hu, R. HajAli, Effect of material nonlinearity on buckling and postbuckling of fiber composite
+     laminated plates and cylindrical shells, Compos. Struct. 33 (1995) 7-15 (1-s2.0-0263822395000968-main.pdf): power-law shear
+     (S6666), clamped [0/90/+-45]s plate under compression, Fig. 3 linear and nonlinear shear nearly equal.
+   - H.-T. Hu, C.-H. Yang, F.-M. Lin, Buckling analyses of composite laminate skew plates with material nonlinearity, Compos. Part B 37
+     (2006) 26-36: skew plates, Tsai-Wu with degradation (ultimate loads); also for X44.
+   - E. Carrera et al., arXiv 2107.12476 (2021): geometric nonlinearity only; not for X43.
