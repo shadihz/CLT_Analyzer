@@ -49,7 +49,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X77 stage A, 2026-11-19): runValidation 779, smoke 36, benchmarks 39, runGuiTest 140 (runAll(true)). Run before (after X28c): runValidation 772. Run before (after X28b): runValidation 768. Run before (after X32a): runValidation 765, runGuiTest 140. Run before (after X40): runValidation 755, runGuiTest 139. Run before (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Run before (after X73): runGuiTest 132. Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last full run (after X77 stage B, 2026-11-19): runValidation 783, smoke 36, benchmarks 39, runGuiTest 140 (runAll(true)). Run before (after X77 stage A): runValidation 779. Run before (after X28c): runValidation 772. Run before (after X28b): runValidation 768. Run before (after X32a): runValidation 765, runGuiTest 140. Run before (after X40): runValidation 755, runGuiTest 139. Run before (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Run before (after X73): runGuiTest 132. Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
   runBenchmarks 39 (runAll(false)); runGuiTest 127 after X56 (no GUI code changed since): all PASS.
   Run before (after X70 stage E, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
@@ -126,8 +126,10 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   Engelstad and Reddy 1993); Kam and Lin 1992 Proc. NSC and Lin's thesis are not obtainable (do not ask again).
 - X77 stage A done (2026-11-19): plate/plateFailurePoints (nine-node Gauss points / nodes), group DM (Kam nonlinear within 1.7 % on his
   idealisation, Reddy and Reddy 1992 within 1.2 %); Reddy and Pandey 1987 not consistent with Reddy and Reddy 1992 (dropped); ROADMAP X78.
-- NEXT: X77 stage B (IN PROGRESS, plan docs/plans/X77.md "Stage B rows", fixed before the code): transverse shear tau13, tau23 in the
-  criteria (F.tshear, tau23 against ILSS, tau13 against S), group DN; then Kam / Reddy Tsai-Wu, the Kam ratio and Lin's reliabilities re-tried.
+- X77 stage B done (2026-11-19): transverse shear tau13, tau23 in the criteria (F.tshear on the plateFailurePoints path; tau23 against
+  ILSS, tau13 against S), group DN. It does NOT close the 5-9 % Tsai-Wu gap to Kam / Reddy (cause unknown; X77 open); with it our COV
+  matches Lin's measured scatter (DN7).
+- NEXT: the user chooses (open: X77 Tsai-Wu gap, X76 ratio / experiments, X78 one-element meshes, X74 decision, X75 survivors).
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.

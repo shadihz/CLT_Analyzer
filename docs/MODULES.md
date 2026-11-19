@@ -53,9 +53,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `failMech` | public | `[FI,SR,mode,FIm] = failMech(sM,sH,eM,eH,mrow,Me,F)` | mechanism-based first-ply assessment (in-plane mechanisms 1-5 and 7) |
 | `failSandwich` | public | `sf = failSandwich(R,L,sgx,sgy,tau,press,sgxy)` | FAILSANDWICH  sandwich failure modes that ply criteria cannot see (roadmap D3). Formulas: Hexcel, HexWeb Honeycomb Sandwich Design Technology. |
 | `fcHashin` | private | `[FI,SR,mode] = fcHashin(sm,sh,S)` | Hashin (2-D) for every row; S = [Xt Xc Yt Yc S] per row; transverse shear strength S23 = Yc/(2 tan 53 deg) (fracture plane 53 deg, |
-| `fcLimit` | private | `[FI,SR,mode] = fcLimit(xm,xh,At,Ac)` | limit criteria on 3 components (1, 2, 12) of every row with tensile (At) / compressive (Ac) allowables (rows x 3; maxLimit for all |
-| `fcTsaiHill` | private | `[FI,SR,mode] = fcTsaiHill(sm,sh,S)` | Tsai-Hill for every row; S = [Xt Xc Yt Yc S] per row; X, Y follow the sign of the stress; SR = smallest of the four sign branches |
-| `fcTsaiWu` | private | `[FI,SR,mode] = fcTsaiWu(sm,sh,S,f12)` | Tsai-Wu for every row; S = [Xt Xc Yt Yc S] per row, f12 = normalised interaction F12* |
+| `fcLimit` | private | `[FI,SR,mode] = fcLimit(xm,xh,At,Ac)` | limit criteria on 3 components (1, 2, 12) of every row, or 5 with the transverse shear (23, 13; X77), with tensile (At) / compressive |
+| `fcShearStrength` | private | `T = fcShearStrength(Me,mrow,nc)` | transverse shear strengths [R S13] per row when the stresses have nc = 5 columns (roadmap X77): tau23 against ILSS (as R), tau13 |
+| `fcTsaiHill` | private | `[FI,SR,mode] = fcTsaiHill(sm,sh,S)` | Tsai-Hill for every row; S = [Xt Xc Yt Yc S] per row (with the transverse shear strengths [.. R S13], X77); X, Y follow the sign of |
+| `fcTsaiWu` | private | `[FI,SR,mode] = fcTsaiWu(sm,sh,S,f12)` | Tsai-Wu for every row; S = [Xt Xc Yt Yc S] per row (with the transverse shear strengths [.. R S13], X77), f12 = normalised F12* |
 | `geomLe` | public | `le = geomLe(x,y,a,b,thdeg)` | embedded fibre length: distance from (x,y) along the fibre to the nearest plate edge (cut fibre end) |
 | `maxLimit` | private | `[FI,SR,mode] = maxLimit(xm,xh,At,Ac)` | limit criteria on 3 components (1, 2, 12) with tensile (At) / compressive (Ac) allowables |
 | `mechFI` | private | `FIm = mechFI(s,e,mrow,Me,F)` | linearised failure index of every mechanism for stresses s and strains e (ply axes), nr x 7 |
@@ -77,7 +78,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `puckEffort` | private | `[f,md] = puckEffort(s,st,p)` | Puck stress exposure of ply stress s = [s1 s2 t21]: the larger of the fibre effort (s1 / Xt or -s1 / Xc) and the inter-fibre effort |
 | `puckIFF` | public | `[fE,mode,th] = puckIFF(s2,t21,Yt,Yc,S,p)` | PUCKIFF  inter-fibre failure effort of a ply under plane stress by Puck's action-plane criterion (roadmap X1). |
 | `puckPly` | private | `[FI,SR,md] = puckPly(sm,sh,st,Me,i)` | Puck's criterion for one ply surface (criterion 7, roadmap X56): fibre fracture effort s1 / Xt or -s1 / Xc and the inter-fibre |
-| `qformV` | private | `q = qformV(Pd,u,v)` | u' P v for every row; P = [P11 P12 0; P12 P22 0; 0 0 P66] given per row as Pd = [P11 P12 P22 P66] (rows x 4 or 1 x 4) |
+| `qformV` | private | `q = qformV(Pd,u,v)` | u' P v for every row; P = [P11 P12 0; P12 P22 0; 0 0 P66] given per row as Pd = [P11 P12 P22 P66] (rows x 4 or 1 x 4); with the |
 | `resultEvidence` | public | `ev = resultEvidence(R,L,ctx)` | RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it. |
 | `sandwichBeamCollapse` | public | `[P,names,im] = sandwichBeamCollapse(b,tf,c,L,Ef,sf,Ec,Gc,sc,tc)` | SANDWICHBEAMCOLLAPSE  collapse loads of a sandwich beam in three-point bending (Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) 585-608, eqs 4-7). |
 | `shearTest45` | public | `lines = shearTest45(R,M,ro)` | SHEARTEST45  report lines of the +-45 tension test (ASTM D3518) predicted by the nonlinear shear law of each material (roadmap E3). |
@@ -304,7 +305,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateProbeQ` | public | `out = plateProbeQ(Res,v,kind,p1,p2,n)` | PLATEPROBEQ  value of a result field at a point or along a line on a quadrilateral mesh (probe / path plot, roadmap C4 for roadmap B3 meshes). |
 | `plateQ9B` | private | `[B,Bs,dJ,N] = plateQ9B(xy,xi,et)` | strain-displacement matrices of the 9-node plate element at (xi,et), xy = 9 x 2 node coordinates: B (6 x 45) [eps0; kappa] from the |
 | `plateQ9Shape` | private | `[N,Nxi,Net] = plateQ9Shape(xi,et)` | biquadratic Lagrange shape functions of the 9-node quadrilateral and their natural derivatives (1 x 9 each); node order: corners |
-| `plateQ9Strain` | public | `e6 = plateQ9Strain(m,e,ue,xi,et,vk)` | PLATEQ9STRAIN  generalised strains [eps0; kappa] (6 x 1) of element e of a 9-node mesh (roadmap B5); ue = its 45 DOF. |
+| `plateQ9Strain` | public | `[e6,gs] = plateQ9Strain(m,e,ue,xi,et,vk)` | PLATEQ9STRAIN  generalised strains [eps0; kappa] (6 x 1) of element e of a 9-node mesh (roadmap B5); ue = its 45 DOF. |
 | `plateQuad9` | public | `m = plateQuad9(m)` | PLATEQUAD9  9-node version of a 4-node quadrilateral mesh (roadmap B5): a node at the middle of every element edge (shared by the |
 | `plateQuadAssemble` | public | `[K,F,edof,info] = plateQuadAssemble(PQ)` | PLATEQUADASSEMBLE  global stiffness matrix and load vector of a plate on a general quadrilateral mesh (roadmap B2 / B3). |
 | `plateQuadB` | private | `[B,Bs,dJ] = plateQuadB(xy,xi,et)` | strain-displacement matrices of the general quadrilateral Mindlin element (isoparametric, MITC4 transverse shear) at the natural point |
@@ -344,6 +345,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateTriMesh` | public | `m = plateTriMesh(outline,holes,hmax,pts,hf)` | PLATETRIMESH  triangle mesh of a polygon outline with polygon holes (roadmap B4), for the 3-node MITC3 element of plateSolveQ. |
 | `plateTriOutlineMesh` | public | `m = plateTriOutlineMesh(outline,cut,tri,varargin)` | PLATETRIOUTLINEMESH  triangle mesh of a free polygon outline with the holes of the GUI cutout table (roadmap X51). |
 | `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
+| `plyTShear` | private | `[s5,e5] = plyTShear(s12,e12,gs,Me,mr,c,s)` | ply stresses / strains in ply axes with the transverse shear of the first-order theory appended (roadmap X77, Reddy and Reddy 1992 |
 | `pointForces` | private | `F = pointForces(F,pts,g)` | point loads [x y Fx Fy Fz Mbx Mby] through the shape functions of the active element that holds the point |
 | `pressureLoads` | private | `F = pressureLoads(F,press,g)` | pressure rows [p x1 y1 x2 y2]: the whole plate exactly (lumped quarters), a patch by 2 x 2 Gauss points inside it |
 | `probePoints` | private | `[out,x,y] = probePoints(p1,p2,n)` | n equally spaced points on the line p1 -> p2 (one point p1 when n = 1): out.s distance along the line, out.x, out.y, out.v = NaN, |
@@ -385,7 +387,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `rayleighC` | private | `[C,ray,z] = rayleighC(o,w,M,K)` | Rayleigh damping C = ray(1) M + ray(2) K with ratio z = o.zeta matched at the first two frequencies w (stiffness-proportional with one) |
 | `recoverMech` | private | `Rec = recoverMech(Rec,F,MG,rowmax,n)` | governing mechanism of the mechanism-based criterion (crit 6); delamination (mechanism 6) governs where its index is larger |
 | `recoverMesh` | private | `[quad,mesh,E,nx,ny,Gqx,Gqy] = recoverMesh(Res)` | mesh of a plate result: quadrilateral (plateSolveQ, with centroid gradient operators Gqx, Gqy) or structured grid (nx x ny) |
-| `recoverPlies` | private | `[Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf,sx)` | ply stresses and strains (x-y and ply axes) at the bottom and top of every ply, failure index FI and strength ratio SR of the |
+| `recoverPlies` | private | `[Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf,sx,gs)` | ply stresses and strains (x-y and ply axes) at the bottom and top of every ply, failure index FI and strength ratio SR of the |
 | `recoverStrain` | private | `[e6,res6,zeta,Zf] = recoverStrain(Res,R,NM,mesh,quad,sx)` | centroid strains e6 = [eps0 kappa] (nonlinear result: incl. the von Karman term) and resultants res6 = [N M] net of the |
 | `refineLines` | private | `t = refineLines(t0,m)` | subdivide every interval of the node lines t0 into m equal parts (nested mesh refinement; keeps a graded spacing) |
 | `refuseSecantQ` | private | `refuseSecantQ(PQ)` | nonlinear in-plane shear (roadmap E9) is not available on the quadrilateral, hole and skew meshes yet |

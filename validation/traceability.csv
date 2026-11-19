@@ -713,3 +713,7 @@ DM6,published analytic,1,2 x 2 Gauss points only after the first run; Tsai-Wu co
 DM8,published analytic,1,Tsai-Wu columns moved to stage B after the first run (Reddy and Reddy add the transverse shear terms; their Tsai-Wu fails at a corner element)
 DM9,internal consistency,0,added after the first run: covers the 1 x 1 fixes (plateSolveQ gradient operator and the q9PointFail reshape) once DM2 / DM3 were dropped
 DM10,internal consistency,0,added after the mutation lever (result fields and the mesh refusal of plateFailurePoints)
+DN1,closed form,0,
+DN2,internal consistency,0,
+DN7,experiment,0,
+DN8,closed form,0,added after the mutation lever (ply transform of the transverse shear strains)

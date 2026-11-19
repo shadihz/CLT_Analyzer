@@ -1,7 +1,9 @@
-function [Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf,sx)
-% Module: plate (private)  |  used by: plateRecover
+function [Rec,FI,SR,MG] = recoverPlies(Rec,Res,R,L,F,NM,e6,zeta,Zf,sx,gs)
+% Module: plate (private)  |  used by: plateRecover, q9PointFail
 % ply stresses and strains (x-y and ply axes) at the bottom and top of every ply, failure index FI and strength ratio SR of the
-% criterion F.crit, governing mechanism MG of the mechanism-based criterion (crit 6)
+% criterion F.crit, governing mechanism MG of the mechanism-based criterion (crit 6); gs (optional, rows x 2): transverse shear strains
+% [gamma_xz gamma_yz], then criteria 1-5 and 7 get tau23, tau13 (1-4 use them; roadmap X77, plyTShear)
+if nargin < 11, gs = []; end
 n = numel(L.t); E = size(e6,1); n2 = 2*n; rz = ~isempty(zeta);
 eHTp = freeStrain(R,NM);
 Rec.sg1 = zeros(E,n2); Rec.sg2 = Rec.sg1; Rec.st12 = Rec.sg1;
@@ -27,7 +29,8 @@ for k = 1:n
             [FI(:,r),SR(:,r),~,fim] = failMech(s12,zeros(E,3),e12,zeros(E,3),mr,R.Me,F2);
             [~,MG(:,r)] = max(fim,[],2);
         else
-            [FI(:,r),SR(:,r)] = failCalc(s12,zeros(E,3),e12,zeros(E,3),mr,R.Me,F,F.crit);
+            [s12,e12] = plyTShear(s12,e12,gs,R.Me,mr,c,s);                % unchanged when gs is empty
+            [FI(:,r),SR(:,r)] = failCalc(s12,zeros(size(s12)),e12,zeros(size(e12)),mr,R.Me,F,F.crit);
         end
     end
 end
