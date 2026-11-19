@@ -13,8 +13,6 @@
 > Today's task: <task, e.g. "Plan X51 (triangle meshes in the GUI)">.
 
 ## Start-of-chat checks (Claude does these before the task)
-0. billion-context (installed 2026-11-12): check that the proxy is active (the acp_status MCP tool, or /acp-cache); if it is not, say
-   so and go on (ANTHROPIC_BASE_URL in ~/.claude/settings.json points to http://127.0.0.1:18787; the SessionStart hook starts it).
 1. `git status` and `git log --oneline -5`: branch main, clean working tree.
 2. Papers: list validation/benchmarks/sources/ and compare with ROADMAP "Papers to obtain" (by file name, else by opening the PDF and
    reading its title). Report which arrived and which are still missing; for each arrival offer to add its check (column "For") and to
