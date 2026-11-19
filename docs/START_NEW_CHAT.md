@@ -49,7 +49,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   agent-context-kit (START_NEW_CHAT and the memory notes do this).
 
 ## State (2026-11-12, sprint 8 under way)
-- Branch main, nothing pushed (the user pushes). Last full run (after X32a, 2026-11-18): runValidation 765, smoke 36, benchmarks 39, runGuiTest 140 (runAll(true)). Run before (after X40): runValidation 755, runGuiTest 139. Run before (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Run before (after X73): runGuiTest 132. Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
+- Branch main, nothing pushed (the user pushes). Last full run (after X28b, 2026-11-19): runValidation 768, smoke 36, benchmarks 39, runGuiTest 140 (runAll(true)). Run before (after X32a): runValidation 765, runGuiTest 140. Run before (after X40): runValidation 755, runGuiTest 139. Run before (after X71a, runAll(false)): runValidation 755, smoke 36, benchmarks 39. Run before (after X73): runGuiTest 132. Run before (after X72): runValidation 754. Run before (after X29): runValidation 745. Run before (after X26): runValidation 734, runGuiTest 131. Run before (after X28): runValidation 725. Run before (after X25): runValidation 713. Run before (after X69): runValidation 700. Run before (after the data audit): runValidation 692, runSmokeTest 36,
   runBenchmarks 39 (runAll(false)); runGuiTest 127 after X56 (no GUI code changed since): all PASS.
   Run before (after X70 stage E, with the GUI test): runValidation 653, runSmokeTest 36,
   runBenchmarks 39, runGuiTest 124: all PASS. Run before (after X67; GUI test run separately):
@@ -117,10 +117,12 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X32(a) done (2026-11-18): shear Nxy in the layup buckling search (study/galerkinBuckling, Galerkin series of the simply supported
   plate; Jing / Liu strip model as opt.shearModel = 'strip'; rows DJ1-DJ10, G140; benchmarks/shearbuckling.source.txt). New open rows:
   X75 (mutation survivors in older optimiser code); X32 rest (FE model in the search, D16 / D26, thick laminates).
+- X28(b) done (2026-11-19): group DK (Kam et al. 1996; rows DK1, DK2, DK6, benchmarks/kam1996.source.txt, all three restated after the
+  first run and disclosed). DK3-DK5 (nonlinear loads 4-18 % below Kam, patch loads 22-47 % below the experiments) dropped by the user:
+  ROADMAP X76. No product code changed.
 - NEXT (the user's choice, 2026-11-18), one plan each, in this order unless the user says otherwise:
-  1. ROADMAP X28 left-out (IN PROGRESS 2026-11-18: plan X28b approved, group DK written, first run fails, not registered; read the plan's Progress section first): a composite FORM / SORM row from S.C. Lin 2000, which needs the large-deflection first-ply failure of the
-     centrally loaded plates of Kam et al. 1996 (sources/Kam et al. 1996.pdf): first a plate step (centre point load, large
-     deflection, first-ply failure against Kam et al.), then the reliability row.
+  1. Plan X28c: the composite FORM / SORM row from S.C. Lin 2000 (sources/S.C. Lin 2000.pdf; Kam, Lin & Hsiao 1993 supplied) on the
+     plates of X28b; read plan X28b's Outcome and ROADMAP X76 first (our nonlinear first-ply model differs from Kam's).
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
