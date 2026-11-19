@@ -22,10 +22,7 @@ rows(end+1,:) = rec('DK1 Kam et al. 1996 Table 4: large-deflection centre deflec
 % idealisation: point force, 14 x 14 four-node mesh (element centres 3.57 mm from the load, Kam's 2 x 2 Gauss points of his 6 x 6
 % nine-node mesh 3.52 mm; restated after the first run, was 12 x 12); criteria i, ii, vi, vii. The nonlinear loads (DK3, DK4) and the
 % comparison with the experiments (DK5) were dropped after the first run (ROADMAP X76; plan X28b)
-Mk = libraryMaterial({m.T300}); vk = {'E1',142.5;'E2',9.79;'G12',4.72;'G13',4.72;'G23',1.192;'nu12',0.27;'Xt',2193.5;'Xc',2457.0;'Yt',41.3;'Yc',206.8;'S',78.78};
-for k = 1:size(vk,1), Mk.(vk{k,1}) = vk{k,2}; end
-lk = {[0 0 90 90],[0 90 0 90],[0 0 90],[0 90]}; ah = [80.645 80.645 105.26 152.67]; meas = [253.60 317.74 157.34 158.08];
-kL = [229.11 267.55 224.19 238.60; 290.12 355.47 280.81 304.13; 108.26 122.86 107.06 112.77; 64.94 76.04 64.03 68.30];
+K = dkKam(); Mk = K.M; lk = K.lk; ah = K.ah; meas = K.meas; kL = K.kL;
 gl = zeros(4,4); nl = struct('on',true,'steps',25,'tol',1e-6,'maxit',30); s = sqrt(pi)*5; fp = zeros(4,3); f6 = zeros(1,3);
 for k = 1:4
     th = [lk{k} fliplr(lk{k})]; L = makeLaminate(Mk,1,th,100/ah(k)/numel(th)); R = cltAnalyze(Mk,L,z6,0,H); Q = 2.5*meas(k);

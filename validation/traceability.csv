@@ -706,3 +706,10 @@ DL1,published analytic,0,
 DL2,published analytic,0,
 DL6,published analytic,1,mesh 32 x 32 -> 14 x 14 after the first run (clamped-edge value does not converge; centres at Lin's Gauss-point distance); reliability part dropped (ROADMAP X77)
 DL4,internal consistency,0,
+DM1,closed form,0,
+DM4,internal consistency,0,
+DM5,published analytic,1,Kam's loads at the 2 x 2 Gauss points only after the first run (Gauss points and nodes gave 35-40 % below Kam: the node under the point load governs)
+DM6,published analytic,1,2 x 2 Gauss points only after the first run; Tsai-Wu column moved to stage B (transverse shear terms); the ratio row DM7 dropped (ROADMAP X77)
+DM8,published analytic,1,Tsai-Wu columns moved to stage B after the first run (Reddy and Reddy add the transverse shear terms; their Tsai-Wu fails at a corner element)
+DM9,internal consistency,0,added after the first run: covers the 1 x 1 fixes (plateSolveQ gradient operator and the q9PointFail reshape) once DM2 / DM3 were dropped
+DM10,internal consistency,0,added after the mutation lever (result fields and the mesh refusal of plateFailurePoints)

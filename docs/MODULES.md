@@ -274,6 +274,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateErrorIndicator` | public | `[eta,etaG,skip] = plateErrorIndicator(P,Res)` | PLATEERRORINDICATOR  recovery-based (Zienkiewicz-Zhu) discretisation error estimate of a plate result on a grid mesh (roadmap B6 level 2). |
 | `plateErrorQ` | public | `[eta,etaG,S] = plateErrorQ(PQ,Res)` | PLATEERRORQ  recovery-based (Zienkiewicz-Zhu) discretisation error estimate of a plate result on a general mesh (roadmap X52). |
 | `plateFailureLoad` | public | `ff = plateFailureLoad(Res,Rec,R,L,Fs,NM)` | PLATEFAILURELOAD  first-ply failure load of a plate result: the fraction of the applied load at which the failure index reaches 1. |
+| `plateFailurePoints` | public | `ff = plateFailurePoints(Res,R,L,F,NM,pts)` | PLATEFAILUREPOINTS  first-ply failure load factor of a nine-node result from the ply stresses at chosen natural points of every |
 | `plateFieldAtZ` | public | `v = plateFieldAtZ(Rec,R,code,z,k)` | PLATEFIELDATZ  element value of a ply field at depth z (roadmap C2). |
 | `plateGeom` | private | `g = plateGeom(P)` | mesh-level data of a plateSolve input: sizes, grids, element DOF map, sparse triplet indices, active elements and orphan nodes |
 | `plateGeomUnit` | private | `[Gxx,Gyy,Gxy] = plateGeomUnit(dx,dy)` | unit geometric-stiffness blocks:  Kg_e = Nx0*Gxx + Ny0*Gyy + Nxy0*Gxy |
@@ -303,7 +304,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateProbeQ` | public | `out = plateProbeQ(Res,v,kind,p1,p2,n)` | PLATEPROBEQ  value of a result field at a point or along a line on a quadrilateral mesh (probe / path plot, roadmap C4 for roadmap B3 meshes). |
 | `plateQ9B` | private | `[B,Bs,dJ,N] = plateQ9B(xy,xi,et)` | strain-displacement matrices of the 9-node plate element at (xi,et), xy = 9 x 2 node coordinates: B (6 x 45) [eps0; kappa] from the |
 | `plateQ9Shape` | private | `[N,Nxi,Net] = plateQ9Shape(xi,et)` | biquadratic Lagrange shape functions of the 9-node quadrilateral and their natural derivatives (1 x 9 each); node order: corners |
-| `plateQ9Strain` | public | `e6 = plateQ9Strain(m,e,ue)` | PLATEQ9STRAIN  generalised strains [eps0; kappa] (6 x 1) at the centre of element e of a 9-node mesh (roadmap B5); ue = its 45 DOF. |
+| `plateQ9Strain` | public | `e6 = plateQ9Strain(m,e,ue,xi,et,vk)` | PLATEQ9STRAIN  generalised strains [eps0; kappa] (6 x 1) of element e of a 9-node mesh (roadmap B5); ue = its 45 DOF. |
 | `plateQuad9` | public | `m = plateQuad9(m)` | PLATEQUAD9  9-node version of a 4-node quadrilateral mesh (roadmap B5): a node at the middle of every element edge (shared by the |
 | `plateQuadAssemble` | public | `[K,F,edof,info] = plateQuadAssemble(PQ)` | PLATEQUADASSEMBLE  global stiffness matrix and load vector of a plate on a general quadrilateral mesh (roadmap B2 / B3). |
 | `plateQuadB` | private | `[B,Bs,dJ] = plateQuadB(xy,xi,et)` | strain-displacement matrices of the general quadrilateral Mindlin element (isoparametric, MITC4 transverse shear) at the natural point |
@@ -350,6 +351,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `ptSegDist` | public | `d = ptSegDist(p,xy)` | distance from point p to segment xy = [x1 y1 x2 y2] |
 | `q9Cov` | private | `r = q9Cov(xy,xp,ep,which)` | covariant transverse shear strain row (1 x 45) of the 9-node element at the natural point (xp,ep): which = 1: gamma_xi = |
 | `q9Element` | private | `[Ke,fe] = q9Element(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one 9-node MITC9 element (xy 9 x 2), 3 x 3 Gauss points: bending-membrane and transverse shear |
+| `q9PointFail` | private | `[FI,SR] = q9PointFail(Res,U,R,L,F,NM,pts,vk)` | largest failure index FI and smallest strength ratio SR over all plies of the strains of displacement vector U at the natural points |
 | `q9PointRes` | private | `[rh,xp] = q9PointRes(m,Ue,PQ,xi,et)` | finite element resultants of a 9-node mesh at the natural points (xi(i), et(i)) of every element: rh{i} E x 6 (E x 8 with the |
 | `q9SPR` | private | `N = q9SPR(m,rg,xg,Nc)` | patch recovery for 9-node meshes (Zienkiewicz and Zhu 1992 Part 1: sampling at the 2 x 2 Gauss points, quadratic fit): around |
 | `q9Weights` | private | `W = q9Weights()` | 9 x 9 weights of the integral of a product of two biquadratic interpolations over a parallelogram, divided by its area |
@@ -363,6 +365,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadElement` | private | `[Ke,fe] = quadElement(xy,PQ,NMv,sl,tol)` | stiffness and load vector of one quadrilateral (corners xy, 4 x 2), 2 x 2 Gauss points: bending-membrane and shear stiffness, |
 | `quadElementType` | private | `[C,elemFn] = quadElementType(m)` | element connectivity and element routine of the mesh: 9-node MITC9 (m.type 'quad9', plateQuad9), 3-node MITC3 (m.type 'tri3', |
 | `quadFrameT` | private | `[T,useT] = quadFrameT(st,nd)` | frame transformation U = T*U' to the edge frames of the constrained nodes (identity, useT false, without inclined constraints) |
+| `quadGradients` | private | `Res = quadGradients(Res,m)` | gradient operators for the interlaminar recovery (computed once) in Res.mesh.Gq; left out when the mesh is too small to fit them |
 | `quadLock` | private | `[owner,fixed] = quadLock(st,owner,fixed)` | fix the requested components of each pair (in the frame of the node) and record their owners |
 | `quadMG` | private | `[M,Kg] = quadMG(m,I,N0)` | global consistent mass matrix M (inertias I = [I0 I1 I2] of plateInertia; [] = not wanted) and geometric stiffness matrix Kg (N0 = |
 | `quadMass` | private | `M = quadMass(PQ,m)` | consistent mass matrix of a general mesh (quadMG) after checking the mass per area PQ.I: it must be positive definite (rotary inertia included) |

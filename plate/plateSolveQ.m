@@ -32,5 +32,5 @@ Res.u = U(1:5:end); Res.v = U(2:5:end); Res.w = U(3:5:end); Res.bx = U(4:5:end);
 Res.nd = nd; Res.nfixed = nnz(fixed); Res.nmpc = 0; Res.active = true(m.E,1); Res.a = m.a; Res.b = m.b; Res.react = rea; Res.consRow = [PQ.cons.row];
 Res.sumLoad = [sum(F(1:5:end)) sum(F(2:5:end)) sum(F(3:5:end))]; Res.sumReact = sum(rea,1); Res.snap = info.snap; Res.quad = true; Res.warn = warnC;
 if nlOn, Res.nl = nlinfo; Res.e6c = plateNLStrainQ(U(edof),m); end
-[Gx,Gy] = plateQuadGradient(m); Res.mesh.Gq = struct('x',Gx,'y',Gy);          % gradient operators for the interlaminar recovery (computed once)
+Res = quadGradients(Res,m);                    % gradient operators for the interlaminar recovery (left out on a 1 x 1 mesh)
 end

@@ -1,0 +1,23 @@
+Sources for rows DM1-DM8 (roadmap X77 stage A: ply stresses at the Gauss points and nodes of the nine-node element; plan docs/plans/X77.md)
+and of the stage B rows (transverse shear in the criteria). Documents supplied by the user, kept locally in validation/benchmarks/sources
+(not in git); numbers read from the text layer (pdftotext -layout) and checked against page images (pdftoppm).
+
+1. Reddy Y.S.N., Reddy J.N., Linear and non-linear failure analysis of composite laminates with transverse shear, Compos. Sci. Technol.
+   44 (1992) 227-255 (file "Reddy Y.S.N., Reddy J.N.pdf").
+   p. 229: flat rectangular laminates 229 mm x 127 mm (9 in x 5 in), T300/5208 (their Table 2 = Kam et al. 1996 Table 3: E1 132.5,
+   E2 10.8, G12 = G13 5.7, G23 3.4 GPa, nu12 0.24, ply 0.127 mm; Xt 1515, Xc 1697, Yt = Yc 43.8, R 67.6, S = T 86.9 MPa).
+   Mesh: 9 x 5 nine-node full plate (laminates A-F), stresses searched at the Gauss points (and bottom / middle / top of each ply).
+   Criteria p. 231: maximum stress / strain (i) independent; Tsai-Hill Eq. 8 and Tsai-Wu Eq. 10-11 include (sigma4/R)^2 + (sigma5/S)^2;
+   Tsai-Wu F12 = -1/(2 sqrt(Xt Xc Yt Yc)) (our F12* = -0.5).
+   Table 4 (p. 237), SS1 (immovable simple support), uniform load, FLD = (q/E2)(a/h)^4, linear / nonlinear:
+     B (45/-45/90/0/45/90/-45/0)s: maximum stress (i) 2352.5 / 9897.6, maximum strain (i) 2083.7 / 9885.4, Tsai-Hill 2212.8 / 9883.7,
+       Tsai-Wu 2245.2 / 10047.3
+     C (45/-45/0/90/45/0/-45/90)s: 2088.8 / 9045.5, 1918.9 / 9664.4, 1966.1 / 9092.7, Tsai-Wu 2067.7 / 9261.9
+   Their Tsai-Wu fails at the corner element 45 (transverse shear large), the other three at the centre element 23.
+2. Kam et al. 1996 Tables 6-9 (benchmarks/kam1996.source.txt): 6 x 6 nine-node on the full plate (their 3 x 3 on a quarter), point load;
+   our loads at the 2 x 2 Gauss points reproduce the linear table within 4.9 % (with the nodes: 35-40 % low).
+3. Reddy J.N., Pandey A.K., A first-ply failure analysis of composite laminates, Comput. Struct. 25 (1987) 371-393 (file "Reddy J.N.,
+   Pandey A.K.pdf"): Tables 4-7 (quarter plate, 4-node and nine-node meshes) NOT used: their maximum stress (independent) is 5-6 % above
+   ours, their Tsai-Hill 2.4x below and laminate A off in every criterion, while Reddy and Reddy 1992 (same criteria) agrees with ours to
+   0.04 % (ROADMAP X77).
+DM1 is closed form (isoparametric completeness), DM4 an internal check (centre points = plateFailureLoad).
