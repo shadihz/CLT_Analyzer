@@ -11,16 +11,12 @@ function [eta,etaG,skip] = plateErrorIndicator(P,Res)
 if isfield(Res,'quad') && Res.quad, error('plateErrorIndicator:mesh','The error indicator works on grid meshes (plateSolve) only.'); end
 m = Res.mesh; E = m.E; nn = numel(Res.X);
 act = true(E,1); if isfield(Res,'active'), act = logical(Res.active(:)); end
-if isfield(Res,'e6c'), e6 = Res.e6c; else, e6 = plateElemStrain(Res.U(Res.edof),m); end
+if isfield(Res,'e6c'), e6 = Res.e6c; else, e6 = plateElemStrain(edofU(Res.U,Res.edof),m); end
 NM = zeros(6,1); if isfield(P,'NM'), NM = P.NM; end
 s = e6*P.ABD' - NM(:)';                                   % E x 6 resultants [N; M]
 nod = m.nodes(act,:); cnt = accumarray(nod(:),1,[nn 1]); sn = zeros(nn,6);
 for c = 1:6, sn(:,c) = accumarray(nod(:),repmat(s(act,c),4,1),[nn 1])./max(cnt,1); end
-C = inv(P.ABD); e2 = zeros(E,1); u2 = zeros(E,1);
-for i = 1:4
-    si = sn(m.nodes(:,i),:); d = si - s;
-    e2 = e2 + sum((d*C).*d,2)/4; u2 = u2 + sum((si*C).*si,2)/4;   %#ok<MINV> one inverse serves both quadratic forms of every node
-end
+[e2,u2] = cornerEnergy(sn,s,m.nodes,P.ABD);
 area = m.dxE.*m.dyE; e2 = e2.*area; u2 = u2.*area;
 skip = false(E,1); sg = plateSingularities(P,Res);
 for k = find(~strcmp({sg.type},'circular hole'))

@@ -4,8 +4,8 @@ function [B,Bs,dJ] = plateQuadB(xy,xi,et)
 % (xi,et); xy = 4 x 2 node coordinates. B (6 x 20): [eps0; kappa] with kappa = [bx,x; by,y; bx,y + by,x]; Bs (2 x 20): [w,x + bx; w,y + by]
 % with the assumed (tied) covariant shear strains of Bathe and Dvorkin; dJ = determinant of the Jacobian.
 [~,Nxi,Net] = plateQuadShape(xi,et);
-J = [Nxi*xy(:,1), Nxi*xy(:,2); Net*xy(:,1), Net*xy(:,2)]; dJ = det(J); Ji = inv(J);
-Nx = Ji(1,1)*Nxi + Ji(1,2)*Net; Ny = Ji(2,1)*Nxi + Ji(2,2)*Net;
+J = [Nxi*xy(:,1), Nxi*xy(:,2); Net*xy(:,1), Net*xy(:,2)]; dJ = det(J);
+G = J\[Nxi; Net]; Nx = G(1,:); Ny = G(2,:);                          % cartesian derivatives (roadmap X42: backslash, not inv)
 B = zeros(6,20);
 for i = 1:4
     c = 5*(i-1);
@@ -14,5 +14,5 @@ for i = 1:4
 end
 gxi = 0.5*(1-et)*plateQuadCov(xy,0,-1,1) + 0.5*(1+et)*plateQuadCov(xy,0,1,1);
 get = 0.5*(1-xi)*plateQuadCov(xy,-1,0,2) + 0.5*(1+xi)*plateQuadCov(xy,1,0,2);
-Bs = Ji*[gxi; get];   %#ok<MINV> Ji = inv(J) also maps the bending gradients above
+Bs = J\[gxi; get];
 end

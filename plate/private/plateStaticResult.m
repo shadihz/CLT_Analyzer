@@ -12,7 +12,7 @@ Res.u(orphM) = NaN; Res.v(orphM) = NaN; Res.w(orphM) = NaN; Res.bx(orphM) = NaN;
 Res.active = g.active; Res.orphan = orphM;
 Res.U = U; Res.F = F; Res.edof = g.edof; Res.nodes = g.nodes; Res.react = rea; Res.consRow = [P.cons.row];
 Res.sumLoad = [sum(F(1:5:end)) sum(F(2:5:end)) sum(F(3:5:end))];
-if s.nlOn, Res.nl = s.nlinfo; Res.e6c = plateNLStrain(U(g.edof),g.mesh); end
+if s.nlOn, Res.nl = s.nlinfo; Res.e6c = plateNLStrain(edofU(U,g.edof),g.mesh); end
 Res.sumReact = [sum(rea(:,1)) sum(rea(:,2)) sum(rea(:,3))];
 Res.springF = s.springF; Res.nfixed = nnz(fixed) - 5*nnz(g.orph); Res.nmpc = s.nmpc; Res.warn = unique(s.warn);
 if s.isR, Res.psx = reshape(psi(1:2:end),nx+1,ny+1); Res.psy = reshape(psi(2:2:end),nx+1,ny+1); Res.rzt = P.rzt; Res.nd = nd + 2*g.nn; end

@@ -717,3 +717,4 @@ DN1,closed form,0,
 DN2,internal consistency,0,
 DN7,experiment,0,
 DN8,closed form,0,added after the mutation lever (ply transform of the transverse shear strains)
+DO1,internal consistency,1,value checks restricted to the nine-node mesh after the first run (the 1 x 1 grid and 4-node meshes have only held corner nodes: no deflection and no buckling mode)

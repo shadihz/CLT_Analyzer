@@ -2,7 +2,7 @@ function [e6,res6,zeta,Zf] = recoverStrain(Res,R,NM,mesh,quad,sx)
 % Module: plate (private)  |  used by: plateRecover
 % centroid strains e6 = [eps0 kappa] (nonlinear result: incl. the von Karman term) and resultants res6 = [N M] net of the
 % hygrothermal ones; refined zigzag result (roadmap D5): zeta = [psix,x psiy,y psix,y psiy,x] and the zigzag functions Zf
-Ue = Res.U(Res.edof);                   % E x 20
+Ue = edofU(Res.U,Res.edof);                   % E x 20
 if isfield(Res,'e6c'), e6 = Res.e6c; elseif quad, e6 = plateQuadStrain(Ue,mesh); else, e6 = plateElemStrain(Ue,mesh); end
 zeta = []; Zf = [];
 if isfield(Res,'psx')

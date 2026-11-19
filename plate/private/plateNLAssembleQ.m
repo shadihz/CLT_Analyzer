@@ -3,7 +3,7 @@ function [fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof)
 % Internal force vector and tangent stiffness of a plate on a quadrilateral mesh (roadmap B3, von Karman geometric nonlinearity); same
 % formulation as plateNLAssemble with the element geometry taken from mesh.pre (plateQuadPre): membrane strain = B_m d + 1/2 [w,x^2; w,y^2; 2 w,x w,y],
 % fint = sum int (Bbar' [N;M] + Bs' Q) dA, KT = sum int (Bbar' ABD Bbar + Bs' As Bs + G' [Nx Nxy; Nxy Ny] G) dA.
-E = mesh.E; nd = numel(U); pre = mesh.pre; ne = size(pre.B,2); d = U(edof); dc = reshape(d.',ne,1,E);   % ne = 20 (4-node) or 45 (9-node, X50)
+E = mesh.E; nd = numel(U); pre = mesh.pre; ne = size(pre.B,2); d = edofU(U,edof); dc = reshape(d.',ne,1,E);   % ne = 20 (4-node) or 45 (9-node, X50)
 fe = zeros(E,ne); Kall = zeros(ne,ne,E);
 for k = 1:size(pre.w,2)
     Bmb = pre.B(:,:,:,k); Bs = pre.Bs(:,:,:,k); Gm = pre.Gm(:,:,:,k); w = pre.w(:,k);

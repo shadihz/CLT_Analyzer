@@ -29,7 +29,7 @@ while lam < 1 - 1e-12
     end
     if ok
         Uf = Ut; lam = lamN; k = k + 1; info.steps = info.steps + 1;
-        info.e6hist{end+1} = strF(U(edof),mesh); info.Uhist{end+1} = U;   % U holds the converged iterate (set at the start of the last iteration)
+        info.e6hist{end+1} = strF(edofU(U,edof),mesh); info.Uhist{end+1} = U;   % U holds the converged iterate (set at the start of the last iteration)
         info.lambda(end+1) = lam; info.iter(end+1) = it - 1; info.wmax(end+1) = max(abs(U(3:5:end)));
     else
         if lamN - lam < 1e-4

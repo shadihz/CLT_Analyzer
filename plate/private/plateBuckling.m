@@ -3,7 +3,7 @@ function buck = plateBuckling(P,g,U,Kf,free)
 % linear buckling with the static load case U as reference: load factors lambda (ascending), normalised w mode shapes, extreme
 % prestress N0ext = [min Nx, min Ny, max |Nxy|]
 nx = g.nx; ny = g.ny; nd = g.nd; mesh = g.mesh; nu_ = g.nu_;
-r6 = plateElemStrain(U(g.edof),mesh)*P.ABD' - P.NM(:)'; N0 = r6(:,1:3); N0(~g.active,:) = 0;
+r6 = plateElemStrain(edofU(U,g.edof),mesh)*P.ABD' - P.NM(:)'; N0 = r6(:,1:3); N0(~g.active,:) = 0;
 if max(abs(N0(:))) < 1e-9
     error('No in-plane prestress: apply in-plane loads (edge line / in-plane patch) before the buckling analysis.');
 end

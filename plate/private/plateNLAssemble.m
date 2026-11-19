@@ -6,7 +6,7 @@ function [fint,KT] = plateNLAssemble(U,mesh,ABD,As,act,edof)
 %   KT   = sum_e int ( Bbar' ABD Bbar + Bs' As Bs + G' [Nx Nxy; Nxy Ny] G ) dA
 % The last term is the geometric (initial-stress) stiffness of the CURRENT membrane forces. For d = 0 the result equals the
 % linear element stiffness of plateElemStiff. act = logical E x 1 (removed elements contribute nothing).
-E = mesh.E; nd = numel(U); g = 1/sqrt(3); Ue = U(edof);
+E = mesh.E; nd = numel(U); g = 1/sqrt(3); Ue = edofU(U,edof);
 fe = zeros(E,20); Kall = zeros(20,20,E);
 for q = 1:size(mesh.sizes,1)
     idx = find(mesh.sizeId == q); Eq = numel(idx); hx = mesh.sizes(q,1)/2; hy = mesh.sizes(q,2)/2; d = Ue(idx,:);

@@ -211,6 +211,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `convSolveQ` | private | `[Res,nx,ny] = convSolveQ(P,mp,m)` | one level (factor m) of the convergence study on a general mesh: free outline (element size h / m), four-sided plate |
 | `convergenceTargets` | private | `cv = convergenceTargets(cv,r)` | Richardson estimate of each quantity of a convergence study (refinement ratio r) against its target (global 2 %, local 5 %); |
 | `cornerAttract` | private | `[as,at,why] = cornerAttract(C,c,nu)` | attractors in (s, t) of the singular corners of the four-sided plate with corners C and edge constraints c (X66): a side is free |
+| `cornerEnergy` | private | `[e2,u2] = cornerEnergy(sn,s,nodes,ABD)` | error and total energy densities per element from the nodal resultants sn and the element resultants s, measured with the laminate |
 | `cornerInv` | private | `st = cornerInv(C,xy)` | (s, t) of the point xy on the four-sided plate with corners C (4 x 2): Newton steps on the bilinear corner map of plateSkewMesh, |
 | `cornerLambda` | private | `lam = cornerLambda(alpha,pair,nu)` | smallest corner exponent lambda (moments ~ r^(lambda - 1)) of Reissner's plate at a corner of angle alpha (rad) with the edge pair |
 | `cutFeatures` | private | `[seg,d] = cutFeatures(P,X,Y,d)` | grading features of the cutout table: rectangle outlines and V-notch roots as segments [x1 y1 x2 y2] (a root as a zero-length one); |
@@ -222,6 +223,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `edgeLoads` | private | `F = edgeLoads(F,lines,g)` | edge line loads [edge s1 s2 qx qy qz], force per length (edge 1 L, 2 R, 3 B, 4 T; s1 = s2 = 0 is the whole edge), linear shape functions |
 | `edgeSegment` | private | `[e_,i1,i2] = edgeSegment(ed,k,nx,ny)` | segment k of edge ed (1 L, 2 R, 3 B, 4 T): the element next to it and its two end nodes |
 | `edgeShares` | private | `[nodes,sh] = edgeShares(m,i1,i2,t1,t2,p_,q_)` | consistent nodal shares of a unit line load on the part [p_, q_] of the straight boundary edge i1 (at t1) - i2 (at t2): linear shape |
+| `edofU` | private | `Ue = edofU(U,edof)` | element displacement rows Ue (E x 20 or E x 45) of the vector U; reshape because one element (a 1 x n index into the column U) would |
 | `eigPairs` | private | `[V,d] = eigPairs(A,B,k,which)` | k eigenpairs of A v = d B v (A, B symmetric, B positive definite): which = 'largest' (descending) or 'smallest' (ascending); |
 | `equiLines` | private | `t = equiLines(t0,rho,n)` | n+1 node lines that give every new element the same share of the integral of the density rho (piecewise constant on the |
 | `errNorm` | private | `[q,us] = errNorm(rN,rh,C,W,Cm)` | per unit area: q = integral of (recovered - finite element) in the norm with compliance Cm, us = the same for the recovered |

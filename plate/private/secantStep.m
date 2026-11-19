@@ -9,7 +9,7 @@ for it = 1:200
     [Kf,st.uv,st.ks] = plateStab(P,c.amode,c.fixed,dK,g,c.map,st.K(c.free,c.free));
     [st.Kf,st.mpc] = plateMpc(c.mpc,c.fixed,dK,c.map,Kf);
     st.Uf = plateStaticSolve(P,g,c.md,st.K,st.Kf,Fs,c.free,c.map);
-    U = zeros(numel(c.fixed),1); U(c.free) = st.Uf; st.e6 = plateElemStrain(U(g.edof),g.mesh);
+    U = zeros(numel(c.fixed),1); U(c.free) = st.Uf; st.e6 = plateElemStrain(edofU(U,g.edof),g.mesh);
     r1 = plySecant(c.T,c.rp,st.e6); st.iter = it;
     if max(abs(r1 - ratio),[],'all') < 1e-10, st.ok = true; return; end
     ratio = r1;

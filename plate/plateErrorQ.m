@@ -11,17 +11,17 @@ function [eta,etaG,S] = plateErrorQ(PQ,Res)
 %   As plateErrorIndicator for the rectangular grid, but with patch recovery instead of nodal averaging. Elements at singular points
 %   (point loads, re-entrant corners) are not left out: their error does not fall with refinement.
 % Module: plate (public)  |  used by: validation
-m = Res.mesh; S.e6 = plateQuadStrain(Res.U(Res.edof),m); S.r = S.e6*PQ.ABD';
+m = Res.mesh; S.e6 = plateQuadStrain(edofU(Res.U,Res.edof),m); S.r = S.e6*PQ.ABD';
 if isfield(PQ,'NM') && ~isempty(PQ.NM), S.r = S.r - PQ.NM(:)'; end
 Cm = PQ.ABD;                                      % compliance of the norm: [N; M], with the shear forces [Qx; Qy] when PQ.As is given (X61)
-if isfield(PQ,'As') && ~isempty(PQ.As), S.r = [S.r quadShear(m,Res.U(Res.edof),PQ)*PQ.As']; Cm = blkdiag(PQ.ABD,PQ.As); end
+if isfield(PQ,'As') && ~isempty(PQ.As), S.r = [S.r quadShear(m,edofU(Res.U,Res.edof),PQ)*PQ.As']; Cm = blkdiag(PQ.ABD,PQ.As); end
 S.rN = plateSPR(m,S.r); C = quadElementType(m); ne = size(C,2); S.rE = repmat({S.r},1,ne);
 % exact integral of the squared nodal interpolation (Zienkiewicz-Zhu integrate the norm; a nodal average overstated the error
 % by 20 % on uniform and 40 % on graded triangle meshes, roadmap X53): linear triangle, bilinear and biquadratic parallelogram;
 % 9-node elements compare with their own field at the nine nodes (S.rE; the centre value alone hid their order, roadmap X61)
 W = toeplitz([4 2 1 2])/36; if ne == 3, W = (ones(3) + eye(3))/12; end
 if ne == 9                                         % 9-node: own field at the nodes; recovery from the 2 x 2 Gauss points (ZZ 1992 Part 1)
-    g = 1/sqrt(3); Ue = Res.U(Res.edof); W = q9Weights(); S.rE = q9PointRes(m,Ue,PQ,[-1 1 1 -1 0 1 0 -1 0],[-1 -1 1 1 -1 0 1 0 0]);
+    g = 1/sqrt(3); Ue = edofU(Res.U,Res.edof); W = q9Weights(); S.rE = q9PointRes(m,Ue,PQ,[-1 1 1 -1 0 1 0 -1 0],[-1 -1 1 1 -1 0 1 0 0]);
     [rg,xg] = q9PointRes(m,Ue,PQ,[-g g g -g],[-g -g g g]); S.rN = q9SPR(m,rg,xg,S.rN);
 end
 [q,us] = errNorm(S.rN,S.rE,C,W,Cm);
