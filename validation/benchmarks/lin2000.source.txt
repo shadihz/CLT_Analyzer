@@ -1,0 +1,32 @@
+Sources for rows DL1-DL6 (roadmap X28c: reliability of centrally loaded clamped composite plates; plan docs/plans/X28c.md).
+Documents supplied by the user, kept locally in validation/benchmarks/sources (not in git); numbers read from the text layer (pdftotext
+-layout), lay-ups checked on the page image (pdftoppm).
+
+1. Lin S.C., Reliability predictions of laminated composite plates with random system parameters, Probab. Eng. Mech. 15 (2000) 327-338
+   (file "S.C. Lin 2000.pdf").
+   Fig. 1 (p. 330): u = v = w = 0 and both rotations held on all edges; centre point load p and uniform load q0, tan(theta) = A q0 / p.
+   Eq. 22: linear first-ply failure, strength ratio of the quadratic criterion; FE: Kam's nine-node element, 6 x 6 mesh on the full plate.
+   Table 1 (p. 332), mean and COV: E1 138.41 GPa 3.6 %, E2 9.24 4.3, G12 4.52 5.5, G13 1.02 5.5 (as printed), G23 1.02 5.5, nu12 0.32 5.9,
+   ply thickness 0.15 mm 1.2 (one factor for all plies, Eq. 1); Xt 1537.20 MPa 2.2, Xc 1722.10 2.2, Yt 42.70 6.2 (44.40 4.2 at the slower
+   test rate), Yc 213.95 6.2, R 79.67 5.9, S = T 102.42 5.9.
+   Table 2 (p. 332; lay-ups from the page image): [45_6/-45_6]s and [45/-45_2/45_9]s, measured first-ply failure load (acoustic emission)
+   1296.3 N COV 5.77 %, 2091.6 N COV 5.78 %.
+   Table 3 (Yt 42.70 / 6.2 %), strength part of the COV, Tsai-Wu / Tsai-Hill: plate 1 6.03 / 5.87, plate 2 5.80 / 5.57 %.
+   Table 4 (Yt 44.40 / 4.2 %), COV materials / thicknesses / strengths / all parameters:
+     [45_6/-45_6]s   Tsai-Wu 3.94 2.29 4.14 6.15 (mean 1302.6 N), Tsai-Hill 3.95 2.33 4.01 6.09 (mean 1279.6 N)
+     [45/-45_2/45_9]s Tsai-Wu 4.39 2.32 4.00 6.38 (mean 2097.0 N), Tsai-Hill 4.47 2.38 3.79 6.33 (mean 2042.7 N)
+   Tables 5-7 (pp. 336-337), reliability, columns beta method / "present" / Monte Carlo:
+     Table 5 plate 1, point load 1100 / 1200 / 1250 N: normal .9992 .9598 .8610 / .9980 .9513 .8527; lognormal .9994 .9604 .8594 / .9991
+       .9572 .8539. Read back (normal beta column, z = Phi^-1(R) linear in the load): mean about 1330 N (Table 4 says 1302.6 N).
+     Table 6 plate 2, point load 1750 / 1850 / 1950 N: normal .9977 .9753 .8730 / .9951 .9670 .8631; lognormal .9979 .9758 .8714 / .9974
+       .9730 .8652.
+     Table 7 plate 2, uniform load (total) 17400 / 18400 / 19400 N: normal .9945 .9446 .7542 / .9886 .9279 .7405; lognormal .9948 .9441
+       .7493 / .9923 .9333 .7351.
+   Not used: Weibull rows (Lin's fitted shapes not printed), Table 8 (combined path), Hoffman and the polynomial maximum stress criterion,
+   transverse shear strengths R, T (our criteria are plane stress).
+2. Kam T.Y., Lai F.M., Liao S.C., Minimum weight design of laminated composite plates subject to strength constraint, AIAA J. 34 (1996)
+   1699-1708, DOI 10.2514/3.13292 (file "kam1996.pdf"), p. 1706: 24-ply specimens [45_6/-45_6]s, [45/-45_2/45_9]s (14 x 14 cm) "clamped
+   at all edges and the actual dimensions of the laminate are 10 x 10 cm". Lin, Kam, Chu 1998 (Int. J. Solids Struct. 35, 1395-1410,
+   file "Lin, Kam & Chu 1998.pdf"): "square laminates of size 10 x 10 cm ... clamped". Hence a = b = 100 mm.
+Mesh: 14 x 14 four-node elements for the point load (element centres at the distance of Lin's / Kam's 2 x 2 Gauss points from the
+load, as row DK2); 32 x 32 for the uniform load.

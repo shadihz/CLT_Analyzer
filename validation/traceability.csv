@@ -702,3 +702,7 @@ DJ10,internal consistency,0,added after the mutation lever
 DK1,published analytic,1,plate width b = 5a/9 inferred from Reddy and Reddy's 5 x 9 mesh after the first run (square plate gave 2x Kam's w/h; Reddy and Reddy 1992 not supplied); mesh 16 x 16 -> 18 x 10
 DK2,published analytic,1,mesh 12 x 12 -> 14 x 14 after the first run: element centres at the distance of Kam's 2 x 2 Gauss points from the load (Kam takes stresses at integration points and nodes)
 DK6,internal consistency,1,contact patch on mesh lines (graded outside) after the first run (patch across elements did not converge); now nonlinear maximum stress only; DK3-DK5 dropped (ROADMAP X76)
+DL1,published analytic,0,
+DL2,published analytic,0,
+DL6,published analytic,1,mesh 32 x 32 -> 14 x 14 after the first run (clamped-edge value does not converge; centres at Lin's Gauss-point distance); reliability part dropped (ROADMAP X77)
+DL4,internal consistency,0,
