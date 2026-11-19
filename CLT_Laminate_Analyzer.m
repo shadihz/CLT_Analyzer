@@ -2710,8 +2710,9 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         if cbMod.Value, cB(end+1,:) = {'normal, modified CV','',sprintf('CV* %.3g %%',Bv.modcv.cv),f4(Bv.modcv.B),f4(Bv.modcv.A)}; end
         oTxt = 'none'; if ~isempty(Bv.outliers), oTxt = strjoin(arrayfun(@(v) sprintf('%g',v),xd(Bv.outliers),'UniformOutput',false),', '); end
         cB = [cB; {'chosen (CMH-17 8.3.6.5.4)','',Bv.chosen,f4(Bv.B),f4(Bv.A); 'outliers (max normed residual, 5 %; investigate, not removed)','',oTxt,'',''}];
+        if ~isempty(Bv.nonpar.note), cB(end+1,:) = {'nonparametric: why NaN','',Bv.nonpar.note,'',''}; end   % ties at the bottom (X74)
         tbSt.Data = cB; colN = {'model','OSL','parameters','B-basis','A-basis'}; T = cell2table(cB,'VariableNames',colN);
-        msg = sprintf('Study: Basis values (CMH-17 single sample, n = %d): %s, B-basis %.4g, A-basis %.4g.',nd,Bv.chosen,Bv.B,Bv.A);
+        msg = sprintf('Study: Basis values (CMH-17 single sample, n = %d): %s, B-basis %.4g, A-basis %.4g.%s',nd,Bv.chosen,Bv.B,Bv.A,ternary(isempty(Bv.nonpar.note),'',[' ' Bv.nonpar.note '.']));
     end
 
     function [T,colN,msg] = stMonteCarlo(ax,opt,o)

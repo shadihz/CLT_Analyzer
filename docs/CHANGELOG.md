@@ -1,5 +1,10 @@
 # Change log (validation-relevant)
 
+## sprint 8: X74 Hanson-Koopmans basis values with ties at the bottom (test-first, user decision)
+- study/private/bvNonpar: no Hanson-Koopmans value when x(r) = x(1) (B; CMH-17-1H Vol. 1 (2022) 8.3.6.6.4.2: the equation "should not be employed") or x(n) = x(1) (A; all values equal, no scatter), as before, and now R.nonpar.note says why (empty otherwise). GUI basis-value study: a row "nonparametric: why NaN" and the reason in the status line.
+- Rows DQ1 (group DQ), G142.
+- Proved: RED on DQ1 (no field note); group DQ 1 of 1 with BC, DI, DH, DF (32 of 32); complexity bvNonpar 5, stBasis 9; mutation bvNonpar 12 of 12; pkgtool ALL CHECKS PASSED; runAll(true): runValidation 794 of 794, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 142 of 142, dependency check 685 files
+
 ## sprint 8: X43 nonlinear in-plane shear together with large deflection (test-first)
 - plateSolve accepts option 7 (P.sec) with large deflection on the rectangular mesh: plateNLAssemble takes the ply secant ratios of the current centroid strain of every element (von Karman term included) at every Newton iteration, element ABD = secantABD; consistent tangent sum_k dr_k v_k w_k' (new private secantSlope, nlShearTangent, vkTerms, pageStress, nlAssembler, nlSecant); the secant-only tangent stalled near the shear strength (DP5). solveMode returns nlSec; plateStaticResult builds Res.secant with the ratios of every Newton step, and resultHistory returns them with the large-deflection history, so plateFailureLoad recovers each step with its secant Qbar. plySecant also returns the ply shear strains. Still refused: transient (also large-deflection transient), zigzag theory, quadrilateral / hole / triangle meshes (X44).
 - GUI: no refusal on the rectangular plate; the nonlinear-shear block names Newton iterations; the trust note of option 7 gains the combination sentence (evPlate). Row G141.

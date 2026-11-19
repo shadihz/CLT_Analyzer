@@ -53,6 +53,10 @@ sw_('stKind','Basis values from test data'); sw_('stData',{'106.358 105.899 88.4
     '115.802 44.322 117.328 88.678 107.677 108.960 116.123 80.233 106.146 104.668 104.235'}); push(fig,'Run study'); tS_ = findall(fig,'Tag','stTab'); aS_ = findall(fig,'Tag','stAx');
 rows(end+1,:) = check('G68 basis values from pasted test data: CMH-17 example gives the nonparametric method, B = 37.89 (STAT17 37.9), the outlier, and the fitted curves',~isempty(aS_) && numel(findall(aS_,'Type','line')) >= 4 && ...
     any(contains(string(tS_.Data),'nonparametric'),'all') && any(contains(string(tS_.Data),'37.89'),'all') && any(contains(string(tS_.Data),'44.322'),'all') && labelHas(fig,'Basis values'),'roadmap F2 stage C');
+okTie_ = ~any(contains(string(tS_.Data),'why NaN'),'all');                       % no note without ties
+sw_('stData',{'5 5 5 5 5 5 6 7 8 9'}); push(fig,'Run study'); tS_ = findall(fig,'Tag','stTab');
+rows(end+1,:) = check('G142 basis values with ties at the bottom (x(r) = x(1)): the table and the status line say why the Hanson-Koopmans B-basis is NaN (CMH-17-1H 8.3.6.6.4.2)', ...
+    okTie_ && any(contains(string(tS_.Data),'x(r) = x(1)'),'all') && labelHas(fig,'8.3.6.6.4.2'),'roadmap X74');
 sw_('stKind','Parameter sweep');
 solve(fig); rows(end+1,:) = check('G2 plate without a cutout solves',startsWithLabel(fig,'Solved'),'standard mesh');
 dC_ = findall(fig,'Type','uidropdown'); dC_ = dC_(arrayfun(@(x) any(strcmp(x.Items,'Puck (action plane)')),dC_)); pick(dC_,7); solve(fig);
