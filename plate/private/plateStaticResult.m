@@ -13,6 +13,7 @@ Res.active = g.active; Res.orphan = orphM;
 Res.U = U; Res.F = F; Res.edof = g.edof; Res.nodes = g.nodes; Res.react = rea; Res.consRow = [P.cons.row];
 Res.sumLoad = [sum(F(1:5:end)) sum(F(2:5:end)) sum(F(3:5:end))];
 if s.nlOn, Res.nl = s.nlinfo; Res.e6c = plateNLStrain(edofU(U,g.edof),g.mesh); end
+if isfield(g.mesh,'w0'), Res.w0 = reshape(g.mesh.w0,nx+1,ny+1); end   % initial imperfection (X79)
 if s.nlSec, Res.secant = nlSecant(P,s.nlinfo); end   % large deflection with nonlinear in-plane shear (X43): ratios of every Newton step
 Res.sumReact = [sum(rea(:,1)) sum(rea(:,2)) sum(rea(:,3))];
 Res.springF = s.springF; Res.nfixed = nnz(fixed) - 5*nnz(g.orph); Res.nmpc = s.nmpc; Res.warn = unique(s.warn);

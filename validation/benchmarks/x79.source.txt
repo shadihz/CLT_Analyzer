@@ -1,0 +1,38 @@
+Sources for rows DS1-DS9 and GUI check G144 (roadmap X79, initial geometric imperfection in the large-deflection solve; plan
+docs/plans/X79.md). Papers supplied by the user, kept locally in validation/benchmarks/sources (not in git).
+
+1) Closed form (DS2): for a stress-free initial deflection w0 in the shape of the lowest buckling mode phi (K phi = Ncr Kg phi), the
+   linearised imperfect plate gives (K - N Kg) w = N Kg w0, so the additional deflection is w0 (N/Ncr) / (1 - N/Ncr). With w0 = 1e-4 h
+   the von Karman terms are negligible; Ncr is the plate's own buckling load (grid: plateSolve, general meshes: plateEigQ).
+
+2) H.-T. Hu, Buckling analyses of fiber-composite laminate plates with material nonlinearity, Finite Elem. Anal. Des. 19 (1995)
+   169-179, DOI 10.1016/0168-874X(95)00009-7 ("Hu 1995, Finite Elements in Analysis and Design.pdf", scanned).
+   - Fig. 1: square plate L = 10.16 cm, eight plies of 1.02 mm (t = 0.81 cm), E11 138, E22 14.5, G12 = G13 5.86, G23 3.52 GPa,
+     nu12 0.21, S6666 = 7.31 GPa^-3 (Hahn-Tsai: gamma = tau/G12 + S6666 tau^3, i.e. our law with n = 3, K = S6666^(-1/3) = 515.4 MPa);
+     transverse shear factor 0.83 (eq. 4). Section 6.1: simply supported edges, in-plane movements free, uniform compressive load on
+     the x edges; 6 x 6 eight-node shells; imperfection 0.001 h of the lowest mode (section 5); ABAQUS modified Riks.
+   - Fig. 3: Ncr 85.4 kN/cm ([45/-45]2s), 67.4 kN/cm ([90/0]2s) -> DS5 (ours 87.2 / 68.9 on 16 x 16: +2.1 / +2.3 %).
+   - Digitising: pages 7 and 8 rendered at 300 dpi (Calibre pdftoppm, grey); axis frame found from the longest dark rows / columns
+     (Fig. 5: u = -0.7 cm at column 532, 0 at 1212; N = 100 kN/cm at row 244, 0 at 623. Fig. 4: u = -0.24 cm at column 522, 0 at
+     1205.5; N = 100 at row 209, 0 at 586); at each u the centre of every dark run in the pixel column (threshold 150 of 255, legend
+     text masked) gives N; reading resolution about 0.3 kN/cm.
+   - Fig. 5 [45/-45]2s, linear shear, u = -0.10 ... -0.45 cm (step 0.05): 16.3 24.3 31.7 39.4 47.0 54.5 62.0 68.9 kN/cm (75.9 at -0.50,
+     81.9 at -0.55, 87.9 at -0.65); nonlinear shear, u = -0.20 ... -0.45: 20.2 22.65 25.1 26.8 28.5 29.6 (32.1 at -0.55, 34.2 at -0.65).
+   - Fig. 4 [90/0]2s, linear shear, u = -0.08 ... -0.20 (step 0.04): 48.0 69.0 80.6 92.0 (the -0.04 reading 22.7 sits under the dots of
+     the failure curve and contradicts Hu's own straight prebuckling line, which gives about 24; dropped).
+
+3) What the first run showed (user decision 2026-11-20: restate DS6-DS8 as proposed):
+   - Fig. 4 is the only one of the two plates that buckles in the plotted range. Its postbuckling branch fits Hu when u_x is the
+     displacement of the loaded CORNER (+2.4 / +2.6 / -0.3 / -3.2 % at -0.08 ... -0.20 cm); the mean edge displacement is 8-15 % off
+     after buckling (the edge does not stay straight under a uniform load). Hu does not say which node he plotted; the corner is
+     inferred from this fit.
+   - Fig. 5: neither curve buckles in our model in the range (linear shear: Ncr 87 above the 82 kN/cm applied; nonlinear shear: w = 0),
+     so DS6 / DS7 are prebuckling and in-plane shear-softening checks. Ours stays linear where Hu's linear-shear curve softens
+     (slope 162 -> 152 kN/cm per cm at strains up to 5 %; probably Hu's updated Lagrangian against our small-strain von Karman): errors
+     0.7-4.8 % to u = -0.30 cm (checked), 5.4-7.2 % at -0.35 ... -0.45 (reported). Nonlinear shear: 1.9-2.9 % to -0.30 (checked), up
+     to 5.5 % at -0.45 (reported).
+   - Fig. 4 nonlinear against linear shear: ours 0 / -0.8 / -3.5 / -5.9 % at -0.08 ... -0.20 cm after buckling, where Hu's two curves
+     lie on each other: reported, ROADMAP X83.
+
+4) Not used: Wang, Srinivasan, Hu, HajAli 1995 (Compos. Struct. 33, supplied; linear and nonlinear shear nearly equal, scanned);
+   Hu, Yang, Lin 2006 (skew plates) waits for X80 (large deflection with inclined edges). Yamaki 1959 (J. Appl. Mech. 26) asked for.

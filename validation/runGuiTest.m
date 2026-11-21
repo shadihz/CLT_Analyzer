@@ -166,6 +166,10 @@ rows(end+1,:) = check('G117 exact hole mesh (roadmap X7): Auto error target adap
 dO_ = findall(fig,'Type','uidropdown'); dO_ = dO_(arrayfun(@(x) any(strcmp(x.Items,'9-node (MITC9)')),dO_)); pick(dO_,9); setBox(cbNL_(fig),true); solve(fig);
 rows(end+1,:) = check('G119 exact hole mesh with 9-node elements and large deflection solves (roadmap X50; first refused)',startsWithLabel(fig,'Solved') && hasText(fig,'circular hole'),'roadmap X50');
 setBox(cbNL_(fig),false); pick(dO_,4); setBox(cMp_,false); tcM_.Data = cell(0,6);
+push(fig,'Add edge line load'); editCell(tq_,n0_ + 1,8,-10); editCell(tS_,1,2,'Fixed (all DOF)'); eI_ = findall(fig,'Tag','nlImp'); setBox(cbNL_(fig),true); setEd(eI_,0.01); solve(fig);   % X79
+okI_ = startsWithLabel(fig,'Solved (large deflection') && hasText(fig,'initial imperfection (X79)');
+setEd(eI_,0); setBox(cbNL_(fig),false); editCell(tS_,1,2,ty0_); tq_.Data = tq_.Data(1:n0_,:);
+rows(end+1,:) = check('G144 large deflection with an initial imperfection (lowest buckling mode, 0.01 mm) under an edge compression solves and the plate text names the imperfection',okI_,'roadmap X79');
 pick(tg('view3preset'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
 dd = findall(fig,'Type','uidropdown'); pre =dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
 cbs = findall(fig,'Type','uicheckbox'); cbMap = cbs(arrayfun(@(x) contains(x.Text,'Exact mesh'),cbs));

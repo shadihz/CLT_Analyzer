@@ -16,6 +16,7 @@ function Res = plateSolveQ(PQ)
 refuseSecantQ(PQ);                                % nonlinear in-plane shear (E9): static analysis only
 m = PQ.mesh; nn = m.nn; nd = 5*nn; tol = 1e-6*max(m.a,m.b);
 [K,F,edof,info] = plateQuadAssemble(PQ);
+m = nlImperfection(PQ,m,edof,@(Pb) plateEigQ(Pb).buck.W(:,1));   % initial imperfection w0 (X79): the lowest buckling mode
 [owner,fixed,st,warnC] = quadConstraints(PQ,m,nd,tol);
 [T,useT] = quadFrameT(st,nd);
 if useT, Kp = T'*K*T; Fp = T'*F; else, Kp = K; Fp = F; end

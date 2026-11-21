@@ -238,6 +238,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `holeMesh` | private | `m = holeMesh(P,c)` | mapped mesh around the hole (plateHoleMesh) or the V-notch (plateNotchMesh) of cut row c, P.map = [n1 n2 nr grade] |
 | `holeModeCheck` | private | `holeModeCheck(P)` | the mapped hole / notch mesh: first-order shear theory only |
 | `hygroLoad` | private | `F = hygroLoad(F,NM,g)` | equivalent nodal forces of the hygrothermal resultants NM (6 x 1), 2 x 2 Gauss points per element size |
+| `impWanted` | private | `on = impWanted(P)` | true when P asks for an initial imperfection (P.nlin.imp > 0) in a static large-deflection solve (roadmap X79); false without one |
+| `imperfDof` | private | `D0 = imperfDof(mesh,Ue)` | element DOF vectors of the initial imperfection (mesh.D0, roadmap X79), zeros of the size of Ue without one |
 | `interlamPeel` | private | `sz = interlamPeel(txz,tyz,G,z)` | peel stress at the interfaces from the third equilibrium equation (indicative, bottom face traction-free), trapezoidal in z |
 | `interlamShear` | private | `[txz,tyz] = interlamShear(e6m,zetam,G,R,Zf)` | interlaminar shear at the n-1 interfaces by equilibrium integration tau_xz = -int(d sigma_x/dx + d tau_xy/dy) dz from the masked |
 | `loadHistory` | private | `f = loadHistory(o,td)` | load factor f(t) of the history o.hist: none, step, pulse, ramp, halfsine, sine, triangle (duration or period td), table (o.table = [t f]) |
@@ -251,9 +253,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
 | `nlAssembler` | private | `[asmF,strF] = nlAssembler(mesh,opt)` | internal force / tangent and centroid strain functions of the large-deflection solve: 4-node rectangles (plateNLAssemble), the |
 | `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
+| `nlImperfection` | private | `mesh = nlImperfection(P,mesh,edof,modeFn)` | initial geometric imperfection of a large-deflection solve (roadmap X79): P.nlin.imp = max |w0| [mm] of the lowest linear buckling |
 | `nlPrepQ` | private | `m = nlPrepQ(PQ,m,useT)` | large deflection on a general mesh (static and transient): refusals (inclined constraints, hygrothermal loads, nonlinear in-plane shear |
 | `nlSecant` | private | `sec = nlSecant(P,nl)` | Res.secant of a large-deflection result with nonlinear in-plane shear (roadmap X43): the ply secant ratios of every stored Newton |
-| `nlShearTangent` | private | `Kc = nlShearTangent(d,gp,c0,T,dr)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43; any element since X44): the element force |
+| `nlShearTangent` | private | `Kc = nlShearTangent(d,d0,gp,c0,T,dr)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43; any element since X44): the element force |
 | `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |
@@ -441,6 +444,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `triSizeFun` | private | `[f,hmin,hmx] = triSizeFun(hf,hmax)` | element size function of a size field hf (k x 3 rows [x y h]): linear interpolation, nearest value outside the points, capped at |
 | `triSmooth` | private | `[X,T] = triSmooth(P,Xi,Cn,nf)` | constrained Delaunay triangulation of the fixed points P (first nf nodes, boundary and required points) and the interior nodes Xi, |
 | `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point |
+| `vkTotal` | private | `[tx,ty,vk] = vkTotal(tx,ty,d0,G1,G2)` | von Karman terms with an initial imperfection w0 (roadmap X79, stress free at d = 0): tx, ty in = slopes w,x, w,y of the displacement, |
 
 ## report
 

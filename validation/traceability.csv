@@ -738,3 +738,14 @@ DR8,internal consistency,0,
 DR9,internal consistency,0,pressures 0.015 MPa (linear) and 0.1 MPa (large deflection) chosen so that the law acts (0.005 gave a smallest ratio 0.998); the tolerances are those of the plan
 DR10,internal consistency,0,
 DR11,internal consistency,0,
+DS1,internal consistency,0,
+DS2,closed form,0,
+DS3,internal consistency,0,
+DS4,internal consistency,0,
+DS5,published analytic,0,Hu 1995 Fig. 3 (ABAQUS eight-node shells)
+DS6,published analytic,1,restated after the first run (user decision 2026-11-20): checked to u_x = -0.30 cm only; beyond it 4-7 % (Hu softens at large strain; the plate does not buckle)
+DS7,published analytic,1,restated: u_x from -0.20 (dots below) and after the first run (user decision 2026-11-20) checked to -0.30 only (5.5 % at -0.45); imperfection clause dropped (the plate does not buckle)
+DS8,published analytic,1,restated after the first run (user decision 2026-11-20): u_x at the loaded corner (edge means 15 % off after buckling); -0.04 dropped (read under the dots); nonlinear / linear gap (up to 5.9 %) reported
+DS9,internal consistency,0,
+
+DS10,closed form,0,added after the mutation lever: the y / shear imperfection terms and theta0^2 were unseen by DS1-DS9

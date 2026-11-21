@@ -4,15 +4,16 @@ function [fint,KT] = plateNLAssembleQ(U,mesh,ABD,As,act,edof,sec)
 % formulation as plateNLAssemble with the element geometry taken from mesh.pre (plateQuadPre): membrane strain = B_m d + 1/2 [w,x^2; w,y^2; 2 w,x w,y],
 % fint = sum int (Bbar' [N;M] + Bs' Q) dA, KT = sum int (Bbar' ABD Bbar + Bs' As Bs + G' [Nx Nxy; Nxy Ny] G) dA.
 % sec (optional, roadmap X44): T, rp of nonlinear in-plane shear, as in plateNLAssemble: one ABD per element from the ply secant ratios
-% of its centre strain (von Karman term included) and the consistent tangent of the ratios (nlShearTangent).
-E = mesh.E; nd = numel(U); pre = mesh.pre; ne = size(pre.B,2); d = edofU(U,edof); dc = reshape(d.',ne,1,E);   % ne = 20 (4-node) or 45 (9-node, X50)
+% of its centre strain (von Karman term included) and the consistent tangent of the ratios (nlShearTangent). mesh.D0 (optional, X79):
+% initial imperfection w0, the slopes are those of w + w0 (vkTotal).
+E = mesh.E; nd = numel(U); pre = mesh.pre; ne = size(pre.B,2); d = edofU(U,edof); dc = reshape(d.',ne,1,E); d0 = imperfDof(mesh,d);   % ne = 20 (4-node) or 45 (9-node, X50)
 fe = zeros(E,ne); Kall = zeros(ne,ne,E); A = ABD; gp = [];
 if nargin > 6, [r,dr] = secantSlope(sec.T,sec.rp,plateNLStrainQ(d,mesh)); A = reshape(secantABD(sec.T,r).',6,6,E); end   % X44
 for k = 1:size(pre.w,2)
     Bmb = pre.B(:,:,:,k); Bs = pre.Bs(:,:,:,k); Gm = pre.Gm(:,:,:,k); w = pre.w(:,k);
     G1 = permute(Gm(1,:,:),[3 2 1]); G2 = permute(Gm(2,:,:),[3 2 1]);      % E x ne
-    tx = sum(d.*G1,2); ty = sum(d.*G2,2);
-    e6 = reshape(pagemtimes(Bmb,dc),6,E).'; e6(:,1:3) = e6(:,1:3) + 0.5*[tx.^2, ty.^2, 2*tx.*ty];
+    [tx,ty,vk] = vkTotal(sum(d.*G1,2),sum(d.*G2,2),d0,G1,G2);         % slopes of w + w0 (X79)
+    e6 = reshape(pagemtimes(Bmb,dc),6,E).'; e6(:,1:3) = e6(:,1:3) + vk;
     s = pageStress(e6,A); Q = reshape(pagemtimes(Bs,dc),2,E).'*As';
     Nxx = s(:,1); Nyy = s(:,2); Nxy = s(:,3);
     f1 = reshape(pagemtimes(Bmb,'transpose',reshape(s.',6,1,E),'none'),ne,E).' + reshape(pagemtimes(Bs,'transpose',reshape(Q.',2,1,E),'none'),ne,E).' ...
@@ -28,7 +29,7 @@ for k = 1:size(pre.w,2)
     Kall = Kall + reshape(w,1,1,E).*(Kp + Kg);
     if nargin > 6, gp = [gp struct('B',Bmb,'G1',G1,'G2',G2,'w',w)]; end %#ok<AGROW>
 end
-if nargin > 6, Kall = Kall + nlShearTangent(d,gp,struct('B',pre.cB,'G1',pre.cG(:,:,1),'G2',pre.cG(:,:,2)),sec.T,dr); end   % consistent tangent (X44)
+if nargin > 6, Kall = Kall + nlShearTangent(d,d0,gp,struct('B',pre.cB,'G1',pre.cG(:,:,1),'G2',pre.cG(:,:,2)),sec.T,dr); end   % consistent tangent (X44)
 if isfield(pre,'Kx'), fe = fe + reshape(pagemtimes(pre.Kx,dc),ne,E).'; Kall = Kall + pre.Kx; end   % triangles: the linear rest of the element (X63)
 fe = fe.*act; Kall = Kall.*reshape(act,1,1,E);
 fint = zeros(nd,1);

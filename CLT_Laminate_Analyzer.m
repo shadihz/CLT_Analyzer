@@ -585,9 +585,11 @@ uilabel(gTh,'Text','plate theory:');
 ddTheory = uidropdown(gTh,'Items',{'first-order shear (FSDT)','refined zigzag (RZT, thick sandwich and laminates)'},'ItemsData',{'fsdt','rzt'}, ...
     'Value','fsdt','Tag','plateTheory','ValueChangedFcn',@(~,~)invalidatePlate());   % roadmap D5
 cbNL = uicheckbox(gA,'Text','large deflection (geometric nonlinearity, von Karman)','Value',false,'ValueChangedFcn',@(~,~)invalidatePlate());
-gNL = uigridlayout(gA,[1 2]); gNL.Padding = [22 0 0 0]; gNL.ColumnWidth = {'fit','1x'};
+gNL = uigridlayout(gA,[1 4]); gNL.Padding = [22 0 0 0]; gNL.ColumnWidth = {'fit','1x','fit','1x'};
 uilabel(gNL,'Text','load steps:');
 edNLsteps = uieditfield(gNL,'numeric','Value',10,'Limits',[1 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)invalidatePlate());
+uilabel(gNL,'Text','imperfection w0 [mm]:');
+edNLimp = uieditfield(gNL,'numeric','Value',0,'Limits',[0 Inf],'Tag','nlImp','ValueChangedFcn',@(~,~)invalidatePlate());   % roadmap X79
 uilabel(gA,'Text','Transient response (time history, linear; Newmark average acceleration)','FontWeight','bold');   % roadmap E7
 gTr = uigridlayout(gA,[2 6]); gTr.Padding = [0 0 0 0]; gTr.ColumnWidth = {'fit','1x','fit','1x','fit','1x'};
 uilabel(gTr,'Text','load history');
@@ -2143,7 +2145,7 @@ applyScale();
     function an = readAnalysis()
         % Analysis tab: solver options
         an.stab = cbStab.Value;
-        an.nlin = struct('on',logical(cbNL.Value),'steps',round(edNLsteps.Value),'tol',1e-6,'maxit',30);   % large-deflection analysis
+        an.nlin = struct('on',logical(cbNL.Value),'steps',round(edNLsteps.Value),'tol',1e-6,'maxit',30,'imp',edNLimp.Value*cbNL.Value);   % large-deflection analysis
         an.theory = ddTheory.Value;                                  % plate theory (roadmap D5); the solvers refuse RZT where it is not available
         if strcmp(an.theory,'rzt'), an.rzt = rztStiffness(S.R,S.L); end
     end
@@ -2232,7 +2234,7 @@ applyScale();
             Res.sig = [Pin.ABD(:); Pin.NM(:); Pin.As(:); shearSig()];
             S.plt = Res; S.Pin = Pin; recoverPlate(); restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),Pin.cons)); S.resLin = [];
             if Pin.nlin.on                                      % large deflection: also solve linearly to show how wrong the linear result would be
-                Pl = Pin; Pl.nlin.on = false; S.resLin = plateRun(Pl); S.lin = plateLinearityCheck(S.resLin,S.R.h,restr);
+                Pl = Pin; Pl.nlin.on = false; Pl.nlin.imp = 0; S.resLin = plateRun(Pl); S.lin = plateLinearityCheck(S.resLin,S.R.h,restr);
                 S.lin.overActual = 100*(max(abs(S.resLin.w(:)))/max(abs(Res.w(:))) - 1);
             else
                 S.lin = plateLinearityCheck(Res,S.R.h,restr);
@@ -3028,6 +3030,7 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
                 Res.nl.steps,Res.nl.maxIter,wn,wn/S.R.h,max(abs(S.resLin.w(:))),S.lin.overActual);
             ks = unique(round(linspace(2,numel(Res.nl.lambda),min(10,numel(Res.nl.lambda)-1))));
             o{end+1} = ['    load factor : max |w| [mm]   ' strjoin(arrayfun(@(k) sprintf('%.2f: %.3g',Res.nl.lambda(k),Res.nl.wmax(k)),ks,'UniformOutput',false),'   ')];
+            if isfield(Res,'w0'), o{end+1} = sprintf('    initial imperfection (X79): the lowest linear buckling mode, max w0 = %.3g mm; w above is the deflection added to w0, max |w + w0| = %.4g mm.',max(abs(Res.w0(:))),max(abs(Res.w(:) + Res.w0(:)))); end
         elseif isfield(S,'lin') && ~isempty(S.lin) && S.lin.level > 0, o{end+1} = ''; o{end+1} = ['*** ' S.lin.text ' ***'];
         end
     end
@@ -3454,6 +3457,7 @@ end
             ddField,'Field shown in the 2D map and in the 3D height map'; ...
             ddView3,'True deformed shape: displacements times the scale factor, equal axes, colour = selected field. Height map: z = selected field'; edScale3,'Factor applied to the displacements in the deformed view; 0 = automatic (largest displacement = 10 percent of the longer side)'; chkBands,'Discrete colour bands instead of a smooth colour scale'; chkMark,'Mark the largest and smallest value of the displayed field (stress extremes often sit at singularities: mesh dependent)'; ...
             cbNL,'Geometrically nonlinear static analysis (von Karman: membrane stretching, moderate rotations). Needed when the deflection exceeds a fraction of the thickness. Not available together with hygrothermal loads.'; edNLsteps,'Number of equal load steps (a step that does not converge is halved automatically)'; ...
+            edNLimp,'Initial geometric imperfection (roadmap X79): largest deflection [mm] of a stress-free initial shape equal to the lowest linear buckling mode of the load case (e.g. 0.001 to 0.01 x thickness). Needed to follow buckling and postbuckling under in-plane compression (a perfect plate stays flat). Used with large deflection only.'; ...
             edPx1,'Path start x [mm]'; edPy1,'Path start y [mm]'; edPx2,'Path end x [mm]'; edPy2,'Path end y [mm]'; ...
             ddCS,'Consistent: calm colours for almost-constant fields. Full range: min..max. Symmetric: centred on zero'; ...
             ddPly,'Ply used by the ply-stress fields (Critical ply = worst ply in each element)'; ...

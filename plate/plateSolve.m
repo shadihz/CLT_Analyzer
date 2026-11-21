@@ -9,6 +9,7 @@ function Res = plateSolve(P)
 %    large-deflection path takes it (plateNLSolve, consistent tangent) and Res.secant holds the ratios of every Newton step (nlSecant).
 [amode,isR,md.nlin,md.nlOn,md.trOn,md.secOn,md.nlSec] = solveMode(P);
 g = plateGeom(P); nd = g.nd;
+g.mesh = nlImperfection(P,g.mesh,g.edof,@(Pb) plateSolve(Pb).buck.W(:,:,1));   % initial imperfection w0 (X79): the lowest buckling mode
 K = plateStiffness(P,g,isR);
 F = plateLoads(P,g);
 [fixed,owner,mpc,warn] = plateConstraints(P,g);
