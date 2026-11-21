@@ -760,3 +760,4 @@ DU4,published analytic,1,not blind (seen in X80); [60/-60] at -1.5 mm redigitise
 DU5,published analytic,1,[60/-60] at -3 mm redigitised after the first run (user decision 2026-11-21: the old reading 1.006 was the last failure-curve dot; 1.057 from the dotted line)
 DU6,published analytic,0,discrimination: the other reading of N must miss
 DU7,published analytic,0,discrimination: the other reading of u must miss
+DW1,internal consistency,0,range warning of the large-deflection model (2 % membrane strain; X83 stage A1)

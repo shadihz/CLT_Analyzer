@@ -260,6 +260,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `nlPrepQ` | private | `m = nlPrepQ(PQ,m)` | large deflection on a general mesh (static and transient): refusals (hygrothermal loads, nonlinear in-plane shear on MITC3+ triangles; |
 | `nlSecant` | private | `sec = nlSecant(P,nl)` | Res.secant of a large-deflection result with nonlinear in-plane shear (roadmap X43): the ply secant ratios of every stored Newton |
 | `nlShearTangent` | private | `Kc = nlShearTangent(d,d0,gp,c0,T,dr)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43; any element since X44): the element force |
+| `nlStrainWarn` | private | `warn = nlStrainWarn(warn,e6c)` | range check of a large-deflection result (roadmap X83): the von Karman model keeps the in-plane strains linear, so it adds a warning |
 | `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |

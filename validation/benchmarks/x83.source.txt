@@ -30,3 +30,7 @@ A2 gap 2 (Fig. 4 [90/0]2s after buckling: our nonlinear-shear curve below the li
    Result: no numerical cause found (criterion of the plan: one check changes the gap at -0.20 cm by more than half). Open
    explanations: Hu's large-strain kinematics (A1) also changes the postbuckling shear strains; his incremental law or its range;
    or his plotted curves differ by less than the line width suggests. Hu 1993 (J. Compos. Mater. 27) may settle it.
+
+B  Stage B (user decision 2026-11-21): B1b built (nlStrainWarn: warning above 2 % largest principal membrane strain; row DW1 on the Fig. 5
+   plate at about 4.4 / 2.5 % compression and 2.5 % tension (warns) and 1.5 / 1.0 % (does not), grid and nine-node mesh; the tension
+   case was added after the mutation lever); B1a (Green-Lagrange kinematics) left as ROADMAP X86; gap 2 recorded only (B2b).
