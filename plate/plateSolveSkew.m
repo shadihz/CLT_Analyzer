@@ -4,7 +4,7 @@ function Res = plateSolveSkew(P)
 %   P.map = [nx ny] elements along the bottom/top and left/right edges, uniform spacing, or P.st = {s, t} graded parameter lines
 %   (fractions 0..1, roadmap X7: set by plateMeshAdaptQ).
 %   Constraints follow plateSolveQ: on an inclined edge give tang = edge tangent and local flags [u_t u_n w b_t b_n].
-%   Edge line loads act on the sides between the corners (see plateQuadAssemble). Not supported: cutouts, modal / buckling analysis. Large deflection only without inclined supports.
+%   Edge line loads act on the sides between the corners (see plateQuadAssemble). Not supported: cutouts, modal / buckling analysis. Large deflection also with inclined supports (X80; not the large-deflection transient).
 % Module: plate (public)  |  used by: <GUI>, validation
 if isfield(P,'theory') && strcmpi(P.theory,'rzt'), error('plateSolve:theory','The refined zigzag theory (RZT) works on the rectangular grid mesh only, not on the exact hole / notch mesh or the four-sided plate: switch the exact mesh off or choose first-order shear (FSDT).'); end
 if isfield(P,'cut') && ~isempty(P.cut), error('plateSolveSkew:cut','Cutouts are not available on the quadrilateral plate yet.'); end

@@ -749,3 +749,7 @@ DS8,published analytic,1,restated after the first run (user decision 2026-11-20)
 DS9,internal consistency,0,
 
 DS10,closed form,0,added after the mutation lever: the y / shear imperfection terms and theta0^2 were unseen by DS1-DS9
+DT1,closed form,0,frame invariance of the rotated plate
+DT2,internal consistency,0,
+DT3,internal consistency,0,
+DT5,internal consistency,0,

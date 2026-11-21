@@ -228,6 +228,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `equiLines` | private | `t = equiLines(t0,rho,n)` | n+1 node lines that give every new element the same share of the integral of the density rho (piecewise constant on the |
 | `errNorm` | private | `[q,us] = errNorm(rN,rh,C,W,Cm)` | per unit area: q = integral of (recovered - finite element) in the norm with compliance Cm, us = the same for the recovered |
 | `featureDist` | private | `d = featureDist(P,X,Y)` | distance of the points (X, Y) to the nearest grading feature on the free outline (X65: radial, not along the lines through the |
+| `frameAsm` | private | `[f,K] = frameAsm(a0,T,U,m,A,s,a,e)` | internal force and tangent in the edge frames (roadmap X80): U are the frame DOF (global = T U); f = T' fint(T U), K = T' KT T |
+| `frameBack` | private | `[nlinfo,fint] = frameBack(nlinfo,fint,T)` | large deflection in edge frames (roadmap X80): the stored displacement history and the final internal force back to global axes |
 | `freeStrain` | private | `eHTp = freeStrain(R,NM)` | hygrothermal free strain per ply surface (a temperature gradient varies within a ply); zero when the hygrothermal load is not |
 | `gradedLines` | public | `t = gradedLines(L,n,ratio,where)` | GRADEDLINES  node coordinates (1 x n+1, from 0 to L) of n elements with geometric grading (roadmap B1). |
 | `gridRound` | private | `[Res,eta,etaG,nx,ny] = gridRound(P)` | one adaptive round on the rectangular grid: linear static solve and the nodal-averaging error estimate (plateErrorIndicator) |
@@ -252,9 +254,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `nearDist` | private | `d = nearDist(A,B)` | distance of every point of A (n x 2) to the nearest point of B (k x 2): a distance matrix when small, else the Delaunay |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
 | `nlAssembler` | private | `[asmF,strF] = nlAssembler(mesh,opt)` | internal force / tangent and centroid strain functions of the large-deflection solve: 4-node rectangles (plateNLAssemble), the |
+| `nlFrame` | private | `[asmF,strF] = nlFrame(a0,s0,T,TE)` | large deflection with constraints in edge frames (roadmap X80): plateNLSolve iterates on the frame DOF; the assembler a0 is wrapped |
 | `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
 | `nlImperfection` | private | `mesh = nlImperfection(P,mesh,edof,modeFn)` | initial geometric imperfection of a large-deflection solve (roadmap X79): P.nlin.imp = max |w0| [mm] of the lowest linear buckling |
-| `nlPrepQ` | private | `m = nlPrepQ(PQ,m,useT)` | large deflection on a general mesh (static and transient): refusals (inclined constraints, hygrothermal loads, nonlinear in-plane shear |
+| `nlPrepQ` | private | `m = nlPrepQ(PQ,m)` | large deflection on a general mesh (static and transient): refusals (hygrothermal loads, nonlinear in-plane shear on MITC3+ triangles; |
 | `nlSecant` | private | `sec = nlSecant(P,nl)` | Res.secant of a large-deflection result with nonlinear in-plane shear (roadmap X43): the ply secant ratios of every stored Newton |
 | `nlShearTangent` | private | `Kc = nlShearTangent(d,d0,gp,c0,T,dr)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43; any element since X44): the element force |
 | `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
@@ -382,6 +385,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadMG` | private | `[M,Kg] = quadMG(m,I,N0)` | global consistent mass matrix M (inertias I = [I0 I1 I2] of plateInertia; [] = not wanted) and geometric stiffness matrix Kg (N0 = |
 | `quadMass` | private | `M = quadMass(PQ,m)` | consistent mass matrix of a general mesh (quadMG) after checking the mass per area PQ.I: it must be positive definite (rotary inertia included) |
 | `quadModal` | private | `Res = quadModal(PQ,m,T,free,Kf,nk)` | free vibration on a general mesh: the lowest nk natural frequencies above the rigid-mode limit of modalKeep (shifted eigenproblem, as plateModal), mode |
+| `quadNLopt` | private | `o = quadNLopt(PQ,T,edof,useT)` | options of the large-deflection solve on a general mesh: PQ.nlin plus the secant law of nonlinear in-plane shear (sec, X44) and, with |
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
 | `quadPoints` | private | `[N,Gx,Gy,w] = quadPoints(xy)` | integration points of one element of a general mesh for the mass and geometric matrices: N shape functions (points x nodes), |
 | `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |

@@ -1,0 +1,26 @@
+Sources for rows DT1-DT5 and GUI check G145 (roadmap X80, large deflection with constraints on inclined edges; plan docs/plans/X80.md).
+
+1) DT1-DT5 need no paper: frame invariance (a plate rotated in its plane, layup turned with it, must give the same deflection as the
+   unrotated plate: the continuum and the element matrices are invariant under the rotation), the small-load limit (large deflection
+   = the linear plateSolveQ result when w = 1e-4 h), equilibrium of the frame internal force, and the remaining refusals.
+
+2) Dropped after the first run (user decision 2026-11-21): rows DT6 / DT7 on H.-T. Hu, C.-H. Yang, F.-M. Lin, Buckling analyses of
+   composite laminate skew plates with material nonlinearity, Compos. Part B 37 (2006) 26-36 ("Hu, Yang, Lin 2006, Composites Part
+   B.pdf"). Kept here for ROADMAP X84.
+   - Model (Fig. 1, section 4.2): skew plates b = 10 cm, a = b, thickness 0.5 cm, [+-theta]10S (40 plies of 0.125 mm), E11 128, E22 11,
+     nu12 0.25, G12 = G13 4.48, G23 1.53 GPa, S6666 7.31 GPa^-3, shear factor 0.83; all edges w = theta_z = 0 (theta_z is the drilling
+     rotation: SOFT simple supports, so the rows never used the X80 frame path), u = v = 0 at the bottom-left corner, v = 0 at the
+     bottom-right corner; compression N in x on the inclined edges; imperfection 0.005 h; 10 x 10 eight-node shells, ABAQUS Riks.
+   - Digitised (300 dpi render, pixel axes; Fig. 7a frame: theta = 0 at column 320, 90 at 1109; N = 4 MN/m at row 99, 0 at 549):
+     Fig. 7a linearized buckling loads [MN/m], theta = 0, 15, ..., 90 deg: skew 50: 2.276 2.604 3.071 3.236 2.978 2.178 1.827;
+     skew 70: 1.662 1.849 2.160 2.267 2.031 1.400 1.133; skew 90: 1.52 1.733 1.960 2.044 1.782 1.178 0.91 (markers at 0 / 90 on the frame
+     and overlapping at 15: about +-0.03).
+     Fig. 5 (skew 50) at u = -0.75 / -1.5 / -2.25 / -3.0 mm, linear shear: [30/-30] 1.258 2.541 3.442 3.985; [45/-45] 0.376 0.885 1.323
+     1.755; [60/-60] 0.264 0.584 0.901 1.193; nonlinear shear: [30/-30] 3.174 / 3.610 at -2.25 / -3.0; [45/-45] 0.987 at -2.25, 1.189 at
+     -2.93; [60/-60] 0.836 / 1.006 at -2.25 / -3.0 (the -0.75 readings of [45/-45] and [60/-60] lie where the failure-curve dots cross).
+   - First run with N per unit length of the inclined edge and u = displacement of the bottom-right corner (as fixed in the plan): Fig. 7a
+     -24 ... -19 % at skew 50, -6 ... -1 % at 70, -0.2 ... +5.5 % at 90; Fig. 5 -10 ... +22 %.
+   - Diagnosis: the skew-50 / 70 shortfalls scale with sin(skew), so Hu's N is most likely force per unit of the plate's HEIGHT (our edge
+     load = N sin(alpha)); with it Fig. 7a gives -0.5 ... +6.3 % (largest at theta = 45-60). With that N, u = the MEAN x-displacement of
+     the loaded edge fits Fig. 5 within 1-5 % at most points (corner 12-60 % off), except +20 / +17 % at -0.75 mm for [45/-45] / [60/-60]
+     (suspect readings) and 5.6 / 8.3 % at two [60/-60] points. Both readings were found after the first run, so they were not used.

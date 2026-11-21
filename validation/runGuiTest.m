@@ -110,7 +110,9 @@ push(fig,'Natural frequencies');
 rows(end+1,:) = check('G106 four-sided plate (roadmap X58): buckling under a compressive edge load and natural frequencies run, the report names the general mesh, the mode shape is drawn on the mesh in both views',okQb_ && startsWithLabel(fig,'modal analysis done') && hasText(fig,'NATURAL FREQUENCIES') && hasText(fig,'general mesh') && ~isempty(findall(tg('plate3d'),'Type','patch')) && ~isempty(findall(tg('plate2d'),'Type','patch')),'roadmap X58');
 pick(tg('meshMode'),'error'); setEd(tg('meshTarget'),10); okQs_ = labelHas(fig,'start mesh'); solve(fig);
 rows(end+1,:) = check('G115 four-sided plate (roadmap X7 / X53): Auto error target adapts the mesh at SOLVE PLATE, the report lists the rounds (Zienkiewicz-Zhu estimate) and the mesh label names the start mesh',okQs_ && startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && hasText(fig,'Zienkiewicz-Zhu') && hasText(fig,'Quadrilateral plate'),'roadmap X7');
-pick(tg('meshMode'),'manual'); editCell(tS_,1,2,ty0_); setBox(cq_,false); tq_.Data = tq_.Data(1:n0_,:);
+pick(tg('meshMode'),'manual'); setBox(cbNL_(fig),true); solve(fig); okQ80_ = startsWithLabel(fig,'Solved (large deflection'); setBox(cbNL_(fig),false);   % X80
+rows(end+1,:) = check('G145 four-sided plate (parallelogram) with all DOF fixed on its inclined first support edge solves with large deflection (edge frames; first refused)',okQ80_,'roadmap X80');
+editCell(tS_,1,2,ty0_); setBox(cq_,false); tq_.Data = tq_.Data(1:n0_,:);
 ctr_ = cbs_(arrayfun(@(x) contains(x.Text,'Free outline'),cbs_)); setBox(cq_,true); setBox(ctr_,true);
 okT_ = ctr_.Value && ~cq_.Value && strcmp(eA_.Enable,'off') && isequal([eA_.Value eB_.Value],[300 200]) && labelHas(fig,'Free outline: triangle mesh');
 tcM_.Data = {true,'Circle',100,100,30,0}; editCell(tS_,1,2,'Fixed (all DOF)'); solve(fig);
