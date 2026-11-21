@@ -139,8 +139,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   GUI field 'imperfection w0', group DS, G144; Hu 1995 Figs. 3-5 within 2-5 % after the restatement of DS6-DS8 (user decision). Gaps: ROADMAP X83.
 - X80 done (2026-11-21, plan X80): large deflection with constraints on inclined edges (edge frames in the large-deflection solve), group DT, G145.
   The Hu, Yang, Lin 2006 rows (DT6 / DT7) were dropped after the first run (user decision): ROADMAP X84 (load / displacement definitions).
-- NEXT (suggested 2026-11-21, the user confirms in the new chat): X84 (Hu, Yang, Lin 2006 definitions, then the skew-plate rows) or X83 (Hu 1995
-  large-strain / nonlinear-shear postbuckling gaps). Other open: X81, X82, X77 Tsai-Wu gap, X76, X75.
+- NEXT (user decision 2026-11-21): X84 first (Hu, Yang, Lin 2006: settle the load and displacement definitions, redigitise Fig. 5 near the
+  failure-curve dots, then the skew-plate rows with tolerances fixed before the first run), then X83 (Hu 1995 large-strain / nonlinear-shear
+  postbuckling gaps). Other open: X81, X82, X77 Tsai-Wu gap, X76, X75.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
