@@ -1,0 +1,32 @@
+Sources and diagnosis for roadmap X83 (the Hu 1995 gaps left by X79; plan docs/plans/X83.md). Stage A (2026-11-21): scratch runs only,
+no product code, no rows. Paper and digitised data: benchmarks/x79.source.txt item 2 (H.-T. Hu 1995, Finite Elem. Anal. Des. 19).
+
+A1 gap 1 (Fig. 5 [45/-45]2s, linear shear: Hu softens at large strain, ours stays straight). Closed form of the laminate strip under
+   uniaxial Nx with free lateral contraction (A matrix of dsHu, L = 101.6 mm; the plate does not buckle in this range, so strip = plate),
+   N [kN/cm] at u = -0.10 ... -0.55 cm:
+     u      Hu    (i) small strain  (ii) Green-Lagrange, PK2 = A E    (iii) log strain, Cauchy
+                  (ours today)      per initial width / current       per current / initial width
+   -0.10   16.3   16.4              16.2 / 16.1                       16.5 / 16.6
+   -0.20   31.7   32.8              31.9 / 31.4                       33.2 / 33.6
+   -0.30   47.0   49.2              47.1 / 46.1                       50.0 / 51.1
+   -0.40   62.0   65.6              61.8 / 60.1                       67.0 / 69.0
+   -0.45   68.9   73.9              69.0 / 66.9                       75.5 / 78.1
+   -0.55   81.9   90.3              83.1 / 80.0                       92.8 / 96.7
+   Max |error| to -0.45: (i) 7.2 %, (ii) 0.9 % (per initial width) / 3.0 %, (iii) 9.6 / 13.4 %; at -0.55: (ii) +1.4 %.
+   Result: the Green-Lagrange membrane strain with a constant PK2 stiffness (St Venant-Kirchhoff, force per initial width) reproduces
+   Hu's curve within 1.4 % over the whole plotted prebuckling range (criterion of the plan: 2 %). Hu's ABAQUS shells behave like a
+   total-Lagrangian large-strain membrane; our von Karman strain keeps only the w terms (small in-plane strain).
+
+A2 gap 2 (Fig. 4 [90/0]2s after buckling: our nonlinear-shear curve below the linear one; Hu's two coincide). Model of DS8
+   (imperfection 0.001 h, 40 steps, u at the loaded corner), nonlinear / linear shear - 1 at u = -0.08 / -0.12 / -0.16 / -0.20 cm:
+   (a) mesh 16 x 16: 0 / -0.82 / -3.48 / -5.88 %; 24 x 24: 0 / -0.86 / -3.45 / -5.83 %; 32 x 32: 0 / -0.87 / -3.43 / -5.76 %.
+       Not a discretisation effect: per-Gauss-point ratios (X81) would not close it.
+   (b) ply shear strains at u = -0.195 cm: linear-shear model max |w| 9.4 mm (1.15 h); membrane gamma_xy up to 2.6 % (median 1.1 %),
+       bending gamma at the surface (kappa_xy h/2) up to 6.5 % (median 1.9 %). With nonlinear shear the plate softens and strains
+       more: ply gamma_12 up to 16 % at mid-ply (membrane 8 %, bending 10 %), secant ratio min 0.15, mean 0.51. Nonlinear shear is
+       therefore genuinely active after buckling in our model (the strains include the von Karman term w,x w,y), and far beyond the
+       0-4 % range in which the Hahn-Tsai law was fitted (Hu 1995 Fig. 2 / Hu 2006 Fig. 4).
+   (c) ratio from three points through each ply (Simpson) instead of the mid-ply point: -5.87 % at -0.20 (unchanged).
+   Result: no numerical cause found (criterion of the plan: one check changes the gap at -0.20 cm by more than half). Open
+   explanations: Hu's large-strain kinematics (A1) also changes the postbuckling shear strains; his incremental law or its range;
+   or his plotted curves differ by less than the line width suggests. Hu 1993 (J. Compos. Mater. 27) may settle it.
