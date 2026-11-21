@@ -753,3 +753,10 @@ DT1,closed form,0,frame invariance of the rotated plate
 DT2,internal consistency,0,
 DT3,internal consistency,0,
 DT5,internal consistency,0,
+DU1,published analytic,1,restated after the first run (user decision 2026-11-21): planned absolute values within 7 % failed at +9.9 % with the same bias at skew 90 (model difference); now the skew-50 / 70 ratio to skew 90 within 5 %; held out (digitised before the run)
+DU2,published analytic,0,held out (Fig. 9 digitised before the run)
+DU3,published analytic,0,not blind: Fig. 7a seen in the X80 run
+DU4,published analytic,1,not blind (seen in X80); [60/-60] at -1.5 mm redigitised after the first run (user decision 2026-11-21: the old reading 0.584 sat on the failure curve; 0.609)
+DU5,published analytic,1,[60/-60] at -3 mm redigitised after the first run (user decision 2026-11-21: the old reading 1.006 was the last failure-curve dot; 1.057 from the dotted line)
+DU6,published analytic,0,discrimination: the other reading of N must miss
+DU7,published analytic,0,discrimination: the other reading of u must miss
