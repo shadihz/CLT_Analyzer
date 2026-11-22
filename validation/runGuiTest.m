@@ -213,9 +213,11 @@ bP_ = tg('animPlay'); bP_.ButtonPushedFcn(bP_,[]); drawnow;
 rows(end+1,:) = check('G30 Play on the sandwich in the real-thickness view keeps the drawn layout',labelHas(fig,'Animation: 24 frames') && contains(strjoin(cellstr(a3_.Title.String),' '),'core drawn'),'roadmap C3');
 pick(dF_(1),1);
 pick(tg('view3'),1); setEd(tg('scale3'),0);
-pick(pre,3); setBox(cbMap,true); eds = findall(fig,'Type','uinumericeditfield'); e0 = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'Unnotched laminate strength')),eds)); e0.Value = 500; e0.ValueChangedFcn(e0,[]); box2 = cbs(arrayfun(@(x) contains(x.Text,'equilibrium shear'),cbs)); setBox(box2,true); solve(fig);
+pick(pre,3); setBox(cbMap,true); eds = findall(fig,'Type','uinumericeditfield'); e0 = eds(arrayfun(@(x) any(contains(string(x.Tooltip),'Unnotched laminate strength')),eds)); e0.Value = 500; e0.ValueChangedFcn(e0,[]); dS_ = findall(fig,'Type','uidropdown'); dS_ = dS_(arrayfun(@(x) any(strcmp(x.ItemsData,'abaqus')),dS_)); pick(dS_,'equilibrium'); solve(fig);
 rows(end+1,:) = check('G10 notched strength line and equilibrium shear option work',startsWithLabel(fig,'Solved') && hasText(fig,'NOTCHED STRENGTH along x'),'plate report');
-setBox(box2,false); pick(pre,5); solve(fig); tc2 = tc; names = {'V-notch right','V-notch bottom','V-notch top','V-notch left'}; want = {'root at 240, 100','root at 150, 60','root at 150, 140','root at 60, 100'};
+okS_ = hasText(fig,'Transverse shear stiffness: equilibrium'); pick(dS_,'abaqus'); solve(fig);
+rows(end+1,:) = check('G146 transverse-shear rule list: equilibrium and ABAQUS rule (Theory Guide 3.6.8) solve and the plate text names the rule',okS_ && startsWithLabel(fig,'Solved') && hasText(fig,'Transverse shear stiffness: ABAQUS rule'),'roadmap X85');
+pick(dS_,'k'); pick(pre,5); solve(fig); tc2 = tc; names = {'V-notch right','V-notch bottom','V-notch top','V-notch left'}; want = {'root at 240, 100','root at 150, 60','root at 150, 140','root at 60, 100'};
 for k = 1:4
     old = tc2.Data{1,2}; dt = tc2.Data; dt{1,2} = names{k}; tc2.Data = dt; tc2.CellEditCallback(tc2,struct('Indices',[1 2],'PreviousData',old,'NewData',names{k})); drawnow; solve(fig);
     rows(end+1,:) = check(sprintf('G11 changing the shape to %s moves the root to that edge and solves',names{k}),startsWithLabel(fig,'Solved') && hasText(fig,want{k}),'all edges'); %#ok<AGROW>

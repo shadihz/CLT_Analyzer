@@ -579,7 +579,9 @@ uibutton(gA,'Text','Convergence study: current mesh x1, x2, x4 (Richardson)','To
     'ButtonPushedFcn',@(~,~)runConvergence());
 uilabel(gA,'Text','Solver options','FontWeight','bold');
 cbStab = uicheckbox(gA,'Text','stabilise in-plane','Value',true,'ValueChangedFcn',@(~,~)invalidatePlate());
-cbEqShear = uicheckbox(gA,'Text','equilibrium shear stiffness for all laminates (default: 5/6, sandwich cores always use it)','Value',false,'Tooltip','Replaces the factor 5/6 by the value from the equilibrium shear stress. More accurate for thick laminates; changes their results.','ValueChangedFcn',@(~,~)invalidatePlate());
+gSh = uigridlayout(gA,[1 2]); gSh.Padding = [0 0 0 0]; gSh.ColumnWidth = {'fit','1x'}; uilabel(gSh,'Text','transverse shear:');
+ddShear = uidropdown(gSh,'Items',{'5/6 (sandwich cores: equilibrium)','equilibrium (cylindrical bending)','ABAQUS rule (Theory Guide 3.6.8)'},'ItemsData',{'k','equilibrium','abaqus'},'Value','k', ...
+    'Tooltip','Transverse shear stiffness of the section. 5/6: homogeneous factor. Equilibrium: shear stress of cylindrical bending. ABAQUS rule: bending about one axis with the other section forces zero (softer for angle plies; Hu''s ABAQUS buckling loads follow it, roadmap X85).','ValueChangedFcn',@(~,~)invalidatePlate());
 gTh = uigridlayout(gA,[1 2]); gTh.Padding = [0 0 0 0]; gTh.ColumnWidth = {'fit','1x'};
 uilabel(gTh,'Text','plate theory:');
 ddTheory = uidropdown(gTh,'Items',{'first-order shear (FSDT)','refined zigzag (RZT, thick sandwich and laminates)'},'ItemsData',{'fsdt','rzt'}, ...
@@ -2044,8 +2046,13 @@ applyScale();
         xs = gradedLines(A,nx,edGr.Value,ddGx.Value); ys = gradedLines(B,ny,edGr.Value,ddGy.Value);
     end
 
+    function s = shearItem(v)
+        % saved shear rule: older models store a logical (equilibrium on / off), newer ones the list value
+        s = 'k'; if ischar(v), s = v; elseif v, s = 'equilibrium'; end
+    end
+
     function k = shearK()
-        k = 5/6; if cbEqShear.Value, k = 'equilibrium'; end
+        k = ddShear.Value; if strcmp(k,'k'), k = 5/6; end
     end
 
     function Pin = buildPlateInput()
@@ -2280,6 +2287,7 @@ applyScale();
         else
             o = [o ptGridHeader(Res)];
         end
+        o{end+1} = sprintf('Transverse shear stiffness: %s, K11 %.5g, K22 %.5g, K12 %.4g N/mm',ddShear.Items{strcmp(ddShear.ItemsData,ddShear.Value)},S.Pin.As(1,1),S.Pin.As(2,2),S.Pin.As(1,2));
         o = [o ptResponse(Res) ptSecant(Res)];
         [oF,fm,ie,sm,is] = ptFailMax(Rec); o = [o oF];
         o = [o ptFirstPly(Res,Rec,sm,is)];
@@ -2571,7 +2579,7 @@ in.trans = struct('hist',ddTrH.Value,'td',edTrTd.Value,'T',edTrT.Value,'dt',edTr
             'mechCrit',arrayfun(@(h) h.Value,ddMech),'phi0',edPhi.Value,'d',edD.Value,'ifss',edIfss.Value, ...
             'vf',edVf.Value,'le',edLe.Value,'geo',cbGeo.Value,'zl',edZl.Value,'eta',edEta.Value,'nlShear',cbNlShear.Value);
         in.plate = struct('a',edA.Value,'b',edB.Value,'nx',edNx.Value,'ny',edNy.Value,'p',edP.Value, ...
-            'notched',[edNs0.Value edNd0.Value edNa0.Value],'contact',edCW.Value,'eqShear',cbEqShear.Value,'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
+            'notched',[edNs0.Value edNd0.Value edNa0.Value],'contact',edCW.Value,'eqShear',ddShear.Value,'hygro',cbPHT.Value,'stab',cbStab.Value,'gx',ddGx.Value,'gy',ddGy.Value,'gr',edGr.Value, ...
             'map',[cbMap.Value edMn1.Value edMn2.Value edMnr.Value edMgr.Value], ...
             'quad',[cbQuad.Value edQ2x.Value edQ2y.Value edQ3x.Value edQ3y.Value edQ4x.Value edQ4y.Value],'tri',[cbTri.Value edTriH.Value ddTri.Value],'outline',{tblOut.Data},'mesh',ddMesh.Value,'target',edTarget.Value,'theory',ddTheory.Value,'order',ddOrder.Value);
         in.constraints = tblC.Data; in.pointLoads = tblP.Data; in.distLoads = tblQ.Data; in.cutouts = tblCut.Data;
@@ -3340,7 +3348,7 @@ end
         % plate settings of a model (older models: defaults for the newer inputs) (applyModel)
             edA.Value = in.plate.a; edB.Value = in.plate.b; edNx.Value = in.plate.nx; edNy.Value = in.plate.ny;
             edP.Value = in.plate.p; cbPHT.Value = logical(in.plate.hygro); cbStab.Value = logical(in.plate.stab);
-            if isfield(in.plate,'notched'), edNs0.Value = in.plate.notched(1); edNd0.Value = in.plate.notched(2); edNa0.Value = in.plate.notched(3); edCW.Value = in.plate.contact; cbEqShear.Value = logical(in.plate.eqShear); else, edNs0.Value = 0; edCW.Value = 0; cbEqShear.Value = false; end   % older models
+            if isfield(in.plate,'notched'), edNs0.Value = in.plate.notched(1); edNd0.Value = in.plate.notched(2); edNa0.Value = in.plate.notched(3); edCW.Value = in.plate.contact; ddShear.Value = shearItem(in.plate.eqShear); else, edNs0.Value = 0; edCW.Value = 0; ddShear.Value = 'k'; end   % older models
             if isfield(in.plate,'theory'), ddTheory.Value = in.plate.theory; else, ddTheory.Value = 'fsdt'; end   % old models: first-order shear theory
             apPlateMesh(in);
             S.rectAB = []; if cbQuad.Value || cbTri.Value, edA.Enable = 'off'; edB.Enable = 'off'; else, edA.Enable = 'on'; edB.Enable = 'on'; end   % a loaded model brings its own a, b

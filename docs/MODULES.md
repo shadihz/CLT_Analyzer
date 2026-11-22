@@ -180,6 +180,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `abqShear` | private | `K = abqShear(R,L)` | transverse shear stiffness [Qx;Qy] = K [gxz;gyz] by the ABAQUS rule (Theory Guide 2016, 3.6.8): bending about one axis with all other |
 | `accuracyConvergence` | private | `L = accuracyConvergence(L,cv)` | report lines of the convergence study cv (plateConvergence): per quantity the deviation of the current mesh from the extrapolated |
 | `accuracyModelForm` | private | `L = accuracyModelForm(Res,P,h,lin,sl)` | report lines on the model-form limits, which a mesh study cannot detect; sl = largest surface slope [rad], used for large-deflection results |
 | `adaptCount` | private | `n = adaptCount(n,nelF,r,maxEl)` | new element counts per direction of a structured mesh: growth r = (eta / target)^(1/p) (error ~ size^p), 1.2 to 2 per direction; when the element |

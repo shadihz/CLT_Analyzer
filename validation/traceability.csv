@@ -753,7 +753,7 @@ DT1,closed form,0,frame invariance of the rotated plate
 DT2,internal consistency,0,
 DT3,internal consistency,0,
 DT5,internal consistency,0,
-DU1,published analytic,1,restated after the first run (user decision 2026-11-21): planned absolute values within 7 % failed at +9.9 % with the same bias at skew 90 (model difference); now the skew-50 / 70 ratio to skew 90 within 5 %; held out (digitised before the run)
+DU1,published analytic,1,restated twice: X84 (planned absolute 7 % failed at +9.9 %; ratio to skew 90 within 5 %, now DU8) and X85 (user decision 2026-11-22: absolute within 5 % with the ABAQUS shear rule, which Hu's values follow); held out (digitised before the run)
 DU2,published analytic,0,held out (Fig. 9 digitised before the run)
 DU3,published analytic,0,not blind: Fig. 7a seen in the X80 run
 DU4,published analytic,1,not blind (seen in X80); [60/-60] at -1.5 mm redigitised after the first run (user decision 2026-11-21: the old reading 0.584 sat on the failure curve; 0.609)
@@ -761,3 +761,9 @@ DU5,published analytic,1,[60/-60] at -3 mm redigitised after the first run (user
 DU6,published analytic,0,discrimination: the other reading of N must miss
 DU7,published analytic,0,discrimination: the other reading of u must miss
 DW1,internal consistency,0,range warning of the large-deflection model (2 % membrane strain; X83 stage A1)
+DU8,published analytic,0,X84 form of DU1 (ratio to skew 90); kept as a second row when DU1 returned to absolute values (X85)
+DX1,closed form,0,Navier FSDT buckling of the simply supported orthotropic plate (X85 stage A1)
+DX2,published analytic,0,held out (Hu-Tzeng 2000 Figs. 6 / 9 digitised before the run; three readings in marker clusters left out before the run)
+DX3,internal consistency,0,ABAQUS 3.6.8 shear rule against its homogeneous and cross-ply limits
+DX4,closed form,0,3-D angle-ply strip solution against Pagano's orthotropic 3-D solution
+DX5,closed form,0,FSDT with the ABAQUS shear rule against 3-D elasticity (cylindrical bending; Pagano material)

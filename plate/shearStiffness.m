@@ -3,6 +3,9 @@ function As = shearStiffness(R,L,kappa)
 % transverse shear stiffness [gxz;gyz] -> [Qx;Qy] from the material inputs G13, G23 (environment-adjusted, R.Me)
 % Laminate with a sandwich core (material with Ez > 0, roadmap D2) or kappa = 'equilibrium': kappa is not used, the stiffness per direction comes from the equilibrium shear stress
 % distribution of cylindrical bending, 1/As = int(g^2/G dz)/Dt^2, g(z) = int(Qbar*(z - zn) dz) from the bottom face. For one homogeneous layer this gives exactly 5/6 G h.
+% kappa = 'abaqus' (roadmap X85): the ABAQUS rule (Theory Guide 3.6.8: bending about one axis with the other section forces zero, layer
+% shear compliance, coupled K12; private abqShear); equals 'equilibrium' for cross-ply laminates, softer for angle plies.
+if strcmp(kappa,'abaqus'), As = abqShear(R,L); return; end
 nl = numel(L.t); q55 = zeros(nl,1); q44 = q55; As = zeros(2);
 for k = 1:nl
     i = L.mat(k);
