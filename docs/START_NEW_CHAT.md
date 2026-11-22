@@ -145,7 +145,9 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
 - X83 done (2026-11-21, plan X83): stage A diagnosis (benchmarks/x83.source.txt: Fig. 5 softening = Green-Lagrange membrane strain, within
   1.4 %; Fig. 4 nonlinear-shear gap mesh-independent, no numerical cause); B1b built: large-deflection results warn above 2 % membrane
   strain (nlStrainWarn, group DW). Green-Lagrange kinematics: ROADMAP X86.
-- NEXT: the user chooses (open: X86, X85, X81, X82, X77 Tsai-Wu gap, X76, X75).
+- NEXT (user decision 2026-11-22): X85 (closed-form Navier / FSDT buckling of the simply supported orthotropic plate, e.g. [0/0/90/0]5S at
+  a/b = 0.5, to settle whose number is right in the +5-10 % difference to Hu, Yang, Lin 2006; papers wanted: Hu and Tzeng 2000, Wang, Liew,
+  Alwis 1992), then X86 (Green-Lagrange kinematics). Other open: X81, X82, X77 Tsai-Wu gap, X76, X75.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.
 - Open rows: X2-X63 (X1, X7, X27, X49, X50, X51, X52, X53, X54, X58, X59, X61 done; X15, X56 partly). Next: X60, X62.
