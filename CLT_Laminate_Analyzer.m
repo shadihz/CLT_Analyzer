@@ -592,6 +592,8 @@ uilabel(gNL,'Text','load steps:');
 edNLsteps = uieditfield(gNL,'numeric','Value',10,'Limits',[1 200],'RoundFractionalValues','on','ValueChangedFcn',@(~,~)invalidatePlate());
 uilabel(gNL,'Text','imperfection w0 [mm]:');
 edNLimp = uieditfield(gNL,'numeric','Value',0,'Limits',[0 Inf],'Tag','nlImp','ValueChangedFcn',@(~,~)invalidatePlate());   % roadmap X79
+cbGreen = uicheckbox(gA,'Text','finite membrane strain (Green-Lagrange; for membrane strains above about 2 %)','Value',false,'Tag','nlGreen', ...
+    'Tooltip','Adds the in-plane quadratic terms 1/2 (u,x^2 + v,x^2) etc. to the von Karman strain (roadmap X86). Needed when the large-deflection result warns about the small-strain range.','ValueChangedFcn',@(~,~)invalidatePlate());
 uilabel(gA,'Text','Transient response (time history, linear; Newmark average acceleration)','FontWeight','bold');   % roadmap E7
 gTr = uigridlayout(gA,[2 6]); gTr.Padding = [0 0 0 0]; gTr.ColumnWidth = {'fit','1x','fit','1x','fit','1x'};
 uilabel(gTr,'Text','load history');
@@ -2152,7 +2154,7 @@ applyScale();
     function an = readAnalysis()
         % Analysis tab: solver options
         an.stab = cbStab.Value;
-        an.nlin = struct('on',logical(cbNL.Value),'steps',round(edNLsteps.Value),'tol',1e-6,'maxit',30,'imp',edNLimp.Value*cbNL.Value);   % large-deflection analysis
+        an.nlin = struct('on',logical(cbNL.Value),'steps',round(edNLsteps.Value),'tol',1e-6,'maxit',30,'imp',edNLimp.Value*cbNL.Value,'green',logical(cbGreen.Value));   % large-deflection analysis
         an.theory = ddTheory.Value;                                  % plate theory (roadmap D5); the solvers refuse RZT where it is not available
         if strcmp(an.theory,'rzt'), an.rzt = rztStiffness(S.R,S.L); end
     end
@@ -3034,8 +3036,8 @@ if isfield(Res,'trans'), tr = Res.trans; o{end+1} = sprintf('TRANSIENT RESPONSE 
         o{end+1} = sprintf('max |u| = %.4g mm, max |v| = %.4g mm',max(abs(Res.u(:))),max(abs(Res.v(:))));
         if isfield(Res,'nl') && isfield(S,'resLin') && ~isempty(S.resLin)
             o{end+1} = ''; wn = max(abs(Res.w(:)));
-            o{end+1} = sprintf('*** LARGE-DEFLECTION ANALYSIS (von Karman): %d load steps, at most %d Newton iterations per step. max |w| = %.4g mm = %.2g x thickness; the LINEAR solution would give %.4g mm (%.0f %% too large). ***', ...
-                Res.nl.steps,Res.nl.maxIter,wn,wn/S.R.h,max(abs(S.resLin.w(:))),S.lin.overActual);
+            o{end+1} = sprintf('*** LARGE-DEFLECTION ANALYSIS (%s): %d load steps, at most %d Newton iterations per step. max |w| = %.4g mm = %.2g x thickness; the LINEAR solution would give %.4g mm (%.0f %% too large). ***', ...
+                ternary(isfield(Res.mesh,'green'),'Green-Lagrange membrane strain','von Karman'),Res.nl.steps,Res.nl.maxIter,wn,wn/S.R.h,max(abs(S.resLin.w(:))),S.lin.overActual);
             ks = unique(round(linspace(2,numel(Res.nl.lambda),min(10,numel(Res.nl.lambda)-1))));
             o{end+1} = ['    load factor : max |w| [mm]   ' strjoin(arrayfun(@(k) sprintf('%.2f: %.3g',Res.nl.lambda(k),Res.nl.wmax(k)),ks,'UniformOutput',false),'   ')];
             if isfield(Res,'w0'), o{end+1} = sprintf('    initial imperfection (X79): the lowest linear buckling mode, max w0 = %.3g mm; w above is the deflection added to w0, max |w + w0| = %.4g mm.',max(abs(Res.w0(:))),max(abs(Res.w(:) + Res.w0(:)))); end

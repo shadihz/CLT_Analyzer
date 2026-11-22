@@ -767,3 +767,9 @@ DX2,published analytic,0,held out (Hu-Tzeng 2000 Figs. 6 / 9 digitised before th
 DX3,internal consistency,0,ABAQUS 3.6.8 shear rule against its homogeneous and cross-ply limits
 DX4,closed form,0,3-D angle-ply strip solution against Pagano's orthotropic 3-D solution
 DX5,closed form,0,FSDT with the ABAQUS shear rule against 3-D elasticity (cylindrical bending; Pagano material)
+DY1,closed form,0,exact St Venant-Kirchhoff strip (x83 stage A1)
+DY2,internal consistency,0,Newton convergence of the consistent tangent (finite-difference check of the tangent: plan X86 lever)
+DY3,published analytic,0,not blind: Hu 1995 Fig. 5 readings of X79 (x79.source.txt), the gap found in X83
+DY4,closed form,0,small-strain limit (Levy 1942 plate and the immovable strip unchanged within 0.5 %)
+DY5,internal consistency,0,option off = von Karman bit for bit
+DY6,regression,0,recorded only (X83 gap 2 with finite membrane strain)

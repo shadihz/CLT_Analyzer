@@ -17,7 +17,7 @@ if isfield(g.mesh,'w0'), Res.w0 = reshape(g.mesh.w0,nx+1,ny+1); end   % initial 
 if s.nlSec, Res.secant = nlSecant(P,s.nlinfo); end   % large deflection with nonlinear in-plane shear (X43): ratios of every Newton step
 Res.sumReact = [sum(rea(:,1)) sum(rea(:,2)) sum(rea(:,3))];
 Res.springF = s.springF; Res.nfixed = nnz(fixed) - 5*nnz(g.orph); Res.nmpc = s.nmpc; Res.warn = unique(s.warn);
-if s.nlOn, Res.warn = nlStrainWarn(Res.warn,Res.e6c); end   % membrane strain above the small-strain range (X83)
+if s.nlOn, Res.warn = nlStrainWarn(Res.warn,Res.e6c,isfield(g.mesh,'green')); end   % membrane strain above the small-strain range (X83)
 if s.isR, Res.psx = reshape(psi(1:2:end),nx+1,ny+1); Res.psy = reshape(psi(2:2:end),nx+1,ny+1); Res.rzt = P.rzt; Res.nd = nd + 2*g.nn; end
 if s.trOn                                          % transient: keep the saved states (full DOF vectors) for playback
     tr = s.tr; Uh = zeros(numel(fixed),size(tr.Us,2)); Uh(s.free,:) = tr.Us; tr.Uhist = num2cell(Uh(1:nd,:),1); Res.trans = rmfield(tr,'Us');

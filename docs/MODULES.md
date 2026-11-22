@@ -232,6 +232,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `frameAsm` | private | `[f,K] = frameAsm(a0,T,U,m,A,s,a,e)` | internal force and tangent in the edge frames (roadmap X80): U are the frame DOF (global = T U); f = T' fint(T U), K = T' KT T |
 | `frameBack` | private | `[nlinfo,fint] = frameBack(nlinfo,fint,T)` | large deflection in edge frames (roadmap X80): the stored displacement history and the final internal force back to global axes |
 | `freeStrain` | private | `eHTp = freeStrain(R,NM)` | hygrothermal free strain per ply surface (a temperature gradient varies within a ply); zero when the hygrothermal load is not |
+| `glAdd` | private | `[f,R1,R2,R3,K] = glAdd(F,s)` | contributions of the Green-Lagrange in-plane terms (roadmap X86; F from glTerms) for the membrane forces s(:,1:3) = [Nx Ny Nxy] (E x 3): |
+| `glTerms` | private | `[vg,F] = glTerms(d,G1,G2,on)` | Green-Lagrange in-plane terms of the membrane strain (roadmap X86, P.nlin.green): vg = 1/2 [u,x^2 + v,x^2, u,y^2 + v,y^2, |
 | `gradedLines` | public | `t = gradedLines(L,n,ratio,where)` | GRADEDLINES  node coordinates (1 x n+1, from 0 to L) of n elements with geometric grading (roadmap B1). |
 | `gridRound` | private | `[Res,eta,etaG,nx,ny] = gridRound(P)` | one adaptive round on the rectangular grid: linear static solve and the nodal-averaging error estimate (plateErrorIndicator) |
 | `gridSecantPass` | private | `st = gridSecantPass(c,ABDe,Fs)` | one linear pass of nonlinear in-plane shear on the rectangular grid (roadmap E9): stiffness of the element ABD, springs, |
@@ -260,8 +262,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `nlImperfection` | private | `mesh = nlImperfection(P,mesh,edof,modeFn)` | initial geometric imperfection of a large-deflection solve (roadmap X79): P.nlin.imp = max |w0| [mm] of the lowest linear buckling |
 | `nlPrepQ` | private | `m = nlPrepQ(PQ,m)` | large deflection on a general mesh (static and transient): refusals (hygrothermal loads, nonlinear in-plane shear on MITC3+ triangles; |
 | `nlSecant` | private | `sec = nlSecant(P,nl)` | Res.secant of a large-deflection result with nonlinear in-plane shear (roadmap X43): the ply secant ratios of every stored Newton |
-| `nlShearTangent` | private | `Kc = nlShearTangent(d,d0,gp,c0,T,dr)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43; any element since X44): the element force |
-| `nlStrainWarn` | private | `warn = nlStrainWarn(warn,e6c)` | range check of a large-deflection result (roadmap X83): the von Karman model keeps the in-plane strains linear, so it adds a warning |
+| `nlShearTangent` | private | `Kc = nlShearTangent(d,d0,gp,c0,T,dr,gl)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43; any element since X44): the element force |
+| `nlStrainWarn` | private | `warn = nlStrainWarn(warn,e6c,green)` | range check of a large-deflection result (roadmap X83): the von Karman model keeps the in-plane strains linear, so it adds a warning |
 | `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |

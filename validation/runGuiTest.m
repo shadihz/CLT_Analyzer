@@ -170,8 +170,10 @@ rows(end+1,:) = check('G119 exact hole mesh with 9-node elements and large defle
 setBox(cbNL_(fig),false); pick(dO_,4); setBox(cMp_,false); tcM_.Data = cell(0,6);
 push(fig,'Add edge line load'); editCell(tq_,n0_ + 1,8,-10); editCell(tS_,1,2,'Fixed (all DOF)'); eI_ = findall(fig,'Tag','nlImp'); setBox(cbNL_(fig),true); setEd(eI_,0.01); solve(fig);   % X79
 okI_ = startsWithLabel(fig,'Solved (large deflection') && hasText(fig,'initial imperfection (X79)');
+gG_ = findall(fig,'Tag','nlGreen'); setBox(gG_,true); solve(fig); okG_ = startsWithLabel(fig,'Solved (large deflection') && hasText(fig,'Green-Lagrange membrane strain'); setBox(gG_,false);   % X86
 setEd(eI_,0); setBox(cbNL_(fig),false); editCell(tS_,1,2,ty0_); tq_.Data = tq_.Data(1:n0_,:);
 rows(end+1,:) = check('G144 large deflection with an initial imperfection (lowest buckling mode, 0.01 mm) under an edge compression solves and the plate text names the imperfection',okI_,'roadmap X79');
+rows(end+1,:) = check('G147 the same with finite membrane strain (Green-Lagrange) solves and the plate text names the kinematics',okG_,'roadmap X86');
 pick(tg('view3preset'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
 dd = findall(fig,'Type','uidropdown'); pre =dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
 cbs = findall(fig,'Type','uicheckbox'); cbMap = cbs(arrayfun(@(x) contains(x.Text,'Exact mesh'),cbs));

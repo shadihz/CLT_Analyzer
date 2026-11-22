@@ -8,7 +8,7 @@ for q = 1:size(mesh.sizes,1)
     idx = (mesh.sizeId == q); hx = mesh.sizes(q,1)/2; hy = mesh.sizes(q,2)/2; d = Ue(idx,:);
     B = plateB(0,0,hx,hy); [~,Nx,Ny] = shp(0,0,hx,hy); G1 = zeros(1,20); G2 = zeros(1,20);
     for i = 1:4, G1(5*(i-1)+3) = Nx(i); G2(5*(i-1)+3) = Ny(i); end
-    [~,~,vk] = vkTotal(d*G1',d*G2',D0(idx,:),G1,G2);
-    e6(idx,:) = [d*B(1:3,:)' + vk, d*B(4:6,:)'];
+    [~,~,vk] = vkTotal(d*G1',d*G2',D0(idx,:),G1,G2); vg = glTerms(d,G1,G2,isfield(mesh,'green'));   % vg: finite membrane strain (X86)
+    e6(idx,:) = [d*B(1:3,:)' + vk + vg, d*B(4:6,:)'];
 end
 end
