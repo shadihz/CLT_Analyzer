@@ -1,0 +1,52 @@
+Sources for roadmap X89 (plan docs/plans/X89.md): the default transverse-shear rule. Papers kept locally (validation/benchmarks/sources/,
+not in git):
+- N.J. Pagano, Influence of shear coupling in cylindrical bending of anisotropic laminates, J. Compos. Mater. 4 (1970) 330-343
+  ("pagano-1970-influence-of-shear-coupling-in-cylindrical-bending-of-anisotropic-laminates.pdf"): exact (3-D) cylindrical bending of
+  pinned laminates of monoclinic layers under q0 sin(pi x / l) on the top face; layer of [1, 2]: E_L / E_T = 25, G_LT / E_T = 0.5,
+  G_TT / E_T = 0.2, nu_LT = nu_TT = 0.25 (our "Pagano material"); theta clockwise (sign irrelevant for the symmetric cases used).
+  w* = maximum central-plane deflection normalised so that CPT gives 1 (CPT: D11 = Q11 h^3 / 12 for unidirectional and symmetric
+  angle-ply laminates, Q11 of Table 1).
+- A.K. Noor, W.S. Burton, Assessment of computational models for multilayered composite shells, Appl. Mech. Rev. 43 (1990) 67-97
+  ("noor1990.pdf"): review; supports the point qualitatively (first-order theory with composite shear correction factors from the
+  cylindrical-bending condition: minimum-frequency error 9.2 % -> 1.2 % for h / r0 = 0.2 against k = 1), but gives no angle-ply plate
+  numbers usable as a row. Not used for a row.
+
+1) Pagano 1970 readings, taken 2026-11-26 BEFORE any model run on them.
+   - Table 1 (p. 338), reduced stiffness Q11 x 10^-6 [psi] of one layer at theta = 0, 15, 30, 45, 60, 75, 90 deg (E_T = 10^6 psi):
+     25.063 21.978 14.629 7.1416 2.5993 1.1415 1.0025.
+   - Fig. 8 (p. 339), three-layer symmetric angle ply (+theta / -theta / +theta, thicknesses h/4, h/2, h/4), w* against S = l / h on
+     log-log axes. Page rendered at 600 dpi grey (Calibre pdftoppm), threshold 140 of 255. Calibration: left axis column 200 of the
+     crop, y ticks w* = 15 ... 1 (13 ticks) fit row = 1145.2 - 813.3 log10 w* (max residual 1.6 px); x ticks S = 2, 3, 4, 5 fit
+     col = 194.4 + 816.8 log10 S (residuals <= 2.9 px). Curve centres along a 3-px-wide column (curve widths 6-12 px; 1 px = 0.28 %
+     in w*); curves in order from the top (15, 30, 45, 60, 75 deg, the order of the labels):
+       S = 4  (col 686):  15: 4.163   30: 3.922   45: 3.014   60: 1.911   75: 1.368
+       S = 10 (col 1011): 15 and 30 merged: 1.534   45: 1.370   60: 1.161   (75 lies on the axis line: not readable)
+     S = 2 (the curve starts) is not used: the label arrows cross the curves there.
+     Reading uncertainty about +-1 % (line width and the 3-px column), plus the merge of 15 / 30 at S = 10.
+
+2) Stage A run (2026-11-26, scratch script a1.m in the session scratchpad; seconds).
+   A0 checks of our 3-D solution (cylBend3D, X85) against Pagano 1970 (tolerances fixed before the run: Table 1 1e-4, Fig. 8 3 %):
+   - Table 1 Q11: ours 25.0627 21.9782 14.6294 7.1416 2.5993 1.1415 1.0025 (max relative difference 2.6e-5).
+   - Fig. 8 w*: S = 4: 15 -0.4 %, 30 -0.4 %, 45 -2.1 %, 60 -2.0 %, 75 -1.9 %; S = 10: 15 -0.4 %, 30 -0.5 %, 45 0.0 %, 60 -0.1 %.
+     cylBend3D reproduces the published 3-D angle-ply solution within the reading accuracy.
+   A1 FSDT (cylBendFSDT) with 5/6 / 'equilibrium' / 'abaqus' against 3-D, deflection error [%] at S = 4 / 10 / 20 (Pagano material;
+   sandwich of group AA):
+     [+-15]2s       5/6 -2.3 -1.8 -0.6    eq same              abaqus +5.0 +1.5 +0.5
+     [+-30]2s       5/6 -10.1 -4.8 -1.6   eq same              abaqus +4.0 +1.6 +0.5
+     [+-45]2s       5/6 -11.5 -4.4 -1.4   eq same              abaqus +2.1 +0.9 +0.3
+     [+-60]2s       5/6 -6.0 -1.7 -0.5    eq same              abaqus +1.3 +0.4 +0.1
+     [+-75]2s       5/6 -0.4 -0.1 -0.0    eq same              abaqus +1.2 +0.2 +0.1
+     [0/90]s        5/6 -18.2 -12.5 -5.0  eq +7.9 +0.9 +0.1    abaqus = eq
+     [0/90/0]       5/6 -16.6 -12.7 -5.1  eq +11.7 +1.4 +0.2   abaqus = eq
+     [0/45/-45/90]s 5/6 -14.0 -8.0 -2.9   eq -4.1 -3.4 -1.3    abaqus +1.2 -0.8 -0.4
+     [45/-45/0/90]s 5/6 -18.8 -8.5 -2.8   eq +2.2 -0.6 -0.3    abaqus +26.0 +8.4 +2.6
+     [90/0]s        5/6 -3.7 -1.3 -0.4    eq +2.5 +0.3 +0.1    abaqus = eq
+     [30/-30/0]s    5/6 -4.9 -2.3 -0.8    eq -6.3 -2.7 -0.9    abaqus +5.1 +2.5 +0.9
+     sandwich AA    all three +3.6 +0.45 +0.07 (with a core, numeric kappa already uses 'equilibrium')
+   Criterion of the plan (fixed before the run): the switch is justified only if 'abaqus' is never worse than 5/6 by more than 0.5 % and
+   better by at least 1 % in every angle-ply case at S = 10. RESULT: NOT JUSTIFIED. [45/-45/0/90]s is 7.2 % worse at S = 4 (+26.0 against
+   -18.8) and about equal at S = 10; [+-15] at S = 4 is 2.7 % worse; [+-75] at S = 10 gains nothing. No rule wins everywhere:
+     - 5/6 always under-predicts the deflection (too stiff in shear), up to -19 % at S = 4 and -12.7 % at S = 10 (cross-ply);
+     - 'equilibrium' fixes cross-ply and mixed laminates with angle plies outside, but equals 5/6 for pure angle plies;
+     - 'abaqus' fixes pure angle plies and [0/45/-45/90]s, and fails when +-45 plies lie OUTSIDE a 0/90 core.
+   A2 (inventory of moved rows) was not run: it only serves B1 / B2, which the criterion rules out.
