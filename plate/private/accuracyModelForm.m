@@ -24,9 +24,9 @@ if isfield(Res,'psx')                                     % refined zigzag resul
 elseif tr <= 1/20
     L{end+1} = sprintf('  - first-order shear (Mindlin) plate theory: thickness / shorter side = 1/%.0f, thin plate, shear deformation is small.',1/tr);
 elseif tr <= 1/10
-    L{end+1} = sprintf('  - first-order shear (Mindlin) plate theory: thickness / shorter side = 1/%.0f, moderately thick, shear deformation matters (shear factor 5/6).',1/tr);
+    L{end+1} = sprintf('  - first-order shear (Mindlin) plate theory: thickness / shorter side = 1/%.0f, moderately thick, shear deformation matters. Transverse shear rule: 5/6 is too stiff for thick laminates (deflection up to 13 %% low at side / h = 10); use the ABAQUS rule for pure +-theta laminates and equilibrium otherwise (within 3.5 %% of 3-D elasticity, roadmap X89).',1/tr);
 else
-    L{end+1} = sprintf('  - first-order shear (Mindlin) plate theory: thickness / shorter side = 1/%.1f, THICK plate, the theory loses accuracy: results are indicative only.',1/tr);
+    L{end+1} = sprintf('  - first-order shear (Mindlin) plate theory: thickness / shorter side = 1/%.1f, THICK plate, the theory loses accuracy: results are indicative only. Transverse shear rule: 5/6 is too stiff for thick laminates (deflection up to 13 %% low at side / h = 10); use the ABAQUS rule for pure +-theta laminates and equilibrium otherwise (within 3.5 %% of 3-D elasticity, roadmap X89).',1/tr);
 end
 L{end+1} = '  - first-ply failure only (no progressive damage); stresses at element centroids; interlaminar stresses and delamination indices are estimates.';
 end

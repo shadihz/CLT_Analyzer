@@ -219,6 +219,7 @@ pick(pre,3); setBox(cbMap,true); eds = findall(fig,'Type','uinumericeditfield');
 rows(end+1,:) = check('G10 notched strength line and equilibrium shear option work',startsWithLabel(fig,'Solved') && hasText(fig,'NOTCHED STRENGTH along x'),'plate report');
 okS_ = hasText(fig,'Transverse shear stiffness: equilibrium'); pick(dS_,'abaqus'); solve(fig);
 rows(end+1,:) = check('G146 transverse-shear rule list: equilibrium and ABAQUS rule (Theory Guide 3.6.8) solve and the plate text names the rule',okS_ && startsWithLabel(fig,'Solved') && hasText(fig,'Transverse shear stiffness: ABAQUS rule'),'roadmap X85');
+rows(end+1,:) = check('G148 the transverse-shear list says which rule to choose for thick laminates (tooltip; 3-D check of X89)',contains(dS_.Tooltip,'pure +-theta'),'roadmap X89');
 pick(dS_,'k'); pick(pre,5); solve(fig); tc2 = tc; names = {'V-notch right','V-notch bottom','V-notch top','V-notch left'}; want = {'root at 240, 100','root at 150, 60','root at 150, 140','root at 60, 100'};
 for k = 1:4
     old = tc2.Data{1,2}; dt = tc2.Data; dt{1,2} = names{k}; tc2.Data = dt; tc2.CellEditCallback(tc2,struct('Indices',[1 2],'PreviousData',old,'NewData',names{k})); drawnow; solve(fig);

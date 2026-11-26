@@ -581,7 +581,7 @@ uilabel(gA,'Text','Solver options','FontWeight','bold');
 cbStab = uicheckbox(gA,'Text','stabilise in-plane','Value',true,'ValueChangedFcn',@(~,~)invalidatePlate());
 gSh = uigridlayout(gA,[1 2]); gSh.Padding = [0 0 0 0]; gSh.ColumnWidth = {'fit','1x'}; uilabel(gSh,'Text','transverse shear:');
 ddShear = uidropdown(gSh,'Items',{'5/6 (sandwich cores: equilibrium)','equilibrium (cylindrical bending)','ABAQUS rule (Theory Guide 3.6.8)'},'ItemsData',{'k','equilibrium','abaqus'},'Value','k', ...
-    'Tooltip','Transverse shear stiffness of the section. 5/6: homogeneous factor. Equilibrium: shear stress of cylindrical bending. ABAQUS rule: bending about one axis with the other section forces zero (softer for angle plies; Hu''s ABAQUS buckling loads follow it, roadmap X85).','ValueChangedFcn',@(~,~)invalidatePlate());
+    'Tooltip','Transverse shear stiffness of the section. 5/6: homogeneous factor. Equilibrium: shear stress of cylindrical bending. ABAQUS rule: bending about one axis with the other section forces zero (softer for angle plies; Hu''s ABAQUS buckling loads follow it, roadmap X85). For thick laminates (side / h below about 20; 3-D check, roadmap X89): ABAQUS rule for pure +-theta laminates, equilibrium otherwise; 5/6 is too stiff (deflection up to 13 % low at side / h = 10).','ValueChangedFcn',@(~,~)invalidatePlate());
 gTh = uigridlayout(gA,[1 2]); gTh.Padding = [0 0 0 0]; gTh.ColumnWidth = {'fit','1x'};
 uilabel(gTh,'Text','plate theory:');
 ddTheory = uidropdown(gTh,'Items',{'first-order shear (FSDT)','refined zigzag (RZT, thick sandwich and laminates)'},'ItemsData',{'fsdt','rzt'}, ...

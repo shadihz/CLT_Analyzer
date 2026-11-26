@@ -38,12 +38,12 @@ Ka = shearStiffness(R,L,'abaqus'); Ke = shearStiffness(R,L,'equilibrium'); d4 = 
 L = makeLaminate(M,'dxH',[30 -30 0 60 0],0.5); R = cltAnalyze(M,L,zeros(6,1),0,defaultEnv()); Ka = shearStiffness(R,L,'abaqus');
 d6 = max(max(abs(Ka - dxBrute(R,L))))/Ka(1,1);
 rows(end+1,:) = rec('DX3 ABAQUS shear rule: one homogeneous 30-deg layer gives 5/6 sum(G dz) (1e-12), a symmetric cross-ply laminate the equilibrium values (1e-3), K symmetric (1e-12), an unsymmetric laminate the brute-force integral (1e-6) (1 = all)',1, ...
-    double(d3 < 1e-12 && d4 < 1e-3 && d5 < 1e-12 && d6 < 1e-6),0,sprintf('roadmap X85: homogeneous %.1e, cross-ply %.1e, symmetry %.1e, brute force %.1e (added after the mutation lever: two mutants of the membrane term survived)',d3,d4,d5,d6));
+    double(all([d3 d4 d5 d6] < [1e-12 1e-3 1e-12 1e-6])),0,sprintf('roadmap X85: homogeneous %.1e, cross-ply %.1e, symmetry %.1e, brute force %.1e (added after the mutation lever: two mutants of the membrane term survived)',d3,d4,d5,d6));
 % DX4 3-D angle-ply strip solution reduces to Pagano's orthotropic one ([0/90/0], S = 4 and 10)
 t3 = [1 1 1]/3; e4 = zeros(1,2); S = [4 10];
 for i = 1:2
     lp = [paganoLayer(0,1/3) paganoLayer(90,1/3) paganoLayer(0,1/3)];
-    e4(i) = 1e3*cylBend3D({dxC6(0),dxC6(90),dxC6(0)},t3,S(i))/paganoExact(lp,S(i),1e6).w(0) - 1;   % dxC6 in MPa, Pagano in E_T = 1
+    e4(i) = 1e3*cylBend3D({paganoC6(0),paganoC6(90),paganoC6(0)},t3,S(i))/paganoExact(lp,S(i),1e6).w(0) - 1;   % paganoC6 in MPa, Pagano in E_T = 1
 end
 rows(end+1,:) = rec('DX4 3-D cylindrical bending of monoclinic layers (cylBend3D) equals Pagano''s orthotropic solution for [0/90/0] at S = 4 and 10 (max |relative difference|)',0, ...
     max(abs(e4)),1e-6,sprintf('roadmap X85: %s',mat2str(e4,2)));
@@ -55,7 +55,7 @@ function rows = dx5(rows)
 Mp = isotropicMaterial('dxP',25,0.25,1000); Mp.E2 = 1; Mp.G12 = 0.5; Mp.G13 = 0.5; Mp.G23 = 0.2;
 ang = {[45 -45 45 -45 -45 45 -45 45],[30 -30 30 -30 -30 30 -30 30]}; ea = []; nt = '';
 for i = 1:2
-    L = makeLaminate(Mp,'dxP',ang{i},1/8); R = cltAnalyze(Mp,L,zeros(6,1),0,defaultEnv()); C6 = arrayfun(@dxC6,ang{i},'UniformOutput',false);
+    L = makeLaminate(Mp,'dxP',ang{i},1/8); R = cltAnalyze(Mp,L,zeros(6,1),0,defaultEnv()); C6 = arrayfun(@paganoC6,ang{i},'UniformOutput',false);
     for s = [10 4]
         w3 = cylBend3D(C6,ones(1,8)/8,s); e = cellfun(@(k) cylBendFSDT(R.D,shearStiffness(R,L,k),s)/w3 - 1,{0.83,'equilibrium','abaqus'});
         if s == 10, ea(end+1) = e(3); end %#ok<AGROW>
@@ -78,14 +78,6 @@ for k = 1:numel(L.t)
     Fs = Fs + [trapz(z,g(:,1).^2) trapz(z,g(:,1).*g(:,2)); trapz(z,g(:,1).*g(:,2)) trapz(z,g(:,2).^2)].*Fi;
 end
 K = inv(Fs);
-end
-
-function C = dxC6(th)
-% 3-D stiffness [x y z yz xz xy] of Pagano's ply (E_L 25, E_T 1, G_LT 0.5, G_TT 0.2, nu 0.25, in GPa x 1e3 = MPa) turned by th about z
-Sm = zeros(6); Sm(1:3,1:3) = [1/25 -0.01 -0.01; -0.01 1 -0.25; -0.01 -0.25 1]; Sm(4,4) = 1/0.2; Sm(5,5) = 1/0.5; Sm(6,6) = 1/0.5;
-m = cosd(th); n = sind(th);
-T = [m^2 n^2 0 0 0 -2*m*n; n^2 m^2 0 0 0 2*m*n; 0 0 1 0 0 0; 0 0 0 m n 0; 0 0 0 -n m 0; m*n -m*n 0 0 0 m^2 - n^2];
-C = 1e3*T*inv(Sm)*T';
 end
 
 function l = paganoLayer(th,t)

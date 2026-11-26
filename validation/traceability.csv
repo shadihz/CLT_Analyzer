@@ -773,3 +773,7 @@ DY3,published analytic,0,not blind: Hu 1995 Fig. 5 readings of X79 (x79.source.t
 DY4,closed form,0,small-strain limit (Levy 1942 plate and the immovable strip unchanged within 0.5 %)
 DY5,internal consistency,0,option off = von Karman bit for bit
 DY6,regression,0,recorded only (X83 gap 2 with finite membrane strain)
+DZ1,published analytic,0,Pagano 1970 Table 1 (printed values)
+DZ2,published analytic,0,held out (Pagano 1970 Fig. 8 digitised before the run)
+DZ3,closed form,0,not blind: tolerance set from the X89 stage A numbers (3-D cylindrical bending)
+DZ4,internal consistency,0,accuracy-report advice text (X89 B3)
