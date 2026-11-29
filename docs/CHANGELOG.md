@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W1 stabilise (refusal audit, static sweep, honesty notes)
+- Refusal audit: all 65 GUI callbacks scanned; every analysis path puts solver refusals on the status line, and no user-reachable escape was found. GUI rows G149-G153 test one refusal per path (imperfection without compression, buckling without in-plane loads, imperfection with transient, large-deflection transient with inclined constraints, option 7 with transient)
+- Static sweep: checkcode on 538 product files, 9 cosmetic messages, no bug
+- Finite strain (X90 note): the GUI check box and the accuracy report state the validated range and the possible load maximum after buckling (rows DY7, G154). X55 kept at solver level for v3.0
+- Proved: RED on DY7 (no note); DY and the accuracy-report groups AS BO Q S X DZ 48 of 48; complexity unchanged (accuracyModelForm 8, v_DY 7); pkgtool ALL CHECKS PASSED; runAll(true): runValidation 843 of 843, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, dependency check 723 files
+
 ## sprint 8: X89 default transverse-shear rule: 3-D evidence, advice instead of a switch
 - Stage A (benchmarks/x89.source.txt): Pagano 1970 (Table 1, Fig. 8 digitised before the run) confirms our 3-D angle-ply strip solution; FSDT with 5/6, equilibrium and the ABAQUS rule against 3-D for 12 laminates at side / h = 4, 10, 20: the switch to the ABAQUS rule fails its criterion ([45/-45/0/90]s +8.4 / +26 %); no rule wins everywhere
 - Stage B3 (user decision 2026-11-26): 5/6 stays the default; the GUI tooltip of "transverse shear" and the accuracy report (moderately thick and thick plates) advise the ABAQUS rule for pure +-theta laminates and equilibrium otherwise; the report no longer claims "shear factor 5/6" whatever rule was chosen. Group DZ (DZ1-DZ4), G148; the Pagano ply stiffness moved from v_DX into validation/private/paganoC6; v_DX complexity 10 -> 7 (the DX3 && chain of X85 had pushed it above the gate unnoticed)

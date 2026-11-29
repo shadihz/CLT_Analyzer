@@ -3,7 +3,9 @@ function L = accuracyModelForm(Res,P,h,lin,sl)
 % report lines on the model-form limits, which a mesh study cannot detect; sl = largest surface slope [rad], used for large-deflection results
 L = {'ACCURACY REPORT  (what this result can and cannot be trusted for)','Model form (a mesh study cannot detect these):'};
 if isfield(Res,'nl')
-    L{end+1} = sprintf('  - geometric nonlinearity INCLUDED (von Karman: membrane stretching, moderate rotations): max |w| = %.2g x thickness, %d load steps.',max(abs(Res.w(:)))/h,Res.nl.steps);
+    kin = {'von Karman: membrane stretching, moderate rotations', ['von Karman with finite (Green-Lagrange) membrane strain; validated before buckling (Hu 1995 Fig. 5 within 0.3 %%), ' ...
+        'after buckling at large strain the curve may reach a load maximum that the load-controlled solve cannot pass (roadmap X90)']};
+    L{end+1} = sprintf(['  - geometric nonlinearity INCLUDED (' kin{1 + isfield(Res.mesh,'green')} '): max |w| = %.2g x thickness, %d load steps.'],max(abs(Res.w(:)))/h,Res.nl.steps);
     if sl > 0.3
         L{end+1} = sprintf('  - WARNING: surface slopes up to %.2f rad: above about 0.3 rad the von Karman (moderate rotation) theory loses accuracy.',sl);
     else

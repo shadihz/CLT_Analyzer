@@ -593,7 +593,7 @@ edNLsteps = uieditfield(gNL,'numeric','Value',10,'Limits',[1 200],'RoundFraction
 uilabel(gNL,'Text','imperfection w0 [mm]:');
 edNLimp = uieditfield(gNL,'numeric','Value',0,'Limits',[0 Inf],'Tag','nlImp','ValueChangedFcn',@(~,~)invalidatePlate());   % roadmap X79
 cbGreen = uicheckbox(gA,'Text','finite membrane strain (Green-Lagrange; for membrane strains above about 2 %)','Value',false,'Tag','nlGreen', ...
-    'Tooltip','Adds the in-plane quadratic terms 1/2 (u,x^2 + v,x^2) etc. to the von Karman strain (roadmap X86). Needed when the large-deflection result warns about the small-strain range.','ValueChangedFcn',@(~,~)invalidatePlate());
+    'Tooltip','Adds the in-plane quadratic terms 1/2 (u,x^2 + v,x^2) etc. to the von Karman strain (roadmap X86). Needed when the large-deflection result warns about the small-strain range. Validated before buckling (Hu 1995 Fig. 5 within 0.3 %); after buckling at large strain the curve may reach a load maximum, which the load-controlled solve cannot pass: it then stops with a convergence message (roadmap X90).','ValueChangedFcn',@(~,~)invalidatePlate());
 uilabel(gA,'Text','Transient response (time history, linear; Newmark average acceleration)','FontWeight','bold');   % roadmap E7
 gTr = uigridlayout(gA,[2 6]); gTr.Padding = [0 0 0 0]; gTr.ColumnWidth = {'fit','1x','fit','1x','fit','1x'};
 uilabel(gTr,'Text','load history');

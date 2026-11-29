@@ -42,6 +42,9 @@ PS.cons = struct('x1',{0,L,0,0},'y1',{0,0,0,b},'x2',{0,L,L,L},'y2',{b,b,0,b},'do
 v0 = max(abs(plateSolveSkew(PS).w)); PS.nlin.green = true; v1 = max(abs(plateSolveSkew(PS).w));
 rows(end+1,:) = rec('DY4 small-strain limit: Levy 1942 plate (grid 24 x 24, w about 1.85 h) and the immovable strip (nine-node, w_lin = 4 h) change by at most 0.5 % with finite membrane strain (max relative change of max |w|)',0, ...
     max(abs([w1/w0 v1/v0] - 1)),0.005,sprintf('roadmap X86: Levy %+.3f %%, strip %+.3f %%; largest membrane strain %.2g',100*(w1/w0 - 1),100*(v1/v0 - 1),max(abs(S1.e6c(:,1:3)),[],'all')));
+aG = plateAccuracy(PG,S1,1,plateLinearityCheck(S1,1,false),[]); tG = strjoin(aG.lines,' ');   % S1, PG: the Levy plate with finite strain (DY4)
+rows(end+1,:) = rec('DY7 accuracy report of a finite-strain result names the kinematics and its validated range (before buckling; load maximum after buckling, ROADMAP X90) (1 = yes)',1, ...
+    double(contains(tG,'finite (Green-Lagrange) membrane strain') && contains(tG,'load maximum')),0,'WRAPUP W1c');
 % DY5 green = false is the von Karman solve bit for bit (grid and nine-node; with the field absent)
 PG.nlin.green = false; d5 = max(abs(plateSolve(PG).w(:)))/w0 - 1; PS.nlin.green = false; d6 = max(abs(plateSolveSkew(PS).w))/v0 - 1;
 rows(end+1,:) = rec('DY5 P.nlin.green = false gives the von Karman result bit for bit (grid and nine-node; difference of max |w|; the whole large-deflection set before / after the change: plan X86 lever)',0, ...

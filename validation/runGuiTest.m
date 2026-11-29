@@ -110,8 +110,10 @@ push(fig,'Natural frequencies');
 rows(end+1,:) = check('G106 four-sided plate (roadmap X58): buckling under a compressive edge load and natural frequencies run, the report names the general mesh, the mode shape is drawn on the mesh in both views',okQb_ && startsWithLabel(fig,'modal analysis done') && hasText(fig,'NATURAL FREQUENCIES') && hasText(fig,'general mesh') && ~isempty(findall(tg('plate3d'),'Type','patch')) && ~isempty(findall(tg('plate2d'),'Type','patch')),'roadmap X58');
 pick(tg('meshMode'),'error'); setEd(tg('meshTarget'),10); okQs_ = labelHas(fig,'start mesh'); solve(fig);
 rows(end+1,:) = check('G115 four-sided plate (roadmap X7 / X53): Auto error target adapts the mesh at SOLVE PLATE, the report lists the rounds (Zienkiewicz-Zhu estimate) and the mesh label names the start mesh',okQs_ && startsWithLabel(fig,'Solved') && hasText(fig,'ADAPTIVE MESH') && hasText(fig,'Zienkiewicz-Zhu') && hasText(fig,'Quadrilateral plate'),'roadmap X7');
-pick(tg('meshMode'),'manual'); setBox(cbNL_(fig),true); solve(fig); okQ80_ = startsWithLabel(fig,'Solved (large deflection'); setBox(cbNL_(fig),false);   % X80
+pick(tg('meshMode'),'manual'); setBox(cbNL_(fig),true); solve(fig); okQ80_ = startsWithLabel(fig,'Solved (large deflection');   % X80
+push(fig,'Transient response'); okR5_ = labelHas(fig,'Warning: The large-deflection transient analysis is not available with constraints on inclined edges'); setBox(cbNL_(fig),false);   % W1a
 rows(end+1,:) = check('G145 four-sided plate (parallelogram) with all DOF fixed on its inclined first support edge solves with large deflection (edge frames; first refused)',okQ80_,'roadmap X80');
+rows(end+1,:) = check('G152 refusal reaches the status line: the large-deflection transient with constraints on inclined edges (ROADMAP X87)',okR5_,'WRAPUP W1a');
 editCell(tS_,1,2,ty0_); setBox(cq_,false); tq_.Data = tq_.Data(1:n0_,:);
 ctr_ = cbs_(arrayfun(@(x) contains(x.Text,'Free outline'),cbs_)); setBox(cq_,true); setBox(ctr_,true);
 okT_ = ctr_.Value && ~cq_.Value && strcmp(eA_.Enable,'off') && isequal([eA_.Value eB_.Value],[300 200]) && labelHas(fig,'Free outline: triangle mesh');
@@ -168,12 +170,19 @@ rows(end+1,:) = check('G117 exact hole mesh (roadmap X7): Auto error target adap
 dO_ = findall(fig,'Type','uidropdown'); dO_ = dO_(arrayfun(@(x) any(strcmp(x.Items,'9-node (MITC9)')),dO_)); pick(dO_,9); setBox(cbNL_(fig),true); solve(fig);
 rows(end+1,:) = check('G119 exact hole mesh with 9-node elements and large deflection solves (roadmap X50; first refused)',startsWithLabel(fig,'Solved') && hasText(fig,'circular hole'),'roadmap X50');
 setBox(cbNL_(fig),false); pick(dO_,4); setBox(cMp_,false); tcM_.Data = cell(0,6);
+eI_ = findall(fig,'Tag','nlImp'); setBox(cbNL_(fig),true); setEd(eI_,0.01); solve(fig); okR1_ = labelHas(fig,'Warning: The initial imperfection is the lowest buckling mode'); setEd(eI_,0); setBox(cbNL_(fig),false);   % W1a
+push(fig,'Buckling load factor'); okR4_ = labelHas(fig,'Warning: No in-plane prestress');   % W1a
 push(fig,'Add edge line load'); editCell(tq_,n0_ + 1,8,-10); editCell(tS_,1,2,'Fixed (all DOF)'); eI_ = findall(fig,'Tag','nlImp'); setBox(cbNL_(fig),true); setEd(eI_,0.01); solve(fig);   % X79
 okI_ = startsWithLabel(fig,'Solved (large deflection') && hasText(fig,'initial imperfection (X79)');
+push(fig,'Transient response'); okR3_ = labelHas(fig,'Warning: An initial imperfection needs the static');   % W1a
 gG_ = findall(fig,'Tag','nlGreen'); setBox(gG_,true); solve(fig); okG_ = startsWithLabel(fig,'Solved (large deflection') && hasText(fig,'Green-Lagrange membrane strain'); setBox(gG_,false);   % X86
 setEd(eI_,0); setBox(cbNL_(fig),false); editCell(tS_,1,2,ty0_); tq_.Data = tq_.Data(1:n0_,:);
 rows(end+1,:) = check('G144 large deflection with an initial imperfection (lowest buckling mode, 0.01 mm) under an edge compression solves and the plate text names the imperfection',okI_,'roadmap X79');
 rows(end+1,:) = check('G147 the same with finite membrane strain (Green-Lagrange) solves and the plate text names the kinematics',okG_,'roadmap X86');
+rows(end+1,:) = check('G154 the finite-strain check box says where it is validated and that a load maximum may stop the solve after buckling (tooltip)',contains(gG_.Tooltip,'load maximum'),'WRAPUP W1c');
+rows(end+1,:) = check('G149 refusal reaches the status line: an imperfection without in-plane compression (no buckling mode)',okR1_,'WRAPUP W1a');
+rows(end+1,:) = check('G150 refusal reaches the status line: buckling without in-plane loads',okR4_,'WRAPUP W1a');
+rows(end+1,:) = check('G151 refusal reaches the status line: an imperfection with the transient analysis',okR3_,'WRAPUP W1a');
 pick(tg('view3preset'),1); pick(tg('view3'),1); setEd(tg('scale3'),0);
 dd = findall(fig,'Type','uidropdown'); pre =dd(arrayfun(@(x) any(strcmp(x.Items,'V-notch at the left edge')),dd));
 cbs = findall(fig,'Type','uicheckbox'); cbMap = cbs(arrayfun(@(x) contains(x.Text,'Exact mesh'),cbs));
@@ -504,6 +513,7 @@ okNl_ = contains(txG_,'NONLINEAR IN-PLANE SHEAR') && contains(txG_,'Nonlinear in
 okFd_ = true; try, pick(dF_(1),30); pick(dF_(1),19); catch, okFd_ = false; end
 cNL_ = findall(fig,'Type','uicheckbox'); cNL_ = cNL_(arrayfun(@(x) startsWith(x.Text,'large deflection'),cNL_)); setBox(cNL_,true);   % X43: both together
 push(fig,'SOLVE PLATE'); txB_ = tPl_(); okB43_ = startsWithLabel(fig,'Solved (large deflection') && contains(txB_,'Newton iterations (with large deflection)') && (contains(txB_,'from the load history') || contains(txB_,'no first-ply failure up to the applied load')); setBox(cNL_,false);
+push(fig,'Transient response'); okR6_ = labelHas(fig,'Warning: Nonlinear in-plane shear in the plate works with the static');   % W1a
 cb3_ = findall(fig,'Type','uicheckbox'); cq3_ = cb3_(arrayfun(@(x) contains(x.Text,'Four-sided'),cb3_)); ct3_ = cb3_(arrayfun(@(x) contains(x.Text,'Free outline'),cb3_)); cm3_ = cb3_(arrayfun(@(x) contains(x.Text,'Exact mesh'),cb3_));   % X44: general meshes
 tb3_ = findall(fig,'Type','uitable'); tc3_ = tb3_(arrayfun(@(x) numel(x.ColumnName) == 6 && strcmp(x.ColumnName{2},'Shape'),tb3_)); ok3_ = @(t) startsWithLabel(fig,'Solved') && contains(tPl_(),'NONLINEAR IN-PLANE SHEAR') && contains(tPl_(),t);
 setBox(cq3_,true); push(fig,'SOLVE PLATE'); okQ43_ = ok3_('passes'); setBox(cq3_,false);
@@ -512,6 +522,7 @@ setBox(cNL_,true); push(fig,'SOLVE PLATE'); okQ43_ = okQ43_ && ok3_('Newton iter
 setBox(ct3_,true); push(fig,'SOLVE PLATE'); okQ43_ = okQ43_ && ok3_('passes') && hasText(fig,'TRIANGLE mesh'); setBox(ct3_,false);
 tMG_.Data(rG_,25:26) = m0G_; setBox(cNs3_,false); push(fig,'Analyze');
 rows(end+1,:) = check('G141 option 7 together with large deflection solves on the rectangular plate (first refused): status, nonlinear-shear block with Newton iterations, first-ply failure from the load history (or none up to the load)',okB43_,'roadmap X43');
+rows(end+1,:) = check('G153 refusal reaches the status line: nonlinear in-plane shear (option 7) with the transient analysis',okR6_,'WRAPUP W1a');
 rows(end+1,:) = check('G143 option 7 solves on the four-sided plate, the exact hole mesh (also with large deflection; secant-ratio field shown) and the free outline (first refused): nonlinear-shear block in each plate text',okQ43_,'roadmap X44');
 rows(end+1,:) = check(sprintf('G91 option 7 in the plate (E9): the nonlinear-shear plate result differs from the linear one, the plate text and its trust notes say so, the secant-ratio field is shown (solve %.1f s)',tSG_),okNl_ && okFd_,'roadmap E9');
 rows(end+1,:) = check('G92 a new shear law (option 7 on, K, n set) invalidates the plate result of the old one',okInv_,'roadmap E9');

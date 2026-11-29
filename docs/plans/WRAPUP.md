@@ -64,3 +64,22 @@ MATLAB work.
 
 ## Papers
 None needed for this plan.
+
+## W1 outcome (2026-11-29)
+- W1a refusal audit:
+  - Static scan of all 65 GUI callbacks (scratch cbscan.py): every plate analysis (solve, modal, buckling, transient) and the
+    laminate analysis run inside a try/catch that puts the solver message on the status line. 22 callbacks reach an error-raising
+    helper (gradedLines, plateFieldAtZ, plateAnimFrames, plateProbe, plateSPR) without a try. Each one is checked: the user input
+    behind it is limited (grading ratio >= 1, frames >= 2, drawing depth clamped to the laminate), and the rest are internal
+    invariants. No user-reachable escape was found.
+  - The GUI now tests the refusals of every analysis path: G149 imperfection without compression, G150 buckling without in-plane
+    loads, G151 imperfection with transient, G152 large-deflection transient with inclined constraints, G153 option 7 with transient.
+    G8, G15, G16, G45, G46 and G80 were there before.
+- W1b static sweep: checkcode on 538 product files gives 9 messages, all cosmetic (4 extra commas, 2 growing arrays, 1 alignment, 1
+  stale suppression, 1 inv(A)*b in plateT3B). None is a bug; the inv(A)*b is left so that results do not move.
+- W1c:
+  - X90: the finite-strain check box and the accuracy report say where the option is validated (before buckling, Hu Fig. 5 within
+    0.3 %), and that a load maximum may stop the solve after buckling. Rows DY7, G154.
+  - X55 stays at solver level for v3.0 (ROADMAP note); the free-edge tab decision moves to W2.
+- W1d (X75 optimiser test survivors): not done, stays in ROADMAP (user did not ask for it).
+- runAll(true): runValidation 843 of 843, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, dependency check 723 files (G149-G154 passed: no refusal escapes).
