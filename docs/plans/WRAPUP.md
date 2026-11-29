@@ -83,3 +83,24 @@ None needed for this plan.
   - X55 stays at solver level for v3.0 (ROADMAP note); the free-edge tab decision moves to W2.
 - W1d (X75 optimiser test survivors): not done, stays in ROADMAP (user did not ask for it).
 - runAll(true): runValidation 843 of 843, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, dependency check 723 files (G149-G154 passed: no refusal escapes).
+
+## W2a outcome (2026-11-29; waiting for approval)
+- Screenshots of all 17 tabs (exportapp, scratch) and a control inventory, about 213 interactive controls. The heaviest screens:
+  Geometry & mesh 37, Plate & constraints 29, Failure settings 27, Studies 21, Analysis 18, Laminate 17, Layup optimisation 16.
+- Problems found:
+  - No workflow: inputs sit on the left and inside right-hand result tabs.
+  - Crowded: up to three columns of inputs, plots and text on one screen.
+  - Labels and lists are truncated, and the tab strip overflows.
+  - Two run buttons, two status lines, and long red status text.
+  - The material table needs horizontal scrolling.
+  - LAYOUT BUG: Plate > Analysis shows the transient labels without their input fields.
+- Design canvas (private artifact, https://claude.ai/artifact/TAmY3ABy7U8EqYmtcDMEAZ), five boards:
+  - Board 0: review of today's GUI.
+  - Board 1 Material & layup: material list + one form per material instead of the wide table, layup table, stack preview.
+  - Board 2 Loads & environment: per-material lists moved to the material form; advanced folded.
+  - Board 3 Analysis: type list (laminate, plate, free edge, studies, optimisation); the plate in four short tabs (shape & mesh,
+    supports, loads, solve); preview; advanced options folded.
+  - Board 4 Results: result list per analysis, key numbers, the validity warning as a banner with an action, report summary.
+  - Throughout: menu bar File / View / Help, one status line, one Run button per step.
+- Implementation constraint: R2019b components only (uigridlayout, uipanel, uitabgroup, buttons; folding = row height 0 toggled by
+  a link-style button).
