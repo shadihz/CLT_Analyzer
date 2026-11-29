@@ -153,7 +153,7 @@ stay local. Check the full state with `runAll` in MATLAB R2025b (about 30 min; t
   within 0.3 %, option off bit for bit; Fig. 4 postbuckling with finite strain has a limit point (ROADMAP X90).
 - X89 done (2026-11-26, plan X89): no shear rule wins everywhere against 3-D (Pagano 1970 confirms our 3-D strip); 5/6 stays the default,
   the GUI tooltip and accuracy report advise ABAQUS rule for pure +-theta laminates, equilibrium otherwise (group DZ).
-- NEXT: the user chooses. Plan X90 is written (docs/plans/X90.md; Hu 1993 arrived for it). Open: X90, X91 (arc-length), X92 (3-D-matched shear
+- NEXT (user decision 2026-11-29): wrap-up, docs/plans/WRAPUP.md (W1 stabilise, W2 GUI redesign + split, W3 release v3.0). Plan X90 is written (docs/plans/X90.md; Hu 1993 arrived for it). Open: X90, X91 (arc-length), X92 (3-D-matched shear
   factors), X87, X88, X81, X82, X77 Tsai-Wu gap, X76, X75.
   billion-context installed 2026-11-12 (bili CLI in ~/.local,
   ANTHROPIC_BASE_URL to the local proxy, DISABLE_AUTO_COMPACT=1; /acp-cache shows its stats); undo: remove those two env keys.

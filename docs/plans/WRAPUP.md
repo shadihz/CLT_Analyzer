@@ -1,0 +1,66 @@
+# Plan WRAPUP: finish the current features, rework the GUI, release v3.0, park the project (written 2026-11-29)
+
+User goal (2026-11-29): wrap the project up and leave further development for later. The current features must have no bugs and
+nothing half-done. The GUI needs a rework. The user's complaints: it is too crowded and hard to find things, it has no clear
+workflow, and it looks dated. The user chose the scope "workflow redesign + split the code". Workflow: ub-mode for every stage
+(plan and wait, tests first, levers, runAll).
+
+## What remains (ROADMAP, 2026-11-29)
+Nearly all open rows are EXTENSIONS (new physics, new options, research), not defects: X2-X14, X16-X24, X30-X39, X45-X48, X57,
+X70, X76, X77, X81, X87, X88, X90-X92. They stay in ROADMAP "Future possibilities" and are parked. Where a combination is not
+supported (e.g. X2 RZT eigenvalues, X19 transient on general meshes, X82 MITC3+ with nonlinear shear, X87 transient on inclined
+edges), the code refuses it with a message. That is complete behaviour, provided the message reaches the user clearly (checked in W1).
+Items that touch the finished features (handled below): X90 note (finite strain after buckling), X55 (edge-delamination onset
+exists only at solver level), X75 (weak tests in the optimiser), X37 (user materials cannot be edited in the GUI), no root README for
+the public repository.
+
+## W1 Stabilise (before the GUI work; about one session)
+W1a Refusal audit. List every error identifier the solvers raise for an unsupported combination (grep "error('...:..."). For each
+    one, one scripted case through the GUI path (plateRun) checks that it ends in a status-line message, not a MATLAB stack trace.
+    Rows in group W1 (validation) plus GUI rows. Any refusal that escapes is fixed.
+W1b Static sweep. checkcode on every product file: real problems only (unused results of calls, shadowed names, possible wrong
+    operators); a list of what was found and fixed.
+W1c Honesty items:
+    - X90: the finite-strain check box and the plate text say that the option is validated before buckling (Hu Fig. 5 within
+      0.3 %) and that after buckling at large strain it may stop at a load maximum, which load control cannot pass.
+    - X55: edgeDelamOnset stays at solver level, and the docs say so; or it is shown in the free-edge tab (your choice in W2,
+      where that tab is redesigned anyway).
+W1d X75 (optimiser test survivors): only if you want it before the release. It strengthens tests and does not fix a known bug;
+    otherwise it stays in ROADMAP.
+
+## W2 GUI redesign and code split (largest part; several sessions)
+W2a Review and design, before any code:
+    - Screenshots of every tab with the example presets.
+    - An inventory of the about 350 controls: what each one does, which analysis uses it, and how often it matters.
+    - A design page (artifact) with a mock-up for your approval. Layout: a workflow bar 1 Material & layup -> 2 Loads &
+      environment -> 3 Analysis (laminate / plate / free edge / studies / optimisation) -> 4 Results.
+    - Each step shows only the controls its analysis needs. Advanced options are folded away, with sensible defaults.
+    - Units, labels and help texts consistent; plots resize; one status line.
+W2b Code structure: CLT_Laminate_Analyzer.m becomes a thin launcher. One app struct (a handle object in the figure) holds the model
+    state. Each workflow step is its own file in a new gui/ folder (layer above gui_helpers; pkgtool layering extended). The
+    callbacks call the same solver functions as today, so no physics changes.
+W2c Proof that nothing breaks:
+    - Before the split: guiLog_ (devtools/pin) records the report and plate texts of every runGuiTest scenario. After the split,
+      the same texts with solve times masked must be identical.
+    - runGuiTest is ported to the new layout. All 148 rows keep their meaning, and controls are found by Tag, not by position.
+    - New rows cover the new elements: workflow order, folding and defaults.
+W2d Callback coverage on the NEW GUI: profile runGuiTest and list the callbacks that are never executed. Each one gets a GUI row,
+    or is removed if it is dead code. Target: every callback executed at least once.
+W2e Levers: complexity <= 9 per function, dryer 0 pairs, pkgtool, runAll(true).
+
+## W3 Release (about one session)
+- A root README.md for the public repository: what the tool does, requirements (MATLAB R2019b+), how to start it, screenshots,
+  validation summary (842 rows against closed forms, 3-D elasticity and published data; what is not validated), license, how to
+  cite.
+- CITATION.cff.
+- The Claude Docs user guide updated to the new GUI.
+- A CHANGELOG release section, ROADMAP marked "parked: future possibilities", git tag v3.0.0, and a GitHub release with the
+  notes. Push only on your word.
+
+## Order and estimates
+W1 (1 session), then W2a design (1 session, ends with your approval of the mock-up), then W2b-W2e (2-4 sessions, each ending green
+with runAll), then W3 (1 session). runAll(true) about 30-40 min per stage end. GUI test runs must not share the machine with heavy
+MATLAB work.
+
+## Papers
+None needed for this plan.
