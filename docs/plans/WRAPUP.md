@@ -104,3 +104,4 @@ None needed for this plan.
   - Throughout: menu bar File / View / Help, one status line, one Run button per step.
 - Implementation constraint: R2019b components only (uigridlayout, uipanel, uitabgroup, buttons; folding = row height 0 toggled by
   a link-style button).
+- W2b detailed plan: docs/plans/W2b.md (user's decisions: free edge into the laminate analysis, material library window, question-first studies).
