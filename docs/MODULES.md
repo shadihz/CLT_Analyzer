@@ -83,6 +83,82 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `sandwichBeamCollapse` | public | `[P,names,im] = sandwichBeamCollapse(b,tf,c,L,Ef,sf,Ec,Gc,sc,tc)` | SANDWICHBEAMCOLLAPSE  collapse loads of a sandwich beam in three-point bending (Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) 585-608, eqs 4-7). |
 | `shearTest45` | public | `lines = shearTest45(R,M,ro)` | SHEARTEST45  report lines of the +-45 tension test (ASTM D3518) predicted by the nonlinear shear law of each material (roadmap E3). |
 
+## gui
+
+| function | visibility | signature | purpose |
+|---|---|---|---|
+| `checkFail` | private | `checkFail(F)` | CHECKFAIL  failure settings must be physical: |F12*| < 1 and the mechanism scenario parameters (old GUI readFail, checkScenario). |
+| `checkMatRanges` | public | `checkMatRanges(Mt)` |  |
+| `critNames` | private | `c = critNames()` | CRITNAMES  names of the ply failure criteria 1-7 as the GUI shows them. |
+| `goStep` | private | `goStep(fig,k)` | GOSTEP  show workflow step k: its page, the step button marked (bold, tinted) and the Next button's text. |
+| `guardRun` | private | `guardRun(fig,fn,args)` | GUARDRUN  run fn(args{:}); an error is shown on the status line (red, 'Warning: <message>') instead of reaching the command window. |
+| `guarded` | private | `cb = guarded(fig,fn)` | GUARDED  callback that runs fn() through guardRun: any error ends on the status line of fig (plan W2b: the central guard). |
+| `guiMaterialLibrary` | private | `lib = guiMaterialLibrary(fig)` | GUIMATERIALLIBRARY  the material library window of the workflow GUI (plan W2b decision 2): search, the scopes In project / |
+| `guiResultsLaminate` | private | `guiResultsLaminate(fig,parent)` | GUIRESULTSLAMINATE  step 4 Results > Laminate: a page list (ply strains & stresses, failure, stiffness vs direction, |
+| `guiShell` | public | `fig = guiShell()` | GUISHELL  the workflow GUI (plan W2b): menus, workflow column 1 Material & layup / 2 Loads & environment / 3 Analysis / |
+| `guiStepLayup` | private | `guiStepLayup(fig,parent)` | GUISTEPLAYUP  step 1 Material & layup: project materials as compact cards (Materials... opens the library window), laminate |
+| `lamApplied` | private | `lamApplied(ax,R)` | LAMAPPLIED  the applied (Nx, Ny) as a star, axis lines, equal axes and grid of an envelope plot. |
+| `lamEnv` | private | `Hc = lamEnv(e,Mt,Lt)` | LAMENV  environment struct for cltAnalyze from the model's environment inputs e (old GUI readEnv and diffusionProfile). |
+| `lamEnvDiff` | private | `lamEnvDiff(ax,env,c,names,cols,styles)` | LAMENVDIFF  envelope view 3: capacity of every criterion relative to the selected one c over the load direction. |
+| `lamEnvelope` | private | `lamEnvelope(fig)` | LAMENVELOPE  first-ply failure envelopes of the seven criteria; views: 1 all (stacked strokes), 2 selected only, |
+| `lamEnvironment` | private | `lamEnvironment(fig)` | LAMENVIRONMENT  Results > Laminate > Environment effects: hot/wet retention, uniaxial strength vs T, the selectable bottom-left |
+| `lamFailBar` | private | `lamFailBar(ax,R,n)` | LAMFAILBAR  failure index per ply for every criterion (bars), FI = 1 line. |
+| `lamFailTable` | private | `lamFailTable(tF,tM,R,L,F)` | LAMFAILTABLE  failure index and strength ratio of every ply for the seven criteria (failed plies red) and the mechanism indices. |
+| `lamHyg3` | private | `lamHyg3(fig)` | LAMHYG3  bottom-left environment plot: residual stress per ply, mechanism indices vs temperature or moisture, or the |
+| `lamInputs` | private | `[Mt,Lt] = lamInputs(dm,dl)` | LAMINPUTS  material and layer structs (struct units) from the model's material table dm and layer table dl (old GUI readInputs). |
+| `lamLayup3D` | private | `lamLayup3D(ax,L,sel)` | LAMLAYUP3D  exploded view of the layers with fibre lines and the axis-1 arrow; sel = highlighted layer (0 = all). |
+| `lamLayupViews` | private | `lamLayupViews(fig)` | LAMLAYUPVIEWS  Results > Laminate > Layup & fibre directions: exploded 3-D view, side view and top view (highlighted layer). |
+| `lamMechPlot` | private | `lamMechPlot(ax,H,xs,idx,ids,v)` | LAMMECHPLOT  mechanism index curves, governing maximum, FI = 1 and the current state over a T (v = 2) or M (v = 3) sweep. |
+| `lamMechSweep` | private | `[xs,idx] = lamMechSweep(r,v)` | LAMMECHSWEEP  mechanism indices (applied load + environment) over a temperature (v = 2) or moisture sweep (v = 3); |
+| `lamMoisture` | private | `lamMoisture(ax,H,v)` | LAMMOISTURE  moisture profile (v = 4) or uptake curve (v = 5) of the diffusion analysis. |
+| `lamResidual` | private | `lamResidual(ax,R,H,n)` | LAMRESIDUAL  residual hygrothermal stress per ply (mean of bottom and top), or a hint when the environment is off. |
+| `lamRetention` | private | `Tmax = lamRetention(ax,H,M,L,Ms)` | LAMRETENTION  matrix-property retention against T for the moisture levels Ms (Chamis, most critical material of the layup); |
+| `lamStack` | private | `lamStack(ax,R,L)` | LAMSTACK  stacking sequence (side view): one rectangle per layer coloured by its angle, mid-plane dashed. |
+| `lamStiffness` | private | `lamStiffness(axL,axP,tbl,R,L,M,H)` | LAMSTIFFNESS  effective laminate constants against the direction (line plot and polar plot of E) and the constants table. |
+| `lamStrengthT` | private | `lamStrengthT(ax,H,M,L,F,Ms,Tmax,critName)` | LAMSTRENGTHT  first-ply failure strength Nx / h in tension (solid) and compression (dashed) against T, one colour per moisture level. |
+| `lamStress` | private | `lamStress(tbl,axG,axM,R,L)` | LAMSTRESS  ply strains and stresses at the bottom and top of every ply (table) and the stresses through the thickness. |
+| `lamThrough` | private | `lamThrough(ax,R,Sg,names,ttl)` | LAMTHROUGH  three stress components through the thickness, linear within each ply (jumps at the interfaces). |
+| `lamTopView` | private | `lamTopView(ax,L,M,sel)` | LAMTOPVIEW  top view: all fibre directions (sel = 0) or the material axes 1, 2 of layer sel. |
+| `layerMaterials` | public | `Lt = layerMaterials(Lt,Mt,dl,n)` |  |
+| `layupCell` | private | `layupCell(fig)` | LAYUPCELL  an edited cell of the layup table: the table into the model, then analyse. |
+| `layupEdit` | private | `[dl,sel] = layupEdit(dl,op,sel,mat1)` | LAYUPEDIT  layer table dl (material / angle / t) after a layup operation on the selected rows sel (old GUI addLayer, |
+| `layupMove` | private | `[dl,sel] = layupMove(dl,sel,d)` | LAYUPMOVE  move the one selected layer row by d (-1 up, +1 down); nothing at the ends; the selection follows the row. |
+| `layupOp` | private | `layupOp(fig,op)` | LAYUPOP  a layup button (add, delete, up, down, mirror) on the selected rows; the selection follows a moved row. |
+| `layupView` | private | `layupView(fig)` | LAYUPVIEW  step 1 from the model: layup table, material cards, and (when the results are current) laminate properties, |
+| `libAction` | private | `libAction(fig,lib,act)` | LIBACTION  library window buttons: 'add' (library material to the project), 'new' (blank material, schema defaults), |
+| `libField` | private | `libField(fig,lib,j)` | LIBFIELD  an edited form field (property j of materialSchema) of the selected project material: into the model, then analyse. |
+| `libForm` | private | `libForm(fig,lib)` | LIBFORM  show the selected material in the form; fields are editable only for project materials (library entries are added |
+| `libFormPanel` | private | `libFormPanel(fig,lib,g)` | LIBFORMPANEL  right side of the library window: name, source, the five form tabs built from materialSchema (fields libF_<prop>), |
+| `libGroup` | private | `grp = libGroup(props)` | LIBGROUP  form tab of each material property: 1 Stiffness, 2 Strength, 3 Thermal & moisture, 4 Failure parameters. |
+| `libList` | private | `libList(fig,lib,pick)` | LIBLIST  fill the library list for the scope and the search text (name or source, case-insensitive); keeps the selected |
+| `libNewMaterial` | private | `[m,nm] = libNewMaterial(m)` | LIBNEWMATERIAL  append a blank project material 'Material n' (first free n) with the materialSchema defaults (old GUI addMat). |
+| `libRemove` | private | `m = libRemove(m,nm,scope)` | LIBREMOVE  remove material nm from the project; refused for a material used by a layer and for the last material. |
+| `libRename` | private | `libRename(fig,lib)` | LIBRENAME  rename the selected project material (names unique and non-empty); its layers follow (old GUI onEditM). |
+| `libRows` | private | `[names,rows,src] = libRows(m,scope)` | LIBROWS  materials of a library scope: names, value rows (table units, materialSchema order after the name) and source notes. |
+| `libScope` | private | `libScope(fig,lib,scope)` | LIBSCOPE  switch the library list to 'project', 'library' or 'mine' (the scope button is shown bold). |
+| `loadExample` | private | `loadExample(fig,k)` | LOADEXAMPLE  File > Load example k: the preset into the model, then analyse (the old GUI's loadExample). |
+| `matBasisRow` | private | `[r,nb] = matBasisRow(r,nm0,nm,st,TB)` | MATBASISROW  strengths of one imported table row as B-basis: the document's value (TB), else normal from mean, SD, n |
+| `matImport` | private | `[m,msg,last] = matImport(m,useB)` | MATIMPORT  materials with mean, SD, n and source from a CSV file or an NCAMP / CMH-17 table document (old GUI importMats); |
+| `matImportMsg` | private | `msg = matImportMsg(f,n,inf_,nbB)` | MATIMPORTMSG  status text of an import: count, document tables, B-basis strengths, estimated and missing values, warnings |
+| `matImportRead` | private | `[rw,st,inf_] = matImportRead(fp,ext)` | MATIMPORTREAD  read a CSV, or an NCAMP / CMH-17 table document (PDF or its layout text); a failure raises 'Import failed: ...' |
+| `matSaveMine` | private | `msg = matSaveMine(m)` | MATSAVEMINE  the imported project materials (those with statistics) into the user library file, read by materialLibrary at |
+| `materialCards` | private | `materialCards(panel,m)` | MATERIALCARDS  one compact card per project material (name, E1 / E2 / G12); materials used by a layer in bold. |
+| `modelAddLibrary` | public | `[m,added,skipped] = modelAddLibrary(m,names)` | MODELADDLIBRARY  add library materials (by name) to the project materials; names already in the project are skipped. |
+| `modelExample` | public | `m = modelExample(m,k)` | MODELEXAMPLE  model with example preset k of exampleLibrary: its materials are added to the project (kept if already there), |
+| `modelLaminate` | public | `[R,L,M,H,F] = modelLaminate(m)` | MODELLAMINATE  laminate analysis of a GUI model; reads only the model (plan W2b: replaces the old GUI's readInputs / readEnv / |
+| `modelNew` | public | `m = modelNew()` | MODELNEW  default model of the workflow GUI (plan W2b): the start-up state of the old GUI (T300 and E-glass, example 1, |
+| `modelReport` | public | `txt = modelReport(m,R,L,M)` | MODELREPORT  laminate report lines of a GUI model and its analysis (buildReport with the source of each imported material and, |
+| `newAxes` | private | `ax = newAxes(parent,tag,row,col)` | NEWAXES  uiaxes with a Tag, placed in a grid cell, title left-aligned and not larger than the labels (the axes toolbar |
+| `numList` | public | `v = numList(s,what)` | NUMLIST  positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated (old GUI numList) |
+| `refreshLaminate` | private | `refreshLaminate(fig)` | REFRESHLAMINATE  analyse the model on the figure and redraw step 1 and Results > Laminate ("updates as you type"). |
+| `resultsPages` | private | `resultsPages(fig,pg)` | RESULTSPAGES  the controls of the six Results > Laminate pages pg (tables, axes, view choices; all found by Tag). |
+| `resultsView` | private | `resultsView(fig)` | RESULTSVIEW  draw every Results > Laminate page from the current results of the model (after each successful analysis). |
+| `scaleText` | private | `scaleText(fig,sc)` | SCALETEXT  scale all text of the window by sc relative to the size each component was created with (View > Text size). |
+| `setStatus` | private | `setStatus(fig,msg,kind)` | SETSTATUS  the one status line of the workflow GUI; kind 'ok' (green), 'warn' (orange), 'error' (red), 'info' (black). |
+| `shellMenus` | private | `shellMenus(fig)` | SHELLMENUS  File (Load example, Materials..., Close), View (Text size) and Help (About) menus of the workflow GUI. |
+| `shellNote` | private | `shellNote(parent,title,text)` | SHELLNOTE  a step page that holds only a heading and one explaining paragraph (steps not yet rebuilt). |
+| `shellWorkflow` | private | `shellWorkflow(fig,root)` | SHELLWORKFLOW  left column of the workflow GUI: the four step buttons and the laminate summary box. |
+
 ## gui_helpers
 
 | function | visibility | signature | purpose |

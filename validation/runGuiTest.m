@@ -545,10 +545,6 @@ ta = findall(fig,'Type','uitextarea'); s = '';
 for k = 1:numel(ta), v = string(ta(k).Value); i = find(contains(v,'THE LAMINATE FAILS'),1); if ~isempty(i), s = char(extractBefore(v(i),' of the applied')); end, end
 end
 
-function editCell(t,r,c,val)
-d = t.Data; p = d{r,c}; d{r,c} = val; t.Data = d; t.CellEditCallback(t,struct('Indices',[r c],'PreviousData',p,'NewData',val)); drawnow;
-end
-
 function push(fig,txt)
 bt = findall(fig,'Type','uibutton'); b = bt(strcmp({bt.Text},txt)); b.ButtonPushedFcn(b,[]); drawnow;
 end

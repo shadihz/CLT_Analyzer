@@ -1,7 +1,7 @@
-function CLT_Laminate_Analyzer()
+function CLT_Laminate_Analyzer(varargin)
 %CLT_LAMINATE_ANALYZER  Classical Laminate Theory (CLT) calculator with GUI  (v2)
 %
-%   Run:   >> CLT_Laminate_Analyzer
+%   Run:   >> CLT_Laminate_Analyzer          (new workflow GUI, plan W2b: CLT_Laminate_Analyzer('v3'))
 %   Needs: MATLAB R2019b or newer (uifigure, uigridlayout, addStyle), base MATLAB only.
 %
 %   Features
@@ -38,6 +38,7 @@ function CLT_Laminate_Analyzer()
 %     * Tg0 per material (0 = no hot/wet degradation, e.g. metals).
 
 here = fileparts(mfilename('fullpath')); addpath(genpath(here));   % make the module folders visible
+if nargin && strcmpi(varargin{1},'v3'), guiShell(); return; end      % new workflow GUI (plan W2b); the old GUI stays the default until slice S8
 S = struct('selM',[],'selL',[],'R',[],'L',[],'M',[],'H',[],'F',[],'libSel',[],'plt',[],'env',[],'selCut',[],'selC',[],'selP',[],'selQ',[],'rec',[],'eig',[]);
 S.animF = 1; S.animRes = []; S.animStop = false; S.animAx = []; S.queryLines = {}; S.view3Keep = []; S.rectAB = []; S.adapt = []; S.meshWhy = {};   % rectangle a, b while the four-sided outline is on; mesh advisor result (roadmap B6)        % animation (roadmap C3): displacement factor and, for large deflection, the result of the frame
 S.matStats = table(cell(0,1),cell(0,1),zeros(0,1),zeros(0,1),zeros(0,1),cell(0,1),'VariableNames',{'material','property','mean','sd','n','source'});   % imported material statistics (roadmap F4)
@@ -1107,13 +1108,6 @@ applyScale();
             'Mc',edM.Value,'Tref',23,'degrade',logical(cbDeg.Value),'insitu',logical(cbInSitu.Value));
         if Hc.Mc < 0, error('Moisture content must be >= 0.'); end
         Hc.dTz = edDTz.Value; Hc.k3 = numList(edK3.Value,'Conductivities k3');    % temperature gradient (roadmap E5)
-    end
-
-    function v = numList(s,what)
-        % positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated
-        v = []; s = strtrim(s);
-        if ~isempty(s), v = str2double(regexp(s,'[,;\s]+','split')); end
-        if any(~(v > 0)), error('%s: positive numbers separated by commas, one per material.',what); end
     end
 
     function P = diffusionProfile(Mt,Lt,Hc)
@@ -2652,35 +2646,6 @@ if isfield(in,'trans'), ddTrH.Value = in.trans.hist; edTrTd.Value = in.trans.td;
         analyze();
         if S.bad, status.Text = ['Model loaded, but its inputs cannot be analysed. ' status.Text]; return; end
         apReproduce(m);
-    end
-
-    function checkMatRanges(Mt)
-        % material values: shear law, positive moduli and strengths, admissible Poisson ratio (readInputs)
-        if any(~isfinite([Mt.K12;Mt.n12])) || any(Mt.K12 < 0) || any(Mt.K12 > 0 & ~(Mt.n12 > 1))
-            error('Shear law: K must be 0 (linear) or positive with n > 1.');
-        end
-        pos = [Mt.E1;Mt.E2;Mt.G12;Mt.G13;Mt.G23;Mt.Xt;Mt.Xc;Mt.Yt;Mt.Yc;Mt.S];
-        allv = [pos;Mt.nu12;Mt.a1;Mt.a2;Mt.b1;Mt.b2;Mt.Tg0;Mt.rho;Mt.Zt;Mt.ILSS;Mt.GIc;Mt.GIIc];
-        if any([~isfinite(allv); ~isfinite([Mt.Ez;Mt.cell]); [Mt.Ez;Mt.cell] < 0; pos <= 0; Mt.Tg0 < 0; Mt.rho < 0; [Mt.Zt;Mt.ILSS;Mt.GIc;Mt.GIIc] < 0])   % any invalid value
-            error('Moduli and strengths must be positive numbers (use positive values for compressive strengths).');
-        end
-        if any(Mt.nu12.^2 .* Mt.E2 ./ Mt.E1 >= 1)
-            error('Material is not admissible (nu12^2*E2/E1 must be < 1).');
-        end
-    end
-
-    function Lt = layerMaterials(Lt,Mt,dl,n)
-        % material row of every layer; the interlaminar values of the used materials must be given (readInputs)
-        for q = 1:n
-            id = find(strcmp(Mt.name,dl{q,1}),1);
-            if isempty(id), error('Layer %d uses an unknown material.',q); end
-            Lt.mat(q) = id;
-        end
-        u_ = unique(Lt.mat); zG = [Mt.Zt(u_) Mt.ILSS(u_) Mt.GIc(u_) Mt.GIIc(u_)] <= 0;   % 0 = not given (imported materials): only an unused material may lack them
-        if any(zG(:))
-            kG = find(any(zG,2),1); nG = {'Zt','ILSS','GIc','GIIc'};
-            error('Material %s: %s not given (0). The interlaminar checks need them: enter values in the material table.',Mt.name{u_(kG)},strjoin(nG(zG(kG,:)),', '));
-        end
     end
 
     function [T,colN,msg] = stPooled(ax)

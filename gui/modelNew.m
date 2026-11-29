@@ -1,0 +1,16 @@
+function m = modelNew()
+% MODELNEW  default model of the workflow GUI (plan W2b): the start-up state of the old GUI (T300 and E-glass, example 1,
+% default loads, environment and failure settings).
+%   Fields: version, mats (material table in table units, materialSchema order after the name), layers (material / angle / t),
+%   loads (Nx Ny Nxy Mx My Mxy), env (environment inputs), fail (failure settings), nlShear, matStats (imported statistics),
+%   res (results of the last successful analysis: R, L, M, H, F, report).
+% Module: gui (public)  |  used by: guiShell, validation
+lib = materialLibrary(); nm = matNames(); sch = materialSchema();
+row = @(n) lib(strcmp(lib(:,2),n),[2 sch.lib]);
+env = struct('on',false,'T',23,'Tsf',177,'Mc',0,'degrade',true,'insitu',false,'dTz',0,'k3','', ...
+    'moist','uniform','RH',85,'days',365,'faces','both','D3','','Mm','');
+st = table(cell(0,1),cell(0,1),zeros(0,1),zeros(0,1),zeros(0,1),cell(0,1),'VariableNames',{'material','property','mean','sd','n','source'});
+m = struct('version',3,'mats',{[row(nm.T300); row(nm.Egl)]},'layers',{cell(0,3)},'loads',[100;0;0;0;0;0], ...
+    'env',env,'fail',defaultFail(),'nlShear',false,'matStats',st,'res',struct('R',[],'L',[],'M',[],'H',[],'F',[],'report',{{}}));
+m = modelExample(m,1);
+end

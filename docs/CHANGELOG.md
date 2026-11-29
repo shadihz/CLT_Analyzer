@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S1 workflow GUI: shell, model struct, step 1, material library window, laminate results
+- CLT_Laminate_Analyzer('v3') opens the new GUI (module gui/; the old GUI stays the default until S8): File / View / Help menus, workflow column 1-4, one status line, Next button; one model struct on the figure, pure modelLaminate / modelReport, every callback through one guard (errors on the status line, results marked stale)
+- Step 1: layup table (Add, Delete, Up, Down, Mirror), project materials as cards, laminate properties that update as you type (no Analyze button). Material library window: search, In project / Library / My library, form tabs Stiffness / Strength / Thermal & moisture / Failure parameters / Statistics, Add, New, Import (CSV, PDF), Remove (refused while used), Save to my library
+- Results > Laminate: ply strains & stresses, failure (all criteria, envelope views), stiffness vs direction, environment effects, layup & fibre directions, report
+- checkMatRanges, layerMaterials, numList moved out of the old GUI into gui/ (same names; the old GUI calls them); test helper editCell shared in validation/private
+- Proved: RED (runGuiTestV3: 'v3' not accepted); GV1-GV14 14 of 14, incl. GV12: the laminate report of all 32 example presets identical to the old GUI's; complexity <= 9 in gui/; dryer 9 pairs, all old GUI <-> port (removed with the old GUI in S8, user decision); pkgtool ALL CHECKS PASSED; runAll(true): dependency check 796 files, runValidation 843 of 843, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 14 of 14
+
 ## sprint 8: WRAPUP W1 stabilise (refusal audit, static sweep, honesty notes)
 - Refusal audit: all 65 GUI callbacks scanned; every analysis path puts solver refusals on the status line, and no user-reachable escape was found. GUI rows G149-G153 test one refusal per path (imperfection without compression, buckling without in-plane loads, imperfection with transient, large-deflection transient with inclined constraints, option 7 with transient)
 - Static sweep: checkcode on 538 product files, 9 cosmetic messages, no bug
