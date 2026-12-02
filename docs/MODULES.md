@@ -104,7 +104,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `goStep` | private | `goStep(fig,k)` | GOSTEP  show workflow step k: its page, the step button marked (bold, tinted) and the Next button's text. |
 | `guardRun` | private | `guardRun(fig,fn,args)` | GUARDRUN  run fn(args{:}); an error is shown on the status line (red, 'Warning: <message>') instead of reaching the command window. |
 | `guarded` | private | `cb = guarded(fig,fn)` | GUARDED  callback that runs fn() through guardRun: any error ends on the status line of fig (plan W2b: the central guard). |
-| `guiFields` | private | `F = guiFields()` | GUIFIELDS  the input controls of steps 2 and 3 and their model fields (dotted paths, '#k' = element k of a vector; one place |
+| `guiFields` | private | `F = guiFields(kind)` | GUIFIELDS  the input controls of steps 2 and 3 and their model fields (dotted paths, '#k' = element k of a vector; one place |
 | `guiMaterialLibrary` | private | `lib = guiMaterialLibrary(fig)` | GUIMATERIALLIBRARY  the material library window of the workflow GUI (plan W2b decision 2): search, the scopes In project / |
 | `guiPlate` | private | `guiPlate(fig,parent)` | GUIPLATE  Analysis > Plate (plan W2b S4a, design board 3): four tabs Shape & mesh / Supports / Loads / Solve on the left, the |
 | `guiResultsLaminate` | private | `guiResultsLaminate(fig,parent)` | GUIRESULTSLAMINATE  step 4 Results > Laminate: a page list (ply strains & stresses, failure, stiffness vs direction, |
@@ -184,11 +184,13 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `numList` | public | `v = numList(s,what)` | NUMLIST  positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated (old GUI numList) |
 | `plBtns` | private | `plBtns(fig,g,spec)` | PLBTNS  a row of plate buttons in a new grid inside g; spec rows: text, Tag, plateAction name. |
 | `plCtl` | private | `h = plCtl(fig,g,label,tag,kind,arg)` | PLCTL  one labelled input of the plate tabs in grid g (label, then the control in the next cell); kind 'num' (arg = limits), |
-| `plPrevCons` | private | `plPrevCons(ax,p,sel)` | PLPREVCONS  supports of the preview: point markers (fixed square, w-only triangle, free circle, other diamond) or lines, the |
+| `plPrevCons` | private | `plPrevCons(ax,p,sel)` | PLPREVCONS  supports of the preview: point markers (plPrevMarker) or lines (Tag plvSupport), the selected rows highlighted, labels |
 | `plPrevCuts` | private | `plPrevCuts(ax,p)` | PLPREVCUTS  cutouts of the preview (removed regions): rectangles, V-notches, circles; a notch that does not fit shows its message |
 | `plPrevDist` | private | `plPrevDist(ax,p)` | PLPREVDIST  distributed loads of the preview: edge line loads as thick lines, patches as shaded rectangles, with labels (old GUI |
 | `plPrevMarker` | private | `mk = plPrevMarker(fl)` | PLPREVMARKER  marker of a point support: fixed square, w-only triangle, free circle, other diamond (old GUI ppMarker). |
 | `plPrevMesh` | private | `plPrevMesh(ax,p)` | PLPREVMESH  mesh lines of the preview: triangle mesh of the free outline, mesh of the four-sided plate, or the grid lines |
+| `plPrevOnOutline` | private | `[lx,ly] = plPrevOnOutline(p,xy)` | PLPREVONOUTLINE  the drawn part of support segment xy = [x1 y1 x2 y2]: all of it, except on the free outline, where only the |
+| `plPrevOverlay` | private | `plPrevOverlay(ax,p,sel)` | PLPREVOVERLAY  outline, cutouts, distributed loads, supports (selected rows sel highlighted) and point loads of the plate inputs p |
 | `plTable` | private | `t = plTable(fig,g,tag,cols,fmt,widths)` | PLTABLE  an editable plate table (Tag) in grid g: edits go to plateTableEdit (through the guard), the selected rows to appdata |
 | `plateActC` | private | `dc = plateActC(p,act,k,sel)` | PLATEACTC  constraint table after a supports button: preset k, clear, add edge (left, simply supported), add point (centre, |
 | `plateActCut` | private | `dcu = plateActCut(p,act,k,sel)` | PLATEACTCUT  cutout table after a cutout button: add a rectangle or a circular hole, delete the selected rows, or cutout preset k |
@@ -225,8 +227,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateOutline` | private | `C = plateOutline(p)` | PLATEOUTLINE  vertices [x y] of the free outline; a negative or missing coordinate is an error (the plate lies in x, y >= 0; |
 | `plateOutlineAB` | private | `p = plateOutlineAB(p)` | PLATEOUTLINEAB  a, b = the bounding box while the four-sided plate or the free outline is on (the exact mesh is then off); the |
 | `platePreset` | private | `dc = platePreset(p,k)` | PLATEPRESET  constraint table of support preset k (plateTypes().presets; old GUI applyPreset). |
-| `platePreview` | private | `platePreview(fig)` | PLATEPREVIEW  the model preview of Analysis > Plate: mesh lines, outline, cutouts, distributed loads, supports (selected rows |
-| `plateResultsView` | private | `nBad = plateResultsView(fig)` | PLATERESULTSVIEW  Results > Plate from m.res.plate: report text, mode table, transient w(t), convergence table; nBad = result types |
+| `platePreview` | private | `platePreview(fig)` | PLATEPREVIEW  the model preview of Analysis > Plate: mesh lines, then outline, cutouts, loads and supports (selected rows |
+| `plateResultsView` | private | `nBad = plateResultsView(fig)` | PLATERESULTSVIEW  Results > Plate from m.res.plate: report text (a query on top; the worst-element list follows the shown field), |
 | `plateRunMesh` | private | `Res = plateRunMesh(P)` | PLATERUNMESH  the solver of the chosen mesh: free outline, four-sided plate, exact hole / notch mesh, rectangular grid (old GUI |
 | `plateSecantField` | private | `v = plateSecantField(Res,k,E)` | PLATESECANTFIELD  shear secant ratio G12s/G12 of layer k (k = 0: smallest over the layers); 1 for a linear result, NaN in removed |
 | `plateSel` | private | `r = plateSel(fig,tag)` | PLATESEL  selected row numbers of plate table tag ([] when none; set by the tables' CellSelectionCallback). |
@@ -248,6 +250,43 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateTables` | private | `f = plateTables(tag)` | PLATETABLES  the m.plate field of a plate table (Tag); with no argument the list {tag, field}. |
 | `plateTypes` | private | `T = plateTypes()` | PLATETYPES  the fixed lists of the plate inputs (as in the old GUI): constraint types and regions, support presets, cutout |
 | `plateView` | private | `plateView(fig)` | PLATEVIEW  Analysis > Plate from the model: controls, tables, preview, mesh summary (with the old GUI's enable rules), and |
+| `plv3D` | private | `plv3D(fig)` | PLV3D  the 3-D view: a mode shape, or the static result as true deformed shape, height map or real thickness; then the camera |
+| `plvAnim` | private | `frames = plvAnim(fig,record)` | PLVANIM  animation in the 3-D view: a vibration mode oscillates, a buckling mode grows, a static result is ramped up (large |
+| `plvAnimLoop` | private | `[frames,k,note] = plvAnimLoop(fig,pr,vals,nl,lim,hf,fps,note)` | PLVANIMLOOP  draws the animation frames (the axis limits of the full result kept, so the view does not jump); hf = recording |
+| `plvAnimPlan` | private | `[vals,nl,note] = plvAnimPlan(pr,isMode,n)` | PLVANIMPLAN  frame values of the animation: mode factors, times (transient), load steps (large deflection) or a linear ramp; |
+| `plvAnimState` | private | `a = plvAnimState(fig)` | PLVANIMSTATE  animation state (appdata plAnim): f = displacement factor of the frame, res = the stored state of the frame (load step, |
+| `plvAxes` | private | `ax = plvAxes(fig)` | PLVAXES  the axes the 3-D view draws into: the recording axes of an animation export, else the page's 3-D axes. |
+| `plvCamera` | private | `plvCamera(ax,s)` | PLVCAMERA  camera of the 3-D view by the view preset: iso, top, front, side, keep mine, from below. With a section cut the iso |
+| `plvColormap` | private | `c = plvColormap(f,n)` | PLVCOLORMAP  n colours of the map of field f: jet for failure, index and count fields (18 and up, except the interface stresses |
+| `plvCtl` | private | `h = plvCtl(fig,g,tag,items,data)` | PLVCTL  a dropdown (items, data) or, with empty data, a check box with the text items, of the field-map page; a change goes to |
+| `plvCut` | private | `c = plvCut(m,s)` | PLVCUT  section cut of the 3-D views as [axis value] ([] = none); the position starts at the middle of the plate (V2). |
+| `plvDraw` | private | `plvDraw(fig)` | PLVDRAW  the 2-D map and the 3-D view of Results > Plate: field maps (nothing while the page does not exist). |
+| `plvEdit` | private | `plvEdit(fig,tag)` | PLVEDIT  a control of the field-map page into the view state (guiFields view), then Results > Plate redrawn (the report's worst-element |
+| `plvEigDraw` | private | `plvEigDraw(ax,Eg,k,sc,flat)` | PLVEIGDRAW  shape of eigen mode k times sc: filled contours (flat) or a surface on the grid, a patch on a general mesh (old GUI |
+| `plvExport` | private | `plvExport(fig)` | PLVEXPORT  Export GIF / MP4: the animation recorded frame by frame and written (animWrite) to the chosen file (old GUI exportAnim). |
+| `plvFieldNames` | private | `c = plvFieldNames()` | PLVFIELDNAMES  the 30 fields of the plate maps (codes 1-30 as in the old GUI's Show list; 22 = eigen mode shape). |
+| `plvHeight` | private | `plvHeight(fig,ax,m,pr,s)` | PLVHEIGHT  height map: z = the shown field (a displacement scaled by the animation frame); a field that picks a ply per element is |
+| `plvLimits` | private | `lim = plvLimits(f,v,pr,L,cs)` | PLVLIMITS  colour / height limits of field f for the colour-scale choice cs (old GUI fieldLimits: plateColorLimits); never empty. |
+| `plvMap` | private | `plvMap(fig)` | PLVMAP  2-D map of the shown field (plvMapField), a mode shape, or the model alone before a solve; outline, cutouts, loads and |
+| `plvMapField` | private | `plvMapField(ax,m,pr,s)` | PLVMAPFIELD  the result field of the 2-D map: filled contours of a grid displacement, otherwise patches with element values or |
+| `plvMarks` | private | `plvMarks(ax,Cn,V,faces)` | PLVMARKS  markers at the largest and smallest nodal value of the drawn faces (old GUI drawTrueDeformed, Min/max box). |
+| `plvMode` | private | `plvMode(fig,ax,Eg,s)` | PLVMODE  normalised mode shape in the 3-D view (old GUI drawEigMode). The title says that mode shapes have one 3-D view (the |
+| `plvNum` | private | `h = plvNum(fig,g,tag,tip,lim)` | PLVNUM  a numeric field of the field-map page (its meaning as placeholder and tooltip; empty allowed); a change goes to plvEdit. |
+| `plvNum0` | private | `x = plvNum0(x)` | PLVNUM0  an empty numeric field means 0 (auto). |
+| `plvPage` | private | `plvPage(fig,pg)` | PLVPAGE  the controls of Results > Plate: field maps (plan W2b S4b): field, ply, surface, colour scale, mode; 3-D view, scale, bands, |
+| `plvPath` | private | `plvPath(fig)` | PLVPATH  the shown field along the path (x1, y1)-(x2, y2) in a window of its own (Name 'Field along path', UserData = the probe |
+| `plvQuery` | private | `plvQuery(fig)` | PLVQUERY  node and element at the query point: displacements, resultants, failure and the ply stresses, on top of the plate report |
+| `plvReset` | private | `s = plvReset(fig,ax,s)` | PLVRESET  the 3-D axes cleared for a redraw; "keep mine" first remembers the view on screen (a rotation by hand survives). |
+| `plvRow` | private | `r = plvRow(g,n)` | PLVROW  a row grid with n equal cells inside grid g (the control rows of the field-map page). |
+| `plvSolid` | private | `plvSolid(fig,ax,m,pr,s)` | PLVSOLID  real thickness: one layer per ply (plateSolid), walls on the free edges and on the cut, coloured by ply (core grey), |
+| `plvSolidField` | private | `ttl = plvSolidField(ax,m,pr,s,Sd,ttl)` | PLVSOLIDFIELD  real thickness coloured by field: ply fields (12-18) per ply through the thickness with the top face at depth z, |
+| `plvSolidT` | private | `[td,cf,ex] = plvSolidT(td,isCore,ex,L)` | PLVSOLIDT  drawn ply thicknesses td, core factor cf and thickness factor ex of the real-thickness view: auto (ex = 0) draws a |
+| `plvState` | private | `s = plvState(fig)` | PLVSTATE  the settings of Results > Plate: field maps (appdata plView; view settings, not model inputs): shown field, ply, surface, |
+| `plvTitle` | private | `t = plvTitle(f,s)` | PLVTITLE  title text of field f: name and unit, for ply fields the layer (or critical ply) and the surface (old GUI fieldTitle). |
+| `plvTools` | private | `plvTools(fig,g)` | PLVTOOLS  rows 5-6 of the field-map page: path (two points) and query point with their buttons; animation (Play, Stop, frames, |
+| `plvTrue` | private | `plvTrue(fig,ax,m,pr,s)` | PLVTRUE  true deformed shape: nodes moved by scale x (u, v, w), colour = shown field (element colours for a field that picks a ply |
+| `plvValues` | private | `[v,elem,note] = plvValues(pr,f,s,smooth)` | PLVVALUES  values of field f of the plate result for the maps and the probe: nodal displacements (1-5); element fields smoothed |
+| `plvView` | private | `plvView(fig)` | PLVVIEW  the field-map controls from the view state; the ply list follows the laminate, the mode list the last eigen analysis. |
 | `ptAccuracy` | private | `o = ptAccuracy(c,Res,Rec,ie,id)` | PTACCURACY  accuracy report (roadmap A6) at the maximum failure and delamination indices; a convergence study of the same plate |
 | `ptFailMax` | private | `[o,fm,ie,sm,is] = ptFailMax(c,Rec)` | PTFAILMAX  failure check header: largest failure index and smallest strength ratio (old GUI ptFailMax). |
 | `ptFailWarn` | private | `o = ptFailWarn(c,fm)` | PTFAILWARN  the laminate fails below the applied load: the full-load picture is hypothetical (old GUI ptFailWarn). |

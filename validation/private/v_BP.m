@@ -44,5 +44,14 @@ idV = [repmat({'plateHoleConvergence:mult'},1,3) repmat({'plateHoleConvergence:s
 for k = 1:6, try, plateHoleConvergence(bad{k}{:}); catch ME, okV = okV + strcmp(ME.identifier,idV{k}); end, end
 rows(end+1,:) = rec('BP8 convergence study on the four-sided plate (8 x 8, 16 x 16, 32 x 32): the meshes and element counts are those, max |w| on the finest mesh within 1 % of the thin-plate value; refused: factors without a constant ratio, non-integer or zero factors, and a finest mesh above 40000 elements on the four-sided plate (51 x 51 base), the free outline (h = 1.2) and the hole mesh (relative error; 1 per failed check)',0, ...
     abs(cq.val(1,3)/wK - 1) + ~(isequal(cq.nx,[8 16 32]) && isequal(cq.ny,[8 16 32]) && isequal(cq.nel,[64 256 1024])) + (6 - okV),0.01,sprintf('max |w| %s mm, %d of 6 refused',mat2str(cq.val(1,:),5),okV));
+% M1 (plan W2b S4b review): free vibration has no stabilisation springs on the general meshes either (the grid, plateStab, never
+% had them); with the GUI default stab = true and supports that leave u, v free, the springs came out as the lowest 'in-plane' modes
+f9 = @(Q,s) getfield(getfield(feval(Q{1},setfield(Q{2},'stab',s)),'modal'),'f'); %#ok<GFLD,SFLD>
+PT9 = PT; PT9.nmodes = 6; PH9 = PH; PH9.nmodes = 6; Q9 = {{'plateSolveSkew',PS},{'plateSolveHole',PH9},{'plateSolveTri',PT9}}; d9 = zeros(1,3); t9 = '';
+for k = 1:3, fOn = f9(Q9{k},true); fOff = f9(Q9{k},false); d9(k) = max(abs(fOn(:)./fOff(:) - 1)); t9 = sprintf('%s %s f1 %.4g / %.4g Hz;',t9,Q9{k}{1},fOn(1),fOff(1)); end
+fG = f9({'plateSolve',P},true);
+rows(end+1,:) = rec(['BP9 natural frequencies with in-plane stabilisation on (GUI default) equal those with it off on the four-sided plate, ' ...
+    'the exact hole mesh and the free outline (simply supported, u and v free), and the four-sided rectangle equals the grid (largest relative difference)'],0, ...
+    max([d9 max(abs(f9(Q9{1},true)./fG(:) - 1))]),1e-9,t9);
 ws = struct();
 end

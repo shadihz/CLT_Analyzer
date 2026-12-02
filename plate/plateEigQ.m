@@ -16,9 +16,11 @@ refuseSecantQ(PQ);
 m = PQ.mesh; nn = m.nn; nd = 5*nn; nm = 6; if isfield(PQ,'nmodes'), nm = PQ.nmodes; end
 [K,~,edof] = plateQuadAssemble(PQ);
 [~,fixed,st] = quadConstraints(PQ,m,nd,1e-6*max(m.a,m.b)); T = quadFrameT(st,nd); free = find(~fixed);
-Kp = T'*K*T; Kf = quadStab(PQ,K,Kp(free,free),free,nn); Kf = (Kf + Kf')/2; nk = max(1,min(nm,numel(free) - 12));
 if ~isfield(PQ,'analysis') || ~any(strcmp(PQ.analysis,{'modal','buckle'}))
     error('plateEigQ:analysis','Give PQ.analysis = ''modal'' or ''buckle''.');
 end
+Kp = T'*K*T; Kf = Kp(free,free);
+if ~strcmp(PQ.analysis,'modal'), Kf = quadStab(PQ,K,Kf,free,nn); end     % no springs in free vibration: they would be the lowest modes (as plateStab, M1)
+Kf = (Kf + Kf')/2; nk = max(1,min(nm,numel(free) - 12));
 if strcmp(PQ.analysis,'modal'), Res = quadModal(PQ,m,T,free,Kf,nk); else, Res = quadBuckle(PQ,m,T,free,Kf,nk,edof); end
 end

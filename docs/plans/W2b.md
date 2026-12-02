@@ -384,3 +384,88 @@ Built as planned, with these points:
 - Levers: complexity <= 9 (plateMeshText, plateSync, plateElemField, plPrevCons split); dryer 23 pairs, all old GUI <-> port
   (removed in S8); pkgtool ALL CHECKS PASSED, MODULES regenerated.
 - Next: S4b (ask the user for the graphical bug first), then S4c.
+
+## S4b plan (written 2026-12-02 after the user's bug report; waiting for the user)
+User's report: "the real thickness view shows deformation only on the top layer, the lower ones and the first one on the bottom
+are flat; there might be other bugs in the view in the plate solver".
+Diagnosis (old GUI, default plate, real-thickness view): the geometry is right. At the plate centre every ply face, bottom of ply 1 to
+top of ply 16, is displaced by exactly scale x w (30.0 mm), and a view from the cut side shows all layers bending together
+(plateSolid is correct). What the user sees comes from two view bugs:
+- V1 the default camera (az -35, el 30) looks from -x / -y: the cut face (keep x <= c or y <= c) always faces +x / +y and the bottom
+  face faces -z, so both point away from the camera. With simply supported edges the only visible walls have w = 0, so the layers
+  look flat.
+- V2 the cut position starts at 0, so the first cut shows "Nothing is left after the cut".
+
+Scope: Results > Plate viewer, ported from the old GUI with V1 / V2 fixed and a review of every view:
+- 2-D field map with the field / ply / surface lists (the worst-element list of the report follows the shown field, as in the old
+  GUI), colour-scale choice, numerical-noise note.
+- 3-D view: true deformed shape, height map, real thickness (colour by ply, fibre angle or field at z), section cut, view presets,
+  thickness and displacement factors, max / min markers, bands.
+- Path plot (field along a line), node / element query (text on top of the report), eigen mode view with the mode list, animation
+  (Play, Stop, Export GIF / MP4).
+- Fixes: V1 with a cut on, the camera looks at the cut face (x cut from +x, y cut from +y); a view preset "From below" shows the bottom
+  face; V2 the cut position starts at the middle of the plate (a/2 or b/2) and is clamped to the plate.
+- Review pass (the "other bugs" part): screenshots of every view x colouring x mesh type (rectangle, exact hole mesh, four-sided
+  plate, free outline, sandwich, large deflection, mode shapes, animation frames). Each finding is either fixed in S4b with a test row
+  or, if it needs a solver change, written as a ROADMAP row and reported to the user before any change.
+
+Tests first (runGuiTestV3 GV46-): ports of G23-G36, G109, G112, G138, G139 (drawn objects, colours per ply, core grey, cut keeps
+x <= 150, frame counts, GIF size, view presets) plus new rows:
+- every ply face is displaced by scale x w at the plate centre (the geometric fact behind the report, pinned);
+- with a cut on, the cut face's outward normal points towards the camera (V1), for both cut directions; "From below" shows the bottom;
+- the first cut keeps material (position a/2 or b/2, V2);
+- query text and worst-element list identical to the old GUI for the same field / ply / surface.
+Levers as before; runAll(true); docs; one commit. The old GUI keeps its behaviour until S8 removes it (fixing it there would change
+code that S8 deletes; say if you want V1 / V2 fixed in the old GUI too).
+Estimate: one to one and a half sessions (the review pass may add findings).
+Papers: none needed.
+
+### S4b review findings (2026-12-02, old GUI, screenshots of every view on rectangle, sandwich, exact hole mesh, free outline, modes)
+View bugs (fixed in the S4b port):
+- V1 cut face and bottom face point away from the default camera (confirmed on every mesh and on the sandwich).
+- V2 the cut starts at 0 ("Nothing is left after the cut").
+- V3 sandwich real-thickness view: the drawn stack is not centred on the mid-plane (core drawn thinner, bottom kept at the true depth),
+  so the z axis reads about -40 ... 0.
+- V4 a mode shape is drawn the same way in all three 3-D views (the view choice is ignored silently), and an in-plane mode is drawn as
+  a normalised w shape (w is about zero, so the plot shows noise scaled to 1).
+- V5 free outline: the 2-D map draws edge supports along the bounding box, also where the outline has no edge (cut corner); the section
+  cut on triangles is jagged (element-centre rule, inherent; noted, not changed).
+Solver findings (not changed without the user's decision):
+- M1 natural frequencies on the general meshes (exact hole mesh; same path as the four-sided plate and the free outline) with in-plane
+  stabilisation on (default) and supports that leave u, v free (simply supported, clamped): the weak stabilisation springs appear as
+  modes 1-3 at 4.7-6.2 Hz ('in-plane'); the rectangular grid does not report them (95 Hz bending first). Without stabilisation the hole
+  mesh gives 92.8 Hz, matching the grid with a staircase hole (92.5 Hz). Cause to confirm in plate/private/quadRun (modal path).
+- H1 smoothed (patch recovery) stress fields on general meshes show single-node spikes at boundary nodes (height map of sigma_x on the
+  hole mesh and on the free outline). Cause to confirm in plateSPR (boundary patches).
+Decisions and diagnosis (user 2026-12-02: "Fix M1 and H1"):
+- M1 fixed at the root: plateEigQ added the stabilisation springs to free vibration (the grid's plateStab never did); now only buckling
+  gets them, as on the grid. Row BP9 (RED first: f1 1.27 Hz against 216 Hz on the four-sided plate, 2.36 against 52.0 Hz on the hole
+  mesh, 3.03 against 214 Hz on the free outline); groups BP, BW, BU, BX 34 of 34 after the fix. BP1 had compared the meshes with
+  stab = false, so the GUI default was never tested.
+- H1 is not plateSPR: every single-ply field is smooth along the hole edge (largest neighbour jump 5-7 MPa over a 60-77 MPa range); the
+  needle comes from smoothing a field that picks a different ply in each element ('critical ply', 5 plies on the hole mesh: jump
+  33 MPa). Fix in the viewer: fields that select per element (ply stresses with 'critical ply', critical ply number, governing
+  mechanism number) are shown and probed with element values, not smoothed or node-averaged, and the title says why.
+
+## S4b outcome (2026-12-02)
+Built as planned, with the review findings fixed:
+- New results page "Plate: field maps" (gui/private/plv*): field / ply / surface / colour-scale / mode lists, 2-D map (Tag
+  v3PlFieldMap; the first tag v3PlMap clashed with the exact-mesh check box), 3-D view (true deformed, height map, real thickness with
+  ply / fibre-angle / field colouring, depth z, thickness factor, section cut, view presets incl. "From below"), path plot, node /
+  element query (x, y fields + button; clicking comes in S4c), animation with GIF / MP4 export. View settings live in appdata
+  plView (not in the model); the report's worst-element list follows the shown field.
+- Fixes: V1 the iso camera looks at the cut face (x cut from +x, y cut from +y); V2 a cut starts at the middle and a new cut
+  direction restarts there; V3 the real-thickness stack is centred on the mid-plane (zDraw = ex (cumsum(t) - h/2)); V4 mode titles
+  name the one-view rule and what an in-plane mode shows; V5 free-outline supports drawn only where the outline has an edge
+  (plPrevOnOutline). H1 rule in plvValues: per-element ply choices (critical ply, critical ply number, governing mechanism) are
+  drawn and probed with element values. M1 fixed in plate/plateEigQ (no stabilisation springs in free vibration), which also
+  corrects the old GUI's frequencies on the general meshes. The old GUI keeps V1-V5 and the H1 smoothing until S8 removes it.
+- Shared overlays (plPrevOverlay) for the preview and the 2-D map; guiFields('view') is the view table (plvFields would have been
+  a dryer pair), plvCtl makes dropdowns and check boxes.
+- Tests: AL10 (every ply face moves by scale x w) and BP9 (RED first: spring modes 1.27 / 2.36 / 3.03 Hz on the four-sided plate,
+  hole mesh, free outline); GV46-GV55 written first (RED: no page 12). Test fixes on the way: GV51 read patches that the redraw had
+  deleted, GV52 compared the last nine characters of '(bending)' with eight. Final: GV46-GV55 10 of 10 incl. GV47 the plate report
+  with the field sigma_x shown identical to the old GUI's.
+- Levers: complexity <= 9 (plv3D, plvAnim, plvMap, plvPath, plvSolid split); dryer 23 pairs, all old GUI <-> port; pkgtool ALL CHECKS
+  PASSED, MODULES regenerated.
+- Next: S4c (click-to-place on the preview and the maps, query by click).

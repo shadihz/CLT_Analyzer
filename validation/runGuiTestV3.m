@@ -78,7 +78,58 @@ rows = [rows; failUiChecks()];
 rows = [rows; freeEdgeChecks()];
 rows = [rows; plateInputChecks()];
 rows = [rows; plateIdentityChecks()];
+rows = [rows; plateViewChecks()];
 results = finish(rows,verbose);
+end
+
+function rows = plateViewChecks()
+% GV46-GV55: Results > Plate: field maps (plan W2b S4b) with the fixes V1-V5 and the H1 rule; GV47 against the old GUI
+rows = cell(0,3); d = tempname; mkdir(d); w = warning('off','MATLAB:dispatcher:nameConflict'); addpath(d); warning(w);
+fid = fopen(fullfile(d,'uiputfile.m'),'w'); fprintf(fid,'function [f,p] = uiputfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'); fclose(fid);
+cS = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s'),@() rmappdata0('cltGuiTestFile')})); rehash path; %#ok<NASGU>
+[fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+if isempty(tg('v3PlFieldMap')), rows(end+1,:) = check('GV46 Results > Plate: field maps',false,'no field-map page'); return; end
+push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12); bad = [];
+for f = setdiff(1:30,22), setEd(tg('v3PlField'),f); if isempty(findall(tg('v3PlFieldMap'),'Type','patch','-or','Type','contour')) || ~startsWith(st.Text,'Solved'), bad(end+1) = f; end, end %#ok<AGROW>
+setEd(tg('v3PlField'),15); r = strjoin(cellstr(tg('v3PlReport').Value),newline);
+rows(end+1,:) = check('GV46 field maps: all 29 result fields draw in the 2-D map; the worst-element list of the report follows the shown field',isempty(bad) && contains(r,'WORST ELEMENTS (sigma_x'),sprintf('failed fields %s',mat2str(bad)));
+pushText(f2,'SOLVE PLATE'); dd = findall(f2,'Type','uidropdown'); ddF = dd(arrayfun(@(x) numel(x.Items) == 30,dd)); setEd(ddF,15);
+mask = @(s) regexprep(s,'\d+\.\d+ s\>','# s'); a = mask(strjoin(cellstr(findall(f2,'Tag','plateText').Value),newline));
+rows(end+1,:) = check('GV47 with the field sigma_x shown, the plate report (worst elements included) equals the old GUI''s',strcmp(a,mask(r)),'text identity');
+ok = true;
+for v = 1:3, setEd(tg('v3PlView3'),v); ok = ok && ~isempty(findall(tg('v3PlAx3'),'Type','patch')); end
+setEd(tg('v3PlSolidCol'),1); cm = colormap(tg('v3PlAx3')); n = size(getappdata(fig,'model').res.L.t,1);
+rows(end+1,:) = check('GV48 3-D views: true deformed, height map and real thickness draw; the real-thickness ply colouring has one colour per ply',ok && size(cm,1) == n,sprintf('%d colours, %d plies',size(cm,1),n));
+ax = tg('v3PlAx3'); okC = true;
+for c = 2:3
+    setEd(tg('v3PlCut'),c); p0 = getappdata(fig,'model').plate; mid = [p0.a p0.b]/2; nrm = double((1:3) == c - 1);
+    okC = okC && dot(ax.CameraPosition - ax.CameraTarget,nrm) > 0 && ~isempty(findall(ax,'Type','patch')) && abs(tg('v3PlCutAt').Value - mid(c - 1)) < 1e-9;
+end
+setEd(tg('v3PlCut'),1); setEd(tg('v3PlView3p'),6); okB = ax.CameraPosition(3) < ax.CameraTarget(3); setEd(tg('v3PlView3p'),1);
+rows(end+1,:) = check('GV49 V1 / V2: with a cut the camera looks at the cut face (x and y cut) and the first cut keeps material (cut at mid-plate); From below looks at the bottom',okC && okB,sprintf('cut %d, below %d',okC,okB));
+mi = findall(fig,'Tag','v3Ex32'); mi.MenuSelectedFcn(mi,[]); push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12); setEd(tg('v3PlView3'),3); setEd(tg('v3PlScale3'),1e-12);
+pz = findall(tg('v3PlAx3'),'Type','patch'); z = pz(1).Vertices(:,3); cm = colormap(tg('v3PlAx3')); isC = getappdata(fig,'model').res.M.Ez(getappdata(fig,'model').res.L.mat) > 0;
+rows(end+1,:) = check('GV50 V3: the sandwich drawn in real thickness is centred on the mid-plane; the core is grey in the ply colouring',abs(max(z) + min(z)) < 1e-6*max(abs(z)) && all(all(abs(cm(isC,:) - 0.75) < 1e-12)),sprintf('z %.4g .. %.4g',min(z),max(z)));
+setEd(tg('v3PlScale3'),0); mi = findall(fig,'Tag','v3Ex1'); mi.MenuSelectedFcn(mi,[]); m = getappdata(fig,'model'); m.plate.cutouts = {true,'Circle',150,100,30,0}; m.plate.map(1) = 1; setappdata(fig,'model',m);
+push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12); setEd(tg('v3PlField'),15); setEd(tg('v3PlPly'),0); p1 = get(findall(tg('v3PlFieldMap'),'Type','patch'),'FaceColor'); t1 = tg('v3PlFieldMap').Title.String;
+setEd(tg('v3PlPly'),1); p2 = get(findall(tg('v3PlFieldMap'),'Type','patch'),'FaceColor');
+rows(end+1,:) = check('GV51 H1: a field that picks the critical ply per element is drawn with element values (no smoothing across plies, the title says so); one ply is smoothed', ...
+    any(strcmp(p1,'flat')) && contains(char(t1),'element values') && any(strcmp(p2,'interp')),char(t1));
+push1(tg('v3PlModal')); pickList(tg('v3ResPages'),12); setEd(tg('v3PlField'),22); setEd(tg('v3PlView3'),3); t2 = tg('v3PlAx3').Title.String; e = getappdata(fig,'model').res.plate.eig;
+rows(end+1,:) = check('GV52 V4 / M1: mode shapes: the title names the mode and that mode shapes have one 3-D view; the exact hole mesh gives no spring modes (mode 1 bending)', ...
+    contains(char(t2),'Mode 1') && contains(char(t2),'one 3-D view') && endsWith(e.titles{1},'(bending)'),char(t2));
+setEd(tg('v3PlField'),1); push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12); old = findall(0,'Type','figure');
+push1(tg('v3PlPath')); fp = setdiff(findall(0,'Type','figure','Name','Field along path'),old); okP = isscalar(fp) && any(isfinite(fp.UserData.v)); delete(fp);
+setEd(tg('v3PlQx'),150); setEd(tg('v3PlQy'),60); push1(tg('v3PlQuery')); q = tg('v3PlReport').Value;
+rows(end+1,:) = check('GV53 path plot opens a window with the field along the path; Query puts node and element values on top of the report',okP && startsWith(q{1},'QUERY at (150, 60)'),q{1});
+setEd(tg('v3PlFrames'),6); setEd(tg('v3PlFps'),60); push1(tg('v3PlPlay')); okA = contains(st.Text,'6 frames');
+fg = fullfile(d,'anim.gif'); setappdata(0,'cltGuiTestFile',fg); push1(tg('v3PlExport')); okG = isfile(fg) && numel(imfinfo(fg)) == 6;
+rows(end+1,:) = check('GV54 animation: Play draws the chosen number of frames; Export writes a GIF with that many frames',okA && okG,st.Text);
+m = getappdata(fig,'model'); m.plate.cutouts = cell(0,6); m.plate.map(1) = 0; m.plate.tri(1) = 1; setappdata(fig,'model',m); push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12);
+C = reshape(cell2mat(m.plate.outline),[],2); ln = findall(tg('v3PlFieldMap'),'Type','line','Tag','plvSupport'); xy = [];
+for k = 1:numel(ln), xy = [xy; ln(k).XData(:) ln(k).YData(:)]; end %#ok<AGROW>
+xy = xy(all(isfinite(xy),2),:); dmin = arrayfun(@(i) min(arrayfun(@(e) ptSegDist(xy(i,:),[C(e,:) C(mod(e,size(C,1)) + 1,:)]),1:size(C,1))),1:size(xy,1));
+rows(end+1,:) = check('GV55 V5: on the free outline the supports are drawn only where the outline has an edge',~isempty(xy) && max(dmin) < 1e-6*300,sprintf('%d points, largest distance %.3g mm',size(xy,1),max([dmin 0])));
 end
 
 function rows = plateInputChecks()

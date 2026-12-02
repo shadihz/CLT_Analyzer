@@ -48,4 +48,5 @@ uitable(g,'Tag','v3PlEigTab','ColumnName',{'Mode','Frequency [Hz] / load factor'
 g = uigridlayout(pg(10),[1 1]); newAxes(g,'v3PlTrAx',1,1);
 g = uigridlayout(pg(11),[1 1]);
 uitable(g,'Tag','v3PlConvTab','ColumnName',{'Quantity','Mesh x1','Mesh x2','Mesh x4','Observed order','Extrapolated','Error of finest [%]','Verdict'});
+plvPage(fig,pg(12));
 end

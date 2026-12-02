@@ -4,7 +4,7 @@ function plateSolveCb(fig,kind)
 % Module: gui (private)  |  used by: plateTabSolve
 if getappdata(fig,'stale'), error('The laminate inputs have an error (see the status line): fix it first.'); end
 setStatus(fig,'Solving...','info'); drawnow;
-m = getappdata(fig,'model');
+m = getappdata(fig,'model'); setappdata(fig,'plQuery',{});   % a query belongs to the result it was made on
 try
     pr = modelPlateSolve(m,kind);
 catch ME

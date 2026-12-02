@@ -19,6 +19,9 @@ SZ = plateSolid(ResL,RL,struct('zDraw',[0 1 3 6 10]));
 rows(end+1,:) = rec('AL9 drawn depths can be set per interface (sandwich: core drawn thinner) (max error) [mm]',0,max(abs(uniquetol(SZ.V(:,3)) - [0 1 3 6 10]')),1e-12,'zDraw replaces exag x z');
 gotL = ''; try, plateFieldAtZ(RecL,RL,15,zL(end) + 0.1); catch eL, gotL = eL.identifier; end
 rows(end+1,:) = rec('AL6 a depth outside the laminate is refused (1 = yes)',1,double(strcmp(gotL,'plateFieldAtZ:z')),0,'');
+jW = sub2ind(size(ResL.X),4,4); s9 = 7; S9 = plateSolid(ResL,RL,struct('exag',1,'scale',s9)); S0 = plateSolid(ResL,RL,struct('exag',1,'scale',0)); i9 = find(S9.node == jW);
+rows(end+1,:) = rec(['AL10 every ply face at a node, bottom of ply 1 to top of the last ply, is displaced by scale x w in z (the layers bend together; ' ...
+    'user report W2b S4b: the drawing is right, the view hid it) (max error / scale x |w|)'],0,max(abs(S9.V(i9,3) - S0.V(i9,3) - s9*ResL.w(jW)))/max(s9*abs(ResL.w(jW)),eps),1e-12,sprintf('%d ply faces at the node',numel(i9)));
 ws = struct();
 ws.LL = LL;
 ws.ML = ML;

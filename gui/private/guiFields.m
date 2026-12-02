@@ -1,9 +1,16 @@
-function F = guiFields()
+function F = guiFields(kind)
 % GUIFIELDS  the input controls of steps 2 and 3 and their model fields (dotted paths, '#k' = element k of a vector; one place
 % for modelView and modelEdit).
 % Not listed: loads v3Load1-6 -> m.loads(k); mechanism switches v3MechOn1-7 / v3MechCrit1-7 -> m.fail.mech.on(k) / .crit(k);
-% the plate tables (plateTableEdit).
-% Module: gui (private)  |  used by: modelView, modelEdit
+% the plate tables (plateTableEdit). guiFields('view'): the controls of Results > Plate: field maps and their view-state fields.
+% Module: gui (private)  |  used by: modelView, modelEdit, plvEdit, plvView
+if nargin > 0 && strcmp(kind,'view')
+    F = {'v3PlField','field';'v3PlPly','ply';'v3PlSurf','surf';'v3PlCS','cs';'v3PlEig','eig';'v3PlView3','view3';'v3PlScale3','scale3'; ...
+        'v3PlBands','bands';'v3PlMark','mark';'v3PlView3p','preset';'v3PlSolidCol','solidCol';'v3PlSolidZ','solidZ';'v3PlExag','exag'; ...
+        'v3PlCut','cut';'v3PlCutAt','cutAt';'v3PlFrames','frames';'v3PlFps','fps';'v3PlQx','q#1';'v3PlQy','q#2'; ...
+        'v3PlPx1','path#1';'v3PlPy1','path#2';'v3PlPx2','path#3';'v3PlPy2','path#4'};
+    return
+end
 F = {'v3EnvOn','env.on';'v3EnvT','env.T';'v3EnvTsf','env.Tsf';'v3EnvM','env.Mc';'v3EnvDTz','env.dTz';'v3EnvMoist','env.moist'; ...
     'v3EnvRH','env.RH';'v3EnvDays','env.days';'v3EnvFaces','env.faces';'v3EnvDeg','env.degrade'; ...
     'v3Crit','fail.crit';'v3F12','fail.f12';'v3InSitu','env.insitu';'v3NlShear','nlShear';'v3FeB','fe.b'; ...
