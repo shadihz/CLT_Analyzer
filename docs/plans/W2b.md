@@ -310,3 +310,77 @@ Built as planned, with these differences:
 - Proved: runAll(true): dependency check 823 files, runValidation 852 of 852, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of
   154, runGuiTestV3 31 of 31.
 - Next: S4 (plate).
+
+## S4 plan (written 2026-12-02, approved by the user the same day: split into S4a / S4b / S4c)
+Size: the old plate tab has 66 controls, about 1500 lines of nested functions (inputs, solvers, text, 2-D / 3-D views, animation,
+clicks) and about 100 of the 154 runGuiTest rows. One slice would not end green in one session, so S4 is split; each part ends green
+(its rows, levers, runAll(true)) and is committed on its own.
+
+Data shape first: m.plate = the old model file's plate part, word for word (in.plate fields a, b, nx, ny, p, notched, contact,
+eqShear, hygro, stab, gx, gy, gr, map, quad, tri, outline, mesh, target, theory, order; tables constraints / pointLoads / distLoads /
+cutouts in the old 12 / 7 / 10 / 6-column cell layouts; trans; plus the large-deflection, eigen and shear-rule settings that the old
+file keeps in controls only). Why: the readers port word for word, S7 loads old model files by copying, and a test scenario is one
+old model file given to both GUIs.
+
+S4a  Plate inputs, solve, report text
+- Page 3 gets an analysis list on the left: Laminate options (S3) / Plate / Studies (S5) / Optimise (S6).
+- Plate in four tabs (design board 3): Shape & mesh (rectangle / four-sided / free outline, mesh mode, grading, exact hole mesh,
+  element order, cutouts and notches table), Supports (presets, constraint table, Add edge / Add point / Duplicate / Delete),
+  Loads (pressure, point loads, patch and edge line loads), Solve (Static, Natural frequencies, Buckling, Transient with its five
+  inputs laid out in one visible row: fixes the W2a layout bug; Convergence study; folded Advanced: transverse-shear rule, plate theory,
+  large deflection with steps, imperfection, finite strain, stabilisation, notched-strength and contact inputs). A preview axes beside
+  the tabs (port of ppPreview: outline, cutouts, constraints, loads), no clicks yet.
+- Pure functions (gui/): modelPlateInput(m) -> P (port of buildPlateInput, readGeometry / readSupports / readLoads / readAnalysis,
+  gridMeshAdvice, generalMeshSetup; no S.adapt cache: the error-target mesh is rebuilt on each solve, deterministic, so the text
+  is the same), modelPlateSolve(m,kind) -> pr (Res, Rec, linearity, first-ply load, linear comparison; port of solvePlate /
+  runModal / runBuckling / runTransient / runConvergence), modelPlateText(m,pr) -> lines (port of showPlateText and the pt*
+  functions, showEigenText, convText). One status line (the old second plate status merges into it).
+- Results > Plate: page list Report / Eigen modes table / Transient w(t) / Convergence table (the maps come in S4b).
+- Tests first (runGuiTestV3 GV32-GV45): page and tabs exist and write m.plate; transient inputs visible (the W2a bug);
+  TEXT IDENTITY of the plate text against the old GUI for about 15 scenarios, each one old model file loaded into both GUIs:
+  plain plate, V-notch exact mesh, hole exact mesh, sandwich, four-sided plate, free outline (MITC3), Auto scenario, Auto error
+  target, natural frequencies, buckling, transient, large deflection with imperfection and finite strain, option 7, RZT, convergence;
+  the five refusals of W1 (G149-G153) on the status line in red; modelPlateInput pure (twice isequaln).
+- Estimate: one session.
+
+S4b  Results > Plate viewer (user, 2026-12-02: ask for the graphical bug the user found before planning S4b in detail)
+- 2-D field map with the field list and click tools off, 3-D view (field height map, real thickness with ply / field colouring,
+  section cut, true deformed, view presets), path plot, node / element query, worst-element list, eigen mode view, animation (Play,
+  Stop, Export GIF / MP4). Ports of the drawing functions (pp*, drawSolid, drawTrueDeformed, heightMapZ, playAnim ...).
+- Tests: ports of G23-G36, G109, G112, G138, G139 (drawn objects, frame counts, GIF size) plus query text identity.
+- Estimate: one session.
+
+S4c  Click-to-place and the rest
+- Clicks on the preview: place / delete point constraints and point loads, outline vertices (add, move by drag, New outline),
+  snapping to mesh nodes; presets that depend on the mesh. Tests: ports of G90, G114, G121, G122, G133-G135.
+- Estimate: half a session.
+
+Levers as before (complexity <= 9, dryer: only old GUI <-> port pairs, which S8 removes; pkgtool; runAll(true)); docs and one
+commit per part. The old GUI and runGuiTest stay unchanged (S8 ports the rest of the G rows).
+Papers: none needed (no new physics; every number comes from the same solver calls).
+
+## S4a outcome (2026-12-02)
+Built as planned, with these points:
+- Model: m.plate = the old model file's plate part word for word (plateDefault: the old start-up plate) plus nlin and nmodes,
+  which old files do not keep; m.res.plate = the last plate analysis, m.res.plateCv = the last convergence study. A plate result
+  is kept after a laminate change while its stiffness signature is unchanged (stresses, failure and first-ply load recomputed:
+  port of plateAfterAnalysis, gui/private/plateKeep). gui/modelImportOld reads the plate part of an old model file (S7 extends it).
+- Pure functions (gui/): modelPlateInput, modelPlateSolve ('static', 'transient', 'modal', 'buckle', 'convergence'),
+  modelPlateText; about 60 small private files (readers, mesh setup, pt* text blocks, status, preview, tabs). The input controls of
+  steps 2 and 3 share one table (guiFields, now with '#k' vector elements, modelField) and one modelEdit / modelView.
+- Page 3 has the analysis list (Laminate options / Plate / Studies / Layup optimisation); Analysis > Plate has the four tabs and
+  the preview; the transient inputs sit in one visible row (W2a bug fixed); Results > Laminate / Plate has four plate pages
+  (report, mode table, transient w(t), convergence table; no extra convergence window). A solve switches to its result page.
+- Deviations: the worst-element list uses the old default shown field (failure index) until S4b adds the field list; the
+  error-target mesh is rebuilt at every solve (the old GUI cached it); a convergence-study error keeps the old wording
+  ('Convergence study: ...'); G152 (large-deflection transient on inclined edges) is not among the identity scenarios.
+- Name clash found by pkgtool: plate/private/plateLoads exists, so the reader is gui/private/plateInLoads.
+- Tests: GV32-GV45 written first (RED: no analysis list, no plate solve button). The identity harness (one old model file per
+  scenario, loaded into both windows) first passed vacuously in six scenarios (both GUIs refused identically: scenario inputs
+  leaked from one scenario to the next, rectangle supports on the free outline, too large a load for large deflection); a strict
+  outcome check (each scenario must solve, each refusal scenario must refuse) found them, and the harness now starts every
+  scenario from a base with the pristine plate part. Final: GV32-GV45 14 of 14, plate text and status identical to the old GUI
+  in 19 scenarios, 15 that solve and 4 refusals (solve times masked).
+- Levers: complexity <= 9 (plateMeshText, plateSync, plateElemField, plPrevCons split); dryer 23 pairs, all old GUI <-> port
+  (removed in S8); pkgtool ALL CHECKS PASSED, MODULES regenerated.
+- Next: S4b (ask the user for the graphical bug first), then S4c.

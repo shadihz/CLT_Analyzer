@@ -91,6 +91,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 
 | function | visibility | signature | purpose |
 |---|---|---|---|
+| `anaLaminate` | private | `anaLaminate(fig,parent)` | ANALAMINATE  Analysis > Laminate options (plan W2b S3): failure criterion, Tsai-Wu F12*, in-situ strengths, nonlinear in-plane |
 | `checkFail` | private | `checkFail(F)` | CHECKFAIL  failure settings must be physical: |F12*| < 1 and the mechanism scenario parameters (old GUI readFail, checkScenario). |
 | `checkMatRanges` | public | `checkMatRanges(Mt)` |  |
 | `critNames` | private | `c = critNames()` | CRITNAMES  names of the ply failure criteria 1-7 as the GUI shows them. |
@@ -103,11 +104,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `goStep` | private | `goStep(fig,k)` | GOSTEP  show workflow step k: its page, the step button marked (bold, tinted) and the Next button's text. |
 | `guardRun` | private | `guardRun(fig,fn,args)` | GUARDRUN  run fn(args{:}); an error is shown on the status line (red, 'Warning: <message>') instead of reaching the command window. |
 | `guarded` | private | `cb = guarded(fig,fn)` | GUARDED  callback that runs fn() through guardRun: any error ends on the status line of fig (plan W2b: the central guard). |
-| `guiFields` | private | `F = guiFields()` | GUIFIELDS  the input controls of steps 2 and 3 and their model fields (dotted paths; one place for modelView and modelEdit). |
+| `guiFields` | private | `F = guiFields()` | GUIFIELDS  the input controls of steps 2 and 3 and their model fields (dotted paths, '#k' = element k of a vector; one place |
 | `guiMaterialLibrary` | private | `lib = guiMaterialLibrary(fig)` | GUIMATERIALLIBRARY  the material library window of the workflow GUI (plan W2b decision 2): search, the scopes In project / |
+| `guiPlate` | private | `guiPlate(fig,parent)` | GUIPLATE  Analysis > Plate (plan W2b S4a, design board 3): four tabs Shape & mesh / Supports / Loads / Solve on the left, the |
 | `guiResultsLaminate` | private | `guiResultsLaminate(fig,parent)` | GUIRESULTSLAMINATE  step 4 Results > Laminate: a page list (ply strains & stresses, failure, stiffness vs direction, |
 | `guiShell` | public | `fig = guiShell()` | GUISHELL  the workflow GUI (plan W2b): menus, workflow column 1 Material & layup / 2 Loads & environment / 3 Analysis / |
-| `guiStepAnalysis` | private | `guiStepAnalysis(fig,parent)` | GUISTEPANALYSIS  step 3 Analysis > Laminate options (plan W2b S3): failure criterion, Tsai-Wu F12*, in-situ strengths, nonlinear |
+| `guiStepAnalysis` | private | `guiStepAnalysis(fig,parent)` | GUISTEPANALYSIS  step 3 Analysis: a list of the analyses (Laminate options, Plate, Studies, Optimise) and one panel per entry |
 | `guiStepLayup` | private | `guiStepLayup(fig,parent)` | GUISTEPLAYUP  step 1 Material & layup: project materials as compact cards (Materials... opens the library window), laminate |
 | `guiStepLoads` | private | `guiStepLoads(fig,parent)` | GUISTEPLOADS  step 2 Loads & environment: laminate loads N, M; environment (on/off, service T, cure T, moisture) with a folded |
 | `lamApplied` | private | `lamApplied(ax,R)` | LAMAPPLIED  the applied (Nx, Ny) as a star, axis lines, equal axes and grid of an envelope plot. |
@@ -166,14 +168,100 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `mechAdvancedBlock` | private | `mechAdvancedBlock(fig,o)` | MECHADVANCEDBLOCK  the folded block of Analysis > Laminate options (row 5 of o, height 0 until unfolded): the seven failure |
 | `mechOptions` | private | `op = mechOptions()` | MECHOPTIONS  the criterion choices of the seven failure mechanisms (order of mechNames; values = F.mech.crit). |
 | `modelAddLibrary` | public | `[m,added,skipped] = modelAddLibrary(m,names)` | MODELADDLIBRARY  add library materials (by name) to the project materials; names already in the project are skipped. |
-| `modelEdit` | private | `modelEdit(fig,tag)` | MODELEDIT  an input control of step 2 or 3 (Tag) into the model (guiFields; loads and mechanism switches by number), then analyse. |
+| `modelEdit` | private | `modelEdit(fig,tag)` | MODELEDIT  an input control of step 2 or 3 (Tag) into the model (guiFields; loads and mechanism switches by number); then the |
 | `modelExample` | public | `m = modelExample(m,k)` | MODELEXAMPLE  model with example preset k of exampleLibrary: its materials are added to the project (kept if already there), |
+| `modelField` | private | `out = modelField(m,path,v)` | MODELFIELD  read (two arguments) or write (three: returns the model) a model field by a guiFields path: dotted names, '#k' = |
+| `modelImportOld` | public | `m = modelImportOld(m,in)` | MODELIMPORTOLD  the plate part of an old-GUI model file (m.inputs = in: in.plate, constraints, pointLoads, distLoads, cutouts, |
 | `modelLaminate` | public | `[R,L,M,H,F] = modelLaminate(m)` | MODELLAMINATE  laminate analysis of a GUI model; reads only the model (plan W2b: replaces the old GUI's readInputs / readEnv / |
 | `modelNew` | public | `m = modelNew()` | MODELNEW  default model of the workflow GUI (plan W2b): the start-up state of the old GUI (T300 and E-glass, example 1, |
+| `modelPlateInput` | public | `[P,mi] = modelPlateInput(m)` | MODELPLATEINPUT  plate-solver input of a GUI model; reads only the model and its current laminate results m.res (plan W2b S4a: |
+| `modelPlateSolve` | public | `pr = modelPlateSolve(m,kind)` | MODELPLATESOLVE  plate analysis of a GUI model: kind 'static', 'transient', 'modal', 'buckle' or 'convergence' (plan W2b S4a: |
+| `modelPlateText` | public | `[o,nBad] = modelPlateText(m,pr,cvLast,view)` | MODELPLATETEXT  report lines of a plate analysis pr (modelPlateSolve) of model m (plan W2b S4a: port of the old GUI's |
 | `modelReport` | public | `txt = modelReport(m,R,L,M)` | MODELREPORT  laminate report lines of a GUI model and its analysis (buildReport with the source of each imported material and, |
 | `modelView` | private | `modelView(fig)` | MODELVIEW  the input controls of steps 2 and 3 from the model (e.g. after Load example or a refused edit); the environment |
 | `newAxes` | private | `ax = newAxes(parent,tag,row,col)` | NEWAXES  uiaxes with a Tag, placed in a grid cell, title left-aligned and not larger than the labels (the axes toolbar |
+| `notchEdge` | private | `ed = notchEdge(shape)` | NOTCHEDGE  edge code of plateNotchOutline for a cutout shape name: 1 bottom, 2 right, 3 top, 4 left, 0 nearest, -k outline edge k |
 | `numList` | public | `v = numList(s,what)` | NUMLIST  positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated (old GUI numList) |
+| `plBtns` | private | `plBtns(fig,g,spec)` | PLBTNS  a row of plate buttons in a new grid inside g; spec rows: text, Tag, plateAction name. |
+| `plCtl` | private | `h = plCtl(fig,g,label,tag,kind,arg)` | PLCTL  one labelled input of the plate tabs in grid g (label, then the control in the next cell); kind 'num' (arg = limits), |
+| `plPrevCons` | private | `plPrevCons(ax,p,sel)` | PLPREVCONS  supports of the preview: point markers (fixed square, w-only triangle, free circle, other diamond) or lines, the |
+| `plPrevCuts` | private | `plPrevCuts(ax,p)` | PLPREVCUTS  cutouts of the preview (removed regions): rectangles, V-notches, circles; a notch that does not fit shows its message |
+| `plPrevDist` | private | `plPrevDist(ax,p)` | PLPREVDIST  distributed loads of the preview: edge line loads as thick lines, patches as shaded rectangles, with labels (old GUI |
+| `plPrevMarker` | private | `mk = plPrevMarker(fl)` | PLPREVMARKER  marker of a point support: fixed square, w-only triangle, free circle, other diamond (old GUI ppMarker). |
+| `plPrevMesh` | private | `plPrevMesh(ax,p)` | PLPREVMESH  mesh lines of the preview: triangle mesh of the free outline, mesh of the four-sided plate, or the grid lines |
+| `plTable` | private | `t = plTable(fig,g,tag,cols,fmt,widths)` | PLTABLE  an editable plate table (Tag) in grid g: edits go to plateTableEdit (through the guard), the selected rows to appdata |
+| `plateActC` | private | `dc = plateActC(p,act,k,sel)` | PLATEACTC  constraint table after a supports button: preset k, clear, add edge (left, simply supported), add point (centre, |
+| `plateActCut` | private | `dcu = plateActCut(p,act,k,sel)` | PLATEACTCUT  cutout table after a cutout button: add a rectangle or a circular hole, delete the selected rows, or cutout preset k |
+| `plateActLoad` | private | `p = plateActLoad(p,act,selP,selQ)` | PLATEACTLOAD  load tables after a loads button: add a point load (centre, Fz = 100 N), a pressure patch, an edge line load (right |
+| `plateActVertex` | private | `d = plateActVertex(d,act)` | PLATEACTVERTEX  free-outline vertices: add one midway on the closing edge (no zero-length edge) or delete the last (at least |
+| `plateAction` | private | `plateAction(fig,act)` | PLATEACTION  the buttons of the plate tabs: supports (preset, clear, add edge / point, duplicate, delete), cutouts and outline |
+| `plateAdvBlock` | private | `plateAdvBlock(fig,g)` | PLATEADVBLOCK  the folded block of tab Solve (row 8 of g, height 0 until unfolded): transverse-shear rule, plate theory, |
+| `plateCRow` | private | `row = plateCRow(p,type,region,xy,ori)` | PLATECROW  one constraint table row {on, type, region, x1 y1 x2 y2, u v w bx by} with the DOF flags of the type on an edge of |
+| `plateChanged` | private | `plateChanged(fig,m,tag)` | PLATECHANGED  a plate input changed (control or table tag): inputs made consistent (plateSync), the plate result dropped, the |
+| `plateConvQty` | private | `o = plateConvQty(cv,k)` | PLATECONVQTY  report lines of quantity k of a convergence study: values, Richardson estimate, verdict (old GUI convText loop). |
+| `plateConvTable` | private | `d = plateConvTable(cv)` | PLATECONVTABLE  rows of the convergence table: quantity, the three values, observed order, extrapolated value, estimated error of |
+| `plateConvText` | private | `o = plateConvText(cv)` | PLATECONVTEXT  report lines of the mesh convergence study (old GUI convText). |
+| `plateCorners` | private | `C = plateCorners(p)` | PLATECORNERS  corners of the four-sided outline [x y] (corner 1 at the origin, counter-clockwise; old GUI quadCorners). |
+| `plateCuts` | private | `cut = plateCuts(p)` | PLATECUTS  the switched-on cutout rows as plate-input rows: [1 x1 y1 x2 y2 0] rectangle, [2 xc yc r 0 0] circle, |
+| `plateDefault` | private | `p = plateDefault()` | PLATEDEFAULT  the plate of a new model = the old GUI's start-up plate (300 x 200 mm, 24 x 16 elements, 0.001 MPa, all edges |
+| `plateEdgeXY` | private | `xy = plateEdgeXY(p,ri)` | PLATEEDGEXY  end points [x1 y1 x2 y2] of plate edge ri (1 left, 2 right, 3 bottom, 4 top); the four-sided plate uses its corners |
+| `plateEditC` | private | `dc = plateEditC(p,r,c)` | PLATEEDITC  constraint row r after an edit of column c: a region sets the edge coordinates, coordinates set the region, type or |
+| `plateEditCut` | private | `dcu = plateEditCut(p,ev)` | PLATEEDITCUT  a cutout whose shape becomes a V-notch on an edge is placed on that edge: the same depth when it already was a |
+| `plateEigen` | private | `pr = plateEigen(pr,m)` | PLATEEIGEN  natural frequencies or linear buckling of the plate (old GUI runModal, runBuckling); pr.eig: kind, X, Y, W, titles, |
+| `plateEigenText` | private | `o = plateEigenText(m,pr)` | PLATEEIGENTEXT  report lines of natural frequencies or buckling (old GUI showEigenText). |
+| `plateElemField` | private | `v = plateElemField(Res,Rec,code,k,sf)` | PLATEELEMFIELD  element field of the plate result by the field code of the Show list (6-30): recovered resultants, ply stresses |
+| `plateGeneralMesh` | private | `[P,mi] = plateGeneralMesh(P,p,mi)` | PLATEGENERALMESH  scenario rules (X62) or the error-target mesh (roadmap X7 / X53) on the general meshes (old GUI |
+| `plateGeometry` | private | `g = plateGeometry(p)` | PLATEGEOMETRY  plate size, mesh, grading, cutouts, exact hole mesh, four-sided plate, free outline of the plate inputs p |
+| `plateGridMesh` | private | `[P,mi] = plateGridMesh(P,p,mi)` | PLATEGRIDMESH  mesh advisor on the rectangular grid: node lines from the scenario, then refined to the error target (old GUI |
+| `plateHygroNM` | private | `NM = plateHygroNM(p,R)` | PLATEHYGRONM  hygrothermal resultants on the plate when "add hygrothermal load" is on and the environment is on (old GUI hygroNM). |
+| `plateIfField` | private | `v = plateIfField(Rec,code,E)` | PLATEIFFIELD  interlaminar field at the interface with the largest delamination index: txz, tyz, sz (codes 24-26), energy release |
+| `plateInLoads` | private | `l = plateInLoads(p,NM)` | PLATEINLOADS  pressure, point loads, patch and edge line loads of the plate inputs, hygrothermal resultants NM (old GUI readLoads). |
+| `plateKeep` | private | `m = plateKeep(m,old)` | PLATEKEEP  after a laminate analysis: keep the plate result of the old results old when the plate stiffness is unchanged |
+| `plateMatchEdge` | private | `ri = plateMatchEdge(p,xy)` | PLATEMATCHEDGE  region of a constraint segment: plate edge 1-4 when it coincides with one (four-sided plate: its corners), |
+| `plateMeshOutline` | private | `t = plateMeshOutline(p)` | PLATEMESHOUTLINE  mesh summary of the free outline (triangles from h), the four-sided plate or the mapped hole / notch mesh (old GUI |
+| `plateMeshSpecial` | private | `t = plateMeshSpecial(p)` | PLATEMESHSPECIAL  mesh summary of the auto modes, then of the free outline, the four-sided plate and the mapped hole / notch |
+| `plateMeshText` | private | `[t,warn] = plateMeshText(p)` | PLATEMESHTEXT  one-line mesh summary of the plate inputs: element count, DOF, element sizes, aspect ratio; the auto modes, free |
+| `plateOrient` | private | `o = plateOrient(p,xy)` | PLATEORIENT  edge orientation for the support flags; inclined edges of a four-sided plate or free outline use the edge frame |
+| `plateOutline` | private | `C = plateOutline(p)` | PLATEOUTLINE  vertices [x y] of the free outline; a negative or missing coordinate is an error (the plate lies in x, y >= 0; |
+| `plateOutlineAB` | private | `p = plateOutlineAB(p)` | PLATEOUTLINEAB  a, b = the bounding box while the four-sided plate or the free outline is on (the exact mesh is then off); the |
+| `platePreset` | private | `dc = platePreset(p,k)` | PLATEPRESET  constraint table of support preset k (plateTypes().presets; old GUI applyPreset). |
+| `platePreview` | private | `platePreview(fig)` | PLATEPREVIEW  the model preview of Analysis > Plate: mesh lines, outline, cutouts, distributed loads, supports (selected rows |
+| `plateResultsView` | private | `nBad = plateResultsView(fig)` | PLATERESULTSVIEW  Results > Plate from m.res.plate: report text, mode table, transient w(t), convergence table; nBad = result types |
+| `plateRunMesh` | private | `Res = plateRunMesh(P)` | PLATERUNMESH  the solver of the chosen mesh: free outline, four-sided plate, exact hole / notch mesh, rectangular grid (old GUI |
+| `plateSecantField` | private | `v = plateSecantField(Res,k,E)` | PLATESECANTFIELD  shear secant ratio G12s/G12 of layer k (k = 0: smallest over the layers); 1 for a linear result, NaN in removed |
+| `plateSel` | private | `r = plateSel(fig,tag)` | PLATESEL  selected row numbers of plate table tag ([] when none; set by the tables' CellSelectionCallback). |
+| `plateShapeBlocks` | private | `plateShapeBlocks(fig,g)` | PLATESHAPEBLOCKS  the outline blocks of tab Shape & mesh (rows 6-11 of g): exact hole / notch mesh, four-sided plate, free |
+| `plateShearK` | private | `k = plateShearK(p)` | PLATESHEARK  transverse-shear rule of the plate for shearStiffness: 5/6, 'equilibrium' or 'abaqus' (old GUI shearK). |
+| `plateSig` | private | `sg = plateSig(m,P)` | PLATESIG  what a plate result depends on in the laminate: ABD, hygrothermal resultants, transverse-shear stiffness and the shear |
+| `plateSolveCb` | private | `plateSolveCb(fig,kind)` | PLATESOLVECB  a Solve button of Analysis > Plate: the analysis (modelPlateSolve), its result into m.res.plate (a convergence study |
+| `plateSolverOpts` | private | `an = plateSolverOpts(p,R,L)` | PLATESOLVEROPTS  stabilisation, large deflection, plate theory of the plate inputs (old GUI readAnalysis). |
+| `plateStatic` | private | `pr = plateStatic(pr,m)` | PLATESTATIC  static or transient plate solve, recovery, linearity check (large deflection: against the linear solution) and the |
+| `plateStatus` | private | `[t,kind] = plateStatus(pr,nBad)` | PLATESTATUS  status line after a plate analysis and its colour kind for setStatus (old GUI plStatus texts of solvePlate, |
+| `plateSupports` | private | `s = plateSupports(p)` | PLATESUPPORTS  constraint table -> constraint segments with DOF flags; on the four-sided plate and the free outline an inclined |
+| `plateSync` | private | `p = plateSync(p,tag)` | PLATESYNC  keep the plate inputs consistent after an edit of control tag (old GUI onTriToggle, onGeoChange, syncEdgeConstraints): |
+| `plateSyncEdges` | private | `dc = plateSyncEdges(p)` | PLATESYNCEDGES  edge constraint rows follow the plate edges: coordinates, and the DOF flags in the edge frame unless the row is |
+| `plateTabLoads` | private | `plateTabLoads(fig,tab)` | PLATETABLOADS  tab Loads: pressure, hygrothermal load, contact width (sandwich), point loads, patch and edge line loads (the old |
+| `plateTabShape` | private | `plateTabShape(fig,tab)` | PLATETABSHAPE  tab Shape & mesh: plate size, mesh and grading, mesh mode, cutouts and notches, exact hole / notch mesh, |
+| `plateTabSolve` | private | `plateTabSolve(fig,tab)` | PLATETABSOLVE  tab Solve: static, natural frequencies and buckling (modes), convergence study, transient response with its five |
+| `plateTabSupports` | private | `plateTabSupports(fig,tab)` | PLATETABSUPPORTS  tab Supports: presets, constraint table (type, region, segment, DOF flags), Add edge / Add point / Duplicate / |
+| `plateTableEdit` | private | `plateTableEdit(fig,tag,ev)` | PLATETABLEEDIT  an edited cell of a plate table (Tag) into the model: constraint rows keep region, coordinates and DOF flags |
+| `plateTables` | private | `f = plateTables(tag)` | PLATETABLES  the m.plate field of a plate table (Tag); with no argument the list {tag, field}. |
+| `plateTypes` | private | `T = plateTypes()` | PLATETYPES  the fixed lists of the plate inputs (as in the old GUI): constraint types and regions, support presets, cutout |
+| `plateView` | private | `plateView(fig)` | PLATEVIEW  Analysis > Plate from the model: controls, tables, preview, mesh summary (with the old GUI's enable rules), and |
+| `ptAccuracy` | private | `o = ptAccuracy(c,Res,Rec,ie,id)` | PTACCURACY  accuracy report (roadmap A6) at the maximum failure and delamination indices; a convergence study of the same plate |
+| `ptFailMax` | private | `[o,fm,ie,sm,is] = ptFailMax(c,Rec)` | PTFAILMAX  failure check header: largest failure index and smallest strength ratio (old GUI ptFailMax). |
+| `ptFailWarn` | private | `o = ptFailWarn(c,fm)` | PTFAILWARN  the laminate fails below the applied load: the full-load picture is hypothetical (old GUI ptFailWarn). |
+| `ptFirstPly` | private | `o = ptFirstPly(c,Res,Rec,sm,is)` | PTFIRSTPLY  first-ply failure load: from the load history (nonlinear response) or the strength ratio (old GUI ptFirstPly). |
+| `ptGridHeader` | private | `o = ptGridHeader(c,Res)` | PTGRIDHEADER  model line of a rectangular-grid result: mesh advisor and adaptive refinement (old GUI ptGridHeader). |
+| `ptLarge` | private | `o = ptLarge(c,Res)` | PTLARGE  large-deflection block: steps, iterations, deflection against the linear solution, load-deflection points, imperfection |
+| `ptNotchEvidence` | private | `[o,nBad] = ptNotchEvidence(c,Res,Rec)` | PTNOTCHEVIDENCE  notched strength (one circular hole, Whitney-Nuismer) and the trust notes of resultEvidence; nBad = result types |
+| `ptQuadHeader` | private | `o = ptQuadHeader(c,Res,Rec)` | PTQUADHEADER  model line of a general-mesh result, the largest tangential resultant at the hole / notch edge, the mesh advisor or |
+| `ptQuadModel` | private | `o = ptQuadModel(Res)` | PTQUADMODEL  model line of a general-mesh result: V-notch, free outline, four-sided plate or circular hole (old GUI quadModelLine). |
+| `ptReactions` | private | `o = ptReactions(Res)` | PTREACTIONS  support reactions, load and reaction sums, spring forces, equilibrium error, solver warnings (old GUI ptReactions). |
+| `ptResponse` | private | `o = ptResponse(c,Res)` | PTRESPONSE  transient block, constrained DOFs, displacements, large-deflection or linearity note (old GUI ptResponse). |
+| `ptSandwich` | private | `o = ptSandwich(c,Rec)` | PTSANDWICH  sandwich failure modes of the plate (elastic estimates, worst element; old GUI ptSandwich). |
+| `ptSecant` | private | `o = ptSecant(Res)` | PTSECANT  nonlinear in-plane shear (option 7): load steps, passes, smallest secant ratio and where (old GUI ptSecant). |
+| `ptWorst` | private | `[o,id] = ptWorst(c,Res,Rec,ie)` | PTWORST  strain report, worst elements of the shown field, failed count, mechanism, delamination and energy release rate (old GUI |
 | `refreshLaminate` | private | `refreshLaminate(fig)` | REFRESHLAMINATE  analyse the model on the figure and redraw step 1 and Results > Laminate ("updates as you type"). |
 | `resultsPages` | private | `resultsPages(fig,pg)` | RESULTSPAGES  the controls of the six Results > Laminate pages pg (tables, axes, view choices; all found by Tag). |
 | `resultsShow` | private | `resultsShow(fig)` | RESULTSSHOW  show the Results > Laminate page chosen in the page list; the free-edge page computes on opening. |
@@ -181,6 +269,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `scaleText` | private | `scaleText(fig,sc)` | SCALETEXT  scale all text of the window by sc relative to the size each component was created with (View > Text size). |
 | `setStatus` | private | `setStatus(fig,msg,kind)` | SETSTATUS  the one status line of the workflow GUI; kind 'ok' (green), 'warn' (orange), 'error' (red), 'info' (black). |
 | `shearFitPlot` | private | `shearFitPlot(dt,G,ro,nm)` | SHEARFITPLOT  window 'Shear law fit' (Tag shearFitFig): the data, the Ramberg-Osgood fit and the linear law (old GUI's fitShearGui). |
+| `shearLaws` | private | `ro = shearLaws(m,M)` | SHEARLAWS  Ramberg-Osgood [K n] per material when nonlinear in-plane shear (option 7) is on ([] when off); K = 0: linear (NaN row) |
 | `shearPoints` | public | `dt = shearPoints(unit,data)` | SHEARPOINTS  pasted shear curve of the Fit shear law dialog: gamma tau, or sx ex ey of a +-45 test; strains in % are converted. |
 | `shellMenus` | private | `shellMenus(fig)` | SHELLMENUS  File (Load example, Materials..., Close), View (Text size) and Help (About) menus of the workflow GUI. |
 | `shellNote` | private | `shellNote(parent,title,text)` | SHELLNOTE  a step page that holds only a heading and one explaining paragraph (steps not yet rebuilt). |

@@ -6,7 +6,6 @@ M.source = repmat({''},numel(M.name),1);
 for k = 1:numel(M.name)
     s = m.matStats.source(strcmp(m.matStats.material,M.name{k}) & ~cellfun(@isempty,m.matStats.source)); if ~isempty(s), M.source{k} = s{1}; end
 end
-ro = [];
-if m.nlShear, ro = [M.K12 M.n12]; ro(ro(:,1) <= 0,:) = NaN; end      % K = 0: linear (NaN row)
+ro = shearLaws(m,M);
 txt = splitlines(buildReport(R,L,M,ro));
 end

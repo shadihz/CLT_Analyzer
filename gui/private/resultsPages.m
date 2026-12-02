@@ -41,4 +41,11 @@ uilabel(c,'Text','Interface:');
 uidropdown(c,'Tag','v3FeIf','Items',{'(open this page)'},'ItemsData',0,'ValueChangedFcn',guarded(fig,@() lamFreeEdgeDraw(fig)));
 newAxes(g,'v3FeAx',2,1);
 uitextarea(g,'Tag','v3FeTxt','Editable','off','FontName','Consolas');
+g = uigridlayout(pg(8),[1 1]);
+uitextarea(g,'Tag','v3PlReport','Editable','off','FontName','Courier New','FontSize',11,'Value',{'Solve the plate (Analysis > Plate).'});
+g = uigridlayout(pg(9),[1 1]);
+uitable(g,'Tag','v3PlEigTab','ColumnName',{'Mode','Frequency [Hz] / load factor','Description'},'ColumnWidth',{60,190,'auto'});
+g = uigridlayout(pg(10),[1 1]); newAxes(g,'v3PlTrAx',1,1);
+g = uigridlayout(pg(11),[1 1]);
+uitable(g,'Tag','v3PlConvTab','ColumnName',{'Quantity','Mesh x1','Mesh x2','Mesh x4','Observed order','Extrapolated','Error of finest [%]','Verdict'});
 end

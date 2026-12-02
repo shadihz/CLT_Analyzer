@@ -76,7 +76,124 @@ rows(end+1,:) = envIdentityCheck();
 rows = [rows; failIdentityChecks()];
 rows = [rows; failUiChecks()];
 rows = [rows; freeEdgeChecks()];
+rows = [rows; plateInputChecks()];
+rows = [rows; plateIdentityChecks()];
 results = finish(rows,verbose);
+end
+
+function rows = plateInputChecks()
+% GV32, GV33, GV44, GV45: Analysis > Plate inputs, the pure plate input and the Results > Plate pages (plan W2b S4a)
+rows = cell(0,3); before = findall(0,'Type','figure'); CLT_Laminate_Analyzer('v3'); drawnow; fig = setdiff(findall(0,'Type','figure'),before);
+c2 = onCleanup(@() delete(fig)); tg = @(t) findall(fig,'Tag',t); %#ok<NASGU>
+if isempty(tg('v3AnaList')) || isempty(tg('v3PlA')), rows(end+1,:) = check('GV32 Analysis > Plate',false,'no analysis list or plate controls'); return; end
+push1(tg('v3Step3')); pickList(tg('v3AnaList'),2); drawnow; m = getappdata(fig,'model'); p = m.plate;
+tabs = findall(tg('v3PlTabs'),'Type','uitab'); tr = {'v3PlTrHist','v3PlTrTd','v3PlTrT','v3PlTrDt','v3PlTrZeta'}; vis = true;
+for k = 1:numel(tabs), if any(strcmp(tabs(k).Title,'Solve')), tabs(k).Parent.SelectedTab = tabs(k); end, end; drawnow;
+for k = 1:numel(tr), h = tg(tr{k}); vis = vis && ~isempty(h) && strcmp(h.Visible,'on') && all(h.Position(3:4) > 5); end
+ok = numel(tabs) == 4 && p.a == 300 && p.b == 200 && size(p.constraints,1) == 4 && vis && ~isempty(tg('v3PlPreview').Children);
+rows(end+1,:) = check('GV32 Analysis > Plate: four tabs, the old start-up plate (300 x 200, SSSS), the transient inputs visible (W2a bug), preview drawn',ok, ...
+    sprintf('%d tabs, a %g, b %g, %d constraints, transient visible %d',numel(tabs),p.a,p.b,size(p.constraints,1),vis));
+setEd(tg('v3PlA'),250); set(tg('v3PlPreset'),'Value',3); push1(tg('v3PlPresetApply')); push1(tg('v3PlAddPoint')); push1(tg('v3PlAddHole')); m = getappdata(fig,'model'); p = m.plate;
+ok = p.a == 250 && size(p.constraints,1) == 1 && strcmp(p.constraints{1,2},'Fixed (all DOF)') && size(p.pointLoads,1) == 1 && isequal(p.pointLoads{1,5},100) ...
+    && size(p.cutouts,1) == 1 && strcmp(p.cutouts{1,2},'Circle') && isequal(p.cutouts{1,3},125);
+rows(end+1,:) = check('GV33 plate inputs write m.plate: a, support preset (cantilever), Add point load, Add circular hole (old GUI defaults)',ok,sprintf('a %g, %d constraints, %d point loads, %d cutouts',p.a,size(p.constraints,1),size(p.pointLoads,1),size(p.cutouts,1)));
+setEd(tg('v3PlA'),300); set(tg('v3PlPreset'),'Value',1); push1(tg('v3PlPresetApply')); setappdata(fig,'model',setfield(getappdata(fig,'model'),'plate',setfield(setfield(getappdata(fig,'model').plate,'pointLoads',cell(0,7)),'cutouts',cell(0,6)))); %#ok<SFLD>
+m = getappdata(fig,'model'); [P1,i1] = modelPlateInput(m); [P2,i2] = modelPlateInput(m);
+push1(tg('v3PlSolve')); m = getappdata(fig,'model'); pr = m.res.plate;
+rows(end+1,:) = check('GV44 modelPlateInput is pure: twice the same input, equal to the input of the solved plate',isequaln(P1,P2) && isequaln(i1,i2) && isequaln(pr.P,P1),'model struct');
+ok = numel(tg('v3PlReport').Value) > 10; push1(tg('v3PlModal')); t = tg('v3PlEigTab'); ok = ok && ~isempty(t) && size(t.Data,1) == m.plate.nmodes;
+push1(tg('v3PlTransient')); ok = ok && numel(findall(tg('v3PlTrAx'),'Type','line')) >= 1;
+nC = numel(findall(0,'Type','figure','Name','Mesh convergence'));   % windows left by other tests do not count
+push1(tg('v3PlConv')); t = tg('v3PlConvTab'); ok = ok && ~isempty(t) && size(t.Data,1) >= 3 && numel(findall(0,'Type','figure','Name','Mesh convergence')) == nC;
+rows(end+1,:) = check('GV45 Results > Plate: report after Solve, mode table after Natural frequencies, w(t) after Transient, convergence table (no extra window)',ok,tg('v3Status').Text);
+end
+
+function rows = plateIdentityChecks()
+% GV34-GV43: plate text and status line of the new GUI against the old GUI, scenario by scenario; each scenario is an old model
+% file (plate part changed) loaded into both windows, then the same analysis is run in each. Solve times are masked.
+rows = cell(0,3); d = tempname; mkdir(d); w = warning('off','MATLAB:dispatcher:nameConflict'); addpath(d); warning(w);
+st = {'uiputfile','function [f,p] = uiputfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; ...
+    'uigetfile','function [f,p] = uigetfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; ...
+    'uialert','function uialert(varargin)\nend\n'; 'inputdlg','function a = inputdlg(varargin)\na = {''''};\nend\n'};
+for k = 1:4, fid = fopen(fullfile(d,[st{k,1} '.m']),'w'); fprintf(fid,st{k,2}); fclose(fid); end
+cS = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s'),@() rmappdata0('cltGuiTestFile')})); rehash path; %#ok<NASGU>
+[fig,f2,c2] = bothGuis(); %#ok<ASGLU>
+if isempty(findall(fig,'Tag','v3PlSolve')), rows(end+1,:) = check('GV34 plate text identity',false,'no plate solve button'); return; end
+P = @(varargin) struct(varargin{:}); nl0 = P('on',false,'steps',10,'imp',0,'green',false);
+hole = {true,'Circle',150,100,30,0}; notch = {true,'V-notch left',60,100,60,3}; ssw = @(xy) {true,'Pinned / soft SS (w only)','Segment / point',xy(1),xy(2),xy(3),xy(4),false,false,true,false,false};
+quadC = [ssw([0 0 300 0]); ssw([300 0 360 200]); ssw([360 200 60 200]); ssw([60 200 0 0])];
+triC = [ssw([0 0 300 0]); ssw([300 0 300 120]); ssw([300 120 180 200]); ssw([180 200 0 200]); ssw([0 200 0 0])];
+B = saveBase(f2,d); B0 = B;      % B0: the pristine plate part of every base
+cant = {true,'Fixed (all DOF)','Left edge (x=0)',0,0,0,200,true,true,true,true,true}; eLoad = {true,'Edge line load (q [N/mm])','Right',0,0,0,0,-10,0,0};
+b = {}; b = plateSame(fig,f2,d,B,'plain',@(in) in,nl0,'SOLVE PLATE','v3PlSolve',b);
+b = plateSame(fig,f2,d,B,'notch exact',@(in) setPl(setfield(in,'cutouts',notch),'map',[1 24 16 12 1.5]),nl0,'SOLVE PLATE','v3PlSolve',b); %#ok<SFLD>
+b = plateSame(fig,f2,d,B,'hole exact',@(in) setPl(setfield(in,'cutouts',hole),'map',[1 24 16 12 1.5]),nl0,'SOLVE PLATE','v3PlSolve',b); %#ok<SFLD>
+rows(end+1,:) = check('GV34 plate text identity: plain rectangle, V-notch and circular hole on the exact mesh',isempty(b),strjoin(b,'; '));
+mi = findall(fig,'Tag','v3Ex32'); mi.MenuSelectedFcn(mi,[]); dd = findall(f2,'Type','uidropdown'); ddEx = dd(arrayfun(@(x) any(strcmp(x.Items,'Load example...')),dd)); setEd(ddEx,32);
+B = saveBase(f2,d,B0);
+b = plateSame(fig,f2,d,B,'sandwich',@(in) in,nl0,'SOLVE PLATE','v3PlSolve',{});
+b = plateSame(fig,f2,d,B,'sandwich RZT',@(in) setPl(in,'theory','rzt'),nl0,'SOLVE PLATE','v3PlSolve',b);
+rows(end+1,:) = check('GV35 plate text identity: sandwich example (FSDT and RZT)',isempty(b),strjoin(b,'; '));
+mi = findall(fig,'Tag','v3Ex1'); mi.MenuSelectedFcn(mi,[]); setEd(ddEx,1); B = saveBase(f2,d,B0);
+b = plateSame(fig,f2,d,B,'four-sided',@(in) setfield(setPl(in,'quad',[1 300 0 360 200 60 200]),'constraints',quadC),nl0,'SOLVE PLATE','v3PlSolve',{}); %#ok<SFLD>
+b = plateSame(fig,f2,d,B,'free outline MITC3',@(in) setfield(setPl(in,'tri',[1 12 0]),'constraints',triC),nl0,'SOLVE PLATE','v3PlSolve',b);
+rows(end+1,:) = check('GV36 plate text identity: four-sided plate and free outline (MITC3)',isempty(b),strjoin(b,'; '));
+b = plateSame(fig,f2,d,B,'auto scenario',@(in) setPl(setfield(in,'cutouts',hole),'mesh','scenario'),nl0,'SOLVE PLATE','v3PlSolve',{}); %#ok<SFLD>
+b = plateSame(fig,f2,d,B,'auto error',@(in) setPl(setPl(in,'mesh','error'),'target',10),nl0,'SOLVE PLATE','v3PlSolve',b);
+rows(end+1,:) = check('GV37 plate text identity: Auto scenario (hole) and Auto error target',isempty(b),strjoin(b,'; '));
+b = plateSame(fig,f2,d,B,'frequencies',@(in) setfield(setPl(in,'tri',[1 12 1]),'constraints',triC),nl0,'Natural frequencies','v3PlModal',{});
+b = plateSame(fig,f2,d,B,'buckling',@(in) setfield(setfield(setPl(in,'p',0),'constraints',cant),'distLoads',eLoad),nl0,'Buckling load factor','v3PlBuckle',b); %#ok<SFLD>
+rows(end+1,:) = check('GV38 text identity: natural frequencies (free outline) and buckling (cantilever under edge compression)',isempty(b),strjoin(b,'; '));
+b = plateSame(fig,f2,d,B,'transient',@(in) setfield(in,'trans',P('hist','halfsine','td',0.005,'T',0,'dt',0,'zeta',2)),nl0,'Transient response','v3PlTransient',{}); %#ok<SFLD>
+rows(end+1,:) = check('GV39 plate text identity: transient response (half-sine pulse, 2 % damping)',isempty(b),strjoin(b,'; '));
+b = plateSame(fig,f2,d,B,'large deflection',@(in) setPl(in,'p',0.002),P('on',true,'steps',10,'imp',0,'green',true),'SOLVE PLATE','v3PlSolve',{});
+rows(end+1,:) = check('GV40 plate text identity: large deflection with finite membrane strain (10 load steps)',isempty(b),strjoin(b,'; '));
+tb = findall(f2,'Type','uitable'); tM = tb(arrayfun(@(x) size(x.Data,2) == 30 && strcmp(x.ColumnName{1},'Name'),tb)); tM.Data(1,25:26) = {100,5};
+m = getappdata(fig,'model'); sch = materialSchema(); j = @(p) find(strcmp({sch.prop},p)) + 1; m.mats(1,[j('K12') j('n12')]) = {100,5}; setappdata(fig,'model',m);
+setBox(findall(f2,'Tag','nlShear'),true); setBox(findall(fig,'Tag','v3NlShear'),true); B = saveBase(f2,d,B0);
+b = plateSame(fig,f2,d,B,'option 7',@(in) in,nl0,'SOLVE PLATE','v3PlSolve',{});
+rows(end+1,:) = check('GV41 plate text identity: nonlinear in-plane shear (option 7)',isempty(b),strjoin(b,'; '));
+b = plateSame(fig,f2,d,B,'option 7 transient',@(in) in,nl0,'Transient response','v3PlTransient',{});
+setBox(findall(f2,'Tag','nlShear'),false); setBox(findall(fig,'Tag','v3NlShear'),false); B = saveBase(f2,d,B0);
+b = plateSame(fig,f2,d,B,'imperfection without compression',@(in) in,P('on',true,'steps',5,'imp',1,'green',false),'SOLVE PLATE','v3PlSolve',b);
+b = plateSame(fig,f2,d,B,'buckling without in-plane loads',@(in) in,nl0,'Buckling load factor','v3PlBuckle',b);
+b = plateSame(fig,f2,d,B,'imperfection with transient',@(in) in,P('on',true,'steps',5,'imp',1,'green',false),'Transient response','v3PlTransient',b);
+rows(end+1,:) = check('GV43 refusals (W1 rows G149-G151, G153) reach the one status line in red with the old GUI''s text',isempty(b),strjoin(b,'; '));
+b = plateSame(fig,f2,d,B,'convergence',@(in) in,nl0,'Convergence study: current mesh x1, x2, x4 (Richardson)','v3PlConv',{});
+delete(findall(0,'Type','figure','Name','Mesh convergence'));
+rows(end+1,:) = check('GV42 text identity: mesh convergence study (current mesh x1, x2, x4)',isempty(b),strjoin(b,'; '));
+end
+
+function in = setPl(in,f,v)
+in.plate.(f) = v;
+end
+
+function bad = plateSame(fig,f2,d,B,name,edit,nl,oldBtn,newTag,bad)
+% one scenario: old model file -> edit -> both windows; nl = large-deflection settings (not in old model files: set as controls)
+fm = fullfile(d,'scen.mat'); setappdata(0,'cltGuiTestFile',fm); M = B;   % every scenario starts from the base model B
+M.inputs = edit(M.inputs); saveModel(fm,M); pushText(f2,'Load model...');
+cb = findall(f2,'Type','uicheckbox'); cbNL = cb(startsWith({cb.Text},'large deflection (geometric')); setBox(cbNL,nl.on);
+eS = oldField(f2,'load steps:'); lS = findall(f2,'Type','uilabel','Text','load steps:'); eS = eS(arrayfun(@(e) e.Layout.Column == lS(1).Layout.Column + 1,eS)); setEd(eS,nl.steps); setEd(findall(f2,'Tag','nlImp'),nl.imp); setBox(findall(f2,'Tag','nlGreen'),nl.green);
+m = modelImportOld(getappdata(fig,'model'),M.inputs); m.plate.nlin = nl; setappdata(fig,'model',m);
+push1(findall(fig,'Tag','v3Step1')); tL = findall(fig,'Tag','v3Layers'); setLayers(fig,tL.Data);      % re-analyse the laminate with the new model
+pushText(f2,oldBtn); push1(findall(fig,'Tag',newTag));
+mask = @(s) regexprep(s,'\d+\.\d+ s\>','# s');
+a = mask(strjoin(cellstr(findall(f2,'Tag','plateText').Value),newline)); b = mask(strjoin(cellstr(findall(fig,'Tag','v3PlReport').Value),newline));
+lb = findall(f2,'Type','uilabel'); so = lb(startsWith({lb.Text},{'Solved','Warning:','Transient response:','modal analysis','buckle analysis','Convergence study'}));
+sn = mask(findall(fig,'Tag','v3Status').Text);
+if ~strcmp(a,b) && ~(~isempty(so) && startsWith(so(1).Text,'Warning:'))     % a refusal changes no report: compare the status only
+    la = splitlines(a); lb2 = splitlines(b); n = min(numel(la),numel(lb2)); j = find(~strcmp(la(1:n),lb2(1:n)),1); if isempty(j), j = n + 1; la{end+1} = '(end)'; lb2{end+1} = '(end)'; end
+    bad{end+1} = sprintf('%s: line %d old [%s] new [%s]',name,j,la{j},lb2{j});
+end
+refused = ~isempty(so) && startsWith(so(1).Text,'Warning:');            % a scenario must solve, a refusal scenario must be refused
+if refused ~= any(strcmp(name,{'option 7 transient','imperfection without compression','buckling without in-plane loads','imperfection with transient'}))
+    bad{end+1} = sprintf('%s: unexpected outcome [%s]',name,sn);
+end
+if isempty(so) || ~strcmp(mask(so(1).Text),sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,ternary(isempty(so),'',mask(so(1).Text)),sn); end
+end
+
+function pushText(f,txt)
+b = findall(f,'Type','uibutton','Text',txt); push1(b(1));
 end
 
 function [fig,f2,c2] = bothGuis()
@@ -370,4 +487,11 @@ end
 
 function row = check(name,ok,detail)
 row = {name,logical(ok),detail};
+end
+
+function B = saveBase(f2,d,B0)
+% the old GUI's current model as the base of the next scenarios (each scenario edits a copy of it); with B0 its plate part is
+% B0's (a scenario's plate edits must not reach the next scenario)
+fb = fullfile(d,'base.mat'); setappdata(0,'cltGuiTestFile',fb); pushText(f2,'Save model...'); B = loadModel(fb);
+if nargin > 2, for f = {'plate','constraints','pointLoads','distLoads','cutouts','trans'}, B.inputs.(f{1}) = B0.inputs.(f{1}); end, end
 end

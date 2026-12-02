@@ -18,4 +18,5 @@ dd.ItemsData = []; dd.Items = [{'All layers'}, arrayfun(@(q) sprintf('Layer %d (
 dd.Value = ternary(old <= n,old,0);
 lamLayupViews(fig);
 if strcmp(get(tg('v3Res7'),'Visible'),'on'), lamFreeEdge(fig); end   % free edge only while its page is open (about 1 s per run)
+plateResultsView(fig);                                               % a kept plate result: its text follows the new laminate
 end
