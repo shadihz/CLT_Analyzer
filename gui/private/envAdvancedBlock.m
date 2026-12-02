@@ -8,7 +8,7 @@ envRow(fig,uigridlayout(b,[2 3]),{'Top minus bottom T [K] (0 = uniform)','v3EnvD
 c = uigridlayout(b,[2 2]); c.RowHeight = {'fit','fit'}; c.Padding = [0 0 0 0];
 uilabel(c,'Text','Moisture through the thickness'); uilabel(c,'Text','Wet faces (the others sealed)');
 uidropdown(c,'Tag','v3EnvMoist','Items',{'uniform (moisture above)','diffusion (moisture above = initial)'},'ItemsData',{'uniform','diffusion'}, ...
-    'ValueChangedFcn',guarded(fig,@() loadsEdit(fig,'v3EnvMoist')));
-uidropdown(c,'Tag','v3EnvFaces','Items',{'both','top','bottom'},'ValueChangedFcn',guarded(fig,@() loadsEdit(fig,'v3EnvFaces')));
+    'ValueChangedFcn',guarded(fig,@() modelEdit(fig,'v3EnvMoist')));
+uidropdown(c,'Tag','v3EnvFaces','Items',{'both','top','bottom'},'ValueChangedFcn',guarded(fig,@() modelEdit(fig,'v3EnvFaces')));
 envBox(fig,b,'Degrade matrix-dominated properties (E2, G12, G13, G23, Yt, Yc, S) with T and M (Chamis, per-material Tg0)','v3EnvDeg');
 end

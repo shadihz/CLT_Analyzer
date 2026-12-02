@@ -828,7 +828,7 @@ applyScale();
             'Data, one point per line: gamma tau [MPa], or sx [MPa] ex ey of a [+-45]s tension test (ASTM D3518)'},'Fit shear law',[1 40; 1 40; 12 70],{num2str(r0f),'-',''});
         if isempty(aw), return; end
         try
-            rw_ = materialRow(aw{1}); dt_ = shearPoints(aw);
+            rw_ = materialRow(aw{1}); dt_ = shearPoints(aw{2},aw{3});
             G_ = tblM.Data{rw_,4}*1e3; [roF,inF] = fitShearLaw(dt_,G_);
         catch ME
             status.Text = ['Fit shear law: ' ME.message]; status.FontColor = [0.75 0 0]; return
@@ -848,14 +848,6 @@ applyScale();
     function rw_ = materialRow(s)
         % material row number typed in the shear-fit dialog, checked against the material table (fitShearGui)
         rw_ = str2double(s); if ~(rw_ >= 1 && rw_ <= size(tblM.Data,1) && rw_ == round(rw_)), error('Material row must be 1 to %d.',size(tblM.Data,1)); end
-    end
-
-    function dt_ = shearPoints(aw)
-        % pasted shear curve of the dialog: gamma tau, or sx ex ey of a +-45 test; strains in % are converted (fitShearGui)
-        ln_ = strtrim(splitlines(strjoin(cellstr(aw{3}),newline))); ln_ = ln_(~cellfun(@isempty,ln_));
-        dt_ = cellfun(@(x) str2double(regexp(x,'[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?','match')),ln_,'UniformOutput',false);
-        nc_ = cellfun(@numel,dt_); if isempty(nc_) || any(nc_ ~= nc_(1)) || ~ismember(nc_(1),[2 3]), error('Each line needs the same 2 (gamma tau) or 3 (sx ex ey) numbers.'); end
-        dt_ = vertcat(dt_{:}); if strcmp(strtrim(aw{2}),'%'), if nc_(1) == 2, dt_(:,1) = dt_(:,1)/100; else, dt_(:,2:3) = dt_(:,2:3)/100; end, end
     end
 
     function addMat()

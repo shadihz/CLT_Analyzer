@@ -3,7 +3,8 @@ function m = modelNew()
 % default loads, environment and failure settings).
 %   Fields: version, mats (material table in table units, materialSchema order after the name), layers (material / angle / t),
 %   loads (Nx Ny Nxy Mx My Mxy), env (environment inputs), matHyg (per-material k3 [W/mK], D3 [mm^2/s], Mm [% mass] by
-%   material name, 0 = not given), fail (failure settings), nlShear, matStats (imported statistics),
+%   material name, 0 = not given), fail (failure settings), nlShear, fe.b (free-edge strip half width / laminate thickness),
+%   matStats (imported statistics),
 %   res (results of the last successful analysis: R, L, M, H, F, report).
 % Module: gui (public)  |  used by: guiShell, validation
 lib = materialLibrary(); nm = matNames(); sch = materialSchema();
@@ -12,6 +13,6 @@ env = struct('on',false,'T',23,'Tsf',177,'Mc',0,'degrade',true,'insitu',false,'d
 st = table(cell(0,1),cell(0,1),zeros(0,1),zeros(0,1),zeros(0,1),cell(0,1),'VariableNames',{'material','property','mean','sd','n','source'});
 hy = table(cell(0,1),zeros(0,1),zeros(0,1),zeros(0,1),'VariableNames',{'name','k3','D3','Mm'});
 m = struct('version',3,'mats',{[row(nm.T300); row(nm.Egl)]},'layers',{cell(0,3)},'loads',[100;0;0;0;0;0],'env',env,'matHyg',hy, ...
-    'fail',defaultFail(),'nlShear',false,'matStats',st,'res',struct('R',[],'L',[],'M',[],'H',[],'F',[],'report',{{}}));
+    'fail',defaultFail(),'nlShear',false,'fe',struct('b',10),'matStats',st,'res',struct('R',[],'L',[],'M',[],'H',[],'F',[],'report',{{}}));
 m = modelExample(m,1);
 end

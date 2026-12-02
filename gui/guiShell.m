@@ -17,8 +17,7 @@ for k = 1:4
 end
 guiStepLayup(fig,pages(1));
 guiStepLoads(fig,pages(2));
-shellNote(pages(3),'3 Analysis',['The laminate analysis runs as you type (no Analyze button). Its options (failure criterion, mechanisms, ' ...
-    'free edge) come in slice S3; plate, studies and layup optimisation in S4-S6. Press Run to see the laminate results.']);
+guiStepAnalysis(fig,pages(3));
 guiResultsLaminate(fig,pages(4));
 bar = uigridlayout(root,[1 2]); bar.Layout.Row = 2; bar.Layout.Column = [1 2]; bar.ColumnWidth = {'1x',170}; bar.Padding = [12 6 12 6];
 st = uilabel(bar,'Text','Ready','Tag','v3Status','WordWrap','on'); setappdata(fig,'statusLabel',st);

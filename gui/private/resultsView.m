@@ -17,4 +17,5 @@ dd = tg('v3LaySel'); n = numel(r.L.t); old = dd.Value;
 dd.ItemsData = []; dd.Items = [{'All layers'}, arrayfun(@(q) sprintf('Layer %d (%g%s)',q,r.L.th(q),char(176)),1:n,'UniformOutput',false)]; dd.ItemsData = 0:n;
 dd.Value = ternary(old <= n,old,0);
 lamLayupViews(fig);
+if strcmp(get(tg('v3Res7'),'Visible'),'on'), lamFreeEdge(fig); end   % free edge only while its page is open (about 1 s per run)
 end

@@ -35,4 +35,10 @@ uilabel(c,'Text','Highlight layer:'); uidropdown(c,'Tag','v3LaySel','Items',{'Al
 newAxes(g,'v3Lay3D',[2 3],1); newAxes(g,'v3LayStack',2,2); newAxes(g,'v3LayTop',3,2);
 g = uigridlayout(pg(6),[1 1]);
 uitextarea(g,'Tag','v3Report','Editable','off','FontName','Courier New','FontSize',12);
+g = uigridlayout(pg(7),[3 1]); g.RowHeight = {28,'1x',190};
+c = uigridlayout(g,[1 2]); c.ColumnWidth = {'fit','1x'}; c.Padding = [0 0 0 0];
+uilabel(c,'Text','Interface:');
+uidropdown(c,'Tag','v3FeIf','Items',{'(open this page)'},'ItemsData',0,'ValueChangedFcn',guarded(fig,@() lamFreeEdgeDraw(fig)));
+newAxes(g,'v3FeAx',2,1);
+uitextarea(g,'Tag','v3FeTxt','Editable','off','FontName','Consolas');
 end

@@ -19,6 +19,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `fickSolve` | public | `S = fickSolve(t,D,Mm,rho,Mi,faces,times,nz)` | FICKSOLVE  transient moisture diffusion through the thickness of a laminate (Fick, one dimensional; roadmap E5 stage B). |
 | `fitShearLaw` | public | `[ro,info] = fitShearLaw(data,G,opt)` | FITSHEARLAW  Ramberg-Osgood in-plane shear law gamma = tau/G + (tau/K)^n from test data (roadmap E8). |
 | `freeEdge` | public | `F = freeEdge(M,L,Nx,H,opt)` | FREEEDGE  interlaminar stresses near the free edges of a laminate strip under an axial load (roadmap E6). |
+| `freeEdgeDelam` | public | `O = freeEdgeDelam(M,L,F,Ft)` | FREEEDGEDELAM  edge delamination onset of a laminate strip with the interface chosen from the free-edge stresses (roadmap X55). |
 | `gradientTemps` | private | `Tz = gradientTemps(H,M,L)` | GRADIENTTEMPS  interface temperatures (bottom to top) of a through-thickness gradient H.dTz: steady conduction through the plies |
 | `inSituEnv` | private | `[Me,mrow,info] = inSituEnv(Me,L,mrow,H)` | in-situ strengths (H.insitu, roadmap X56): every ply whose material has the in-situ flag (a unidirectional ply with measured GIc / |
 | `inSituStrength` | public | `O = inSituStrength(M,L,beta)` | INSITUSTRENGTH  transverse tensile and in-plane shear strength of each ply as it sits in the laminate (roadmap X1 stage B). |
@@ -93,17 +94,20 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `checkFail` | private | `checkFail(F)` | CHECKFAIL  failure settings must be physical: |F12*| < 1 and the mechanism scenario parameters (old GUI readFail, checkScenario). |
 | `checkMatRanges` | public | `checkMatRanges(Mt)` |  |
 | `critNames` | private | `c = critNames()` | CRITNAMES  names of the ply failure criteria 1-7 as the GUI shows them. |
-| `envAdvanced` | private | `envAdvanced(fig)` | ENVADVANCED  fold or unfold the Advanced block of step 2 (its grid row: 0 <-> 'fit'); the link shows the state. |
 | `envAdvancedBlock` | private | `envAdvancedBlock(fig,gE)` | ENVADVANCEDBLOCK  the folded block of step 2 (row 4 of gE, height 0 until unfolded): gradient, moisture through the thickness, |
-| `envBox` | private | `envBox(fig,g,text,tag)` | ENVBOX  a check box of step 2 that writes its model field (loadsFields) and re-analyses. |
+| `envBox` | private | `envBox(fig,g,text,tag)` | ENVBOX  a check box of step 2 that writes its model field (guiFields) and re-analyses. |
 | `envInfoText` | private | `s = envInfoText(r)` | ENVINFOTEXT  the environment info line of step 2 from the results r (R, L, M): dT, moisture and the lowest matrix-property |
-| `envRow` | private | `envRow(fig,g,spec)` | ENVROW  labels (row 1) and numeric fields (row 2) of a 2 x n grid g; spec rows: label, Tag, limits. Each field writes the model. |
+| `envRow` | private | `envRow(fig,g,spec)` | ENVROW  labels (row 1) and numeric fields (row 2) of a 2 x n grid g; spec rows: label, Tag, limits. Each field writes the model |
+| `feOnsetText` | private | `L = feOnsetText(O)` | FEONSETTEXT  report lines of the edge delamination onset (freeEdgeDelam result O; roadmap X55). Column vector of lines. |
+| `foldBlock` | private | `foldBlock(fig,blockTag,linkTag)` | FOLDBLOCK  fold or unfold a block (its grid row: 0 <-> 'fit'); the link-style button shows the state (triangle right / down). |
 | `goStep` | private | `goStep(fig,k)` | GOSTEP  show workflow step k: its page, the step button marked (bold, tinted) and the Next button's text. |
 | `guardRun` | private | `guardRun(fig,fn,args)` | GUARDRUN  run fn(args{:}); an error is shown on the status line (red, 'Warning: <message>') instead of reaching the command window. |
 | `guarded` | private | `cb = guarded(fig,fn)` | GUARDED  callback that runs fn() through guardRun: any error ends on the status line of fig (plan W2b: the central guard). |
+| `guiFields` | private | `F = guiFields()` | GUIFIELDS  the input controls of steps 2 and 3 and their model fields (dotted paths; one place for modelView and modelEdit). |
 | `guiMaterialLibrary` | private | `lib = guiMaterialLibrary(fig)` | GUIMATERIALLIBRARY  the material library window of the workflow GUI (plan W2b decision 2): search, the scopes In project / |
 | `guiResultsLaminate` | private | `guiResultsLaminate(fig,parent)` | GUIRESULTSLAMINATE  step 4 Results > Laminate: a page list (ply strains & stresses, failure, stiffness vs direction, |
 | `guiShell` | public | `fig = guiShell()` | GUISHELL  the workflow GUI (plan W2b): menus, workflow column 1 Material & layup / 2 Loads & environment / 3 Analysis / |
+| `guiStepAnalysis` | private | `guiStepAnalysis(fig,parent)` | GUISTEPANALYSIS  step 3 Analysis > Laminate options (plan W2b S3): failure criterion, Tsai-Wu F12*, in-situ strengths, nonlinear |
 | `guiStepLayup` | private | `guiStepLayup(fig,parent)` | GUISTEPLAYUP  step 1 Material & layup: project materials as compact cards (Materials... opens the library window), laminate |
 | `guiStepLoads` | private | `guiStepLoads(fig,parent)` | GUISTEPLOADS  step 2 Loads & environment: laminate loads N, M; environment (on/off, service T, cure T, moisture) with a folded |
 | `lamApplied` | private | `lamApplied(ax,R)` | LAMAPPLIED  the applied (Nx, Ny) as a star, axis lines, equal axes and grid of an envelope plot. |
@@ -113,6 +117,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `lamEnvironment` | private | `lamEnvironment(fig)` | LAMENVIRONMENT  Results > Laminate > Environment effects: hot/wet retention, uniaxial strength vs T, the selectable bottom-left |
 | `lamFailBar` | private | `lamFailBar(ax,R,n)` | LAMFAILBAR  failure index per ply for every criterion (bars), FI = 1 line. |
 | `lamFailTable` | private | `lamFailTable(tF,tM,R,L,F)` | LAMFAILTABLE  failure index and strength ratio of every ply for the seven criteria (failed plies red) and the mechanism indices. |
+| `lamFreeEdge` | private | `lamFreeEdge(fig)` | LAMFREEEDGE  Results > Laminate > Free edge: quasi-3-D strip under the applied Nx and the environment (freeEdge), the edge |
+| `lamFreeEdgeDraw` | private | `lamFreeEdgeDraw(fig)` | LAMFREEEDGEDRAW  plot and text of the free-edge page at the chosen interface (from m.res.fe); the report page gets the text too. |
+| `lamFreeEdgeText` | private | `L = lamFreeEdgeText(F,Ft,r,k,d)` | LAMFREEEDGETEXT  report lines of the free-edge model at interface k: averaged stresses, delamination onset by sz, ratios |
 | `lamHyg3` | private | `lamHyg3(fig)` | LAMHYG3  bottom-left environment plot: residual stress per ply, mechanism indices vs temperature or moisture, or the |
 | `lamHygList` | private | `v = lamHygList(T,names,prop,label,needed)` | LAMHYGLIST  one value of a per-material property (k3, D3 or Mm of table T = m.matHyg, 0 = not given) per project material, |
 | `lamInputs` | private | `[Mt,Lt] = lamInputs(dm,dl)` | LAMINPUTS  material and layer structs (struct units) from the model's material table dm and layer table dl (old GUI readInputs). |
@@ -148,28 +155,33 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `libRename` | private | `libRename(fig,lib)` | LIBRENAME  rename the selected project material (names unique and non-empty); its layers follow (old GUI onEditM). |
 | `libRows` | private | `[names,rows,src] = libRows(m,scope)` | LIBROWS  materials of a library scope: names, value rows (table units, materialSchema order after the name) and source notes. |
 | `libScope` | private | `libScope(fig,lib,scope)` | LIBSCOPE  switch the library list to 'project', 'library' or 'mine' (the scope button is shown bold). |
+| `libShearFit` | private | `libShearFit(fig,lib)` | LIBSHEARFIT  Fit shear law... of the library window: Ramberg-Osgood K, n of the selected project material from a pasted shear |
 | `loadExample` | private | `loadExample(fig,k)` | LOADEXAMPLE  File > Load example k: the preset into the model, then analyse (the old GUI's loadExample). |
-| `loadsEdit` | private | `loadsEdit(fig,tag)` | LOADSEDIT  a step 2 control (Tag) into the model (m.loads or the m.env field of loadsFields), then analyse. |
-| `loadsFields` | private | `F = loadsFields()` | LOADSFIELDS  the step 2 controls and their m.env fields (one place for loadsView and loadsEdit); loads are v3Load1-6 -> m.loads. |
-| `loadsView` | private | `loadsView(fig)` | LOADSVIEW  step 2 from the model (e.g. after Load example); the info line from the current results (kept while stale). |
 | `matBasisRow` | private | `[r,nb] = matBasisRow(r,nm0,nm,st,TB)` | MATBASISROW  strengths of one imported table row as B-basis: the document's value (TB), else normal from mean, SD, n |
 | `matImport` | private | `[m,msg,last] = matImport(m,useB)` | MATIMPORT  materials with mean, SD, n and source from a CSV file or an NCAMP / CMH-17 table document (old GUI importMats); |
 | `matImportMsg` | private | `msg = matImportMsg(f,n,inf_,nbB)` | MATIMPORTMSG  status text of an import: count, document tables, B-basis strengths, estimated and missing values, warnings |
 | `matImportRead` | private | `[rw,st,inf_] = matImportRead(fp,ext)` | MATIMPORTREAD  read a CSV, or an NCAMP / CMH-17 table document (PDF or its layout text); a failure raises 'Import failed: ...' |
 | `matSaveMine` | private | `msg = matSaveMine(m)` | MATSAVEMINE  the imported project materials (those with statistics) into the user library file, read by materialLibrary at |
 | `materialCards` | private | `materialCards(panel,m)` | MATERIALCARDS  one compact card per project material (name, E1 / E2 / G12); materials used by a layer in bold. |
+| `mechAdvancedBlock` | private | `mechAdvancedBlock(fig,o)` | MECHADVANCEDBLOCK  the folded block of Analysis > Laminate options (row 5 of o, height 0 until unfolded): the seven failure |
+| `mechOptions` | private | `op = mechOptions()` | MECHOPTIONS  the criterion choices of the seven failure mechanisms (order of mechNames; values = F.mech.crit). |
 | `modelAddLibrary` | public | `[m,added,skipped] = modelAddLibrary(m,names)` | MODELADDLIBRARY  add library materials (by name) to the project materials; names already in the project are skipped. |
+| `modelEdit` | private | `modelEdit(fig,tag)` | MODELEDIT  an input control of step 2 or 3 (Tag) into the model (guiFields; loads and mechanism switches by number), then analyse. |
 | `modelExample` | public | `m = modelExample(m,k)` | MODELEXAMPLE  model with example preset k of exampleLibrary: its materials are added to the project (kept if already there), |
 | `modelLaminate` | public | `[R,L,M,H,F] = modelLaminate(m)` | MODELLAMINATE  laminate analysis of a GUI model; reads only the model (plan W2b: replaces the old GUI's readInputs / readEnv / |
 | `modelNew` | public | `m = modelNew()` | MODELNEW  default model of the workflow GUI (plan W2b): the start-up state of the old GUI (T300 and E-glass, example 1, |
 | `modelReport` | public | `txt = modelReport(m,R,L,M)` | MODELREPORT  laminate report lines of a GUI model and its analysis (buildReport with the source of each imported material and, |
+| `modelView` | private | `modelView(fig)` | MODELVIEW  the input controls of steps 2 and 3 from the model (e.g. after Load example or a refused edit); the environment |
 | `newAxes` | private | `ax = newAxes(parent,tag,row,col)` | NEWAXES  uiaxes with a Tag, placed in a grid cell, title left-aligned and not larger than the labels (the axes toolbar |
 | `numList` | public | `v = numList(s,what)` | NUMLIST  positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated (old GUI numList) |
 | `refreshLaminate` | private | `refreshLaminate(fig)` | REFRESHLAMINATE  analyse the model on the figure and redraw step 1 and Results > Laminate ("updates as you type"). |
 | `resultsPages` | private | `resultsPages(fig,pg)` | RESULTSPAGES  the controls of the six Results > Laminate pages pg (tables, axes, view choices; all found by Tag). |
+| `resultsShow` | private | `resultsShow(fig)` | RESULTSSHOW  show the Results > Laminate page chosen in the page list; the free-edge page computes on opening. |
 | `resultsView` | private | `resultsView(fig)` | RESULTSVIEW  draw every Results > Laminate page from the current results of the model (after each successful analysis). |
 | `scaleText` | private | `scaleText(fig,sc)` | SCALETEXT  scale all text of the window by sc relative to the size each component was created with (View > Text size). |
 | `setStatus` | private | `setStatus(fig,msg,kind)` | SETSTATUS  the one status line of the workflow GUI; kind 'ok' (green), 'warn' (orange), 'error' (red), 'info' (black). |
+| `shearFitPlot` | private | `shearFitPlot(dt,G,ro,nm)` | SHEARFITPLOT  window 'Shear law fit' (Tag shearFitFig): the data, the Ramberg-Osgood fit and the linear law (old GUI's fitShearGui). |
+| `shearPoints` | public | `dt = shearPoints(unit,data)` | SHEARPOINTS  pasted shear curve of the Fit shear law dialog: gamma tau, or sx ex ey of a +-45 test; strains in % are converted. |
 | `shellMenus` | private | `shellMenus(fig)` | SHELLMENUS  File (Load example, Materials..., Close), View (Text size) and Help (About) menus of the workflow GUI. |
 | `shellNote` | private | `shellNote(parent,title,text)` | SHELLNOTE  a step page that holds only a heading and one explaining paragraph (steps not yet rebuilt). |
 | `shellWorkflow` | private | `shellWorkflow(fig,root)` | SHELLWORKFLOW  left column of the workflow GUI: the four step buttons and the laminate summary box. |

@@ -73,7 +73,101 @@ push1(tg('v3MatOpen')); lib = findall(0,'Tag','v3Library');
 if isscalar(lib), rows = [rows; hygChecks(fig,lib)]; delete(lib); end
 delete(fig); rows(end+1,:) = identityCheck();
 rows(end+1,:) = envIdentityCheck();
+rows = [rows; failIdentityChecks()];
+rows = [rows; failUiChecks()];
+rows = [rows; freeEdgeChecks()];
 results = finish(rows,verbose);
+end
+
+function [fig,f2,c2] = bothGuis()
+% a fresh v3 window and a fresh old GUI (same start), closed by the returned cleanup
+before = findall(0,'Type','figure'); CLT_Laminate_Analyzer('v3'); drawnow; fig = setdiff(findall(0,'Type','figure'),before);
+before = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow; f2 = setdiff(findall(0,'Type','figure'),before);
+c2 = onCleanup(@() delete([fig(:); f2(:); findall(0,'Tag','v3Library')]));
+end
+
+function rows = failIdentityChecks()
+% GV23, GV24, GV26, GV27: Analysis > Laminate options (plan W2b S3); report text against the old GUI's Failure settings tab
+rows = cell(0,3); [fig,f2,c2] = bothGuis(); %#ok<ASGLU>
+tg = @(t) findall(fig,'Tag',t); to = @(t) findall(f2,'Tag',t); bad = {};
+lb = findall(tg('v3Page3'),'Type','uilabel'); okP = ~isempty(tg('v3Crit')) && ~any(contains(string({lb.Text}),'slice S3'));
+if isempty(tg('v3Crit')), rows(end+1,:) = check('GV23 page 3 shows the laminate options',false,'no control v3Crit'); return; end
+dd = findall(f2,'Type','uidropdown'); lF = findall(f2,'Type','uilabel','Text','Tsai-Wu F12* ='); ddC = findall(lF.Parent,'Type','uidropdown');   % the Failure settings criterion
+for c = 1:7, setEd(ddC,c); setEd(tg('v3Crit'),c); bad = sameText(fig,f2,sprintf('criterion %d',c),bad); end
+rows(end+1,:) = check('GV23 page 3 shows the laminate options (no S3 note); each of the 7 criteria gives the old GUI''s report text',okP && isempty(bad),strjoin(bad,'; '));
+blk = tg('v3MechAdvBlock'); g = blk.Parent; r = blk.Layout.Row;
+f0 = isequal(g.RowHeight{r},0); push1(tg('v3MechAdvanced')); f1 = isequal(g.RowHeight{r},'fit'); push1(tg('v3MechAdvanced')); fz = isequal(g.RowHeight{r},0);
+inBlk = all(cellfun(@(t) isInside(tg(t),blk),{'v3MechOn1','v3MechCrit7','v3MechPhi0','v3MechEta'}));
+dK = dd(arrayfun(@(x) isequal(x.Items,{'Max stress','Max strain','Kinking (Budiansky-Fleck)'}),dd)); gM = dK.Parent;
+cbO = findall(gM,'Type','uicheckbox'); [~,i] = sort(arrayfun(@(x) x.Layout.Row,cbO)); cbO = cbO(i);
+ddO = findall(gM,'Type','uidropdown'); [~,i] = sort(arrayfun(@(x) x.Layout.Row,ddO)); ddO = ddO(i);
+setEd(ddC,6); setEd(tg('v3Crit'),6); setBox(cbO(2),false); setBox(tg('v3MechOn2'),false); setEd(ddO(1),3); setEd(tg('v3MechCrit1'),3);
+setEd(oldBelow(f2,'kink phi0'),3); setEd(tg('v3MechPhi0'),3); m = getappdata(fig,'model');
+b2 = sameText(fig,f2,'mechanism scenario',{});
+ok = f0 && f1 && fz && inBlk && isempty(b2) && ~m.fail.mech.on(2) && m.fail.mech.crit(1) == 3 && m.fail.mech.phi0 == 3;
+rows(end+1,:) = check('GV24 mechanisms block folded at start, unfolds; a mechanism scenario writes m.fail and gives the old GUI''s report text',ok, ...
+    sprintf('fold %d %d %d, inside %d; %s',f0,f1,fz,inBlk,strjoin(b2,'; ')));
+setEd(ddC,4); setEd(tg('v3Crit'),4);
+setBox(to('inSitu'),true); setBox(tg('v3InSitu'),true); b3 = sameText(fig,f2,'in-situ',{});
+ok = isempty(b3) && contains(reportText(fig),'In-situ strengths (Camanho') && getappdata(fig,'model').env.insitu;
+setBox(to('inSitu'),false); setBox(tg('v3InSitu'),false);
+rows(end+1,:) = check('GV26 in-situ strengths on: m.env.insitu set, the report equals the old GUI''s (in-situ block)',ok,strjoin(b3,'; '));
+tb = findall(f2,'Type','uitable'); tM = tb(arrayfun(@(x) size(x.Data,2) == 30 && strcmp(x.ColumnName{1},'Name'),tb)); m = getappdata(fig,'model');
+tM.Data(1,25:26) = {100,5}; setBox(to('nlShear'),true);
+push1(tg('v3MatOpen')); lib = findall(0,'Tag','v3Library'); lt = @(t) findall(lib,'Tag',t);
+push1(lt('libScopeProject')); pickList(lt('libList'),m.mats{1,1}); setEd(lt('libF_K12'),100); setEd(lt('libF_n12'),5); setBox(tg('v3NlShear'),true);
+b4 = sameText(fig,f2,'nonlinear shear',{});
+rows(end+1,:) = check('GV27 nonlinear shear with K, n of a material: m.nlShear set, the report equals the old GUI''s (+-45 block)', ...
+    isempty(b4) && contains(reportText(fig),'+-45 SHEAR TEST') && getappdata(fig,'model').nlShear,strjoin(b4,'; '));
+end
+
+function ed = oldBelow(f2,labelStart)
+% the old GUI's numeric field one grid row below the label that starts with labelStart (same column)
+lb = findall(f2,'Type','uilabel'); lb = lb(startsWith({lb.Text},labelStart)); lb = lb(1);
+eds = findall(lb.Parent,'Type','uinumericeditfield');
+ed = eds(arrayfun(@(e) e.Layout.Row == lb.Layout.Row + 1 && isequal(e.Layout.Column,lb.Layout.Column),eds));
+end
+
+function rows = failUiChecks()
+% GV25 (refusals on the status line) and GV28 (Fit shear law in the library window, inputdlg stubbed)
+rows = cell(0,3); d = tempname; mkdir(d); w = warning('off','MATLAB:dispatcher:nameConflict'); addpath(d); warning(w);
+fid = fopen(fullfile(d,'inputdlg.m'),'w'); fprintf(fid,'function a = inputdlg(varargin)\na = getappdata(0,''cltGuiTestInput''); if isempty(a), a = {''''}; end\nend\n'); fclose(fid);
+cS = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s'),@() rmappdata0('cltGuiTestInput')})); rehash path; %#ok<NASGU>
+before = findall(0,'Type','figure'); CLT_Laminate_Analyzer('v3'); drawnow; fig = setdiff(findall(0,'Type','figure'),before);
+c2 = onCleanup(@() delete([fig(:); findall(0,'Tag','v3Library')])); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<NASGU>
+if isempty(tg('v3F12')), rows(end+1,:) = check('GV25 refusals of the laminate options',false,'no control v3F12'); return; end
+red = @() isequal(st.FontColor,[0.75 0 0]) && getappdata(fig,'stale');
+setEd(tg('v3F12'),1.2); a = red() && contains(st.Text,'F12'); setEd(tg('v3F12'),-0.5); a = a && startsWith(st.Text,'Analysis OK');
+setEd(tg('v3MechVf'),1.5); b = red() && contains(st.Text,'Vf'); setEd(tg('v3MechVf'),0.6); b = b && startsWith(st.Text,'Analysis OK');
+rows(end+1,:) = check('GV25 F12* = 1.2 and Vf = 1.5 are refused on the status line in red, results stale, no error escapes; valid values recover',a && b,st.Text);
+push1(tg('v3MatOpen')); lib = findall(0,'Tag','v3Library'); lt = @(t) findall(lib,'Tag',t); m = getappdata(fig,'model');
+push1(lt('libScopeProject')); pickList(lt('libList'),m.mats{1,1}); sch = materialSchema(); j = @(p) find(strcmp({sch.prop},p)) + 1;
+G = m.mats{1,j('G12')}*1e3; tF = (10:10:100)'; gF = tF/G + (tF/120).^6;
+setappdata(0,'cltGuiTestInput',{'-',sprintf('%.12g %.12g\n',[gF tF]')}); ok = false;
+if ~isempty(lt('libFitShear')), push1(lt('libFitShear')); m = getappdata(fig,'model'); ok = abs(m.mats{1,j('K12')}/120 - 1) < 1e-4 && abs(m.mats{1,j('n12')}/6 - 1) < 1e-4 && contains(st.Text,'Shear law of'); end
+delete(findall(0,'Tag','shearFitFig'));
+rows(end+1,:) = check('GV28 Fit shear law in the library window: a pasted curve (gamma, tau) gives K, n of the selected material in the model',ok,st.Text);
+end
+
+function rows = freeEdgeChecks()
+% GV29-GV31: Results > Laminate > Free edge with the edge delamination onset (roadmap X55)
+rows = cell(0,3); [fig,f2,c2] = bothGuis(); %#ok<ASGLU>
+tg = @(t) findall(fig,'Tag',t); to = @(t) findall(f2,'Tag',t);
+push1(tg('v3Step4')); lst = tg('v3ResPages');
+if ~any(lst.ItemsData == 7), rows(end+1,:) = check('GV29 Free edge page',false,'no seventh results page'); return; end
+pickList(lst,7); m = getappdata(fig,'model'); r = m.res; ax = tg('v3FeAx'); tx = tg('v3FeTxt');
+bt = findall(f2,'Type','uibutton'); bFE = bt(strcmp({bt.Text},'Compute free-edge stresses'));
+push1(bFE); set(to('feIf'),'Value',tg('v3FeIf').Value); push1(bFE); a = cellstr(to('feTxt').Value); b = cellstr(tx.Value);   % the old interface list has no callback
+ok = numel(findall(ax,'Type','line')) >= 3 && numel(b) > numel(a) && isequal(b(1:numel(a)),a(:));
+rows(end+1,:) = check('GV29 Free edge page: three stress curves; the text starts with the old GUI''s free-edge lines (same interface and strip width)',ok,sprintf('%d old lines, %d new',numel(a),numel(b)));
+o = struct('b',m.fe.b*r.R.h); F = freeEdge(r.M,r.L,r.R.loads(1),r.H,o); Ft = []; if r.H.on, Ft = freeEdge(r.M,r.L,0,r.H,o); end
+O = freeEdgeDelam(r.M,r.L,F,Ft); u = tx.UserData;
+ok = isstruct(u) && isequal(u.ifc,O.ifc) && abs(u.epsC/O.epsC - 1) < 1e-12 && tg('v3FeIf').Value == O.ifc(1) && contains(strjoin(b,' '),'EDGE DELAMINATION ONSET') ...
+    && contains(reportText(fig),'EDGE DELAMINATION ONSET');
+rows(end+1,:) = check('GV30 onset block equals freeEdgeDelam called directly (rel 1e-12); default interface = the chosen one; the report page carries the block',ok,sprintf('chosen %s',mat2str(O.ifc)));
+setEd(tg('v3FeB'),14); m = getappdata(fig,'model');
+ok = m.fe.b == 14 && contains(tg('v3FeTxt').Value{1},sprintf('half width %.3g mm',14*r.R.h));
+rows(end+1,:) = check('GV31 strip width writes m.fe.b and, with the page open, the free-edge results are recomputed',ok,tg('v3FeTxt').Value{1});
 end
 
 function rows = loadsChecks(fig)

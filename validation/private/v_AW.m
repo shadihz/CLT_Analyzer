@@ -67,6 +67,39 @@ rows(end+1,:) = rec('AW19 Wang, Crossman Fig. 4, sz on the 0/90 interface: (0/90
     max(abs([[min(sC(iC,1)) + 0.032, tN + 0.072]/0.008, (max(sN(iN,1)) - 0.027)/0.010, (yT - 0.955)/0.03])),1,sprintf('ours: %.3f; %.3f, %.3f at y/b = %.3f',min(sC(iC,1)),max(sN(iN,1)),tN,yT));
 rows(end+1,:) = rec('AW20 Wang, Crossman Fig. 4, character at the edge: (0/90)s sz rises steadily over the last tenth of the width to more than 0.2 (theirs: to 0.43, singular); (90/0)s turns back up after its minimum (no singularity) (1 = both)',1, ...
     double(all(diff(sC(yC > 0.9,1)) > 0) && ev(yC,sC(:,1)) > 0.2 && sN(end,1) > tN + 0.02),0,sprintf('ours at 0.9985 b: %.3f and %.3f',ev(yC,sC(:,1)),ev(yN,sN(:,1))));
+% edge delamination onset with the interface chosen from the free-edge stresses (plan W2b S3, roadmap X55): largest averaged sz
+% between unlike plies, plus its mirror; Gc = smaller GIc of the two plies
+MOB.GIc = 0.137; LOB = makeLaminate(MOB,'ob',aOB,1.51/11); FOB = freeEdge(MOB,LOB,100,HW0); DOB = freeEdgeDelam(MOB,LOB,FOB,[]);
+rows(end+1,:) = rec('AW21 O''Brien [+-30/+-30/90/90bar]s: the chosen interfaces are his -30/90 pair [4 7], onset strain = AW11''s, factor on Nx = epsC / ex (1 = all)',1, ...
+    double(isequal(DOB.ifc,[4 7]) && abs(DOB.epsC/OB.epsC - 1) < 1e-12 && abs(DOB.factor*FOB.ex/DOB.epsC - 1) < 1e-12),0,sprintf('chosen %s',mat2str(DOB.ifc)));
+cOB = cell(1,3); okOB = true;
+for nO = 1:3
+    aO = repelem([45 -45 0 90 90 0 -45 45],nO); LO = makeLaminate(MOB,'ob',aO,0.0057*25.4); dO = freeEdgeDelam(MOB,LO,freeEdge(MOB,LO,100,HW0),[]);
+    cOB{nO} = dO.ifc; okOB = okOB && isequal(dO.ifc,[3 5]*nO);
+end
+rows(end+1,:) = rec('AW22 O''Brien [+45n/-45n/0n/90n]s, n = 1, 2, 3: the chosen interfaces are his 0/90 pair [3 5] n (the 90/90 midplane is not an interface between unlike plies) (1 = all)',1,double(okOB),0, ...
+    sprintf('chosen %s',strjoin(cellfun(@mat2str,cOB,'UniformOutput',false),', ')));
+MKS.GIc = 0.78; cKS = cell(1,5); nKS = 0;
+for kK = 1:5
+    LkK = makeLaminate(MKS,'ks',layKS{kK},0.005); dK = freeEdgeDelam(MKS,LkK,freeEdge(MKS,LkK,1,HW0),[]); cKS{kK} = dK.ifc; nKS = nKS + isequal(dK.ifc,ifKS{kK});
+end
+rows(end+1,:) = rec('AW23 Kim, Soni: the chosen interfaces equal those next to the 90 block used in AW15 (laminates matching, of 5)',5,nKS,0, ...
+    sprintf('chosen %s',strjoin(cellfun(@mat2str,cKS,'UniformOutput',false),', ')));
+LCO = makeLaminate(MOB,'ob',[0 90 90 0],0.14); dC = freeEdgeDelam(MOB,LCO,freeEdge(MOB,LCO,100,HW0),[]);
+dN = freeEdgeDelam(MOB,LOB,freeEdge(MOB,LOB,-100,HW0),[]); MO0 = MOB; MO0.GIc = 0; d0 = freeEdgeDelam(MO0,LOB,FOB,[]);
+dZ = freeEdgeDelam(MOB,LOB,freeEdge(MOB,LOB,0,HW0),[]); LA = makeLaminate(MOB,'ob',[30 30 30 30],0.14); dA = freeEdgeDelam(MOB,LA,freeEdge(MOB,LA,100,HW0),[]);
+rows(end+1,:) = rec('AW24 (0/90)s: the 90/90 midplane is never chosen; compressive or zero Nx, all plies alike and GIc = 0 give no onset (NaN) with the reason (1 = all)',1, ...
+    double(~ismember(2,dC.ifc) && isnan(dN.epsC) && contains(dN.why,'tensile') && contains(dZ.why,'Nx <= 0') && isnan(dA.epsC) && contains(dA.why,'unlike') ...
+    && isnan(d0.epsC) && contains(d0.why,'GIc')),0,sprintf('(0/90)s chosen %s; %s; %s; %s',mat2str(dC.ifc),dN.why,dA.why,d0.why));
+fOB = fieldnames(MOB); MHY = MOB; for q = 1:numel(fOB), MHY.(fOB{q}) = [MOB.(fOB{q}); MOB.(fOB{q})]; end
+MHY.name = {'ob1'; 'ob2'}; MHY.GIc = [0.3; 0.2]; LHY = LOB; LHY.mat(5:7) = 2; dH = freeEdgeDelam(MHY,LHY,freeEdge(MHY,LHY,100,HW0),[]);
+rows(end+1,:) = rec('AW25 hybrid: -30 plies GIc 0.3, 90 plies GIc 0.2 N/mm: Gc of the chosen -30/90 interfaces = 0.2 (the smaller)',0.2,dH.Gc,1e-12,sprintf('chosen %s',mat2str(dH.ifc)));
+MEN = MOB; MEN.a1 = -0.3e-6; MEN.a2 = 28e-6; HEN = HW0; HEN.on = true; HEN.T = 23; HEN.Tsf = 177; HEN.Mc = 0; HEN.degrade = false;   % illustrative CTEs, no degradation: linear
+dE = freeEdgeDelam(MEN,LOB,freeEdge(MEN,LOB,100,HEN),freeEdge(MEN,LOB,0,HEN)); okKC = true;
+for kK = [1 4], LkK = makeLaminate(MKS,'ks',layKS{kK},0.005); okKC = okKC && isequal(getfield(freeEdgeDelam(MKS,LkK,freeEdge(MKS,LkK,1,HKS),freeEdge(MKS,LkK,0,HKS)),'ifc'),ifKS{kK}); end %#ok<GFLD>
+rows(end+1,:) = rec(['AW26 with curing stresses: the interface choice and the factor on Nx use only the mechanical part (equal to the case without environment; relative difference ' ...
+    'of the factor; + 1 if Kim and Soni''s n = 1 laminates with their -200 F cure do not give the AW15 interfaces)'],0, ...
+    double(~isequal(dE.ifc,DOB.ifc)) + abs(dE.factor/DOB.factor - 1) + ~okKC,1e-9,sprintf('chosen %s, factor %.6g against %.6g; Kim and Soni cured %d',mat2str(dE.ifc),dE.factor,DOB.factor,okKC));
 ws = struct();
 ws.HW0 = HW0;
 end

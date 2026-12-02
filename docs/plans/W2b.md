@@ -239,3 +239,74 @@ only where the solver uses the value (k3 with a gradient, D3 / Mm with diffusion
   check 811 files, runValidation 846 of 846, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 22 of 22.
 - runGuiTestV3 now takes about 18 min (two text-identity passes through the old GUI); runAll(true) about 32 min.
 - Next: S3 (Analysis > Laminate options: failure criterion and mechanisms, in-situ, nonlinear shear, free edge with X55).
+
+## S3 plan (written 2026-12-02, approved by the user the same day)
+Scope: page 3 Analysis > Laminate options (replaces the S1 note): failure criterion, F12*, in-situ, failure mechanisms (folded),
+nonlinear shear, free-edge strip width; Results > Laminate gets a seventh page "Free edge" with the edge-delamination onset (X55).
+"Fit shear law..." moves to the material library window (it writes K, n of a material; decision 2). No new physics except X55.
+
+X55 rule (one decision, one pure function): core/freeEdgeDelam(M,L,F,Ft) -> interface k = largest mechanical averaged sz
+(F.szAvg - Ft.szAvg) among interfaces between UNLIKE plies (other angle or material; a 90/90 split releases no energy), plus its
+mirror n - k for a symmetric laminate; Gc = min GIc of the two plies' materials (M.GIc, N/mm); O = edgeDelamOnset(M,L,ifc,Gc);
+returns ifc, Gc, epsC, sigC and the factor on the applied Nx (epsC / eps_x, Nx > 0). No tensile sz or GIc not given -> no onset,
+with the reason. Checked by hand today: the rule picks O'Brien's own interfaces for [+-30/+-30/90/90bar]s ([4 7]) and
+[45n/-45n/0n/90n]s, n = 1, 2 ([3 5], [6 10]; the 90/90 midplane has the largest sz in n = 2 and is excluded by the rule).
+Not included (stays ROADMAP X55): curing-stress energy in G, mode-dependent Gc.
+
+Model: m.fail, m.nlShear, m.env.insitu as in S1 / S2; new m.fe = struct('b',10) (strip half width / laminate thickness).
+m.res.fe = free-edge result of the current analysis, cleared by every refresh.
+
+Files:
+- core/freeEdgeDelam.m (public, pure, above).
+- gui/private/guiStepAnalysis.m: page 3 panel "Laminate options": v3Crit (critNames), v3F12, v3InSitu, v3NlShear, v3FeB; link
+  v3MechAdvanced folds the mechanisms block (7 check boxes v3MechOn1-7, 7 dropdowns v3MechCrit1-7, phi0 / d / IFSS / Vf / l_e /
+  geometric l_e / process zone / BK exponent); failEdit.m (a control into m.fail / m.nlShear / m.env.insitu / m.fe, then
+  refreshLaminate); failView.m (controls from the model, after Load example). Plate / Studies / Optimise keep a one-line note (S4-S6).
+- Results > Laminate page 7 "Free edge": interface dropdown v3FeIf (default = the X55 interface), axes v3FeAx (sz, txz, tyz over
+  two thicknesses), text v3FeTxt = the old GUI's freeEdgeText lines (port, lamFreeEdgeText.m) + an "EDGE DELAMINATION ONSET
+  (O'Brien 1982)" block from freeEdgeDelam. Computed when the page is opened (0.75 s for 8 plies, more for thick laminates, so not on
+  every keystroke), cached in m.res.fe; an edit while the page is open recomputes.
+- Report page: the laminate report (modelReport, unchanged, so GV12 stays) followed by the free-edge block once computed.
+- Material library, tab Failure parameters: button "Fit shear law..." on the selected material (inputdlg with strain unit and data;
+  the old row-number field is not needed); writes K12 / n12 into m.mats, status line as today.
+
+Tests first:
+validation rows (v_AW, solver level): AW21 O'Brien +-30 laminate: chosen interfaces [4 7] and epsC equal to AW11's edgeDelamOnset;
+AW22 [45n/-45n/0n/90n]s n = 1, 2, 3: chosen [3 5]n (O'Brien's 0/90 interfaces); AW23 Kim and Soni's five laminates: chosen
+interfaces against the hand-picked ifKS of AW15 (not run yet; a mismatch goes to the user before any change); AW24 a 90/90
+interface is never chosen, compressive sz or GIc = 0 give no onset with the reason; AW25 hybrid laminate: Gc = min GIc of the two
+materials.
+runGuiTestV3 (GV23-GV31): GV23 page 3 shows the options (no S3 note) and each of the 7 criteria gives the old GUI's report text
+(strcmp); GV24 mechanisms block folded at start, unfolds; a mechanism scenario (criterion mechanism-based, two mechanisms off,
+kinking, phi0 3) gives the old GUI's report; GV25 F12* = 1.2 or Vf = 1.5: status red, results stale, no error escapes; GV26 in-situ
+on: report equals the old GUI's (In-situ strengths block); GV27 nonlinear shear with K, n: report equals the old GUI's (+-45 block);
+GV28 Fit shear law in the library window: stubbed curve gives K = 120, n = 6 (as G83); GV29 Free edge page: three stress curves, text
+lines equal the old GUI's freeEdgeText for the same interface and strip width; GV30 the onset block equals freeEdgeDelam called
+directly (rel 1e-12), default interface = the chosen one, a material without GIc says "Gc not given"; GV31 strip width writes m.fe.b
+and an edit with the page open recomputes. GV12 (32 presets) and the old runGuiTest unchanged.
+
+Levers: complexity <= 9 (new and touched), dryer no new pairs except old GUI <-> port (freeEdgeText, mechanism block; option a,
+removed in S8), mutation on freeEdgeDelam with a scratch script of AW21-AW25, pkgtool check + modules, runAll(true) via runBatch.
+Docs: CHANGELOG, S3 outcome, ROADMAP X55 narrowed to the curing-energy / mode-mix remainder, START_NEW_CHAT next step S4; commit
+Why / What / Proved, no push.
+Papers: none needed (O'Brien 1982 and Kim and Soni 1984 are in sources/). Optional, for the X55 remainder later: T.K. O'Brien,
+"Mixed-mode strain-energy-release rate effects on edge delamination of composites", ASTM STP 836 (1984).
+
+## S3 outcome (2026-12-02)
+Built as planned, with these differences:
+- Rule refinement found by the RED run of AW24: compressive (or zero) Nx turned an outer interface tensile and still gave an onset;
+  O'Brien's model is derived for tension, so freeEdgeDelam refuses Nx <= 0 with the reason (before choosing an interface).
+- GV30 does not test "GIc not given" in the GUI: a material without GIc in a layer already blocks the analysis (old GUI row G81),
+  so that case is tested at solver level only (AW24).
+- Dryer found failFields <-> loadsFields (1.00): instead of a new pair, one table gui/private/guiFields with one modelEdit / modelView
+  for steps 2 and 3 (loadsFields, loadsEdit, loadsView removed); foldBlock replaces envAdvanced (both folding links).
+- shearPoints moved out of the old GUI into gui/shearPoints (signature unit, data), so the old and new Fit shear law share it.
+- Mutation (scratch mirror of AW21-AW26): first 12 of 18; the survivors showed untested paths, now rows AW24 (zero Nx, all plies
+  alike) and AW26 (curing stresses: the choice and the factor use only the mechanical part; Kim and Soni's n = 1 laminates with their
+  -200 F cure keep their interfaces). Final 16 of 18; the two left are equivalent on every tested laminate (sz - Ft -> sz + Ft: no
+  tested cure reorders the interfaces; smax > 0 -> >= 0: differs only for an exactly zero largest sz).
+- Tests: AW21-AW26 (group AW 30 of 30), GV23-GV31 (RED: no v3Crit / v3F12 / seventh page). Test fixes on the way: the old GUI has
+  two dropdowns with ItemsData 1:7 (the criterion is found next to its F12* label), the old interface list has no callback.
+- Proved: runAll(true): dependency check 823 files, runValidation 852 of 852, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of
+  154, runGuiTestV3 31 of 31.
+- Next: S4 (plate).

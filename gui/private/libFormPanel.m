@@ -21,8 +21,10 @@ for t = 1:4
 end
 gS = uigridlayout(uitab(tabs,'Title','Statistics'),[1 1]);
 uitable(gS,'Tag','libStats','ColumnName',{'Property','Mean','SD','n','Source'});
-gB = uigridlayout(p,[1 3]); gB.ColumnWidth = {'1x',150,100}; gB.Padding = [0 0 0 0];
+gB = uigridlayout(p,[1 4]); gB.ColumnWidth = {'1x',130,150,100}; gB.Padding = [0 0 0 0];
 uilabel(gB,'Text','Values are typical literature data unless a source is named: verify before real design.','FontColor',[0.35 0.38 0.44]);
+uibutton(gB,'Text','Fit shear law...','Tag','libFitShear','ButtonPushedFcn',guarded(fig,@() libShearFit(fig,lib)), ...
+    'Tooltip','K, n of the selected material from a pasted shear curve (gamma tau) or a +-45 tension test (sx ex ey, ASTM D3518).');
 uibutton(gB,'Text','Save to my library','Tag','libSaveMine','ButtonPushedFcn',guarded(fig,@() libAction(fig,lib,'mine')), ...
     'Tooltip','Save the imported materials of the project (those with statistics) to your user library.');
 uibutton(gB,'Text','Done','Tag','libDone','FontWeight','bold','ButtonPushedFcn',@(~,~) delete(lib));

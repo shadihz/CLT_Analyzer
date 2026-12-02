@@ -372,6 +372,12 @@ AW17,published analytic,0,
 AW18,published analytic,0,
 AW19,published analytic,1,benchmarks/freeedge.source.txt
 AW20,published analytic,0,
+AW21,experiment,0,O'Brien 1982: delaminations observed at the -30/90 interfaces
+AW22,published analytic,0,
+AW23,experiment,0,Kim and Soni 1984: delamination mostly next to the 90 block
+AW24,internal consistency,0,
+AW25,internal consistency,0,
+AW26,internal consistency,0,
 AX1,closed form,0,
 AX2,internal consistency,0,
 AX3,closed form,0,
