@@ -171,3 +171,71 @@ Built as planned. `CLT_Laminate_Analyzer('v3')` opens the workflow GUI; the old 
 - Proved: runAll(true): dependency check 796 files, runValidation 843 of 843, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154,
   runGuiTestV3 14 of 14, ALL CHECKS PASSED.
 - Next: S2 (step 2 loads & environment).
+
+## S2 plan (written 2026-11-29, approved by the user the same day)
+Scope: step 2 Loads & environment per design board 2; the per-material k3 / D3 / Mm lists of today's tab become fields of the
+material form; advanced environment options folded. Failure settings, in-situ and nonlinear shear stay for S3. No new physics.
+
+Model: m.loads and m.env as in S1, minus the three text lists env.k3 / env.D3 / env.Mm. New m.matHyg: table name / k3 [W/mK] /
+D3 [mm^2/s] / Mm [% mass], 0 = not given (the materialSchema convention), keyed by material name (rename and remove keep it in
+step; a material without a row has 0s). materialSchema, the library rows and the CSV format do not change (these three values were
+never library data). lamEnv builds the lists the solver takes from matHyg: all project materials given -> one value each (as the
+old comma lists); none given -> [] (equal conductivities; published moisture data); some given -> refused with the missing
+material names on the status line (today: "give one per material").
+
+Files:
+- gui/private/guiStepLoads.m (replaces the S1 note on page 2): panel "Laminate loads" (Nx Ny Nxy, Mx My Mxy; Tags v3Load1-6),
+  panel "Environment" (check box v3EnvOn; T, cure T, moisture: v3EnvT, v3EnvTsf, v3EnvM), link-style button v3EnvAdvanced
+  "Advanced: gradient, moisture uptake, property degradation" that folds a block (row height 0 / 'fit'; folded at start) with
+  v3EnvDTz, v3EnvMoist (uniform / diffusion), v3EnvRH, v3EnvDays, v3EnvFaces, v3EnvDeg; an info line v3EnvInfo (the old GUI's
+  updateEnvInfo text: dT, moisture, lowest retention) and the note that k3 / D3 / Mm are in the material form.
+- gui/private/loadsView.m: fields from the model (after Load example, the fields show the preset); loadsEdit.m: a field into
+  m.loads / m.env, then refreshLaminate. envInfoText.m: the info line from R.H (port of updateEnvInfo).
+- Material form, tab Thermal & moisture: three more fields libH_k3, libH_D3, libH_Mm (project materials only) -> m.matHyg.
+- lamEnv: lists from m.matHyg (lamHygList.m, one small function).
+- refreshLaminate calls loadsView as it calls layupView.
+
+Tests first (runGuiTestV3, rows GV15-GV22, written before the code and seen failing):
+- GV15 step 2 shows the six loads of the loaded example; editing Nx re-analyses (report line "Nx" changes, m.loads(1) set).
+- GV16 environment on, T / cure T / moisture write m.env and re-analyse; the report shows the environment block.
+- GV17 the advanced block is folded at start, the link unfolds and folds it, the six advanced controls live in it.
+- GV18 the info line equals the old GUI's envInfo text for the same inputs (environment on, degradation on).
+- GV19 k3 / D3 / Mm in the material form write m.matHyg; giving them for only some materials is refused on the status line (red,
+  names the missing material) and the results are marked stale.
+- GV20 rename and remove of a material keep m.matHyg in step.
+- GV21 TEXT IDENTITY for the environment scenarios of today's GUI tests, old GUI (comma lists) against new GUI (form values):
+  (a) environment on, T 80, M 1 with degradation; (b) top-minus-bottom 40 K with k3 per material (G50); (c) moisture by diffusion,
+  D3 1e-6 / 1e-6, Mm 1.2 / 1.5, 30 days (G52). Report texts strcmp, and the info lines too.
+- GV22 Next from step 1 lands on step 2 with its controls visible (the S1 note is gone).
+GV12 (32 presets) stays and still passes. Old runGuiTest unchanged.
+
+Levers: complexity <= 9, dryer: no new pairs except old GUI <-> port (option a), pkgtool, runAll(true) via runBatch in the
+background; docs (CHANGELOG, S2 outcome, START_NEW_CHAT next step S3); commit Why / What / Proved, no push.
+Papers: none needed.
+
+## S2 outcome (2026-12-02)
+Built as planned. Step 2 of the v3 GUI holds the laminate loads, the environment with a folded Advanced block and the info line;
+the per-material k3 / D3 / Mm are fields of the material form (tab Thermal & moisture) and live in m.matHyg (name / k3 / D3 / Mm,
+0 = not given). lamEnv builds the solver lists with lamHygList: all materials given -> one value each, none -> [], some -> refused
+only where the solver uses the value (k3 with a gradient, D3 / Mm with diffusion; as the old GUI's count check).
+- New gui/private files: guiStepLoads, envAdvancedBlock, envRow, envBox, envAdvanced, loadsFields, loadsEdit, loadsView,
+  envInfoText, lamHygList, libHygFields, libHyg; changed: modelNew (matHyg; env without the text lists), lamEnv, refreshLaminate,
+  libForm / libFormPanel / libRename / libRemove (matHyg kept in step), guiShell (page 2), libList (see below).
+- Two solver bugs found by the GV21 identity test and fixed at the root (they also affected the old GUI, whose tests never set k3):
+  1. cltAnalyze took the ply resistances as t ./ k3(L.mat) with k3 as typed: a row k3 (the old GUI's comma list) gave an n x n
+     matrix, so n^2 "interfaces" and wrong thermal loads. Now columns, in the new core/private/gradientTemps (row AU7).
+  2. progressiveFailure, puckDamage and cltSecant re-index the materials one row per ply but passed k3 per material, so any
+     analysis with a gradient and k3 failed while building the report. New core/plyEnv maps H.k3 to the plies (rows AU5, AU6).
+- A latent S1 bug: libList took max(1, find(...)), which is empty when the selected material was removed, so Remove ended in a
+  status-line error after the model had changed. Fixed (GV20 found it).
+- Tests: GV15-GV22 written first (RED: no step 2 controls). Test fixes on the way: GV19 must give k3 to every project material
+  (GV9 had imported one more), GV20 selects the material before renaming it, GV21 sets the moisture dropdowns through their
+  callbacks. Final: runGuiTestV3 22 of 22, incl. GV21 report text and info line identical to the old GUI in the three environment
+  scenarios (hot/wet with degradation; 40 K gradient with k3 0.7 / 0.4; diffusion with D3 1e-6 / 1e-6, Mm 1.2 / 1.5, 30 days).
+- Levers: complexity <= 9 in gui/ and the new core / failure files; puckDamage (touched) 11 -> 9 by failure/private/pkOptions;
+  cltAnalyze (touched) 18 -> 15 by gradientTemps, the rest is ROADMAP X93. dryer: the same 9 old GUI <-> port pairs, no new
+  pair. pkgtool ALL CHECKS PASSED, docs/MODULES.md regenerated.
+- Proved: RED on AU5, AU6 (k3 refused on the per-ply paths), AU7 (65 interface temperatures instead of 3); runAll(true): dependency
+  check 811 files, runValidation 846 of 846, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 22 of 22.
+- runGuiTestV3 now takes about 18 min (two text-identity passes through the old GUI); runAll(true) about 32 min.
+- Next: S3 (Analysis > Laminate options: failure criterion and mechanisms, in-situ, nonlinear shear, free edge with X55).

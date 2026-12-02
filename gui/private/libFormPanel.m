@@ -9,14 +9,15 @@ uilabel(p,'Tag','libSource','Text','','WordWrap','on','FontColor',[0.35 0.38 0.4
 tabs = uitabgroup(p,'Tag','libTabs'); names = {'Stiffness','Strength','Thermal & moisture','Failure parameters'};
 sch = materialSchema(); grp = libGroup({sch.prop});
 for t = 1:4
-    ids = find(grp == t); gt = uigridlayout(uitab(tabs,'Title',names{t}),[ceil(numel(ids)/3)*2 3]);
-    gt.RowHeight = repmat({'fit'},1,ceil(numel(ids)/3)*2); gt.Scrollable = 'on';
+    ids = find(grp == t); nq = numel(ids) + 3*(t == 3); gt = uigridlayout(uitab(tabs,'Title',names{t}),[ceil(nq/3)*2 3]);
+    gt.RowHeight = repmat({'fit'},1,ceil(nq/3)*2); gt.Scrollable = 'on';
     for q = 1:numel(ids)
         j = ids(q); r = 2*ceil(q/3) - 1; c = mod(q-1,3) + 1;
         lb = uilabel(gt,'Text',sch(j).header); lb.Layout.Row = r; lb.Layout.Column = c;
         ed = uieditfield(gt,'numeric','Tag',['libF_' sch(j).prop],'ValueChangedFcn',guarded(fig,@() libField(fig,lib,j)));
         ed.Layout.Row = r + 1; ed.Layout.Column = c;
     end
+    if t == 3, libHygFields(fig,lib,gt,numel(ids)); end
 end
 gS = uigridlayout(uitab(tabs,'Title','Statistics'),[1 1]);
 uitable(gS,'Tag','libStats','ColumnName',{'Property','Mean','SD','n','Source'});

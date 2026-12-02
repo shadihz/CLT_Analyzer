@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S2 step 2 loads & environment; two k3 solver bugs fixed
+- v3 GUI step 2: laminate loads, environment (on/off, service T, cure T, moisture), folded Advanced block (gradient, moisture through the thickness, humidity, exposure, wet faces, degradation), info line; per-material k3 / D3 / Mm in the material form (m.matHyg), refused on the status line only when the solver needs them and some are missing
+- cltAnalyze: a row k3 (the old GUI's comma list) gave n^2 interface temperatures and wrong thermal loads; now columns (core/private/gradientTemps, row AU7)
+- progressiveFailure, puckDamage, cltSecant: k3 per material on the per-ply paths made every analysis with a gradient and k3 fail; new core/plyEnv (rows AU5, AU6). Both bugs also affected the old GUI
+- libList: Remove no longer ends in an error after the model changed (empty index); puckDamage options in failure/private/pkOptions (complexity 11 -> 9); cltAnalyze 18 -> 15 (rest: ROADMAP X93)
+- Proved: RED on AU5-AU7 and GV15-GV22; runGuiTestV3 22 of 22 incl. GV21 report text identical to the old GUI for hot/wet, gradient with k3 and diffusion with D3 / Mm; complexity <= 9 in new files; dryer unchanged (9 old GUI <-> port pairs); pkgtool ALL CHECKS PASSED; runAll(true): dependency check 811 files, runValidation 846 of 846, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 22 of 22
+
 ## sprint 8: WRAPUP W2b S1 workflow GUI: shell, model struct, step 1, material library window, laminate results
 - CLT_Laminate_Analyzer('v3') opens the new GUI (module gui/; the old GUI stays the default until S8): File / View / Help menus, workflow column 1-4, one status line, Next button; one model struct on the figure, pure modelLaminate / modelReport, every callback through one guard (errors on the status line, results marked stale)
 - Step 1: layup table (Add, Delete, Up, Down, Mirror), project materials as cards, laminate properties that update as you type (no Analyze button). Material library window: search, In project / Library / My library, form tabs Stiffness / Strength / Thermal & moisture / Failure parameters / Statistics, Add, New, Import (CSV, PDF), Remove (refused while used), Save to my library

@@ -19,11 +19,13 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `fickSolve` | public | `S = fickSolve(t,D,Mm,rho,Mi,faces,times,nz)` | FICKSOLVE  transient moisture diffusion through the thickness of a laminate (Fick, one dimensional; roadmap E5 stage B). |
 | `fitShearLaw` | public | `[ro,info] = fitShearLaw(data,G,opt)` | FITSHEARLAW  Ramberg-Osgood in-plane shear law gamma = tau/G + (tau/K)^n from test data (roadmap E8). |
 | `freeEdge` | public | `F = freeEdge(M,L,Nx,H,opt)` | FREEEDGE  interlaminar stresses near the free edges of a laminate strip under an axial load (roadmap E6). |
+| `gradientTemps` | private | `Tz = gradientTemps(H,M,L)` | GRADIENTTEMPS  interface temperatures (bottom to top) of a through-thickness gradient H.dTz: steady conduction through the plies |
 | `inSituEnv` | private | `[Me,mrow,info] = inSituEnv(Me,L,mrow,H)` | in-situ strengths (H.insitu, roadmap X56): every ply whose material has the in-situ flag (a unidirectional ply with measured GIc / |
 | `inSituStrength` | public | `O = inSituStrength(M,L,beta)` | INSITUSTRENGTH  transverse tensile and in-plane shear strength of each ply as it sits in the laminate (roadmap X1 stage B). |
 | `laminateType` | private | `type = laminateType(C,D,tolD)` | name of the laminate type: the first entry of the ordered table whose condition holds (scalar flags, so & is the plain test) |
 | `layupSymmetry` | private | `[symGeom,antisym] = layupSymmetry(L,h)` | geometric symmetry of the layup about the midplane (same material and thickness, angle th(k) = th(n+1-k)), antisymmetry |
 | `makeLaminate` | public | `L = makeLaminate(M,matSel,angles,t)` | MAKELAMINATE  laminate struct (bottom ply first) for the calculation modules. |
+| `plyEnv` | public | `H = plyEnv(H,L)` | PLYENV  environment struct for a laminate whose materials were re-indexed one row per ply (Lp.mat = 1:n): per-material |
 | `plyMaterials` | private | `idx = plyMaterials(M,matSel,n)` | material index (n x 1) of every ply: matSel = one name or one numeric index for all plies, or one name or index per ply; |
 | `retention` | public | `[f,Tgw] = retention(T,Mc,Tg0,Tref)` | Chamis hot/wet model: P/P0 = sqrt((Tgw - T)/(Tg0 - Tref)),  Tgw = (0.005 M^2 - 0.1 M + 1) Tg0 |
 | `secantShear` | public | `ratio = secantShear(gam,Ge,rp)` | SECANTSHEAR  secant / initial in-plane shear modulus of every ply from its shear strain (roadmap E3, E9; one rule for the laminate |
@@ -70,6 +72,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `pfRatio` | private | `[C,C0,ev,knee] = pfRatio(loads,R,C0,ev,knee,lam)` | compliance C along the load path, stiffness ratio C0/C written to the newest events, knee = first drop by more than 5 percent |
 | `pfSecant` | private | `[sr,s,R] = pfSecant(sr,s,R,c)` | nonlinear shear: event load by fixed point with the secant stiffness at the trial load (intact plies follow their law, a cracked or |
 | `pkLimit` | private | `[hit,fr,cause] = pkLimit(q0,q,st,o)` | final-failure limits of Puck and Schuermann 2002 between two load steps: fibre failure (effort q(2) = 1), ply shear strain q(3) = |
+| `pkOptions` | private | `o = pkOptions(opt,L)` | PKOPTIONS  options of puckDamage with their defaults; opt.p is required ([p+ p-], or one row per material -> one per ply surface). |
 | `pkState` | private | `[eta,st] = pkState(Mp,Lp,loads,H,lam,eta,o)` | state of the laminate at load factor lam with Puck's self-controlled degradation (Puck and Schuermann 1998, Section 7.2): a ply |
 | `plyBlock` | private | `blk = plyBlock(L,isUD)` | thickest block of adjacent plies with the same angle [mm]; 0 when no ply is unidirectional (fabric plies are not blocks) |
 | `plySecant` | public | `[ratio,gam] = plySecant(T,rp,e6)` | PLYSECANT  secant / initial shear modulus of every ply of every plate element from its centroid strains (roadmap E9). |
@@ -90,6 +93,11 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `checkFail` | private | `checkFail(F)` | CHECKFAIL  failure settings must be physical: |F12*| < 1 and the mechanism scenario parameters (old GUI readFail, checkScenario). |
 | `checkMatRanges` | public | `checkMatRanges(Mt)` |  |
 | `critNames` | private | `c = critNames()` | CRITNAMES  names of the ply failure criteria 1-7 as the GUI shows them. |
+| `envAdvanced` | private | `envAdvanced(fig)` | ENVADVANCED  fold or unfold the Advanced block of step 2 (its grid row: 0 <-> 'fit'); the link shows the state. |
+| `envAdvancedBlock` | private | `envAdvancedBlock(fig,gE)` | ENVADVANCEDBLOCK  the folded block of step 2 (row 4 of gE, height 0 until unfolded): gradient, moisture through the thickness, |
+| `envBox` | private | `envBox(fig,g,text,tag)` | ENVBOX  a check box of step 2 that writes its model field (loadsFields) and re-analyses. |
+| `envInfoText` | private | `s = envInfoText(r)` | ENVINFOTEXT  the environment info line of step 2 from the results r (R, L, M): dT, moisture and the lowest matrix-property |
+| `envRow` | private | `envRow(fig,g,spec)` | ENVROW  labels (row 1) and numeric fields (row 2) of a 2 x n grid g; spec rows: label, Tag, limits. Each field writes the model. |
 | `goStep` | private | `goStep(fig,k)` | GOSTEP  show workflow step k: its page, the step button marked (bold, tinted) and the Next button's text. |
 | `guardRun` | private | `guardRun(fig,fn,args)` | GUARDRUN  run fn(args{:}); an error is shown on the status line (red, 'Warning: <message>') instead of reaching the command window. |
 | `guarded` | private | `cb = guarded(fig,fn)` | GUARDED  callback that runs fn() through guardRun: any error ends on the status line of fig (plan W2b: the central guard). |
@@ -97,14 +105,16 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `guiResultsLaminate` | private | `guiResultsLaminate(fig,parent)` | GUIRESULTSLAMINATE  step 4 Results > Laminate: a page list (ply strains & stresses, failure, stiffness vs direction, |
 | `guiShell` | public | `fig = guiShell()` | GUISHELL  the workflow GUI (plan W2b): menus, workflow column 1 Material & layup / 2 Loads & environment / 3 Analysis / |
 | `guiStepLayup` | private | `guiStepLayup(fig,parent)` | GUISTEPLAYUP  step 1 Material & layup: project materials as compact cards (Materials... opens the library window), laminate |
+| `guiStepLoads` | private | `guiStepLoads(fig,parent)` | GUISTEPLOADS  step 2 Loads & environment: laminate loads N, M; environment (on/off, service T, cure T, moisture) with a folded |
 | `lamApplied` | private | `lamApplied(ax,R)` | LAMAPPLIED  the applied (Nx, Ny) as a star, axis lines, equal axes and grid of an envelope plot. |
-| `lamEnv` | private | `Hc = lamEnv(e,Mt,Lt)` | LAMENV  environment struct for cltAnalyze from the model's environment inputs e (old GUI readEnv and diffusionProfile). |
+| `lamEnv` | private | `Hc = lamEnv(m,Mt,Lt)` | LAMENV  environment struct for cltAnalyze from the model's environment inputs m.env and the per-material values m.matHyg |
 | `lamEnvDiff` | private | `lamEnvDiff(ax,env,c,names,cols,styles)` | LAMENVDIFF  envelope view 3: capacity of every criterion relative to the selected one c over the load direction. |
 | `lamEnvelope` | private | `lamEnvelope(fig)` | LAMENVELOPE  first-ply failure envelopes of the seven criteria; views: 1 all (stacked strokes), 2 selected only, |
 | `lamEnvironment` | private | `lamEnvironment(fig)` | LAMENVIRONMENT  Results > Laminate > Environment effects: hot/wet retention, uniaxial strength vs T, the selectable bottom-left |
 | `lamFailBar` | private | `lamFailBar(ax,R,n)` | LAMFAILBAR  failure index per ply for every criterion (bars), FI = 1 line. |
 | `lamFailTable` | private | `lamFailTable(tF,tM,R,L,F)` | LAMFAILTABLE  failure index and strength ratio of every ply for the seven criteria (failed plies red) and the mechanism indices. |
 | `lamHyg3` | private | `lamHyg3(fig)` | LAMHYG3  bottom-left environment plot: residual stress per ply, mechanism indices vs temperature or moisture, or the |
+| `lamHygList` | private | `v = lamHygList(T,names,prop,label,needed)` | LAMHYGLIST  one value of a per-material property (k3, D3 or Mm of table T = m.matHyg, 0 = not given) per project material, |
 | `lamInputs` | private | `[Mt,Lt] = lamInputs(dm,dl)` | LAMINPUTS  material and layer structs (struct units) from the model's material table dm and layer table dl (old GUI readInputs). |
 | `lamLayup3D` | private | `lamLayup3D(ax,L,sel)` | LAMLAYUP3D  exploded view of the layers with fibre lines and the axis-1 arrow; sel = highlighted layer (0 = all). |
 | `lamLayupViews` | private | `lamLayupViews(fig)` | LAMLAYUPVIEWS  Results > Laminate > Layup & fibre directions: exploded 3-D view, side view and top view (highlighted layer). |
@@ -130,6 +140,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `libForm` | private | `libForm(fig,lib)` | LIBFORM  show the selected material in the form; fields are editable only for project materials (library entries are added |
 | `libFormPanel` | private | `libFormPanel(fig,lib,g)` | LIBFORMPANEL  right side of the library window: name, source, the five form tabs built from materialSchema (fields libF_<prop>), |
 | `libGroup` | private | `grp = libGroup(props)` | LIBGROUP  form tab of each material property: 1 Stiffness, 2 Strength, 3 Thermal & moisture, 4 Failure parameters. |
+| `libHyg` | private | `libHyg(fig,lib,prop)` | LIBHYG  an edited k3 / D3 / Mm field of the selected project material into m.matHyg (a row per material name), then analyse. |
+| `libHygFields` | private | `libHygFields(fig,lib,gt,q0)` | LIBHYGFIELDS  the per-material environment fields k3, D3, Mm (Tags libH_<prop>) after the q0 schema fields of the Thermal & |
 | `libList` | private | `libList(fig,lib,pick)` | LIBLIST  fill the library list for the scope and the search text (name or source, case-insensitive); keeps the selected |
 | `libNewMaterial` | private | `[m,nm] = libNewMaterial(m)` | LIBNEWMATERIAL  append a blank project material 'Material n' (first free n) with the materialSchema defaults (old GUI addMat). |
 | `libRemove` | private | `m = libRemove(m,nm,scope)` | LIBREMOVE  remove material nm from the project; refused for a material used by a layer and for the last material. |
@@ -137,6 +149,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `libRows` | private | `[names,rows,src] = libRows(m,scope)` | LIBROWS  materials of a library scope: names, value rows (table units, materialSchema order after the name) and source notes. |
 | `libScope` | private | `libScope(fig,lib,scope)` | LIBSCOPE  switch the library list to 'project', 'library' or 'mine' (the scope button is shown bold). |
 | `loadExample` | private | `loadExample(fig,k)` | LOADEXAMPLE  File > Load example k: the preset into the model, then analyse (the old GUI's loadExample). |
+| `loadsEdit` | private | `loadsEdit(fig,tag)` | LOADSEDIT  a step 2 control (Tag) into the model (m.loads or the m.env field of loadsFields), then analyse. |
+| `loadsFields` | private | `F = loadsFields()` | LOADSFIELDS  the step 2 controls and their m.env fields (one place for loadsView and loadsEdit); loads are v3Load1-6 -> m.loads. |
+| `loadsView` | private | `loadsView(fig)` | LOADSVIEW  step 2 from the model (e.g. after Load example); the info line from the current results (kept while stale). |
 | `matBasisRow` | private | `[r,nb] = matBasisRow(r,nm0,nm,st,TB)` | MATBASISROW  strengths of one imported table row as B-basis: the document's value (TB), else normal from mean, SD, n |
 | `matImport` | private | `[m,msg,last] = matImport(m,useB)` | MATIMPORT  materials with mean, SD, n and source from a CSV file or an NCAMP / CMH-17 table document (old GUI importMats); |
 | `matImportMsg` | private | `msg = matImportMsg(f,n,inf_,nbB)` | MATIMPORTMSG  status text of an import: count, document tables, B-basis strengths, estimated and missing values, warnings |

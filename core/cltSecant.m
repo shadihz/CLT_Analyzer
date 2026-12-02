@@ -9,7 +9,7 @@ n = numel(L.t); Mp = M; fn = fieldnames(M); nm = numel(M.E1);              % one
 for f = 1:numel(fn)
     v = M.(fn{f}); if numel(v) == nm, v = v(L.mat(:)); Mp.(fn{f}) = v(:); end
 end
-Lp = L; Lp.mat = (1:n)'; rp = ro(L.mat(:),:); on = all(isfinite(rp),2) & rp(:,1) > 0;
+Lp = L; Lp.mat = (1:n)'; H = plyEnv(H,L); rp = ro(L.mat(:),:); on = all(isfinite(rp),2) & rp(:,1) > 0;
 G0 = Mp.G12; Mk = Mp; ratio = ones(n,1);
 for it = 1:200
     R = cltAnalyze(Mk,Lp,loads,0,H);

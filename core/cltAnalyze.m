@@ -48,8 +48,7 @@ s2 = ABD\[NC; MC]; R.betaLam  = s2(1:3); R.kapC = s2(4:6);
 NH = NT*H.dT + NC*H.dC; MH = MT*H.dT + MC*H.dC;
 H.Tz = H.T + zeros(n+1,1); dTi = H.dT*ones(n+1,1);         % interface temperatures and free temperature changes, bottom to top
 if H.dTz ~= 0                                               % through-thickness gradient (roadmap E5): steady conduction through the plies in series
-    rr = t; if isfield(H,'k3') && ~isempty(H.k3), if numel(H.k3) ~= numel(M.E1), error('cltAnalyze:k3','Give one conductivity k3 per material (%d), not %d.',numel(M.E1),numel(H.k3)); end, rr = t./H.k3(L.mat(:)); rr = rr(:); end
-    H.Tz = H.T + H.dTz*[0; cumsum(rr)]/sum(rr); dTi = H.Tz - H.Tsf;
+    H.Tz = gradientTemps(H,M,L); dTi = H.Tz - H.Tsf;
     NH = NC*H.dC; MH = MC*H.dC;
     for k = 1:n
         for gp = [-1 1]/sqrt(3)                             % 2-point Gauss rule: exact, the temperature is linear in a ply

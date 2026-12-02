@@ -18,11 +18,8 @@ function P = puckDamage(M,L,loads,H,opt)
 %   Not included: the weakening of the fracture resistance by the fibre stress, the fibre-stress magnification of Puck's fibre
 %   criterion, nonlinear shear before cracking. Compared with tests in runValidation AK23-AK27.
 % Module: failure (public)  |  used by: validation
-if ~isfield(opt,'p') || size(opt.p,2) ~= 2, error('puckDamage:p','Give opt.p = [p+ p-], the inclination parameters of the ply (see puckIFF), or one row per material.'); end
-o = struct('gmax',0.2,'etaMin',1e-3,'nstep',50,'maxStep',400,'wedgeStop',true); f = fieldnames(opt);
-for k = 1:numel(f), o.(f{k}) = opt.(f{k}); end
-if size(o.p,1) > 1, o.p = repelem(o.p(L.mat(:),:),2,1); end                % one row per material -> one per ply surface
-n = numel(L.t); Mp = pfInSitu(M,L,pfPlyRows(M,L),opt); Lp = L; Lp.mat = (1:n)'; loads = loads(:); eta = ones(n,2);
+o = pkOptions(opt,L);
+n = numel(L.t); Mp = pfInSitu(M,L,pfPlyRows(M,L),opt); Lp = L; Lp.mat = (1:n)'; H = plyEnv(H,L); loads = loads(:); eta = ones(n,2);
 H.insitu = false;                                                     % per-ply rows: in-situ only through opt.insitu (H.insitu would split the blocks)
 big = 1e9; [~,s0] = pkState(Mp,Lp,loads,H,big,eta,setfield(o,'etaMin',2)); %#ok<SFLD> elastic state far above the residual stresses: nothing is softened
 dl = big*min(1/s0.ff,5/s0.f0)/o.nstep; q0 = [0 0 0]; lin = @(a,b) min(max((1 - a)/(b - a),0),1);

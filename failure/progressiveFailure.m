@@ -15,7 +15,7 @@ if nargin < 7, opt = struct(); end
 H.insitu = false;                                                     % per-ply rows: in-situ only through opt.insitu (H.insitu would split the blocks)
 [opt,roP] = pfOptions(opt,crit,L);
 Mp = pfInSitu(M,L,pfPlyRows(M,L),opt);                                % opt.insitu: in-situ Yt and S (inSituStrength)
-n = numel(L.t); Lp = L; Lp.mat = (1:n)'; state = zeros(n,1); big = 1e12;
+n = numel(L.t); Lp = L; Lp.mat = (1:n)'; H = plyEnv(H,L); state = zeros(n,1); big = 1e12;
 loads = loads(:); lam = 0; ev = zeros(0,4); P.knee = NaN; P.ult = NaN; C0 = [];
 Mi = Mp; nlS = any(all(isfinite(roP),2));
 for it = 1:2*n + 1

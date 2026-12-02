@@ -8,6 +8,7 @@ if ~isempty(q), keep = contains(lower(names),q) | contains(lower(src),q); names 
 lst = findall(lib,'Tag','libList'); old = lst.Value;
 if nargin > 2, old = pick; end
 lst.Items = names(:)';
-if ~isempty(names), lst.Value = names{max(1,find(strcmp(names,old),1))}; end
+k = find(strcmp(names,old),1); if isempty(k), k = 1; end       % a removed or filtered-out material: the first one
+if ~isempty(names), lst.Value = names{k}; end
 libForm(fig,lib);
 end

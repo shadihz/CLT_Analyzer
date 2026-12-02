@@ -7,7 +7,7 @@ if isempty(k) || strcmp(new,old), return; end
 if isempty(new) || any(strcmp(m.mats(:,1),new))
     set(findall(lib,'Tag','libName'),'Value',old); error('Material names must be unique and non-empty.');
 end
-m.mats{k,1} = new; m.layers(strcmp(m.layers(:,1),old),1) = {new}; m.matStats.material(strcmp(m.matStats.material,old)) = {new};
+m.mats{k,1} = new; m.layers(strcmp(m.layers(:,1),old),1) = {new}; m.matStats.material(strcmp(m.matStats.material,old)) = {new}; m.matHyg.name(strcmp(m.matHyg.name,old)) = {new};
 setappdata(fig,'model',m); libList(fig,lib,new);
 refreshLaminate(fig);
 end

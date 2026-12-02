@@ -11,6 +11,11 @@ for j = 1:numel(sch)
     v = 0; if ~isempty(k), v = rows{k,j + 1}; end
     set(findall(lib,'Tag',['libF_' sch(j).prop]),'Value',v,'Editable',ternary(ed,'on','off'));
 end
+h = m.matHyg(strcmp(m.matHyg.name,nm),:);                             % per-material k3 / D3 / Mm (project materials only)
+for p = {'k3','D3','Mm'}
+    v = 0; if ed && height(h) == 1, v = h.(p{1}); end
+    set(findall(lib,'Tag',['libH_' p{1}]),'Value',v,'Editable',ternary(ed,'on','off'));
+end
 st = m.matStats(strcmp(m.matStats.material,nm),:);
 set(findall(lib,'Tag','libStats'),'Data',[st.property num2cell([st.mean st.sd st.n]) st.source]);
 end

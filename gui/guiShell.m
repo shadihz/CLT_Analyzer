@@ -16,8 +16,7 @@ for k = 1:4
     pages(k) = uipanel(host,'BorderType','none','Tag',sprintf('v3Page%d',k),'Visible','off'); pages(k).Layout.Row = 1; pages(k).Layout.Column = 1;
 end
 guiStepLayup(fig,pages(1));
-shellNote(pages(2),'2 Loads & environment',['Built in slice S2 of the GUI rebuild. Until then the analysis uses the loads and the environment ' ...
-    'of the loaded example (File > Load example); the laminate results are under 4 Results.']);
+guiStepLoads(fig,pages(2));
 shellNote(pages(3),'3 Analysis',['The laminate analysis runs as you type (no Analyze button). Its options (failure criterion, mechanisms, ' ...
     'free edge) come in slice S3; plate, studies and layup optimisation in S4-S6. Press Run to see the laminate results.']);
 guiResultsLaminate(fig,pages(4));

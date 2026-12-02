@@ -68,8 +68,106 @@ for k = 1:4
 end
 rows(end+1,:) = check('GV14 Next walks steps 1 -> 4 and the workflow column marks the current step',okS,'workflow');
 
+rows = [rows; loadsChecks(fig)];
+push1(tg('v3MatOpen')); lib = findall(0,'Tag','v3Library');
+if isscalar(lib), rows = [rows; hygChecks(fig,lib)]; delete(lib); end
 delete(fig); rows(end+1,:) = identityCheck();
+rows(end+1,:) = envIdentityCheck();
 results = finish(rows,verbose);
+end
+
+function rows = loadsChecks(fig)
+% GV22, GV15-GV18: step 2 loads & environment (plan W2b S2)
+rows = cell(0,3); tg = @(t) findall(fig,'Tag',t); m = getappdata(fig,'model'); st = tg('v3Status');
+push1(tg('v3Step1')); push1(tg('v3Next')); lb = findall(tg('v3Page2'),'Type','uilabel');
+ok = getappdata(fig,'step') == 2 && ~isempty(tg('v3Load1')) && ~any(contains(string({lb.Text}),'Built in slice S2'));
+rows(end+1,:) = check('GV22 Next from step 1 lands on step 2 with its controls (no placeholder note)',ok,'step 2');
+if isempty(tg('v3Load1')), return; end
+v = arrayfun(@(k) tg(sprintf('v3Load%d',k)).Value,1:6); r0 = reportText(fig);
+setEd(tg('v3Load1'),v(1) + 50); m1 = getappdata(fig,'model'); r1 = reportText(fig); setEd(tg('v3Load1'),v(1));
+rows(end+1,:) = check('GV15 step 2 shows the six loads of the model; editing Nx writes m.loads and re-analyses',isequal(v(:),m.loads(:)) && m1.loads(1) == v(1) + 50 && ~strcmp(r0,r1),st.Text);
+setBox(tg('v3EnvOn'),true); setEd(tg('v3EnvT'),80); setEd(tg('v3EnvM'),1); m2 = getappdata(fig,'model');
+ok = m2.env.on && m2.env.T == 80 && m2.env.Mc == 1 && startsWith(st.Text,'Analysis OK') && contains(reportText(fig),'service T = 80.0 C');
+rows(end+1,:) = check('GV16 environment on, T and moisture write m.env and re-analyse; the report shows the environment',ok,st.Text);
+ok18 = startsWith(tg('v3EnvInfo').Text,'dT = ');
+setEd(tg('v3EnvT'),m.env.T); setEd(tg('v3EnvM'),m.env.Mc); setBox(tg('v3EnvOn'),m.env.on);
+ok18 = ok18 && startsWith(tg('v3EnvInfo').Text,'Environment OFF');
+blk = tg('v3EnvAdvBlock'); g = blk.Parent; r = blk.Layout.Row;
+f0 = isequal(g.RowHeight{r},0); push1(tg('v3EnvAdvanced')); f1 = isequal(g.RowHeight{r},'fit'); push1(tg('v3EnvAdvanced')); f2 = isequal(g.RowHeight{r},0);
+inBlk = all(cellfun(@(t) isInside(tg(t),blk),{'v3EnvDTz','v3EnvMoist','v3EnvRH','v3EnvDays','v3EnvFaces','v3EnvDeg'}));
+rows(end+1,:) = check('GV17 the advanced block is folded at start, the link unfolds and folds it, and it holds the six advanced controls',f0 && f1 && f2 && inBlk,'folding');
+rows(end+1,:) = check('GV18 the environment info line follows the inputs (dT and moisture when on, OFF text when off)',ok18,tg('v3EnvInfo').Text);
+end
+
+function rows = hygChecks(fig,lib)
+% GV19-GV20: per-material k3 / D3 / Mm in the material form (m.matHyg)
+rows = cell(0,3); lt = @(t) findall(lib,'Tag',t); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); lst = lt('libList');
+m = getappdata(fig,'model'); a = m.mats{1,1}; b = m.mats{2,1};
+setBox(tg('v3EnvOn'),true); setEd(tg('v3EnvDTz'),40);
+push1(lt('libScopeProject')); pickList(lst,a); setEd(lt('libH_k3'),0.7);
+okP = contains(st.Text,'k3') && contains(st.Text,b) && isequal(st.FontColor,[0.75 0 0]) && getappdata(fig,'stale');
+for k = 2:size(m.mats,1), pickList(lst,m.mats{k,1}); setEd(lt('libH_k3'),0.4); end; m1 = getappdata(fig,'model');   % every project material (GV9 imported one more)
+okF = startsWith(st.Text,'Analysis OK') && isequal(sort(m1.matHyg.k3(ismember(m1.matHyg.name,{a,b})))',[0.4 0.7]);
+rows(end+1,:) = check('GV19 k3 in the material form writes m.matHyg; k3 for only some materials (with a gradient) is refused in red, naming the missing one',okP && okF,st.Text);
+pickList(lst,b); set(lt('libName'),'Value','Glass renamed'); lt('libName').ValueChangedFcn(lt('libName'),[]); drawnow; m2 = getappdata(fig,'model');
+okR = any(strcmp(m2.matHyg.name,'Glass renamed')) && ~any(strcmp(m2.matHyg.name,b));
+set(lt('libName'),'Value',b); lt('libName').ValueChangedFcn(lt('libName'),[]); drawnow; mb = getappdata(fig,'model'); okR = okR && any(strcmp(mb.matHyg.name,b));
+push1(lt('libNew')); m3 = getappdata(fig,'model'); nw = m3.mats{end,1}; okN = contains(st.Text,nw);
+pickList(lst,nw); push1(lt('libRemove')); m4 = getappdata(fig,'model');
+okD = ~any(strcmp(m4.matHyg.name,nw)) && startsWith(st.Text,'Analysis OK');
+rows(end+1,:) = check('GV20 rename and remove of a material keep m.matHyg in step (a new material without k3 is refused until removed)',okR && okN && okD,sprintf('rename %d, new refused %d, removed %d: %s',okR,okN,okD,st.Text));
+setEd(tg('v3EnvDTz'),0); m = getappdata(fig,'model'); for k = 1:size(m.mats,1), pickList(lst,m.mats{k,1}); setEd(lt('libH_k3'),0); end; setBox(tg('v3EnvOn'),false);
+end
+
+function row = envIdentityCheck()
+% GV21: report text and info line of three environment scenarios, old GUI (comma lists) against new GUI (material form values)
+before = findall(0,'Type','figure'); CLT_Laminate_Analyzer('v3'); drawnow; fig = setdiff(findall(0,'Type','figure'),before);
+before = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow; f2 = setdiff(findall(0,'Type','figure'),before);
+c2 = onCleanup(@() delete([fig(:); f2(:); findall(0,'Tag','v3Library')]));
+tg = @(t) findall(fig,'Tag',t); to = @(t) findall(f2,'Tag',t); bad = {};
+cbs = findall(f2,'Type','uicheckbox'); cbHT = cbs(startsWith({cbs.Text},'Include thermal')); cbDeg = cbs(startsWith({cbs.Text},'Degrade matrix'));
+setBox(cbHT,true); setBox(cbDeg,true); setEd(oldField(f2,'Service temperature'),80); setEd(oldField(f2,'Moisture content'),1);
+setBox(tg('v3EnvOn'),true); setBox(tg('v3EnvDeg'),true); setEd(tg('v3EnvT'),80); setEd(tg('v3EnvM'),1);
+bad = sameText(fig,f2,'(a) hot/wet',bad);
+setEd(to('envDTz'),40); setEd(to('envK3'),'0.7, 0.4');
+push1(tg('v3MatOpen')); lib = findall(0,'Tag','v3Library'); lt = @(t) findall(lib,'Tag',t); lst = lt('libList'); m = getappdata(fig,'model');
+push1(lt('libScopeProject')); kv = [0.7 0.4]; dv = [1e-6 1e-6]; mv = [1.2 1.5];
+for k = 1:2, pickList(lst,m.mats{k,1}); setEd(lt('libH_k3'),kv(k)); end
+setEd(tg('v3EnvDTz'),40);
+bad = sameText(fig,f2,'(b) gradient',bad);
+setEd(to('envMoist'),'diffusion'); setEd(to('envD3'),'1e-6, 1e-6'); setEd(to('envMm'),'1.2, 1.5'); setEd(to('envDays'),30);
+for k = 1:2, pickList(lst,m.mats{k,1}); setEd(lt('libH_D3'),dv(k)); setEd(lt('libH_Mm'),mv(k)); end
+setEd(tg('v3EnvMoist'),'diffusion'); setEd(tg('v3EnvDays'),30);
+bad = sameText(fig,f2,'(c) diffusion',bad);
+row = check('GV21 text identity of the environment scenarios (hot/wet, gradient with k3, diffusion with D3 / Mm): report and info line equal the old GUI''s', ...
+    isempty(bad),strjoin(bad,'; '));
+end
+
+function bad = sameText(fig,f2,name,bad)
+% report text and environment info line of the new GUI against the old GUI
+ta = findall(f2,'Type','uitextarea'); txOld = ta(strcmp(get(ta,'FontName'),'Courier New')); a = strjoin(cellstr(txOld(1).Value),newline);
+lb = findall(f2,'Type','uilabel'); io = lb(startsWith({lb.Text},'dT = ') | startsWith({lb.Text},'Environment OFF'));
+b = reportText(fig); if ~strcmp(a,b), la = splitlines(a); lb = splitlines(b); j = find(~strcmp(la(1:min(end,numel(lb))),lb(1:min(end,numel(la)))),1); if isempty(j), j = min(numel(la),numel(lb)) + 1; la{end+1} = ''; lb{end+1} = ''; end; bad{end+1} = sprintf('%s report line %d: old [%s] new [%s]',name,j,la{j},lb{j}); end
+if isempty(io) || ~strcmp(io(1).Text,findall(fig,'Tag','v3EnvInfo').Text), bad{end+1} = [name ' info line']; end
+end
+
+function ed = oldField(f2,labelStart)
+% the old GUI's numeric field in the grid row of the label that starts with labelStart
+lb = findall(f2,'Type','uilabel'); lb = lb(startsWith({lb.Text},labelStart)); lb = lb(1);
+eds = findall(lb.Parent,'Type','uinumericeditfield'); ed = eds(arrayfun(@(e) e.Layout.Row == lb.Layout.Row,eds));
+end
+
+function s = reportText(fig)
+s = strjoin(cellstr(findall(fig,'Tag','v3Report').Value),newline);
+end
+
+function tf = isInside(h,anc)
+tf = false;
+while ~isempty(h) && ~isa(h,'matlab.ui.Figure'), if h == anc, tf = true; return; end, h = h.Parent; end
+end
+
+function setBox(cb,value)
+cb.Value = value; cb.ValueChangedFcn(cb,[]); drawnow;
 end
 
 function rows = libraryChecks(fig,lib)
