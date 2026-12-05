@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S4c click-to-place on the plate; probe and query by click
+- Analysis > Plate: click bar above the preview: place a point support of a chosen type, delete the nearest support, add a point load, add or move (press, drag, release) free-outline vertices, New outline, snap to node; supports on the four-sided plate and the free outline go to a mesh node; a click outside the plate changes nothing
+- Results > Plate: field maps: a click on the 2-D map probes the shown field (status line, the old GUI's text; H1 rule: critical-ply fields give the element value) or queries node and element (the query fields follow the click)
+- All click rules in the pure gui/private/plateClick (plateClickVertex, plateOnPlate, plateClickSnap, plateClickEdit); the callbacks only read the point
+- Fixed: the path plot of w, u, v, beta on the plain grid failed (S4b; nodal values not on the node grid); path and probe share plvSample
+- Proved: RED on GV56-GV67; probe text identical to the old GUI on the grid and the exact hole mesh; ports of G90, G114, G121, G122, G133-G135; complexity <= 9; dryer 23 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED; runAll(true): dependency check 962 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 67 of 67
+
 ## sprint 8: WRAPUP W2b S4b plate result viewer; user's real-thickness report; two solver bugs fixed
 - User's report ("the real thickness view shows deformation only on the top layer"): the drawing was right (every ply face moves by scale x w, row AL10); the view hid it. Fixed in the new viewer: V1 the iso camera looks at the cut face, V2 a cut starts at mid-plate, V3 the real-thickness stack is centred on the mid-plane (sandwich), V4 mode titles say what is shown, V5 free-outline supports drawn only on the outline
 - New results page "Plate: field maps" (gui/private/plv*): 2-D map, 3-D true deformed / height map / real thickness (ply, fibre angle, field at z), section cut, view presets incl. From below, path plot, node / element query, animation with GIF / MP4 export; the report's worst-element list follows the shown field

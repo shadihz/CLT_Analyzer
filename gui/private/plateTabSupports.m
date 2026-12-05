@@ -1,6 +1,6 @@
 function plateTabSupports(fig,tab)
 % PLATETABSUPPORTS  tab Supports: presets, constraint table (type, region, segment, DOF flags), Add edge / Add point / Duplicate /
-% Delete (the old GUI's Supports tab; clicking on the preview comes in S4c).
+% Delete (the old GUI's Supports tab; clicks on the preview: guiPlate, plateClickCb).
 % Module: gui (private)  |  used by: guiPlate
 T = plateTypes(); g = uigridlayout(tab,[4 1]); g.RowHeight = {'fit','fit','1x','fit'};
 p = uigridlayout(g,[1 3]); p.ColumnWidth = {'1x','fit','fit'}; p.Padding = [0 0 0 0];

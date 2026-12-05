@@ -1,9 +1,11 @@
-function results = runGuiTestV3(verbose)
+function results = runGuiTestV3(verbose,group)
 % RUNGUITESTV3  scripted test of the new workflow GUI (CLT_Laminate_Analyzer('v3'), plan W2b slice S1). Needs a display.
 %   results = runGuiTestV3(verbose)  opens the v3 window (and the old GUI for the text identity), drives the controls by Tag,
 %   closes only its own windows. Table: Test, Pass, Detail.
+%   results = runGuiTestV3(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
 % Module: validation (public)
 if nargin < 1, verbose = true; end
+if nargin > 1, results = finish(feval(str2func(group)),verbose); return; end
 old = findall(0,'Type','figure'); CLT_Laminate_Analyzer('v3'); drawnow;
 fig = setdiff(findall(0,'Type','figure'),old); closer = onCleanup(@() delete(setdiff(findall(0,'Type','figure'),old)));
 rows = cell(0,3);
@@ -79,14 +81,13 @@ rows = [rows; freeEdgeChecks()];
 rows = [rows; plateInputChecks()];
 rows = [rows; plateIdentityChecks()];
 rows = [rows; plateViewChecks()];
+rows = [rows; plateClickChecks()];
 results = finish(rows,verbose);
 end
 
 function rows = plateViewChecks()
 % GV46-GV55: Results > Plate: field maps (plan W2b S4b) with the fixes V1-V5 and the H1 rule; GV47 against the old GUI
-rows = cell(0,3); d = tempname; mkdir(d); w = warning('off','MATLAB:dispatcher:nameConflict'); addpath(d); warning(w);
-fid = fopen(fullfile(d,'uiputfile.m'),'w'); fprintf(fid,'function [f,p] = uiputfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'); fclose(fid);
-cS = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s'),@() rmappdata0('cltGuiTestFile')})); rehash path; %#ok<NASGU>
+rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
 if isempty(tg('v3PlFieldMap')), rows(end+1,:) = check('GV46 Results > Plate: field maps',false,'no field-map page'); return; end
 push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12); bad = [];
@@ -162,12 +163,7 @@ end
 function rows = plateIdentityChecks()
 % GV34-GV43: plate text and status line of the new GUI against the old GUI, scenario by scenario; each scenario is an old model
 % file (plate part changed) loaded into both windows, then the same analysis is run in each. Solve times are masked.
-rows = cell(0,3); d = tempname; mkdir(d); w = warning('off','MATLAB:dispatcher:nameConflict'); addpath(d); warning(w);
-st = {'uiputfile','function [f,p] = uiputfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; ...
-    'uigetfile','function [f,p] = uigetfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; ...
-    'uialert','function uialert(varargin)\nend\n'; 'inputdlg','function a = inputdlg(varargin)\na = {''''};\nend\n'};
-for k = 1:4, fid = fopen(fullfile(d,[st{k,1} '.m']),'w'); fprintf(fid,st{k,2}); fclose(fid); end
-cS = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s'),@() rmappdata0('cltGuiTestFile')})); rehash path; %#ok<NASGU>
+rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,f2,c2] = bothGuis(); %#ok<ASGLU>
 if isempty(findall(fig,'Tag','v3PlSolve')), rows(end+1,:) = check('GV34 plate text identity',false,'no plate solve button'); return; end
 P = @(varargin) struct(varargin{:}); nl0 = P('on',false,'steps',10,'imp',0,'green',false);
@@ -213,6 +209,99 @@ rows(end+1,:) = check('GV43 refusals (W1 rows G149-G151, G153) reach the one sta
 b = plateSame(fig,f2,d,B,'convergence',@(in) in,nl0,'Convergence study: current mesh x1, x2, x4 (Richardson)','v3PlConv',{});
 delete(findall(0,'Type','figure','Name','Mesh convergence'));
 rows(end+1,:) = check('GV42 text identity: mesh convergence study (current mesh x1, x2, x4)',isempty(b),strjoin(b,'; '));
+end
+
+function [d,cS] = guiStubs()
+% a temporary folder on the path with stubs of the file dialogs (they return appdata cltGuiTestFile), uialert and inputdlg
+d = tempname; mkdir(d); w = warning('off','MATLAB:dispatcher:nameConflict'); addpath(d); warning(w);
+st = {'uiputfile','function [f,p] = uiputfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; ...
+    'uigetfile','function [f,p] = uigetfile(varargin)\n[p,n,e] = fileparts(getappdata(0,''cltGuiTestFile'')); f = [n e]; p = [p filesep];\nend\n'; ...
+    'uialert','function uialert(varargin)\nend\n'; 'inputdlg','function a = inputdlg(varargin)\na = {''''};\nend\n'};
+for k = 1:4, fid = fopen(fullfile(d,[st{k,1} '.m']),'w'); fprintf(fid,st{k,2}); fclose(fid); end
+cS = onCleanup(@() cellfun(@(c) c(),{@() rmpath(d),@() rmdir(d,'s'),@() rmappdata0('cltGuiTestFile')})); rehash path;
+end
+
+function rows = plateClickChecks()
+% GV56-GV67: clicks on the plate (plan W2b S4c): probe and query by click on the field map (probe text against the old GUI's),
+% edits by click on the Analysis > Plate preview (ports of G90, G114, G121, G122, G133-G135)
+rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
+[fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+if isempty(tg('v3PlClick')) || isempty(tg('v3PlMapClick')), rows(end+1,:) = check('GV56 clicks on the plate',false,'no click-mode lists'); return; end
+p0 = getappdata(fig,'model').plate; B = saveBase(f2,d);
+pushText(f2,'SOLVE PLATE'); push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12);
+b = [probeBoth(fig,f2,15,[40 40]) probeBoth(fig,f2,15,[211.3 37.9]) probeBoth(fig,f2,1,[40 40])];
+old = findall(0,'Type','figure'); push1(tg('v3PlPath')); fp = setdiff(findall(0,'Type','figure','Name','Field along path'),old); okPa = isscalar(fp) && all(isfinite(fp.UserData.v)); delete(fp);
+rows(end+1,:) = check('GV56 probe by click on the 2-D map (grid): status text identical to the old GUI''s (sigma_x element value, w); the path plot of w on the grid works', ...
+    isequal(b(1:2:end),b(2:2:end)) && startsWith(b{5},'Probe at (40, 40): w') && okPa,strjoin(b(5:6),' | '));
+mc = tg('v3PlMapClick'); am = tg('v3PlFieldMap'); s0 = st.Text; mc.Value = 'probe'; clickAt(am,-20,50); okO = strcmp(st.Text,s0);
+mc.Value = 'query'; clickAt(am,150,60); q1 = tg('v3PlReport').Value; okF = tg('v3PlQx').Value == 150 && tg('v3PlQy').Value == 60;
+setEd(tg('v3PlQx'),150); setEd(tg('v3PlQy'),60); push1(tg('v3PlQuery')); q2 = tg('v3PlReport').Value;
+rows(end+1,:) = check('GV57 query by click equals the query by the x / y fields (fields follow the click); a click outside the plate changes nothing', ...
+    isequal(q1,q2) && startsWith(q1{1},'QUERY at (150, 60)') && okF && okO,q1{1});
+nl0 = struct('on',false,'steps',10,'imp',0,'green',false); hole = {true,'Circle',150,100,30,0};
+bad = plateSame(fig,f2,d,B,'hole exact',@(in) setPl(setfield(in,'cutouts',hole),'map',[1 24 16 12 1.5]),nl0,'SOLVE PLATE','v3PlSolve',{}); %#ok<SFLD>
+pickList(tg('v3ResPages'),12); b = [probeBoth(fig,f2,1,[40 40]) probeBoth(fig,f2,6,[40 40])];
+setEd(tg('v3PlField'),15); setEd(tg('v3PlPly'),0); mc.Value = 'probe'; clickAt(am,40,40); okH = contains(st.Text,'value of element');
+rows(end+1,:) = check('GV58 probe on the exact hole mesh: w and Nx (patch recovery) identical to the old GUI''s; a critical-ply field probes the element value (H1)', ...
+    isempty(bad) && isequal(b(1:2:end),b(2:2:end)) && contains(b{4},'patch recovery') && okH,strjoin([bad b(3:4) {st.Text}],' | '));
+m = getappdata(fig,'model'); m.plate = p0; setappdata(fig,'model',m); push1(tg('v3Step3')); pickList(tg('v3AnaList'),2);
+ax = tg('v3PlPreview'); cm = tg('v3PlClick'); P = @() getappdata(fig,'model').plate; c0 = size(p0.constraints,1);
+cm.Value = 'support'; set(tg('v3PlPlace'),'Value','Clamped'); clickAt(ax,150,100); p = P();
+okA = size(p.constraints,1) == c0 + 1 && isequal(p.constraints(end,1:3),{true,'Clamped','Segment / point'}) ...
+    && isequal(cell2mat(p.constraints(end,4:7)),[150 100 150 100]) && isequal(cell2mat(p.constraints(end,8:12)),logical(typeFlags('Clamped','p')));
+cm.Value = 'delete'; clickAt(ax,151,99); okD = size(P().constraints,1) == c0;
+cm.Value = 'load'; clickAt(ax,150,100); okP = isequal(P().pointLoads(end,:),{150,100,0,0,100,0,0});
+rows(end+1,:) = check('GV59 clicks on the preview write m.plate: place a point support of the chosen type, delete the nearest support, add a point load (G90)',okA && okD && okP, ...
+    sprintf('place %d, delete %d, load %d',okA,okD,okP));
+push1(tg('v3PlSolve')); m1 = getappdata(fig,'model'); cm.Value = 'support'; clickAt(ax,-10,50); clickAt(ax,350,100); cm.Value = 'load'; clickAt(ax,150,-5);
+cm.Value = 'delete'; clickAt(ax,310,100); cm.Value = 'none'; clickAt(ax,150,100); m2 = getappdata(fig,'model');
+rows(end+1,:) = check('GV60 a click outside the plate (or with click mode none) changes nothing: inputs and the plate result kept',isequaln(m1.plate,m2.plate) && ~isempty(m2.res.plate),st.Text);
+m = getappdata(fig,'model'); m.plate = p0; setappdata(fig,'model',m);
+set(tg('v3PlSnap'),'Value',true); cm.Value = 'support'; clickAt(ax,101.3,98.7); xyS = cell2mat(P().constraints(end,4:7)); cm.Value = 'load'; clickAt(ax,101.3,98.7); xyL = cell2mat(P().pointLoads(end,1:2));
+set(tg('v3PlSnap'),'Value',false); cm.Value = 'support'; clickAt(ax,101.3,98.7); xyN = cell2mat(P().constraints(end,4:5)); set(tg('v3PlSnap'),'Value',true);
+rows(end+1,:) = check('GV61 snap to node: on the grid a clicked support and point load move to the nearest grid node; without snap the click point is kept', ...
+    isequal(xyS,[100 100 100 100]) && isequal(xyL,[100 100]) && isequal(xyN,[101.3 98.7]),mat2str([xyS xyL xyN]));
+okSn = false(1,2); box = {'v3PlQuad','v3PlTri'};
+for k = 1:2
+    m = getappdata(fig,'model'); m.plate = p0; m.plate.constraints = cell(0,12); m.plate.outline = num2cell([0 0; 200 0; 200 150; 0 150]); setappdata(fig,'model',m);
+    setBox(tg(box{k}),true); cm.Value = 'support'; clickAt(ax,101.3,98.7); p1 = cell2mat(P().constraints(end,4:5)); clickAt(ax,p1(1),p1(2)); p = P(); p2 = cell2mat(p.constraints(end,4:5));
+    okSn(k) = size(p.constraints,1) == 2 && ~isequal(p1,[101.3 98.7]) && isequal(p1,p2);
+    if k == 1, mq = plateSkewMesh([0 0; 300 0; 360 200; 60 200],linspace(0,1,25),linspace(0,1,17)); okSn(k) = okSn(k) && min(hypot(mq.X(:,1) - p1(1),mq.X(:,2) - p1(2))) < 1e-12; end
+    setBox(tg(box{k}),false);
+end
+rows(end+1,:) = check('GV62 four-sided plate: a clicked point support moves to a node of its mesh, a click on that node keeps it (G134)',okSn(1),'mesh node');
+rows(end+1,:) = check('GV63 free outline: a clicked point support moves to a node of the triangle mesh, a click on that node keeps it (G135)',okSn(2),'mesh node');
+m = getappdata(fig,'model'); m.plate = p0; setappdata(fig,'model',m); cm.Value = 'vertex'; clickAt(ax,310,100); okR = isequal(P().outline,p0.outline) && startsWith(st.Text,'Warning: Add outline vertex');
+setBox(tg('v3PlTri'),true); n = size(P().outline,1); clickAt(ax,310,100); p = P(); okV = size(p.outline,1) == n + 1 && isequal(cell2mat(p.outline(end,:)),[310 100]) && p.a == 310;
+push1(tg('v3PlDelVertex')); okV = okV && size(P().outline,1) == n && P().a == 300;
+rows(end+1,:) = check('GV64 add outline vertex: the click is appended (also outside the outline: a follows), Delete last vertex undoes it; with the free outline off the status says so (G114)',okR && okV, ...
+    sprintf('refusal %d, vertex %d',okR,okV));
+push1(tg('v3PlNewOutline')); okN = isempty(P().outline) && strcmp(cm.Value,'vertex') && P().tri(1) == 1;
+for q = [0 0; 200 0; 200 150; 0 150]', clickAt(ax,q(1),q(2)); end
+okN = okN && size(P().outline,1) == 4; push1(tg('v3PlSolve')); r = strjoin(cellstr(tg('v3PlReport').Value),newline);
+rows(end+1,:) = check('GV65 New outline empties the vertex list and switches to adding vertices; four clicks give a rectangle that solves on the triangle mesh (G121)', ...
+    okN && startsWith(st.Text,'Solved') && contains(r,'TRIANGLE mesh'),st.Text);
+push1(tg('v3Step3')); pickList(tg('v3AnaList'),2); cm.Value = 'move'; ax.ButtonDownFcn(ax,struct('IntersectionPoint',[199 151 0])); drawnow;
+fig.WindowButtonUpFcn(fig,struct('IntersectionPoint',[220 160 0])); drawnow; p = P();
+rows(end+1,:) = check('GV66 move outline vertex: the press picks the nearest vertex, the release moves it (vertex list and a follow) (G122)',isequal(cell2mat(p.outline(3,:)),[220 160]) && p.a == 220, ...
+    mat2str(cell2mat(p.outline)));
+setBox(tg('v3PlTri'),false); set(tg('v3PlPreset'),'Value',6); push1(tg('v3PlPresetApply')); xy = cell2mat(P().constraints(:,4:7));
+rows(end+1,:) = check('GV67 preset Four corner point supports: four point supports at the plate corners (G133)', ...
+    size(xy,1) == 4 && isequal(xy(:,1:2),xy(:,3:4)) && numel(unique(xy(:,1))) == 2 && numel(unique(xy(:,2))) == 2 && min(xy(:)) == 0,mat2str(xy));
+end
+
+function b = probeBoth(fig,f2,f,xy)
+% probe field f at xy by a click on the old GUI's plate map and on the v3 field map: {old status, new status}
+dd = findall(f2,'Type','uidropdown'); ddF = dd(arrayfun(@(x) numel(x.Items) == 30,dd)); setEd(ddF,f);
+c = findall(f2,'Tag','clickMode'); c.Value = 1; clickAt(findall(f2,'Tag','plate2d'),xy(1),xy(2));
+lb = findall(f2,'Type','uilabel'); lb = lb(startsWith({lb.Text},'Probe at')); b = {''}; if ~isempty(lb), b = {lb(1).Text}; end
+setEd(findall(fig,'Tag','v3PlField'),f); set(findall(fig,'Tag','v3PlMapClick'),'Value','probe'); clickAt(findall(fig,'Tag','v3PlFieldMap'),xy(1),xy(2));
+b{2} = findall(fig,'Tag','v3Status').Text;
+end
+
+function clickAt(ax,x,y)
+% a scripted click on axes ax (a struct event with IntersectionPoint, as the old runGuiTest)
+ax.ButtonDownFcn(ax,struct('IntersectionPoint',[x y 0])); drawnow;
 end
 
 function in = setPl(in,f,v)

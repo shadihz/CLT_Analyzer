@@ -12,6 +12,7 @@ plvCtl(fig,r,'v3PlView3p',{'View: iso','View: top','View: front (x-z)','View: si
 r = plvRow(g,5); plvCtl(fig,r,'v3PlSolidCol',{'Layers: ply','Layers: fibre angle','Layers: field (top at z)'},1:3);
 plvNum(fig,r,'v3PlSolidZ','z [mm] (empty = top)',[-Inf Inf]); plvNum(fig,r,'v3PlExag','thick x (0 = auto)',[0 Inf]);
 plvCtl(fig,r,'v3PlCut',{'No cut','Cut: keep x <=','Cut: keep y <='},1:3); plvNum(fig,r,'v3PlCutAt','cut at [mm]',[-Inf Inf]);
-a = uigridlayout(g,[1 2]); a.Padding = [0 0 0 0]; newAxes(a,'v3PlFieldMap',1,1); newAxes(a,'v3PlAx3',1,2);
+a = uigridlayout(g,[1 2]); a.Padding = [0 0 0 0]; newAxes(a,'v3PlAx3',1,2);
+ax = newAxes(a,'v3PlFieldMap',1,1); ax.ButtonDownFcn = @(~,e) guardRun(fig,@plvClick,{fig,e}); try, disableDefaultInteractivity(ax); catch, end %#ok<NOCOMMA>
 plvTools(fig,g);
 end

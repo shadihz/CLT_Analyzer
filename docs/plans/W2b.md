@@ -470,7 +470,7 @@ Built as planned, with the review findings fixed:
   PASSED, MODULES regenerated.
 - Next: S4c (click-to-place on the preview and the maps, query by click).
 
-## S4c plan (written 2026-12-02, waiting for the user)
+## S4c plan (written 2026-12-02, approved by the user 2026-12-05)
 Scope: clicking on the plate (the last part of S4). Old GUI: onPlateClick, clickOnPlate, clickSnap, snapToMesh, clickEdit,
 triClickVertex, triDragStart / triDragEnd, triNewOutline, probeAt, queryAt.
 - Analysis > Plate preview: a click-mode list (place point support of the chosen type, delete the nearest support, add point load,
@@ -488,3 +488,26 @@ clicked support lies on a mesh node; add, drag and New outline on the free outli
 point and field (grid and general mesh); a critical-ply field probes the element value (the old GUI smoothed across plies, H1, so no identity there); query by click equals the query by the x / y fields.
 Levers as before; runAll(true); docs; one commit. After S4c the plate is complete (S4); next S5 (studies).
 Estimate: half a session. Papers: none needed.
+
+## S4c outcome (2026-12-05)
+Built as planned, with these points:
+- Pure gui/private/plateClick(p,mode,x,y,o) with plateClickVertex (new outline, add vertex, move), plateOnPlate, plateClickSnap
+  (mesh node on the four-sided plate and the free outline, grid node when snap is on) and plateClickEdit (support, delete nearest
+  within 5 % of the larger side, point load). plateMeshNodes builds the preview mesh once for the preview and the snap.
+- Analysis > Plate: a click bar above the preview (click mode, default "no action"; type of a clicked support, the old four types;
+  "snap to node"; New outline). plateClickCb only reads the point (clickPoint: a struct event is a scripted click), calls
+  plateClick and, if the plate changed, plateChanged; a move picks the vertex at the press and places it at the release.
+- Results > Plate: field maps: a list "Click on map: probe / query / no action"; plvClick probes the shown field (plvProbe, the old
+  GUI's text and + marker) or queries node and element (the query point fields follow the click, then plvQuery).
+- Bug found on the way (S4b): on the plain grid the path plot of w, u, v, beta failed (nodal values passed as a column where
+  plateProbe interpolates on the node grid; GV53 had run on the hole mesh only). One sampler plvSample for path and probe fixes it.
+- Overlays of the preview and the map no longer catch clicks (HitTest off in plPrevOverlay).
+- Tests: GV56-GV67 written first (RED: no click-mode lists). Final 12 of 12: probe text identical to the old GUI's on the grid
+  (sigma_x element value, w) and on the exact hole mesh (w, Nx patch recovery); a critical-ply field probes the element value (H1);
+  query by click = query by the fields; place / delete / load, outside clicks change nothing, snap, mesh nodes (G134, G135), add
+  vertex and its refusal (G114), New outline (G121), move (G122), four corner supports (G133). runGuiTestV3(verbose,group) runs one
+  group; the file-dialog stubs are one helper (guiStubs).
+- Levers: complexity <= 9 (largest plateClickSnap and plateOnPlate, 9); dryer 23 pairs, all old GUI <-> port; pkgtool ALL CHECKS
+  PASSED, MODULES regenerated; runAll(true): dependency check 962 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of
+  39, runGuiTest 154 of 154, runGuiTestV3 67 of 67.
+- S4 (the plate) is complete. Next: S5 (studies).

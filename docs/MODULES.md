@@ -94,6 +94,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `anaLaminate` | private | `anaLaminate(fig,parent)` | ANALAMINATE  Analysis > Laminate options (plan W2b S3): failure criterion, Tsai-Wu F12*, in-situ strengths, nonlinear in-plane |
 | `checkFail` | private | `checkFail(F)` | CHECKFAIL  failure settings must be physical: |F12*| < 1 and the mechanism scenario parameters (old GUI readFail, checkScenario). |
 | `checkMatRanges` | public | `checkMatRanges(Mt)` |  |
+| `clickPoint` | private | `xy = clickPoint(ax,evt)` | CLICKPOINT  the clicked point [x y] on axes ax; a struct event with IntersectionPoint is a scripted click (the GUI tests). |
 | `critNames` | private | `c = critNames()` | CRITNAMES  names of the ply failure criteria 1-7 as the GUI shows them. |
 | `envAdvancedBlock` | private | `envAdvancedBlock(fig,gE)` | ENVADVANCEDBLOCK  the folded block of step 2 (row 4 of gE, height 0 until unfolded): gradient, moisture through the thickness, |
 | `envBox` | private | `envBox(fig,g,text,tag)` | ENVBOX  a check box of step 2 that writes its model field (guiFields) and re-analyses. |
@@ -200,6 +201,11 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateAdvBlock` | private | `plateAdvBlock(fig,g)` | PLATEADVBLOCK  the folded block of tab Solve (row 8 of g, height 0 until unfolded): transverse-shear rule, plate theory, |
 | `plateCRow` | private | `row = plateCRow(p,type,region,xy,ori)` | PLATECROW  one constraint table row {on, type, region, x1 y1 x2 y2, u v w bx by} with the DOF flags of the type on an edge of |
 | `plateChanged` | private | `plateChanged(fig,m,tag)` | PLATECHANGED  a plate input changed (control or table tag): inputs made consistent (plateSync), the plate result dropped, the |
+| `plateClick` | private | `p = plateClick(p,mode,x,y,o)` | PLATECLICK  the plate inputs p after a click at (x, y) on the Analysis > Plate preview (pure; old GUI onPlateClick, clickOnPlate, |
+| `plateClickCb` | private | `plateClickCb(fig,act,evt)` | PLATECLICKCB  clicks on the Analysis > Plate preview: act 'press' (a click; in mode 'move' it only picks the vertex and waits for |
+| `plateClickEdit` | private | `p = plateClickEdit(p,mode,x,y,o)` | PLATECLICKEDIT  place a point support of type o.type at (x, y), delete the support nearest to it (within 5 % of the larger plate |
+| `plateClickSnap` | private | `[x,y] = plateClickSnap(p,mode,x,y,snap)` | PLATECLICKSNAP  a point support on the four-sided plate or the free outline moves to the nearest node of its mesh; otherwise, |
+| `plateClickVertex` | private | `p = plateClickVertex(p,mode,x,y,o)` | PLATECLICKVERTEX  free-outline clicks: 'new' empties the outline (free outline on), 'vertex' appends the click (x, y >= 0; no |
 | `plateConvQty` | private | `o = plateConvQty(cv,k)` | PLATECONVQTY  report lines of quantity k of a convergence study: values, Richardson estimate, verdict (old GUI convText loop). |
 | `plateConvTable` | private | `d = plateConvTable(cv)` | PLATECONVTABLE  rows of the convergence table: quantity, the three values, observed order, extrapolated value, estimated error of |
 | `plateConvText` | private | `o = plateConvText(cv)` | PLATECONVTEXT  report lines of the mesh convergence study (old GUI convText). |
@@ -220,9 +226,11 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateInLoads` | private | `l = plateInLoads(p,NM)` | PLATEINLOADS  pressure, point loads, patch and edge line loads of the plate inputs, hygrothermal resultants NM (old GUI readLoads). |
 | `plateKeep` | private | `m = plateKeep(m,old)` | PLATEKEEP  after a laminate analysis: keep the plate result of the old results old when the plate stiffness is unchanged |
 | `plateMatchEdge` | private | `ri = plateMatchEdge(p,xy)` | PLATEMATCHEDGE  region of a constraint segment: plate edge 1-4 when it coincides with one (four-sided plate: its corners), |
+| `plateMeshNodes` | private | `mq = plateMeshNodes(p)` | PLATEMESHNODES  the mesh of the free outline (triangles) or of the four-sided plate as Solve builds it: mq.X nodes, mq.f faces; |
 | `plateMeshOutline` | private | `t = plateMeshOutline(p)` | PLATEMESHOUTLINE  mesh summary of the free outline (triangles from h), the four-sided plate or the mapped hole / notch mesh (old GUI |
 | `plateMeshSpecial` | private | `t = plateMeshSpecial(p)` | PLATEMESHSPECIAL  mesh summary of the auto modes, then of the free outline, the four-sided plate and the mapped hole / notch |
 | `plateMeshText` | private | `[t,warn] = plateMeshText(p)` | PLATEMESHTEXT  one-line mesh summary of the plate inputs: element count, DOF, element sizes, aspect ratio; the auto modes, free |
+| `plateOnPlate` | private | `ok = plateOnPlate(p,x,y)` | PLATEONPLATE  the point (x, y) lies on the plate: the rectangle a x b, and inside the four-sided outline or the free outline |
 | `plateOrient` | private | `o = plateOrient(p,xy)` | PLATEORIENT  edge orientation for the support flags; inclined edges of a four-sided plate or free outline use the edge frame |
 | `plateOutline` | private | `C = plateOutline(p)` | PLATEOUTLINE  vertices [x y] of the free outline; a negative or missing coordinate is an error (the plate lies in x, y >= 0; |
 | `plateOutlineAB` | private | `p = plateOutlineAB(p)` | PLATEOUTLINEAB  a, b = the bounding box while the four-sided plate or the free outline is on (the exact mesh is then off); the |
@@ -257,6 +265,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plvAnimState` | private | `a = plvAnimState(fig)` | PLVANIMSTATE  animation state (appdata plAnim): f = displacement factor of the frame, res = the stored state of the frame (load step, |
 | `plvAxes` | private | `ax = plvAxes(fig)` | PLVAXES  the axes the 3-D view draws into: the recording axes of an animation export, else the page's 3-D axes. |
 | `plvCamera` | private | `plvCamera(ax,s)` | PLVCAMERA  camera of the 3-D view by the view preset: iso, top, front, side, keep mine, from below. With a section cut the iso |
+| `plvClick` | private | `plvClick(fig,evt)` | PLVCLICK  a click on the 2-D field map: probe the shown field or query node and element there (list v3PlMapClick; the query |
 | `plvColormap` | private | `c = plvColormap(f,n)` | PLVCOLORMAP  n colours of the map of field f: jet for failure, index and count fields (18 and up, except the interface stresses |
 | `plvCtl` | private | `h = plvCtl(fig,g,tag,items,data)` | PLVCTL  a dropdown (items, data) or, with empty data, a check box with the text items, of the field-map page; a change goes to |
 | `plvCut` | private | `c = plvCut(m,s)` | PLVCUT  section cut of the 3-D views as [axis value] ([] = none); the position starts at the middle of the plate (V2). |
@@ -275,9 +284,11 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plvNum0` | private | `x = plvNum0(x)` | PLVNUM0  an empty numeric field means 0 (auto). |
 | `plvPage` | private | `plvPage(fig,pg)` | PLVPAGE  the controls of Results > Plate: field maps (plan W2b S4b): field, ply, surface, colour scale, mode; 3-D view, scale, bands, |
 | `plvPath` | private | `plvPath(fig)` | PLVPATH  the shown field along the path (x1, y1)-(x2, y2) in a window of its own (Name 'Field along path', UserData = the probe |
+| `plvProbe` | private | `plvProbe(fig,xy)` | PLVPROBE  the shown field at the clicked point xy on the status line (the old GUI's probe text: interpolated nodal, smoothed or |
 | `plvQuery` | private | `plvQuery(fig)` | PLVQUERY  node and element at the query point: displacements, resultants, failure and the ply stresses, on top of the plate report |
 | `plvReset` | private | `s = plvReset(fig,ax,s)` | PLVRESET  the 3-D axes cleared for a redraw; "keep mine" first remembers the view on screen (a rotation by hand survives). |
 | `plvRow` | private | `r = plvRow(g,n)` | PLVROW  a row grid with n equal cells inside grid g (the control rows of the field-map page). |
+| `plvSample` | private | `[o,elem,note] = plvSample(pr,s,varargin)` | PLVSAMPLE  the shown field of the plate result at a point or along a path (plateProbe / plateProbeQ arguments after the values): |
 | `plvSolid` | private | `plvSolid(fig,ax,m,pr,s)` | PLVSOLID  real thickness: one layer per ply (plateSolid), walls on the free edges and on the cut, coloured by ply (core grey), |
 | `plvSolidField` | private | `ttl = plvSolidField(ax,m,pr,s,Sd,ttl)` | PLVSOLIDFIELD  real thickness coloured by field: ply fields (12-18) per ply through the thickness with the top face at depth z, |
 | `plvSolidT` | private | `[td,cf,ex] = plvSolidT(td,isCore,ex,L)` | PLVSOLIDT  drawn ply thicknesses td, core factor cf and thickness factor ex of the real-thickness view: auto (ex = 0) draws a |

@@ -13,4 +13,5 @@ for r = 1:size(p.pointLoads,1)
     text(ax,p.pointLoads{r,1},p.pointLoads{r,2},sprintf('  Fz=%g',p.pointLoads{r,5}),'FontSize',8,'Color',[.7 0 0]);
 end
 axis(ax,'equal'); xlim(ax,[-0.08*A 1.08*A]); ylim(ax,[-0.1*B 1.1*B]); box(ax,'on'); xlabel(ax,'x [mm]'); ylabel(ax,'y [mm]'); hold(ax,'off');
+set(ax.Children,'HitTest','off');                                % clicks reach the axes (plateClickCb, plvClick)
 end
