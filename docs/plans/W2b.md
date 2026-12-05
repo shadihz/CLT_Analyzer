@@ -469,3 +469,22 @@ Built as planned, with the review findings fixed:
 - Levers: complexity <= 9 (plv3D, plvAnim, plvMap, plvPath, plvSolid split); dryer 23 pairs, all old GUI <-> port; pkgtool ALL CHECKS
   PASSED, MODULES regenerated.
 - Next: S4c (click-to-place on the preview and the maps, query by click).
+
+## S4c plan (written 2026-12-02, waiting for the user)
+Scope: clicking on the plate (the last part of S4). Old GUI: onPlateClick, clickOnPlate, clickSnap, snapToMesh, clickEdit,
+triClickVertex, triDragStart / triDragEnd, triNewOutline, probeAt, queryAt.
+- Analysis > Plate preview: a click-mode list (place point support of the chosen type, delete the nearest support, add point load,
+  add outline vertex, move outline vertex by press-drag-release) with the support type list and "snap to grid" check box; button
+  New outline (empties the vertex list and switches to add vertex). A click outside the plate (rectangle, four-sided outline or free
+  outline) does nothing; point supports on the four-sided plate and the free outline move to the nearest mesh node.
+- Results > Plate: field maps: a click on the 2-D map probes the shown field (status line, the old GUI's probe text: interpolated
+  nodal, smoothed or element value; the H1 rule applies) or queries the node and element (the S4b query, now by click).
+- Pure function gui/private/plateClick(p,mode,x,y,o) -> p (on-plate test, snap, edit; o = support type, snap flag): the GUI callback
+  only reads the click point and calls it, so the rules are tested without a window. The model then goes through plateChanged as
+  every other plate edit.
+Tests first (runGuiTestV3 GV56-), ports of G90, G114, G121, G122, G133-G135 plus new rows: place / delete a support and add a point
+load by click write m.plate; a click outside the plate changes nothing; snap to grid lines; four-sided plate and free outline: the
+clicked support lies on a mesh node; add, drag and New outline on the free outline; probe text identical to the old GUI's for the same
+point and field (grid and general mesh); a critical-ply field probes the element value (the old GUI smoothed across plies, H1, so no identity there); query by click equals the query by the x / y fields.
+Levers as before; runAll(true); docs; one commit. After S4c the plate is complete (S4); next S5 (studies).
+Estimate: half a session. Papers: none needed.
