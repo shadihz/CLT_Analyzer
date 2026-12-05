@@ -6,7 +6,7 @@ setappdata(fig,'stale',true);
 layupView(fig); modelView(fig);                                      % the controls show the inputs even when the analysis fails
 m = getappdata(fig,'model');
 [R,L,M,H,F] = modelLaminate(m);
-old = m.res; m.res = struct('R',R,'L',L,'M',M,'H',H,'F',F,'report',{modelReport(m,R,L,M)},'plate',[],'plateCv',[]);
+old = m.res; m.res = struct('R',R,'L',L,'M',M,'H',H,'F',F,'report',{modelReport(m,R,L,M)},'plate',[],'plateCv',[],'study',[]);   % a study belongs to the inputs it ran on (user, S5)
 m = plateKeep(m,old);                                                 % the plate result stays while its stiffness is unchanged
 setappdata(fig,'model',m); setappdata(fig,'stale',false);
 layupView(fig); modelView(fig); resultsView(fig);

@@ -49,4 +49,8 @@ g = uigridlayout(pg(10),[1 1]); newAxes(g,'v3PlTrAx',1,1);
 g = uigridlayout(pg(11),[1 1]);
 uitable(g,'Tag','v3PlConvTab','ColumnName',{'Quantity','Mesh x1','Mesh x2','Mesh x4','Observed order','Extrapolated','Error of finest [%]','Verdict'});
 plvPage(fig,pg(12));
+g = uigridlayout(pg(13),[3 1]); g.RowHeight = {'fit','1x',170};
+c = uigridlayout(g,[1 2]); c.ColumnWidth = {'fit','1x'}; c.Padding = [0 0 0 0];
+uibutton(c,'Text','Export CSV...','Tag','v3SdExport','ButtonPushedFcn',guarded(fig,@() studyExport(fig)));
+newAxes(g,'v3SdAx',2,1); t = uitable(g,'Tag','v3SdTab'); t.Layout.Row = 3;
 end

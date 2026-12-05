@@ -512,7 +512,7 @@ Built as planned, with these points:
   39, runGuiTest 154 of 154, runGuiTestV3 67 of 67.
 - S4 (the plate) is complete. Next: S5 (studies).
 
-## S5 plan (written 2026-12-05, waiting for the user)
+## S5 plan (written 2026-12-05, approved by the user the same day: study dropped on input changes; batch run moved to S7, where File > Open builds the model-file loading it loops over)
 Scope: the old Studies tab (12 study kinds, random-input table, test data, batch run, CSV export; old GUI runStudy, studyDispatch,
 stSweep, stSensitivity, stMonteCarlo, stPlateMC, stReliability, stDoe, stBasis, stPooled, rvFromTable, rvFromSD, addRv, deleteRv,
 batchRun, exportStudy, apStudy) as a question-first page. No new physics: every number comes from the existing study/ functions.
@@ -545,3 +545,28 @@ Levers as before (complexity <= 9; dryer only old GUI <-> port pairs; pkgtool; r
 Estimate: S5a half a session, S5b half a session. Papers: none needed (no new physics).
 Questions for the user: (1) drop a shown study when the inputs change (recommended) or keep the old behaviour; (2) batch run in S5
 under File (as planned) or with the other File items in S7.
+
+## S5a outcome (2026-12-05)
+Built as planned for sweep, sensitivity, design of experiments and basis values, with these points:
+- Model: m.study = the old model file's study part (gui/private/studyDefault: the old start-up settings), read by modelImportOld
+  (studyImport); m.res.study = the last study, dropped by every laminate analysis (refreshLaminate) and every plate edit
+  (plateChanged), as the user decided.
+- Analysis > Studies (guiStudies): question list, method list (the old kinds), blocks shown per question (studyView: sweep;
+  result and step; random inputs / factors with Add / Delete; test data with modified CV); the plain controls are guiFields entries
+  (modelEdit writes them without re-analysing; plCtl got a 'text' kind). Run study (studyRun) switches to Results > Studies
+  (page 13: plot, table, Export CSV).
+- Pure gui/modelStudy with studySweep, studySens, studyDoe, studyBasis, studyPooled, studyRv; drawing studyDraw, studyDrawBasis,
+  studyDrawDoe. The question "How likely is failure, with scatter?" lists its four methods; Run says they come in S5b.
+- Bug found by the identity test while building: the design was chosen with contains(kind,{...}) (one logical), so every design ran
+  as a 2-level factorial; fixed.
+- Tests: GV68-GV79 written first; the code was written before the first run of the new rows, so RED was shown afterwards on the
+  committed GUI (the gui/ changes stashed): "no question list". Final 12 of 12: status line and table identical to the old GUI in
+  16 scenarios (3 sweeps, 2 sensitivities, 5 designs incl. the Box-Behnken refusal for two factors, 3 basis-value cases incl. a
+  refusal, pooled CMH-17 Example 1); plots (G61, G62, G68, G132); modelStudy pure (the plot data holds the fit's predict handle,
+  new per call, so it is compared without it); Export CSV (G63); a laminate or plate change drops the study; random-input buttons
+  (G88); import of the study part.
+- Levers: complexity <= 9 (modelImportOld 10 -> study part moved to studyImport); dryer 24 pairs, all old GUI <-> port (new:
+  rvFromTable <-> studyRv; a one-line studyResult builder paired with mkEx and was inlined); pkgtool ALL CHECKS PASSED, MODULES
+  regenerated; runAll(true): dependency check 982 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest
+  154 of 154, runGuiTestV3 79 of 79.
+- Next: S5b (Monte Carlo, reliability, the two plate kinds, random inputs from material SD, correlations).

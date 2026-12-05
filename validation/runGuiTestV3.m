@@ -82,6 +82,7 @@ rows = [rows; plateInputChecks()];
 rows = [rows; plateIdentityChecks()];
 rows = [rows; plateViewChecks()];
 rows = [rows; plateClickChecks()];
+rows = [rows; studyChecks()];
 results = finish(rows,verbose);
 end
 
@@ -288,6 +289,94 @@ rows(end+1,:) = check('GV66 move outline vertex: the press picks the nearest ver
 setBox(tg('v3PlTri'),false); set(tg('v3PlPreset'),'Value',6); push1(tg('v3PlPresetApply')); xy = cell2mat(P().constraints(:,4:7));
 rows(end+1,:) = check('GV67 preset Four corner point supports: four point supports at the plate corners (G133)', ...
     size(xy,1) == 4 && isequal(xy(:,1:2),xy(:,3:4)) && numel(unique(xy(:,1))) == 2 && numel(unique(xy(:,2))) == 2 && min(xy(:)) == 0,mat2str(xy));
+end
+
+function rows = studyChecks()
+% GV68-GV79: Analysis > Studies, question-first (plan W2b S5a: sweep, sensitivity, design of experiments, basis values); status line and
+% study table against the old GUI's Studies tab; ports of G61-G63, G68, G88, G131, G132, G142
+rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
+[fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+if isempty(tg('v3SdQ')), rows(end+1,:) = check('GV68 Analysis > Studies',false,'no question list'); return; end
+push1(tg('v3Step3')); pickList(tg('v3AnaList'),3); vis = @(t) strcmp(tg(t).Visible,'on'); S = @() getappdata(fig,'model').study;
+pickList(tg('v3SdQ'),1); ok1 = vis('v3SdBlkSweep') && ~vis('v3SdBlkData') && strcmp(S().kind,'Parameter sweep') && isequal(tg('v3SdKind').Items,{'Parameter sweep'});
+pickList(tg('v3SdQ'),4); ok4 = vis('v3SdBlkData') && ~vis('v3SdBlkSweep') && ~vis('v3SdBlkRv') && strcmp(S().kind,'Basis values from test data');
+pickList(tg('v3SdQ'),2); ok2 = numel(tg('v3SdKind').Items) == 5 && vis('v3SdBlkOut'); pickList(tg('v3SdKind'),'Design of experiments (central composite)'); ok2 = ok2 && vis('v3SdBlkRv') && ~vis('v3SdBlkSweep');
+rows(end+1,:) = check('GV68 Studies: the question list shows only the inputs of the chosen question; the method list holds the old study kinds of that question',ok1 && ok2 && ok4, ...
+    sprintf('q1 %d, q2 %d, q4 %d',ok1,ok2,ok4));
+pickList(tg('v3SdQ'),1); s0 = st.Text; setEd(tg('v3SdTarget'),'1 2'); setEd(tg('v3SdN'),5); pickList(tg('v3SdOut'),'fpf'); s = S();
+rows(end+1,:) = check('GV69 the study controls write m.study (the old model file''s study part) without re-analysing the laminate',strcmp(s.target,'1 2') && s.n == 5 && strcmp(s.out,'fpf') && strcmp(st.Text,s0),st.Text);
+P = @(varargin) struct(varargin{:}); rv2 = {'Material property','1 Xt','weibull',8; 'Material property','1 Yt','weibull',10};
+b = studyBoth(fig,f2,P('kind','Parameter sweep','par','Ply angle (group)','target','1','from',0,'to',90,'n',7,'out','Ex'),'sweep angle',{});
+b = studyBoth(fig,f2,P('kind','Parameter sweep','par','Material property','target','1 Xt','from',1000,'to',2000,'n',5,'out','fpf'),'sweep Xt',b);
+b = studyBoth(fig,f2,P('kind','Parameter sweep','par','Temperature','target','1','from',20,'to',120,'n',6,'out','fpf'),'sweep T',b);
+rows(end+1,:) = check('GV70 text identity: parameter sweeps (ply angle, material property, temperature): status line and table equal the old GUI''s',isempty(b),strjoin(b,'; '));
+b = studyBoth(fig,f2,P('kind','Sensitivity (one at a time)','delta',5,'out','Ex'),'sensitivity Ex',{});
+b = studyBoth(fig,f2,P('kind','Sensitivity (one at a time)','delta',10,'out','fpf'),'sensitivity fpf',b);
+rows(end+1,:) = check('GV71 text identity: one-at-a-time sensitivity (Ex, 5 %; first-ply failure, 10 %)',isempty(b),strjoin(b,'; '));
+b = {}; kd = {'2-level factorial','3-level factorial','central composite','Box-Behnken'};
+for k = 1:4, b = studyBoth(fig,f2,P('kind',['Design of experiments (' kd{k} ')'],'out','fpf','rv',{rv2}),kd{k},b); end
+b = studyBoth(fig,f2,P('kind','Design of experiments (Box-Behnken)','out','Ex','rv',{[rv2; {'Ply thickness','1 2','normal',5}]}),'Box-Behnken 3 factors',b);
+rows(end+1,:) = check('GV72 text identity: design of experiments, all four designs (two strength factors; Box-Behnken also with three factors)',isempty(b),strjoin(b,'; '));
+cmh = {'106.358 105.899 88.464 103.902 80.206 109.200 61.014 99.321 115.862 82.613 85.369';'115.802 44.322 117.328 88.678 107.677 108.960 116.123 80.233 106.146 104.668 104.235'};
+b = studyBoth(fig,f2,P('kind','Basis values from test data','data',{cmh},'modcv',true),'basis CMH-17',{});
+b = studyBoth(fig,f2,P('kind','Basis values from test data','data',{{'5 5 5 5 5 5 6 7 8 9'}},'modcv',false),'basis ties',b);
+b = studyBoth(fig,f2,P('kind','Basis values from test data','data',{{'1 2 abc'}}),'basis refusal',b);
+tE = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','cmh17_example1.csv'),'TextType','char');
+b = studyBoth(fig,f2,P('kind','Basis values (batches, environments)','data',{cellstr(compose('%s %d %.1f',string(tE.env),tE.batch,tE.value))}),'pooled',b);
+rows(end+1,:) = check('GV73 text identity: basis values (CMH-17 example with modified CV, ties at the bottom, a refusal) and pooled across environments (CMH-17 Example 1)',isempty(b),strjoin(b,'; '));
+m = getappdata(fig,'model'); r = m.res.study; t = tg('v3SdTab');
+rows(end+1,:) = check('GV74 Results > Studies: a Run switches to the study page; pooled basis values: 5 environments, 3 pooled (G131)', ...
+    get(tg('v3ResPages'),'Value') == 13 && contains(st.Text,'5 environments, 3 pooled') && nnz(strcmp(t.Data(:,6),'pooled across environments')) == 3 && isequal(r.data,t.Data),st.Text);
+ax = tg('v3SdAx'); ok = true; dr = {};
+m.study = setStudy(m.study,P('kind','Parameter sweep','par','Ply angle (group)','target','1','from',0,'to',90,'n',7,'out','Ex')); setappdata(fig,'model',m); push1(tg('v3SdRun'));
+ln = findall(ax,'Type','line'); ok = ok && ~isempty(ln) && numel(ln(1).XData) == 7 && size(t.Data,1) == 7; dr{end+1} = 'sweep';
+m.study.kind = 'Sensitivity (one at a time)'; setappdata(fig,'model',m); push1(tg('v3SdRun')); ok = ok && ~isempty(findall(ax,'Type','bar')) && any(contains(string(t.Data(:,1)),'thickness')); dr{end+1} = 'tornado';
+m.study = setStudy(m.study,P('kind','Design of experiments (central composite)','out','fpf','rv',{rv2})); setappdata(fig,'model',m); push1(tg('v3SdRun'));
+ok = ok && contains(st.Text,'9 runs of 2 factors') && ~isempty(findall(ax,'Type','contour')); dr{end+1} = 'contour';
+m.study.kind = 'Design of experiments (2-level factorial)'; setappdata(fig,'model',m); push1(tg('v3SdRun')); ok = ok && contains(st.Text,'4 runs of 2 factors') && ~isempty(findall(ax,'Type','bar')); dr{end+1} = 'effects';
+m.study = setStudy(m.study,P('kind','Basis values from test data','data',{cmh})); setappdata(fig,'model',m); push1(tg('v3SdRun'));
+ok = ok && numel(findall(ax,'Type','line')) >= 4 && any(contains(string(t.Data),'37.89'),'all') && any(contains(string(t.Data),'44.322'),'all'); dr{end+1} = 'basis';
+rows(end+1,:) = check('GV75 study plots: sweep line (7 points), sensitivity tornado with the thickness, central-composite contour (9 runs), 2-level effects bars, basis-value fits with B = 37.89 and the outlier (G61, G62, G68, G132)',ok,strjoin(dr,', '));
+m = getappdata(fig,'model'); m.study = setStudy(m.study,P('kind','Design of experiments (central composite)','out','fpf','rv',{rv2})); r1 = modelStudy(m); r2 = modelStudy(m);
+setappdata(fig,'model',m); push1(tg('v3SdRun')); np = @(r) rmfield(r,'plot');      % the plot data holds the fit's predict handle, new per call
+rows(end+1,:) = check('GV76 modelStudy is pure: twice the same result, equal to the study the window shows (plot data aside: it holds a function handle)', ...
+    isequaln(np(r1),np(r2)) && isequaln(np(r1),np(getappdata(fig,'model').res.study)) && isequaln(r1.plot.Rd.runs,r2.plot.Rd.runs),'model struct');
+fc = fullfile(d,'study.csv'); setappdata(0,'cltGuiTestFile',fc);
+m.study = setStudy(m.study,P('kind','Parameter sweep','par','Ply angle (group)','target','1','from',0,'to',90,'n',7,'out','Ex')); setappdata(fig,'model',m); push1(tg('v3SdRun')); push1(tg('v3SdExport'));
+tc = table(); if isfile(fc), tc = readtable(fc); end
+rows(end+1,:) = check('GV77 Export CSV writes the study table (7 rows, column Ex; G63)',height(tc) == 7 && any(strcmp(tc.Properties.VariableNames,'Ex')) && contains(st.Text,'study.csv'),st.Text);
+push1(tg('v3Step1')); tL = tg('v3Layers'); d0 = tL.Data; editCell(tL,1,2,30); okL = isempty(getappdata(fig,'model').res.study) && isempty(t.Data); editCell(tL,1,2,d0{1,2});
+push1(tg('v3SdRun')); push1(tg('v3Step3')); pickList(tg('v3AnaList'),2); setEd(tg('v3PlA'),250); okP = isempty(getappdata(fig,'model').res.study); setEd(tg('v3PlA'),300);
+push1(tg('v3SdExport')); okE = startsWith(st.Text,'Study: run a study first');
+rows(end+1,:) = check('GV78 a laminate change and a plate change drop the shown study (user decision); Export without a study says so',okL && okP && okE,sprintf('laminate %d, plate %d, export %d',okL,okP,okE));
+pickList(tg('v3AnaList'),3); pickList(tg('v3SdQ'),2); tR = tg('v3SdRv'); n0 = size(S().rv,1); push1(tg('v3SdAddRv')); okA = size(S().rv,1) == n0 + 1 && size(tR.Data,1) == n0 + 1;
+selRow(tR,n0 + 1); push1(tg('v3SdDelRv')); okD = size(S().rv,1) == n0; tR.Data{1,4} = 13; tR.CellEditCallback(tR,struct('Indices',[1 4])); drawnow; okE = S().rv{1,4} == 13;
+B = saveBase(f2,d); in = B.inputs; in.study = setStudy(in.study,P('kind','Design of experiments (Box-Behnken)','target','1 2')); mi = modelImportOld(getappdata(fig,'model'),in);
+rows(end+1,:) = check('GV79 random inputs: Add, Delete and a cell edit write m.study.rv (G88); modelImportOld reads the study part of an old model file', ...
+    okA && okD && okE && strcmp(mi.study.kind,'Design of experiments (Box-Behnken)') && strcmp(mi.study.target,'1 2'),sprintf('add %d, delete %d, edit %d',okA,okD,okE));
+end
+
+function s = setStudy(s,c)
+% study settings s with the fields of c
+for f = fieldnames(c)', s.(f{1}) = c.(f{1}); end
+end
+
+function bad = studyBoth(fig,f2,c,name,bad)
+% one study scenario in both GUIs: the settings c into the old Studies tab and into m.study, Run in each; status line, table and
+% column names compared
+map = {'kind','stKind';'par','stPar';'target','stTarget';'from','stFrom';'to','stTo';'n','stN';'out','stOut';'delta','stDelta';'data','stData';'modcv','stModCV';'rv','stRv'};
+for k = 1:size(map,1)
+    if ~isfield(c,map{k,1}), continue; end
+    h = findall(f2,'Tag',map{k,2}); if strcmp(map{k,1},'rv'), h.Data = c.rv; else, h.Value = c.(map{k,1}); end
+end
+pushText(f2,'Run study'); tO = findall(f2,'Tag','stTab');
+lb = string(get(findall(f2,'Type','uilabel'),'Text')); i = find(startsWith(lb,'Study'),1); so = ''; if ~isempty(i), so = char(lb(i)); end
+m = getappdata(fig,'model'); m.study = setStudy(m.study,c); setappdata(fig,'model',m); push1(findall(fig,'Tag','v3SdRun'));
+sn = findall(fig,'Tag','v3Status').Text; tN = findall(fig,'Tag','v3SdTab');
+if ~strcmp(so,sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,so,sn); return; end
+if startsWith(so,'Study failed'), return; end
+if ~isequaln(tO.Data,tN.Data), bad{end+1} = sprintf('%s: table differs (%d x %d old, %d x %d new)',name,size(tO.Data),size(tN.Data)); end
+if ~isequal(cellstr(tO.ColumnName)',cellstr(tN.ColumnName)'), bad{end+1} = sprintf('%s: column names differ',name); end
 end
 
 function b = probeBoth(fig,f2,f,xy)

@@ -14,6 +14,7 @@ else
     F = guiFields(); m = modelField(m,F{strcmp(F(:,1),tag),2},v);
 end
 if startsWith(tag,'v3Pl'), plateChanged(fig,m,tag); return; end
+if startsWith(tag,'v3Sd'), setappdata(fig,'model',m); return; end    % a study setting: nothing to re-analyse
 setappdata(fig,'model',m);
 refreshLaminate(fig);
 end

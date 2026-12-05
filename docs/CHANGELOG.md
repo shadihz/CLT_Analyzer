@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S5a Analysis > Studies, question-first (sweep, sensitivity, design of experiments, basis values)
+- v3 GUI Analysis > Studies: a question first, then its method (the old study kinds) and only its inputs; Results > Studies with plot, table and Export CSV; m.study = the old model file's study part (imported by modelImportOld); a study is dropped when the laminate or the plate changes (user decision)
+- Pure gui/modelStudy (ports of the old GUI's stSweep, stSensitivity, stDoe, stBasis, stPooled, rvFromTable); Monte Carlo and reliability come in S5b; batch run moves to S7 (File > Open builds the file loading it needs)
+- Fixed while building: every design of experiments ran as a 2-level factorial (design chosen with a scalar contains), found by the identity test
+- Proved: GV68-GV79 (RED shown on the committed GUI); status line and table identical to the old GUI in 16 scenarios; ports of G61-G63, G68, G88, G131, G132, G142; complexity <= 9; dryer 24 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED; runAll(true): dependency check 982 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 79 of 79
+
 ## sprint 8: WRAPUP W2b S4c click-to-place on the plate; probe and query by click
 - Analysis > Plate: click bar above the preview: place a point support of a chosen type, delete the nearest support, add a point load, add or move (press, drag, release) free-outline vertices, New outline, snap to node; supports on the four-sided plate and the free outline go to a mesh node; a click outside the plate changes nothing
 - Results > Plate: field maps: a click on the 2-D map probes the shown field (status line, the old GUI's text; H1 rule: critical-ply fields give the element value) or queries node and element (the query fields follow the click)

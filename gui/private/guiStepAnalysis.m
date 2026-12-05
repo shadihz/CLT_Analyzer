@@ -1,6 +1,6 @@
 function guiStepAnalysis(fig,parent)
 % GUISTEPANALYSIS  step 3 Analysis: a list of the analyses (Laminate options, Plate, Studies, Optimise) and one panel per entry
-% (design board 3). Studies and layup optimisation come in slices S5, S6.
+% (design board 3). Layup optimisation comes in slice S6.
 % Module: gui (private)  |  used by: guiShell
 g = uigridlayout(parent,[3 2]); g.RowHeight = {'fit','fit','1x'}; g.ColumnWidth = {170,'1x'}; g.Padding = [0 0 0 0];
 t = uilabel(g,'Text','3 Analysis','FontSize',18,'FontWeight','bold'); t.Layout.Column = [1 2];
@@ -12,6 +12,6 @@ for k = 1:4, pn(k) = uipanel(host,'BorderType','none','Tag',sprintf('v3Ana%d',k)
 lb.ValueChangedFcn = @(s,~) arrayfun(@(k) set(pn(k),'Visible',ternary(k == s.Value,'on','off')),1:4);
 anaLaminate(fig,pn(1));
 guiPlate(fig,pn(2));
-shellNote(pn(3),'Studies','Question-first studies (sweep, which inputs matter, failure with scatter, design values) come in slice S5.');
+guiStudies(fig,pn(3));
 shellNote(pn(4),'Layup optimisation','The layup optimisation page comes in slice S6.');
 end
