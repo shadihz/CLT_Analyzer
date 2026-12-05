@@ -591,3 +591,33 @@ Built as planned (batch run moved to S7, user decision), with these points:
   runAll(true): dependency check 991 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154,
   runGuiTestV3 86 of 86.
 - S5 (studies) is complete. Next: S6 (layup optimisation page).
+
+## S6 plan (written 2026-12-05, waiting for the user)
+Scope: the old Layup optimisation tab (roadmap F3; old GUI runLayupOpt, drawLayup, useLayup, exportLayup, apLayupOpt). No new physics:
+every number comes from study/layupOptimise (exact branch and bound over symmetric stacks of 0_2, +-theta, 90_2).
+- Model: m.lo = the old model file's lo part word for word (obj, plies, mat, t, sf, contig, min10, outer, n090, share, mn, ang;
+  defaults = the old start-up values); modelImportOld reads it. m.res.lo = the last optimisation with the signature of its inputs
+  (materials, loads, environment, failure settings, plate a and b): shown only while they are unchanged. A change of the layers
+  keeps it (Use this layup must not wipe the table it came from); the old GUI kept the table after any change.
+- Analysis > Layup optimisation: objective (maximum buckling load, maximum first-ply failure load, maximum of the smaller, fewest
+  plies, stiffest), plies (or a range for the fewest plies), material (a list of the project's materials by name; the file keeps the
+  row number), ply t, safety factor; folded "Design rules" block (allowed angles, max contiguous, 10 % rule, +-45 outside, no 0/90
+  contact, max share, half-waves); one line saying what it uses (plate a x b of Analysis > Plate, the laminate loads, environment
+  and failure settings; a mechanism criterion searches with Tsai-Wu, as in the old GUI). Run optimisation.
+- Results > Layup optimisation (page 14): the best stack drawn with the critical ply outlined, the designs table (layup, objective,
+  buckling and failure factors, governs, stiffness index, the five criteria, critical ply, ply t for factor 1), Use this layup
+  (selected or first design into the layer table, then the laminate analysed: step 1 shows it), Export CSV.
+- Pure gui/modelLayupOpt(m) -> result (table data, column names, status text, stack data): port of runLayupOpt's compute part; the
+  drawing in a private file.
+Tests first (runGuiTestV3 GV87-), ports of G71-G75, G140 plus new rows:
+- TEXT IDENTITY: status line and designs table identical to the old GUI for: default objective (maximum of the smaller), failure,
+  buckling, stiffest with allowed angles 0 30 60 90, fewest plies over a range, design rules on (10 % rule, +-45 outside, no 0/90
+  contact, max share 60 %), shear and compression (G140), a mechanism criterion (searched with Tsai-Wu), and two refusals (plies not
+  a number; no design satisfies the rules).
+- Use this layup writes m.layers and the table stays; a material, load or plate-size change drops the shown optimisation;
+  modelLayupOpt is pure; the old model file's lo part is imported.
+Levers as before (complexity <= 9; dryer only old GUI <-> port pairs; pkgtool; runAll(true)); docs; one commit.
+Estimate: half a session. Papers: none needed (no new physics).
+Questions for the user: (1) keep a shown optimisation across a layers change and drop it when its own inputs change (recommended)
+or keep the old behaviour; (2) choose the material by name in a list (recommended; the model file keeps the row number) or keep the
+row-number field.
