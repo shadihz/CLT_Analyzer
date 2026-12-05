@@ -1,4 +1,4 @@
-function r = studyDoe(m,opt,oName)
+function r = studyDoe(m,opt,oName,~)
 % STUDYDOE  design of experiments (old GUI stDoe): the rows of the random-input table are the factors, low / high = current value
 % -/+ CoV; the design from the kind (2-level, 3-level, central composite, Box-Behnken); runs table and the fitted surface.
 % Module: gui (private)  |  used by: modelStudy

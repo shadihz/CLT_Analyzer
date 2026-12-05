@@ -1,4 +1,4 @@
-function r = studySens(m,opt,oName)
+function r = studySens(m,opt,oName,~)
 % STUDYSENS  one-at-a-time sensitivity of result oName to every input (step delta %; old GUI stSensitivity): tornado data, table.
 % Module: gui (private)  |  used by: modelStudy
 s = m.study; e = m.res;

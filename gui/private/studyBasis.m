@@ -1,7 +1,8 @@
-function r = studyBasis(s)
+function r = studyBasis(m,~,~,~)
 % STUDYBASIS  basis values from one sample of test data (CMH-17 single sample, basisValues; old GUI stBasis): the four models, the
 % modified CV when asked, the chosen value, the outliers and, with ties at the bottom, why the nonparametric value is NaN.
 % Module: gui (private)  |  used by: modelStudy
+s = m.study;
 x = str2double(regexp(strjoin(cellstr(s.data),' '),'[^\s,;]+','match'));
 if isempty(x) || any(isnan(x)), error('Test data: only numbers separated by spaces, commas or new lines.'); end
 B = basisValues(x,struct('modcv',s.modcv)); f4 = @(v) sprintf('%.4g',v); n = numel(x);

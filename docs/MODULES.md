@@ -180,7 +180,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `modelPlateSolve` | public | `pr = modelPlateSolve(m,kind)` | MODELPLATESOLVE  plate analysis of a GUI model: kind 'static', 'transient', 'modal', 'buckle' or 'convergence' (plan W2b S4a: |
 | `modelPlateText` | public | `[o,nBad] = modelPlateText(m,pr,cvLast,view)` | MODELPLATETEXT  report lines of a plate analysis pr (modelPlateSolve) of model m (plan W2b S4a: port of the old GUI's |
 | `modelReport` | public | `txt = modelReport(m,R,L,M)` | MODELREPORT  laminate report lines of a GUI model and its analysis (buildReport with the source of each imported material and, |
-| `modelStudy` | public | `r = modelStudy(m)` | MODELSTUDY  the study of m.study on the analysed model (pure; plan W2b S5, old GUI runStudy / studyDispatch): r.kind, r.T (table for |
+| `modelStudy` | public | `r = modelStudy(m,o)` | MODELSTUDY  the study of m.study on the analysed model (pure; plan W2b S5, old GUI runStudy / studyDispatch): r.kind, r.T (table for |
 | `modelView` | private | `modelView(fig)` | MODELVIEW  the input controls of steps 2 and 3 from the model (e.g. after Load example or a refused edit); the environment |
 | `newAxes` | private | `ax = newAxes(parent,tag,row,col)` | NEWAXES  uiaxes with a Tag, placed in a grid cell, title left-aligned and not larger than the labels (the axes toolbar |
 | `notchEdge` | private | `ed = notchEdge(shape)` | NOTCHEDGE  edge code of plateNotchOutline for a cutout shape name: 1 bottom, 2 right, 3 top, 4 left, 0 nearest, -k outline edge k |
@@ -326,23 +326,32 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `shellMenus` | private | `shellMenus(fig)` | SHELLMENUS  File (Load example, Materials..., Close), View (Text size) and Help (About) menus of the workflow GUI. |
 | `shellNote` | private | `shellNote(parent,title,text)` | SHELLNOTE  a step page that holds only a heading and one explaining paragraph (steps not yet rebuilt). |
 | `shellWorkflow` | private | `shellWorkflow(fig,root)` | SHELLWORKFLOW  left column of the workflow GUI: the four step buttons and the laminate summary box. |
-| `studyBasis` | private | `r = studyBasis(s)` | STUDYBASIS  basis values from one sample of test data (CMH-17 single sample, basisValues; old GUI stBasis): the four models, the |
+| `studyBars` | private | `studyBars(ax,v,lab)` | STUDYBARS  horizontal bars v with the labels lab, first bar on top (sensitivity tornado, FORM / SORM importance factors). |
+| `studyBasis` | private | `r = studyBasis(m,~,~,~)` | STUDYBASIS  basis values from one sample of test data (CMH-17 single sample, basisValues; old GUI stBasis): the four models, the |
+| `studyBasisLam` | private | `[sP,pof,B,A] = studyBasisLam(lam)` | STUDYBASISLAM  sorted finite load factors, probability of failure at the applied load (lam <= 1) and the nonparametric B- and |
 | `studyBlock` | private | `b = studyBlock(g,tag,pairs)` | STUDYBLOCK  an input block of Analysis > Studies (Tag; shown or hidden by studyView): a grid of label / control pairs. |
+| `studyCorr` | private | `C = studyCorr(t,n)` | STUDYCORR  correlation matrix of the n random inputs from the text 'row row rho; ...' ([] = independent inputs; old GUI |
 | `studyDefault` | private | `s = studyDefault()` | STUDYDEFAULT  the study settings of a new model = the old GUI's start-up Studies tab; fields = the old model file's study part |
-| `studyDoe` | private | `r = studyDoe(m,opt,oName)` | STUDYDOE  design of experiments (old GUI stDoe): the rows of the random-input table are the factors, low / high = current value |
+| `studyDoe` | private | `r = studyDoe(m,opt,oName,~)` | STUDYDOE  design of experiments (old GUI stDoe): the rows of the random-input table are the factors, low / high = current value |
 | `studyDraw` | private | `studyDraw(ax,r)` | STUDYDRAW  the plot of study result r on axes ax: sweep line, sensitivity tornado, basis-value fits, pooled data by environment, |
 | `studyDrawBasis` | private | `studyDrawBasis(ax,B,x)` | STUDYDRAWBASIS  test data x as an empirical distribution with the fitted normal, lognormal and Weibull curves and the B-basis |
 | `studyDrawDoe` | private | `studyDrawDoe(ax,P)` | STUDYDRAWDOE  design of experiments: 2-level factorial = effects and interactions as bars; the other designs = the fitted result over |
+| `studyDrawMc` | private | `studyDrawMc(ax,P)` | STUDYDRAWMC  probability of failure against the load factor of a Monte Carlo run (sorted samples P.s), the applied load and the |
 | `studyEdit` | private | `studyEdit(fig,act)` | STUDYEDIT  the question list (the method becomes the question's first), the method list, the random-input table (cell edit, Add, |
 | `studyExport` | private | `studyExport(fig)` | STUDYEXPORT  the table of the last study as CSV (old GUI exportStudy; a sweep or DOE: its full table). |
 | `studyImport` | private | `s = studyImport(in)` | STUDYIMPORT  the study part of an old model file (in.study); older files keep the defaults of the newer settings (old GUI apStudy). |
-| `studyLists` | private | `L = studyLists()` | STUDYLISTS  the fixed lists of Analysis > Studies: the four questions with their methods (the old GUI's study kinds), the inputs |
-| `studyPooled` | private | `r = studyPooled(s)` | STUDYPOOLED  basis values from structured test data, one line per specimen 'environment batch value' (CMH-17 pooling across |
+| `studyLists` | private | `L = studyLists()` | STUDYLISTS  the fixed lists of Analysis > Studies: the four questions with their methods (the old GUI's study kinds) and the function of each, the inputs |
+| `studyMC` | private | `r = studyMC(m,opt,~,o)` | STUDYMC  Monte Carlo of the laminate (monteCarlo; old GUI stMonteCarlo): probability of failure at the applied load, basis load |
+| `studyPlateIn` | private | `P = studyPlateIn(m)` | STUDYPLATEIN  the input of the solved plate as a static analysis, for the plate studies (old GUI S.Pin); refused before a plate |
+| `studyPlateMC` | private | `r = studyPlateMC(m,~,~,o)` | STUDYPLATEMC  Monte Carlo of the solved plate (plateMonteCarlo on the last plate input, static; old GUI stPlateMC): max |w| and the |
+| `studyPooled` | private | `r = studyPooled(m,~,~,~)` | STUDYPOOLED  basis values from structured test data, one line per specimen 'environment batch value' (CMH-17 pooling across |
+| `studyProgress` | private | `stop = studyProgress(dlg,f)` | STUDYPROGRESS  progress of a Monte Carlo run in the dialog dlg (done fraction f); true when the user pressed Cancel (old GUI mcProgress). |
+| `studyRel` | private | `r = studyRel(m,~,~,~)` | STUDYREL  FORM / SORM reliability (reliability; old GUI stReliability) of the analysed laminate or, for 'Reliability (plate)', of |
 | `studyResults` | private | `studyResults(fig)` | STUDYRESULTS  Results > Studies from m.res.study: plot and table (empty when no study belongs to the current inputs). |
 | `studyRun` | private | `studyRun(fig)` | STUDYRUN  Run study: modelStudy on the model, the result into m.res.study, Results > Studies drawn and shown; status line as the |
 | `studyRv` | private | `rvT = studyRv(D)` | STUDYRV  the random inputs (or design factors) of the table rows D {kind, target, distribution, CoV [%]}: target as for the sweep |
-| `studySens` | private | `r = studySens(m,opt,oName)` | STUDYSENS  one-at-a-time sensitivity of result oName to every input (step delta %; old GUI stSensitivity): tornado data, table. |
-| `studySweep` | private | `r = studySweep(m,opt,oName)` | STUDYSWEEP  parametric sweep of one input (old GUI stSweep): result oName at the points from / to / n of the chosen parameter. |
+| `studySens` | private | `r = studySens(m,opt,oName,~)` | STUDYSENS  one-at-a-time sensitivity of result oName to every input (step delta %; old GUI stSensitivity): tornado data, table. |
+| `studySweep` | private | `r = studySweep(m,opt,oName,~)` | STUDYSWEEP  parametric sweep of one input (old GUI stSweep): result oName at the points from / to / n of the chosen parameter. |
 | `studyView` | private | `studyView(fig)` | STUDYVIEW  the question and method lists from m.study.kind, only the input blocks of that question (the others folded to height |
 
 ## gui_helpers

@@ -6,8 +6,8 @@ s = getappdata(fig,'model').study; L = studyLists(); tg = @(t) findall(fig,'Tag'
 if isempty(tg('v3SdQ')), return; end
 q = find(cellfun(@(c) any(strcmp(c,s.kind)),L.kinds),1);
 set(tg('v3SdQ'),'Value',q); set(tg('v3SdKind'),'Items',L.kinds{q},'Value',s.kind); set(tg('v3SdRv'),'Data',s.rv);
-B = {'v3SdBlkSweep','v3SdBlkOut','v3SdBlkRv','v3SdBlkData'}; H = {'fit','fit',150,130};
-for k = 1:4
+B = {'v3SdBlkSweep','v3SdBlkOut','v3SdBlkRv','v3SdBlkMc','v3SdBlkData'}; H = {'fit','fit',150,'fit',130};
+for k = 1:5
     b = tg(B{k}); on = any(strcmp(L.blocks{q},B{k}));
     b.Visible = ternary(on,'on','off'); b.Parent.RowHeight{b.Layout.Row} = ternary(on,H{k},0);
 end

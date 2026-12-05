@@ -1,7 +1,8 @@
-function r = studyPooled(s)
+function r = studyPooled(m,~,~,~)
 % STUDYPOOLED  basis values from structured test data, one line per specimen 'environment batch value' (CMH-17 pooling across
 % environments, basisPooled; old GUI stPooled): per environment n, mean, batch check, B / A basis and the method used.
 % Module: gui (private)  |  used by: modelStudy
+s = m.study;
 c = regexp(strtrim(cellstr(s.data)),'^(\S+)[\s,;]+(\S+)[\s,;]+(\S+)$','tokens','once'); c = c(~cellfun(@isempty,c));
 if isempty(c), error('Structured data: one line per specimen, "environment batch value".'); end
 c = vertcat(c{:}); x = str2double(c(:,3)); [~,~,b] = unique(c(:,2),'stable');

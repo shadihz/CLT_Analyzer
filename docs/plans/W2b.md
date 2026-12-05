@@ -570,3 +570,24 @@ Built as planned for sweep, sensitivity, design of experiments and basis values,
   regenerated; runAll(true): dependency check 982 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest
   154 of 154, runGuiTestV3 79 of 79.
 - Next: S5b (Monte Carlo, reliability, the two plate kinds, random inputs from material SD, correlations).
+
+## S5b outcome (2026-12-05)
+Built as planned (batch run moved to S7, user decision), with these points:
+- Question "How likely is failure, with scatter in the inputs?": Monte Carlo and FORM / SORM of the laminate and of the solved plate
+  (studyMC, studyBasisLam, studyPlateMC, studyRel, studyPlateIn, studyCorr: ports of stMonteCarlo, stPlateMC, stReliability,
+  corrFromText); Monte Carlo block (samples, seed, ultimate too, correlations, Random inputs from material SD: studyEdit 'sd', port of
+  rvFromSD); a cancelable progress dialog for Monte Carlo (studyProgress, port of mcProgress; modelStudy(m,o) takes o.progress and
+  stays pure without it). Plots: studyDrawMc, studyBars (tornado and importance bars).
+- modelStudy picks the method's function from studyLists (L.fns) instead of a switch (complexity 5); all study functions take
+  (m, opt, oName, o).
+- Deviation: the plate kinds use the solved plate of the current inputs (m.res.plate, dropped at every change) and are refused before
+  a plate solve ("solve the plate first (Analysis > Plate)"); the old GUI kept the last solved plate input (S.Pin) after changes.
+- Tests: GV80-GV86 written first (RED: no sample field). Final 7 of 7, and GV68-GV79 still 12 of 12: status line and table identical
+  to the old GUI for Monte Carlo (first-ply, ultimate, correlated), two refusals (rho 1.5; row 5 of 2), FORM / SORM (independent,
+  correlated), plate Monte Carlo (50 samples) and plate FORM / SORM; plots, MC samples CSV (200 rows, column lambda; G66), From
+  material SD (G77), modelStudy pure for Monte Carlo (same seed).
+- Levers: complexity <= 9 (studyDraw 10 -> studyDrawMc); pkgtool caught two transposes followed by a quote on one line (its known
+  blind spot), rewritten with (:); dryer 25 pairs, all old GUI <-> port (new: corrFromText <-> studyCorr); MODULES regenerated;
+  runAll(true): dependency check 991 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154,
+  runGuiTestV3 86 of 86.
+- S5 (studies) is complete. Next: S6 (layup optimisation page).

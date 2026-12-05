@@ -83,6 +83,7 @@ rows = [rows; plateIdentityChecks()];
 rows = [rows; plateViewChecks()];
 rows = [rows; plateClickChecks()];
 rows = [rows; studyChecks()];
+rows = [rows; scatterChecks()];
 results = finish(rows,verbose);
 end
 
@@ -356,6 +357,56 @@ rows(end+1,:) = check('GV79 random inputs: Add, Delete and a cell edit write m.s
     okA && okD && okE && strcmp(mi.study.kind,'Design of experiments (Box-Behnken)') && strcmp(mi.study.target,'1 2'),sprintf('add %d, delete %d, edit %d',okA,okD,okE));
 end
 
+function rows = scatterChecks()
+% GV80-GV86: Analysis > Studies, question "How likely is failure, with scatter?" (plan W2b S5b: Monte Carlo and FORM / SORM of the
+% laminate and of the solved plate, correlations, random inputs from material SD); against the old GUI; ports of G65, G66, G77, G80, G129, G130
+rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
+[fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+if isempty(tg('v3SdMcN')), rows(end+1,:) = check('GV80 Studies: Monte Carlo inputs',false,'no sample field'); return; end
+push1(tg('v3Step3')); pickList(tg('v3AnaList'),3); vis = @(t) strcmp(tg(t).Visible,'on'); S = @() getappdata(fig,'model').study;
+pickList(tg('v3SdQ'),3); ok3 = vis('v3SdBlkMc') && vis('v3SdBlkRv') && numel(tg('v3SdKind').Items) == 4 && strcmp(S().kind,'Monte Carlo');
+setEd(tg('v3SdMcN'),321); setEd(tg('v3SdSeed'),7); setBox(tg('v3SdUlt'),true); setEd(tg('v3SdCorr'),'1 2 0.5'); s = S();
+okW = s.mcN == 321 && s.seed == 7 && s.ult && strcmp(s.corr,'1 2 0.5'); setBox(tg('v3SdUlt'),false); setEd(tg('v3SdCorr'),'');
+pickList(tg('v3SdQ'),2); ok2 = ~vis('v3SdBlkMc');
+rows(end+1,:) = check('GV80 question "How likely is failure": four methods, the random inputs and the Monte Carlo inputs (samples, seed, ultimate, correlations) write m.study; other questions hide them', ...
+    ok3 && okW && ok2,sprintf('q3 %d, write %d, q2 %d',ok3,okW,ok2));
+P = @(varargin) struct(varargin{:}); rv0 = studyDefaultRv(); rvM = rv0(1:2,:);
+b = studyBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rv0},'mcN',300,'seed',1,'ult',false,'corr',''),'MC',{});
+b = studyBoth(fig,f2,P('kind','Monte Carlo','out','ult','rv',{rv0},'mcN',60,'seed',3,'ult',true,'corr',''),'MC ultimate',b);
+b = studyBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rvM},'mcN',300,'seed',1,'ult',false,'corr','1 2 0.8'),'MC correlated',b);
+b = studyBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rvM},'mcN',300,'seed',1,'ult',false,'corr','1 2 1.5'),'MC wrong correlation',b);
+b = studyBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rvM},'mcN',300,'seed',1,'ult',false,'corr','1 5 0.3'),'MC wrong pair',b);
+rows(end+1,:) = check('GV81 text identity: Monte Carlo of the laminate (first-ply, ultimate, correlated) and two refusals (rho 1.5, row 5 of 2)',isempty(b),strjoin(b,'; '));
+b = studyBoth(fig,f2,P('kind','Reliability (FORM / SORM)','rv',{rv0},'corr',''),'FORM',{});
+b = studyBoth(fig,f2,P('kind','Reliability (FORM / SORM)','rv',{rvM},'corr','1 2 0.5'),'FORM correlated',b);
+rows(end+1,:) = check('GV82 text identity: FORM / SORM of the laminate, independent and correlated inputs',isempty(b),strjoin(b,'; '));
+m = getappdata(fig,'model'); m.study = setStudy(m.study,P('kind','Monte Carlo (plate)','mcN',20)); setappdata(fig,'model',m); push1(tg('v3SdRun')); okR = startsWith(st.Text,'Study failed: solve the plate first');
+pushText(f2,'SOLVE PLATE'); push1(tg('v3PlSolve'));
+b = studyBoth(fig,f2,P('kind','Monte Carlo (plate)','rv',{rvM},'mcN',50,'seed',1,'corr',''),'plate MC',{});
+b = studyBoth(fig,f2,P('kind','Reliability (plate)','rv',{rvM},'corr',''),'plate FORM',b);
+rows(end+1,:) = check('GV83 text identity: Monte Carlo (50 samples) and FORM / SORM of the solved plate; before a plate solve the plate kinds are refused',isempty(b) && okR,strjoin([b {st.Text}],'; '));
+ax = tg('v3SdAx'); t = tg('v3SdTab');
+m = getappdata(fig,'model'); m.study = setStudy(m.study,P('kind','Monte Carlo','out','fpf','rv',{rv0},'mcN',200,'seed',1,'ult',false,'corr','')); setappdata(fig,'model',m); push1(tg('v3SdRun'));
+okM = ~isempty(findall(ax,'Type','line')) && any(contains(string(t.Data(:,1)),'probability of failure')) && any(contains(string(t.Data(:,1)),'B-basis')) && contains(st.Text,'Monte Carlo');
+fm = fullfile(d,'mc.csv'); setappdata(0,'cltGuiTestFile',fm); push1(tg('v3SdExport')); tm = table(); if isfile(fm), tm = readtable(fm); end
+m.study.kind = 'Reliability (FORM / SORM)'; setappdata(fig,'model',m); push1(tg('v3SdRun'));
+okF = ~isempty(findall(ax,'Type','bar')) && any(strcmp(t.Data(:,1),'reliability index beta')) && any(startsWith(t.Data(:,1),'design point'));
+rows(end+1,:) = check('GV84 Monte Carlo plot and summary (probability of failure, B-basis; G65), its samples exported as CSV (200 rows, column lambda; G66), FORM / SORM importance bars and design point (G130)', ...
+    okM && height(tm) == 200 && any(strcmp(tm.Properties.VariableNames,'lambda')) && okF,sprintf('MC %d, CSV %d rows, FORM %d',okM,height(tm),okF));
+m = getappdata(fig,'model'); m.matStats = m.matStats([],:); setappdata(fig,'model',m); pickList(tg('v3SdQ'),3); push1(tg('v3SdFromSD')); okN = startsWith(st.Text,'Warning: No imported material statistics');
+nm = m.mats{1,1}; m.matStats = cell2table({nm,'E1',130,2.6,12,'lab';nm,'Xt',2000,100,18,'lab';nm,'Yt',60,4,20,'lab';nm,'E2',9,0,5,'lab'},'VariableNames',m.matStats.Properties.VariableNames);
+setappdata(fig,'model',m); push1(tg('v3SdFromSD')); rv = S().rv;
+okS = size(rv,1) == 3 && isequal(rv(:,2)',{'1 E1','1 Xt','1 Yt'}) && strcmp(rv{2,3},'weibull') && abs(rv{2,4} - 5) < 1e-9 && strcmp(rv{1,3},'normal') && isequal(tg('v3SdRv').Data,rv);
+rows(end+1,:) = check('GV85 Random inputs from material SD: one input per property with an SD (strengths Weibull, others normal, CoV = SD / mean; G77); none imported: the status says so',okS && okN,st.Text);
+m = getappdata(fig,'model'); m.study = setStudy(m.study,P('kind','Monte Carlo','out','fpf','rv',{rv0},'mcN',100,'seed',2,'ult',false,'corr','')); r1 = modelStudy(m); r2 = modelStudy(m);
+rows(end+1,:) = check('GV86 modelStudy is pure for Monte Carlo (same seed: the same samples and summary twice)',isequaln(r1,r2),'model struct');
+end
+
+function rv = studyDefaultRv()
+% the old GUI's start-up random-input table
+rv = {'Material property','1 Xt','weibull',8; 'Material property','1 Yt','weibull',10; 'Load component','1','lognormal',10};
+end
+
 function s = setStudy(s,c)
 % study settings s with the fields of c
 for f = fieldnames(c)', s.(f{1}) = c.(f{1}); end
@@ -364,7 +415,8 @@ end
 function bad = studyBoth(fig,f2,c,name,bad)
 % one study scenario in both GUIs: the settings c into the old Studies tab and into m.study, Run in each; status line, table and
 % column names compared
-map = {'kind','stKind';'par','stPar';'target','stTarget';'from','stFrom';'to','stTo';'n','stN';'out','stOut';'delta','stDelta';'data','stData';'modcv','stModCV';'rv','stRv'};
+map = {'kind','stKind';'par','stPar';'target','stTarget';'from','stFrom';'to','stTo';'n','stN';'out','stOut';'delta','stDelta';'data','stData';'modcv','stModCV';'rv','stRv'; ...
+    'mcN','stMcN';'seed','stSeed';'ult','stUlt';'corr','stCorr'};
 for k = 1:size(map,1)
     if ~isfield(c,map{k,1}), continue; end
     h = findall(f2,'Tag',map{k,2}); if strcmp(map{k,1},'rv'), h.Data = c.rv; else, h.Value = c.(map{k,1}); end

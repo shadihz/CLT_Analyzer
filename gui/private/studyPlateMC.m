@@ -1,0 +1,19 @@
+function r = studyPlateMC(m,~,~,o)
+% STUDYPLATEMC  Monte Carlo of the solved plate (plateMonteCarlo on the last plate input, static; old GUI stPlateMC): max |w| and the
+% first-ply load factor per sample, probability of failure, basis values, drivers. o.progress optional.
+% Module: gui (private)  |  used by: modelStudy
+s = m.study; e = m.res; P = studyPlateIn(m); rv = studyRv(s.rv);
+oM = struct('out',{{'w','fpf'}},'solve',@plateRunMesh,'kappa',plateShearK(m.plate),'seed',s.seed,'corr',studyCorr(s.corr,numel(rv)));
+if isfield(o,'progress'), oM.progress = o.progress; end
+Rm = plateMonteCarlo(P,e.M,e.L,e.H,e.F,rv,s.mcN,oM);
+st = Rm.stats.fpf; sP = sort(Rm.fpf(isfinite(Rm.fpf))); pof = mean(Rm.fpf <= 1); f4 = @(v) sprintf('%.4g',v);
+d = [{'samples',sprintf('%d',Rm.N); 'path',Rm.path; 'probability of failure at the applied load',f4(pof); ...
+    'mean max |w| [mm]',f4(Rm.stats.w.mean); 'CoV of max |w|',sprintf('%.3g %%',100*Rm.stats.w.cov); 'mean first-ply load factor',f4(st.mean); ...
+    'B-basis load factor (nonparametric, 90 % / 95 %)',f4(st.B); 'A-basis load factor (99 % / 95 %)',f4(st.A)}; ...
+    [strcat({'driver (correlation): '},Rm.names) arrayfun(@(c) sprintf('%.3f',c),st.drivers(:),'UniformOutput',false)]];
+vn = matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(Rm.names(:)'));
+r = struct('T',array2table([Rm.X Rm.w Rm.fpf],'VariableNames',[vn {'maxW','lambda'}]),'data',{d},'colN',{{'quantity','value'}}, ...
+    'msg',sprintf('Study: Monte Carlo of the plate, %d samples (%s path), probability of failure at the applied load %.3g.',Rm.N,Rm.path,pof), ...
+    'plot',struct('s',sP,'B',st.B,'xl','first-ply load factor of the plate', ...
+    'title',sprintf('Monte Carlo of the plate, %d samples (%s path): probability of failure = %.3g',Rm.N,Rm.path,pof)));
+end

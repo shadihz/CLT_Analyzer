@@ -1,4 +1,4 @@
-function r = studySweep(m,opt,oName)
+function r = studySweep(m,opt,oName,~)
 % STUDYSWEEP  parametric sweep of one input (old GUI stSweep): result oName at the points from / to / n of the chosen parameter.
 % Module: gui (private)  |  used by: modelStudy
 s = m.study; e = m.res; tk = strsplit(strtrim(s.target)); num = str2double(tk);

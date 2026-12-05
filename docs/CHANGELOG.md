@@ -1,5 +1,10 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S5b studies with scatter: Monte Carlo and FORM / SORM (laminate and plate)
+- v3 GUI Analysis > Studies, question "How likely is failure, with scatter in the inputs?": Monte Carlo and FORM / SORM of the laminate and of the solved plate, samples / seed / ultimate / correlations, Random inputs from material SD, cancelable progress dialog; plate studies refused before a plate solve (they use the solved plate of the current inputs)
+- Ports of the old GUI's stMonteCarlo, stPlateMC, stReliability, corrFromText, rvFromSD, mcProgress; modelStudy picks the method's function from a table
+- Proved: GV80-GV86 (RED first) and GV68-GV79 again; status line and table identical to the old GUI for 9 scenarios incl. two refusals; ports of G65, G66, G77, G80, G129, G130; complexity <= 9; dryer 25 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED; runAll(true): dependency check 991 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 86 of 86
+
 ## sprint 8: WRAPUP W2b S5a Analysis > Studies, question-first (sweep, sensitivity, design of experiments, basis values)
 - v3 GUI Analysis > Studies: a question first, then its method (the old study kinds) and only its inputs; Results > Studies with plot, table and Export CSV; m.study = the old model file's study part (imported by modelImportOld); a study is dropped when the laminate or the plate changes (user decision)
 - Pure gui/modelStudy (ports of the old GUI's stSweep, stSensitivity, stDoe, stBasis, stPooled, rvFromTable); Monte Carlo and reliability come in S5b; batch run moves to S7 (File > Open builds the file loading it needs)

@@ -8,6 +8,11 @@ switch act
     case 'v3SdKind', m.study.kind = v('v3SdKind');
     case 'v3SdRv',   m.study.rv = get(findall(fig,'Tag','v3SdRv'),'Data');
     case 'add',      m.study.rv(end+1,:) = {'Material property','1 E1','normal',5};
+    case 'sd'
+        rv = rvFromStats(m.matStats,m.mats(:,1)); if isempty(rv), error('No imported material statistics with an SD.'); end
+        dist = {rv.dist}; cv = num2cell(100*[rv.cov]);
+        m.study.rv = [repmat({'Material property'},numel(rv),1) arrayfun(@(r) sprintf('%d %s',r.mat,r.prop),rv(:),'UniformOutput',false) dist(:) cv(:)];
+        setStatus(fig,sprintf('Monte Carlo: %d random inputs from the imported SDs.',numel(rv)),'ok');
     otherwise
         sel = plateSel(fig,'v3SdRv'); if isempty(sel), error('Select a random input (a cell of its row) first.'); end
         m.study.rv(sel,:) = []; setappdata(fig,'plSel_v3SdRv',[]);
