@@ -511,3 +511,37 @@ Built as planned, with these points:
   PASSED, MODULES regenerated; runAll(true): dependency check 962 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of
   39, runGuiTest 154 of 154, runGuiTestV3 67 of 67.
 - S4 (the plate) is complete. Next: S5 (studies).
+
+## S5 plan (written 2026-12-05, waiting for the user)
+Scope: the old Studies tab (12 study kinds, random-input table, test data, batch run, CSV export; old GUI runStudy, studyDispatch,
+stSweep, stSensitivity, stMonteCarlo, stPlateMC, stReliability, stDoe, stBasis, stPooled, rvFromTable, rvFromSD, addRv, deleteRv,
+batchRun, exportStudy, apStudy) as a question-first page. No new physics: every number comes from the existing study/ functions.
+- Model: m.study = the old model file's study part word for word (kind, par, target, from, to, n, out, delta, rv, mcN, seed, ult,
+  data, modcv, corr; defaults = the old start-up values); modelImportOld reads it. m.res.study = the last study (table, column names,
+  status text, plot data); dropped when the laminate or the plate changes (the old GUI kept a stale table: deviation, so a shown
+  study always belongs to the current inputs).
+- Analysis > Studies: first a question, then only the inputs that question needs; the method list under it holds the old kinds:
+  1 "How does a result change with one input?"  Parameter sweep (parameter, target, from / to / points, result).
+  2 "Which inputs matter?"  Sensitivity (one at a time, step %) | Design of experiments: 2-level, 3-level, central composite,
+    Box-Behnken (factors = rows of the random-input table, low / high = value -/+ CoV).
+  3 "How likely is failure, with scatter in the inputs?"  Monte Carlo | Monte Carlo (plate) | Reliability FORM / SORM |
+    Reliability (plate) (random-input table with Add / Delete / From material SD, correlations, samples, seed, ultimate too;
+    the plate kinds need a solved plate).
+  4 "What design values do my test data give?"  Basis values (one sample; modified CV) | Basis values (batches, environments).
+  One Run button; the result goes to Results > Studies.
+- Results > Studies: the plot (sweep line, tornado bars, probability-of-failure curve, DOE effects, basis-value fit) and the table,
+  Export CSV (the old Export study CSV). File > Batch run model files... (one row per file: hash, Ex, Ey, Gxy, nuxy, h, max FI; the
+  window's model is kept), as planned for S5.
+- Pure gui/modelStudy(m) -> result (T, colN, msg, plot data): ports of studyDispatch and the st* compute parts; drawing in private
+  study* files from the result, so the rules are tested without a window (twice the same result with the same seed).
+Tests first (runGuiTestV3 GV68-), ports of G61-G68, G77, G80, G88, G129-G131, G142 plus new rows:
+- TEXT IDENTITY: status line and study table identical to the old GUI for each of the 12 kinds (same inputs, same seed, small
+  sample counts; times masked), including two refusals (correlation outside -1 .. 1; plate study before a solve).
+- the question list shows only the inputs of the chosen question; modelStudy is pure; a laminate change drops the shown study;
+  Export CSV writes the table; batch run gives one row per file and keeps the window's model.
+Split: S5a sweep, sensitivity, design of experiments, basis values (laminate only, no random sampling); S5b Monte Carlo, reliability,
+the two plate kinds, From material SD, correlations, batch run. One commit each.
+Levers as before (complexity <= 9; dryer only old GUI <-> port pairs; pkgtool; runAll(true)); docs.
+Estimate: S5a half a session, S5b half a session. Papers: none needed (no new physics).
+Questions for the user: (1) drop a shown study when the inputs change (recommended) or keep the old behaviour; (2) batch run in S5
+under File (as planned) or with the other File items in S7.
