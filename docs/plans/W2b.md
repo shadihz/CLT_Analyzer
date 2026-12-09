@@ -646,3 +646,38 @@ Built as planned, with the user's two decisions:
   94 of 94.
 - Next: S7 (File / View / Help menus: open / save with old files, examples, export report Word / PDF, export CSV, batch run, text
   size, about).
+
+## S7 plan (written 2026-12-09, waiting for the user)
+Scope: the File / View / Help menus of the workflow GUI, porting the old GUI's top-row buttons and file functions (saveModelGui,
+loadModelGui, applyModel / ap*, collectModel, collectResults, apReproduce, exportReport, exportMats, batchRun, fitWindow,
+showGuide). No new physics.
+- File > Open model...: an old model file (loadModel) into the workflow model: modelImportOld grows from the plate / study / lo parts
+  to every part (materials table, layers, loads, environment incl. the per-material k3 / D3 / Mm lists -> m.matHyg, failure
+  settings incl. mechanisms and nonlinear shear, free-edge width, imported statistics, view choices that still exist); the model is
+  analysed, then the saved results are re-computed and compared (port of apReproduce: laminate, and the plate when the file has a
+  plate result): status "Model loaded. Results reproduce ..." or the deviation; a file that cannot be analysed is reported as such.
+- File > Save model...: the old model-file format (saveModel: inputs, results, notes, meta with the input hash) written from the
+  model by a new modelExportOld(m) (inverse of modelImportOld), with the note prompt; refused while the inputs have an error. Both
+  GUIs then read each other's files, and the same inputs give the same input hash in both until S8.
+- File > Export report...: Word / PDF (Report Generator) or text, with the model fingerprint (modelSummary) and the plots of the
+  Results pages that have content (port of exportReport; text only without the Report Generator, as before).
+- File > Export materials (CSV)... (port of exportMats), next to Materials...; File > Batch run model files... (port of batchRun as
+  a pure modelBatch(files, m): one row per file with hash, Ex, Ey, Gxy, nuxy, h, max FI or the failure reason; the window's model is
+  untouched; the table appears on Results > Studies with Export CSV).
+- View > Text size (exists), View > Maximise window (port of fitWindow). Help > Plate guide (port of showGuide, plateGuideText),
+  Help > About (exists). Not ported: "Hide input panel" (the workflow GUI has no side panel).
+Tests first (runGuiTestV3 GV95-), ports of G20, G20b, G21, G22, G41, G47, G49, G51, G53, G56, G58, G59, G60, G64, G67, G69, G70, G73,
+G77, G105 and the window parts of G89, plus new rows:
+- ROUND TRIP: v3 model -> Save -> Open gives the same inputs (isequaln of the model without results) for the default model, the
+  sandwich example, a free-outline plate with supports and loads, a hot / wet gradient with per-material k3, a mechanism criterion with
+  nonlinear shear, and study / optimisation settings.
+- CROSS-LOAD: a file saved by the old GUI opens in v3 with the laminate report and plate text identical to the old GUI's (several
+  scenarios incl. an old-version file such as the G84 fixture); a file saved by v3 opens in the old GUI with the same texts; the same
+  inputs saved by both GUIs carry the same input hash.
+- modelExportOld / modelImportOld are inverse and pure; batch run gives one row per file and leaves the model unchanged.
+Split: S7a open / save / reproduce / cross-load (the larger part); S7b report export, materials CSV, batch run, maximise, plate guide.
+One commit each. Levers as before (complexity <= 9; dryer only old GUI <-> port pairs; pkgtool; runAll(true)); docs.
+Estimate: S7a about half a session to a session, S7b half a session. Papers: none needed.
+Questions for the user: (1) save in the old model-file format (recommended: one format for both GUIs, hashes and compareResults keep
+working; S8 can add fields later) or a new format for the workflow GUI; (2) drop "Hide input panel" (recommended: no side panel any
+more); (3) batch-run results on Results > Studies (recommended) or a page of their own.
