@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S6 Analysis > Layup optimisation and its Results page
+- v3 GUI Analysis > Layup optimisation (objective, plies, material by name, ply t, safety factor, folded design rules) and Results > Layup optimisation (stack with the critical ply, designs table, Use this layup, Export CSV); m.lo = the old model file's lo part (imported); a shown optimisation stays across a layers change and is dropped when its inputs change (user decision)
+- Pure gui/modelLayupOpt (port of the old GUI's runLayupOpt; a mechanism criterion searches with Tsai-Wu)
+- Fixed while building: the first control prefix v3Lo also matched the load fields v3Load1-6, so load edits stopped re-analysing (found by GV92)
+- Proved: GV87-GV94 (RED first); status line and designs table identical to the old GUI in 8 scenarios and 2 refusals; ports of G71-G75, G140; complexity <= 9; dryer 25 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED; runAll(true): dependency check 1003 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 94 of 94
+
 ## sprint 8: WRAPUP W2b S5b studies with scatter: Monte Carlo and FORM / SORM (laminate and plate)
 - v3 GUI Analysis > Studies, question "How likely is failure, with scatter in the inputs?": Monte Carlo and FORM / SORM of the laminate and of the solved plate, samples / seed / ultimate / correlations, Random inputs from material SD, cancelable progress dialog; plate studies refused before a plate solve (they use the solved plate of the current inputs)
 - Ports of the old GUI's stMonteCarlo, stPlateMC, stReliability, corrFromText, rvFromSD, mcProgress; modelStudy picks the method's function from a table
