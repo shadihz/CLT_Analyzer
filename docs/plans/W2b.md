@@ -726,3 +726,68 @@ Built as planned:
   dependency check 1022 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3
   108 of 108.
 - S7 is complete. Next: S8 (switch the entry point, delete the old GUI, port the rest of runGuiTest; plan it first).
+
+## S8 plan (written 2026-12-09, approved by the user the same day with the three recommendations: golden text files, GV numbers tagged with G ids plus a traceability check, split S8a / S8b / S8c)
+Scope: the last slice. Switch the entry point, delete the old single-function GUI (CLT_Laminate_Analyzer.m, 3717 lines), finish
+porting runGuiTest, make the identity proofs independent of the old GUI, callback coverage, levers, docs. No new physics.
+
+### Map of the old G rows (151 ids in runGuiTest.m; from the row titles of both tests, each checked against the GV code in S8a)
+Ported (about 100):
+- Laminate, materials: G1 GV2; G1b, G1c, G48, G50, G52, G125, G126 by the report text identity (GV12, GV21, GV23, GV26, GV27);
+  G55 GV29; G76 GV9; G77 GV85; G82 GV27; G83 GV28; G85 GV3; G86 GV7, GV8, GV106.
+- Studies: G61, G62 GV70, GV71, GV75; G63 GV77; G65, G66 GV84; G68, G142 GV73; G80 GV81; G88 GV79; G129 GV83; G130 GV82, GV83;
+  G131 GV74; G132 GV72. Optimisation: G71-G75, G140 GV88-GV94.
+- File / View / Help: G20 GV102; G20b, G21 GV95, GV98; G22 GV105; G41, G47, G49, G51, G53, G56, G58, G64, G67, G70, G73, G105
+  GV96, GV99; G59, G60 GV104; G69 GV107; G89 GV108 (without "hide inputs": user decision S7).
+- Plate: G2, G3, G6 GV34; G9, G44 GV35; G12, G13 GV42; G23-G36, G109, G112, G138, G139 GV46-GV55; G38, G39 GV37; G57 GV39, GV45;
+  G90, G103, G114, G121, G122, G133-G135 GV59-GV67; G101, G102 GV36; G107, G110 GV38, GV52; G141 GV41 (option 7 only); G147 GV40;
+  G149-G151, G153 GV43.
+Not ported yet (51; each becomes a GV row, title "GVnnn (Gk) ..."):
+- Laminate, materials (7): G54 moisture profile / uptake plots; G78 user-library category; G79 NCAMP PDF import (skipped without
+  the PDF, as now); G81 materials without Zt / GIc unused vs used; G84 old nonlinear-shear name lookup; G127 library source label
+  ([typical, unsourced]); G137 envelope views (difference, zoom).
+- Plate inputs and refusals (16): G4 mesh label follows the notch; G5 notch on the standard mesh flagged; G7 deep notch with an edge;
+  G8 notch that does not fit; G11 shape moves the root; G15, G16 point load inside the hole refused; G19 no plate solve while the
+  laminate has an error; G37, G104 four-sided / free outline off restores a, b; G40 manual grading off in the Auto modes; G45, G46 RZT
+  refusals; G87 plate input buttons; G136 slender-element warning; G152 large-deflection transient on inclined edges refused.
+- Plate solves (21): G10 notched strength line and equilibrium shear option; G14 contact width (indentation); G42 notch with an edge
+  line load; G43 four-sided with an edge line load; G91 option 7 differs from linear; G93 nine-node hole mesh; G106 four-sided
+  buckling and frequencies; G108 free-outline convergence; G111 free-outline transient; G113, G120 V-notch on an outline edge; G115,
+  G116, G117 Auto error target (four-sided, free outline, hole mesh); G118 soft support with error target; G119 nine-node large
+  deflection; G123 Auto scenario on the free outline; G124 free-outline large deflection; G143 option 7 on general meshes; G144
+  imperfection; G145 large deflection with inclined fixed edge.
+- Plate result behaviour (7): G17 a strength change updates the kept plate failure load; G18 a density change clears the frequencies;
+  G92 a new shear law invalidates the plate result; G125b plate failure check with Puck; G146 transverse-shear rule list; G148 and
+  G154 tooltips (shear rule, finite strain).
+Rule: where a missing row shows a missing v3 feature, the port is built in S8 when it is small (about 30 lines or less); larger
+ones go to ROADMAP "Future possibilities" and the row is listed there, not dropped silently.
+
+### Text identity without the old GUI (golden texts)
+- Before the old GUI goes: one recording run writes the old GUI's side of every identity comparison (about 25 GV rows, 32 presets
+  in GV12 alone) to validation/golden/gui/<key>.txt (one text file per scenario: readable diffs in git; solve times masked as now).
+- The identity rows then compare the v3 text with the golden file (helper goldText(key, text) in validation/private) and must still
+  pass: that run proves the golden files equal what the old GUI produced. runGuiTest('record') re-records from v3 after an intended
+  change, as runSmokeTest('record').
+- Rows that need the old window for more than a text (GV100 same hash in both GUIs, v3 file opens in the old GUI) keep their v3 half
+  and compare with a golden hash / saved fixture file.
+
+### Steps
+S8a (old GUI still present): golden recorder and goldText; switch the identity rows to golden (RED first: no golden files); port the
+   laminate / materials / result-behaviour rows (14) and the plate input / refusal rows (16), each written first against v3.
+S8b: port the 21 plate-solve rows (long runs; one check group per area, runGuiTestV3(verbose,'group')).
+S8c: CLT_Laminate_Analyzer.m becomes the launcher only (about 10 lines: path setup, guiShell; 'v3' still accepted); old GUI code
+   deleted; runGuiTest.m deleted and runGuiTestV3 renamed runGuiTest (one GUI test in runAll); bothGuis / guiSnap_ / old-GUI helpers
+   removed; pkgtool section 3 (handle and grid checks of the one-file GUI) removed; comments "used by the old GUI" updated
+   (checkMatRanges, layerMaterials, shearPoints). Traceability check: every one of the 151 G ids appears in exactly one or more row
+   titles of the new test, or in ROADMAP (a row of the test itself, so a dropped id fails).
+   Callback coverage: profile one full GUI test run, list gui/ functions with no executed line; each gets a row or a line in the
+   outcome with the reason.
+Levers each part: complexity <= 9; dryer 0 pairs after S8c (the 26 pairs are all old GUI <-> port and leave with it); pkgtool ALL
+CHECKS PASSED, MODULES regenerated; runAll(true). Docs: CHANGELOG, plan outcomes, START_NEW_CHAT (state, practical notes about the
+one-file GUI removed), PROJECT_CONTEXT section 3 (entry point), README usage text (screenshots in W3). One commit per part, no push.
+Estimate: S8a about a session, S8b about a session (mostly batch runs), S8c half a session.
+Papers: none needed.
+Questions for the user: (1) golden texts as one text file per scenario in validation/golden/gui/ (recommended: readable diffs) or one
+MAT file; (2) row numbers: keep the GV numbers and tag each row with the G ids it covers, plus the traceability check (recommended:
+no renumbering of 108 working rows) or renumber the new test to G1-G154; (3) split S8a / S8b / S8c as above (recommended) or two
+parts (ports, then switch and delete).
