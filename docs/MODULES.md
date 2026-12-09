@@ -103,7 +103,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `envRow` | private | `envRow(fig,g,spec)` | ENVROW  labels (row 1) and numeric fields (row 2) of a 2 x n grid g; spec rows: label, Tag, limits. Each field writes the model |
 | `failImport` | private | `m = failImport(m,in)` | FAILIMPORT  the failure settings of an old model file into m.fail (criterion, F12*, mechanisms and their parameters) and its |
 | `feOnsetText` | private | `L = feOnsetText(O)` | FEONSETTEXT  report lines of the edge delamination onset (freeEdgeDelam result O; roadmap X55). Column vector of lines. |
+| `fileBatch` | private | `fileBatch(fig)` | FILEBATCH  File > Batch run model files...: the chosen files analysed one after the other (modelBatch); the table on Results > |
+| `fileExportMats` | private | `fileExportMats(fig)` | FILEEXPORTMATS  File > Export materials (CSV)...: the project materials with their imported statistics (exportMaterialCSV; old GUI |
 | `fileOpen` | private | `fileOpen(fig)` | FILEOPEN  File > Open model...: an old model file into the model (modelImportOld), analysed, every page redrawn, then the saved |
+| `fileReport` | private | `fileReport(fig)` | FILEREPORT  File > Export report...: Word / PDF (MATLAB Report Generator) with the model fingerprint (modelSummary, input hash) and |
 | `fileReproduce` | private | `fileReproduce(fig,M)` | FILEREPRODUCE  re-compute the results saved in model file M and say on the status line whether they reproduce (laminate; the plate, |
 | `fileSave` | private | `fileSave(fig)` | FILESAVE  File > Save model...: the model in the old model-file format (modelExportOld, modelResultsOld, saveModel with the input |
 | `foldBlock` | private | `foldBlock(fig,blockTag,linkTag)` | FOLDBLOCK  fold or unfold a block (its grid row: 0 <-> 'fit'); the link-style button shows the state (triangle right / down). |
@@ -120,6 +123,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `guiStepLayup` | private | `guiStepLayup(fig,parent)` | GUISTEPLAYUP  step 1 Material & layup: project materials as compact cards (Materials... opens the library window), laminate |
 | `guiStepLoads` | private | `guiStepLoads(fig,parent)` | GUISTEPLOADS  step 2 Loads & environment: laminate loads N, M; environment (on/off, service T, cure T, moisture) with a folded |
 | `guiStudies` | private | `guiStudies(fig,parent)` | GUISTUDIES  Analysis > Studies (plan W2b S5): a question first, then its method (the old GUI's study kinds) and only the inputs that |
+| `helpGuide` | private | `helpGuide()` | HELPGUIDE  Help > Plate guide: the plate and constraints guide (plateGuideText) in a window of its own (old GUI showGuide). |
 | `hygImport` | private | `v = hygImport(e,n)` | HYGIMPORT  the old comma lists e.k3, e.D3, e.Mm of an old model file's environment as columns of an n x 3 matrix (one row per |
 | `hygList` | private | `s = hygList(T,names,prop)` | HYGLIST  the old comma list of a per-material property (k3, D3 or Mm of table T = m.matHyg) in material order; '' unless it is |
 | `lamApplied` | private | `lamApplied(ax,R)` | LAMAPPLIED  the applied (Nx, Ny) as a star, axis lines, equal axes and grid of an envelope plot. |
@@ -190,6 +194,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `mechAdvancedBlock` | private | `mechAdvancedBlock(fig,o)` | MECHADVANCEDBLOCK  the folded block of Analysis > Laminate options (row 5 of o, height 0 until unfolded): the seven failure |
 | `mechOptions` | private | `op = mechOptions()` | MECHOPTIONS  the criterion choices of the seven failure mechanisms (order of mechNames; values = F.mech.crit). |
 | `modelAddLibrary` | public | `[m,added,skipped] = modelAddLibrary(m,names)` | MODELADDLIBRARY  add library materials (by name) to the project materials; names already in the project are skipped. |
+| `modelBatch` | public | `r = modelBatch(files,m)` | MODELBATCH  batch run of saved model files (pure; plan W2b S7b, old GUI batchRun): each file is read into a copy of the model m |
 | `modelEdit` | private | `modelEdit(fig,tag)` | MODELEDIT  an input control of step 2 or 3 (Tag) into the model (guiFields; loads and mechanism switches by number); then the |
 | `modelExample` | public | `m = modelExample(m,k)` | MODELEXAMPLE  model with example preset k of exampleLibrary: its materials are added to the project (kept if already there), |
 | `modelExportOld` | public | `in = modelExportOld(m)` | MODELEXPORTOLD  the inputs of a workflow-GUI model in the old model-file format (pure; inverse of modelImportOld): the fields, their |
@@ -348,7 +353,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `shearFitPlot` | private | `shearFitPlot(dt,G,ro,nm)` | SHEARFITPLOT  window 'Shear law fit' (Tag shearFitFig): the data, the Ramberg-Osgood fit and the linear law (old GUI's fitShearGui). |
 | `shearLaws` | private | `ro = shearLaws(m,M)` | SHEARLAWS  Ramberg-Osgood [K n] per material when nonlinear in-plane shear (option 7) is on ([] when off); K = 0: linear (NaN row) |
 | `shearPoints` | public | `dt = shearPoints(unit,data)` | SHEARPOINTS  pasted shear curve of the Fit shear law dialog: gamma tau, or sx ex ey of a +-45 test; strains in % are converted. |
-| `shellMenus` | private | `shellMenus(fig)` | SHELLMENUS  File (Open model, Save model, Load example, Materials..., Close), View (Text size) and Help (About) menus of the workflow GUI. |
+| `shellMenus` | private | `shellMenus(fig)` | SHELLMENUS  File (Open model, Save model, Load example, Materials, Export materials, Export report, Batch run, Close), View (Text |
 | `shellNote` | private | `shellNote(parent,title,text)` | SHELLNOTE  a step page that holds only a heading and one explaining paragraph (steps not yet rebuilt). |
 | `shellWorkflow` | private | `shellWorkflow(fig,root)` | SHELLWORKFLOW  left column of the workflow GUI: the four step buttons and the laminate summary box. |
 | `studyBars` | private | `studyBars(ax,v,lab)` | STUDYBARS  horizontal bars v with the labels lab, first bar on top (sensitivity tornado, FORM / SORM importance factors). |
@@ -362,6 +367,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `studyDrawBasis` | private | `studyDrawBasis(ax,B,x)` | STUDYDRAWBASIS  test data x as an empirical distribution with the fitted normal, lognormal and Weibull curves and the B-basis |
 | `studyDrawDoe` | private | `studyDrawDoe(ax,P)` | STUDYDRAWDOE  design of experiments: 2-level factorial = effects and interactions as bars; the other designs = the fitted result over |
 | `studyDrawMc` | private | `studyDrawMc(ax,P)` | STUDYDRAWMC  probability of failure against the load factor of a Monte Carlo run (sorted samples P.s), the applied load and the |
+| `studyDrawPooled` | private | `studyDrawPooled(ax,P)` | STUDYDRAWPOOLED  structured test data by environment, coloured by batch, and how many environments were pooled (old GUI stPooled plot). |
 | `studyEdit` | private | `studyEdit(fig,act)` | STUDYEDIT  the question list (the method becomes the question's first), the method list, the random-input table (cell edit, Add, |
 | `studyExport` | private | `studyExport(fig)` | STUDYEXPORT  the table of the last study as CSV (old GUI exportStudy; a sweep or DOE: its full table). |
 | `studyLists` | private | `L = studyLists()` | STUDYLISTS  the fixed lists of Analysis > Studies: the four questions with their methods (the old GUI's study kinds) and the function of each, the inputs |
@@ -377,6 +383,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `studySens` | private | `r = studySens(m,opt,oName,~)` | STUDYSENS  one-at-a-time sensitivity of result oName to every input (step delta %; old GUI stSensitivity): tornado data, table. |
 | `studySweep` | private | `r = studySweep(m,opt,oName,~)` | STUDYSWEEP  parametric sweep of one input (old GUI stSweep): result oName at the points from / to / n of the chosen parameter. |
 | `studyView` | private | `studyView(fig)` | STUDYVIEW  the question and method lists from m.study.kind, only the input blocks of that question (the others folded to height |
+| `viewMaximise` | private | `viewMaximise(fig)` | VIEWMAXIMISE  View > Maximise window (old GUI fitWindow): the window state, else the screen size. |
 
 ## gui_helpers
 

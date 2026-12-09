@@ -1,5 +1,9 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S7b Export report, Export materials, Batch run, Maximise window, Plate guide
+- v3 GUI File > Export report (Word / PDF with the input hash and the plots, or text), Export materials (CSV), Batch run model files (pure gui/modelBatch; the table on Results > Studies, user decision); View > Maximise window; Help > Plate guide. "Hide input panel" not ported (user decision)
+- Proved: GV104-GV108 (RED first); batch rows identical to the old GUI's; ports of G22, G59, G60, G69, G89 (window parts); complexity <= 9; dryer 26 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED; runAll(true): dependency check 1022 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 108 of 108
+
 ## sprint 8: WRAPUP W2b S7a File > Open model / Save model (old model-file format)
 - v3 GUI File > Open model: every part of an old model file (older material tables padded), analysed, saved results re-computed and compared ("Model loaded. Results reproduce ..." as the old GUI); File > Save model in the old format with the note and the input hash, refused while the inputs have an error
 - gui/modelImportOld for every part, new gui/modelExportOld (its inverse, the old field order and types: the same inputs give the same input hash in both GUIs); model field view kept for the file

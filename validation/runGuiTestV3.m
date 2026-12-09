@@ -86,6 +86,7 @@ rows = [rows; studyChecks()];
 rows = [rows; scatterChecks()];
 rows = [rows; layupOptChecks()];
 rows = [rows; fileChecks()];
+rows = [rows; menuChecks()];
 results = finish(rows,verbose);
 end
 
@@ -518,6 +519,45 @@ okS = ~isfile(fn) && startsWith(st.Text,'Warning:'); editCell(tL,1,3,d0{1,3});
 rows(end+1,:) = check('GV102 a model is not saved while the inputs have an error (G20)',okS,st.Text);
 setappdata(0,'cltGuiTestFile',fr); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow; okH = startsWith(st.Text,'Model saved: rt.mat  (input hash');
 rows(end+1,:) = check('GV103 Save model reports the file and the input hash on the status line, as the old GUI',okH,st.Text);
+end
+
+function rows = menuChecks()
+% GV104-GV108: File > Export report / Export materials / Batch run, View > Maximise window, Help > Plate guide (plan W2b S7b); batch
+% rows against the old GUI's; ports of G22, G59, G60, G69, G89 (window parts) and the materials export of the old GUI
+rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
+[fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+mn = {'v3MenuReport','v3MenuExportMats','v3MenuBatch','v3MenuMax','v3MenuGuide'};
+if any(cellfun(@(t) isempty(tg(t)),mn)), rows(end+1,:) = check('GV104 File > Export report',false,'menu items missing'); return; end
+menu = @(t) tg(t).MenuSelectedFcn(tg(t),[]);
+fm = fullfile(d,'m.mat'); setappdata(0,'cltGuiTestFile',fm); menu('v3MenuSave'); drawnow; h = loadModel(fm).meta.hash;
+fD = fullfile(d,'r.docx'); setappdata(0,'cltGuiTestFile',fD); menu('v3MenuReport'); drawnow; tD = ''; zD = {};
+if isfile(fD), tD = char(extractFileText(fD)); zD = unzip(fD,fullfile(d,'xd')); end
+okW = contains(tD,h) && contains(tD,'LAMINATE RECOGNITION') && any(contains(zD,[filesep 'media' filesep])) && startsWith(st.Text,'Report saved');
+fP = fullfile(d,'r.pdf'); setappdata(0,'cltGuiTestFile',fP); menu('v3MenuReport'); drawnow; tP = ''; if isfile(fP), tP = char(extractFileText(fP)); end
+rows(end+1,:) = check('GV104 Export report writes a Word file with the input hash of the saved model, the report text and the plots, and a PDF with the hash (G59, G60)', ...
+    okW && contains(tP,h) && startsWith(st.Text,'Report saved'),sprintf('Word %d, PDF %d',okW,contains(tP,h)));
+setappdata(0,'cltGuiTestFile',fullfile(d,'no_such_folder','r.txt')); menu('v3MenuReport'); drawnow; ok1 = startsWith(st.Text,'Warning: report not saved');
+tL = tg('v3Layers'); d0 = tL.Data; editCell(tL,1,3,-1); setappdata(0,'cltGuiTestFile',fullfile(d,'r2.txt')); menu('v3MenuReport'); drawnow;
+ok2 = startsWith(st.Text,'Warning: report not saved, the inputs have an error') && ~isfile(fullfile(d,'r2.txt')); editCell(tL,1,3,d0{1,3});
+rows(end+1,:) = check('GV105 a report that cannot be written is reported (G22); no report while the inputs have an error',ok1 && ok2,sprintf('unwritable %d, stale %d',ok1,ok2));
+fX = fullfile(d,'mats.csv'); setappdata(0,'cltGuiTestFile',fX); menu('v3MenuExportMats'); drawnow; m = getappdata(fig,'model'); okX = false;
+if isfile(fX), rX = importMaterialCSV(fX); okX = size(rX,1) == size(m.mats,1) && isequal(rX(:,1),m.mats(:,1)); end
+rows(end+1,:) = check('GV106 Export materials (CSV) writes every project material, read back by the importer with the same names',okX && startsWith(st.Text,'Materials saved to'),st.Text);
+dd = findall(f2,'Type','uidropdown'); ddEx = dd(arrayfun(@(x) any(strcmp(x.Items,'Load example...')),dd)); bad = {}; m0 = getappdata(fig,'model');
+for k = [1 32]
+    setEd(ddEx,k); fk = fullfile(d,sprintf('b%d.mat',k)); setappdata(0,'cltGuiTestFile',fk); pushText(f2,'Save model...');
+    pushText(f2,'Batch run model files...'); to = findall(f2,'Tag','stTab').Data; menu('v3MenuBatch'); drawnow; tn = tg('v3SdTab').Data;
+    if ~isequaln(to,tn), bad{end+1} = sprintf('example %d: row old [%s] new [%s]',k,strjoin(cellfun(@num2str,to,'UniformOutput',false),' '),strjoin(cellfun(@num2str,tn,'UniformOutput',false),' ')); end %#ok<AGROW>
+end
+B = loadModel(fk); B.inputs.layers{1,3} = -1; fb = fullfile(d,'bad.mat'); saveModel(fb,B); setappdata(0,'cltGuiTestFile',fb); menu('v3MenuBatch'); drawnow; tn = tg('v3SdTab').Data;
+okB = size(tn,1) == 1 && startsWith(tn{1,end},'failed: ') && isnan(tn{1,3}); m1 = getappdata(fig,'model');
+rows(end+1,:) = check('GV107 Batch run: the row of a model file (hash, stiffness, largest failure index) equals the old GUI''s (example 1 and sandwich); a file that cannot be analysed gives a failed row; the window''s model is unchanged; the table is on Results > Studies (G69)', ...
+    isempty(bad) && okB && isequaln(rmfield(m0,'res'),rmfield(m1,'res')) && get(tg('v3ResPages'),'Value') == 13 && startsWith(st.Text,'Batch run: 1 model files'),strjoin([bad {st.Text}],'; '));
+p0 = fig.Position; menu('v3MenuMax'); drawnow; okM = strcmp(fig.WindowState,'maximized') || ~isequal(fig.Position,p0); fig.WindowState = 'normal';
+old = findall(0,'Type','figure'); menu('v3MenuGuide'); drawnow; gd = setdiff(findall(0,'Type','figure','Name','Plate & constraints - guide'),old);
+old = findall(0,'Type','figure'); pushText(f2,'Guide ?'); go = setdiff(findall(0,'Type','figure','Name','Plate & constraints - guide'),[old; gd]);   % the old GUI's own guide window
+okG = isscalar(gd) && isscalar(go) && isequal(findall(gd,'Type','uitextarea').Value,findall(go,'Type','uitextarea').Value); delete([gd; go]);
+rows(end+1,:) = check('GV108 View > Maximise window maximises; Help > Plate guide opens the plate guide text in a window of its own (G89)',okM && okG,sprintf('maximise %d, guide %d',okM,okG));
 end
 
 function bad = openBoth(fig,f2,d,B,name,plate,bad)

@@ -12,10 +12,9 @@ switch k
     case {'Reliability (FORM / SORM)','Reliability (plate)'}
         studyBars(ax,P.a2,P.names); xlabel(ax,'importance factor alpha^2'); title(ax,P.title);
     case {'Monte Carlo','Monte Carlo (plate)'}, studyDrawMc(ax,P);
+    case 'Batch run', title(ax,'Batch run: the table below (one row per model file)');
     case 'Basis values from test data', studyDrawBasis(ax,P.B,P.x);
-    case 'Basis values (batches, environments)'
-        scatter(ax,P.iE + 0.15*(P.b - mean(P.b)),P.x,24,P.b,'filled'); ax.XTick = 1:numel(P.envs); ax.XTickLabel = P.envs; ylabel(ax,'value');
-        title(ax,sprintf('Structured data, %d environments: %d pooled (pooled CV %.2f %%)',numel(P.envs),P.nPool,P.cv));
+    case 'Basis values (batches, environments)', studyDrawPooled(ax,P);
     otherwise, studyDrawDoe(ax,P);
 end
 grid(ax,'on'); box(ax,'on'); ax.Tag = 'v3SdAx';                       % plot / barh reset the axes, tag included

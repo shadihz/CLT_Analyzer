@@ -706,3 +706,23 @@ Built as planned (open / save / reproduce / cross-load), with these points:
   regenerated; runAll(true): dependency check 1015 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest
   154 of 154, runGuiTestV3 103 of 103.
 - Next: S7b (export report Word / PDF / text, export materials CSV, batch run on Results > Studies, maximise window, plate guide).
+
+## S7b outcome (2026-12-09)
+Built as planned:
+- File > Export report (fileReport, port of exportReport: Word / PDF with modelSummary and the input hash of modelExportOld, the plots
+  of the Results pages with content, text only without the Report Generator; refused while stale), File > Export materials (CSV)
+  (fileExportMats, port of exportMats), File > Batch run model files (fileBatch with the pure gui/modelBatch, port of batchRun: each
+  file read into a copy of the model; the table on Results > Studies as a study of kind 'Batch run', user decision; the status line
+  points to this page's Export CSV instead of the old "Export study CSV" button), View > Maximise window (viewMaximise, port of
+  fitWindow), Help > Plate guide (helpGuide, port of showGuide). Not ported: Hide input panel (user decision).
+- Tests: GV104-GV108 written first (RED: menu items missing). Final 5 of 5: Word report with the saved model's hash, the report text and
+  the plots, PDF with the hash (G59, G60); unwritable report and stale inputs reported (G22); materials CSV read back with the same
+  names; batch rows identical to the old GUI's for example 1 and the sandwich, a failed row for a file that cannot be analysed, the
+  window's model unchanged (G69); maximise and the plate guide equal to the old GUI's guide window (G89). Test fixes on the way: the
+  materials check first also demanded the statistics read back row for row (the importer does not mirror them; the old test checks the
+  rows only); the guide check first called plateGuideText, which pkgtool forbids in validation.
+- Levers: complexity <= 9 (studyDraw 10 -> studyDrawPooled); dryer 26 pairs, all old GUI <-> port (new: fitWindow <-> viewMaximise);
+  pkgtool ALL CHECKS PASSED, MODULES regenerated; runAll(true) (the first run was killed from outside in group BS and repeated):
+  dependency check 1022 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3
+  108 of 108.
+- S7 is complete. Next: S8 (switch the entry point, delete the old GUI, port the rest of runGuiTest; plan it first).
