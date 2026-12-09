@@ -592,7 +592,7 @@ Built as planned (batch run moved to S7, user decision), with these points:
   runGuiTestV3 86 of 86.
 - S5 (studies) is complete. Next: S6 (layup optimisation page).
 
-## S6 plan (written 2026-12-05, waiting for the user)
+## S6 plan (written 2026-12-05, approved by the user 2026-12-09 with both recommendations: kept across a layers change, dropped when its inputs change; material chosen by name)
 Scope: the old Layup optimisation tab (roadmap F3; old GUI runLayupOpt, drawLayup, useLayup, exportLayup, apLayupOpt). No new physics:
 every number comes from study/layupOptimise (exact branch and bound over symmetric stacks of 0_2, +-theta, 90_2).
 - Model: m.lo = the old model file's lo part word for word (obj, plies, mat, t, sf, contig, min10, outer, n090, share, mn, ang;
@@ -621,3 +621,28 @@ Estimate: half a session. Papers: none needed (no new physics).
 Questions for the user: (1) keep a shown optimisation across a layers change and drop it when its own inputs change (recommended)
 or keep the old behaviour; (2) choose the material by name in a list (recommended; the model file keeps the row number) or keep the
 row-number field.
+
+## S6 outcome (2026-12-09)
+Built as planned, with the user's two decisions:
+- Model: m.lo = the old model file's lo part (loDefault: the old start-up settings), read by modelImportOld (one helper oldPart for the
+  study and lo parts, replacing studyImport); m.res.lo = the last optimisation with the signature of its inputs (loSig: materials,
+  loads, environment, per-material hygro data, failure settings, nonlinear shear, plate a and b); loKeep keeps it through a laminate
+  analysis or a plate edit while they are unchanged, so Use this layup and a mesh change keep it, a load or plate-size change drops it.
+- Analysis > Layup optimisation (guiLayupOpt): objective, plies, material by name (loMats keeps the list in step with the materials;
+  the file keeps the row), ply t, safety factor; folded Design rules block; what the search uses; Run optimisation (loRun).
+- Results > Layup optimisation (page 14): stack with the critical ply outlined (loDraw), designs table, Use this layup (loUse: the
+  layer table, analysed, step 1 shown), Export CSV (loExport, the shown table's column names as in the old GUI).
+- Pure gui/modelLayupOpt with loTable (port of runLayupOpt; a mechanism criterion searches with Tsai-Wu).
+- Bug found by the tests while building: the new controls first had the prefix v3Lo, and modelEdit's "settings only" rule
+  startsWith(tag,'v3Lo') also caught the load fields v3Load1-6, so load edits stopped re-analysing; the prefix is now v3Op (GV92
+  failed for this reason). A constant column-name function paired with plvFieldNames in dryer and was inlined.
+- Tests: GV87-GV94 written first (RED: no objective list). Final 8 of 8: status line and designs table identical to the old GUI for
+  maximum of the smaller, failure, buckling, stiffest with angles 0 30 60 90, fewest plies 16-32, design rules on, shear and
+  compression (G140), a mechanism criterion; two refusals (status only: after a refusal the old GUI keeps an older table, v3 drops a
+  stale one); stack and columns (G71, G74), Use this layup (G72), drop / keep rules, Export CSV (G75; the test reads it with a fixed
+  delimiter, the mode texts contain commas), modelLayupOpt pure, import of the lo part (G73).
+- Levers: complexity <= 9; dryer 25 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED, MODULES regenerated; runAll(true):
+  dependency check 1003 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3
+  94 of 94.
+- Next: S7 (File / View / Help menus: open / save with old files, examples, export report Word / PDF, export CSV, batch run, text
+  size, about).

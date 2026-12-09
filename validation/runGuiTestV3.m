@@ -84,6 +84,7 @@ rows = [rows; plateViewChecks()];
 rows = [rows; plateClickChecks()];
 rows = [rows; studyChecks()];
 rows = [rows; scatterChecks()];
+rows = [rows; layupOptChecks()];
 results = finish(rows,verbose);
 end
 
@@ -400,6 +401,71 @@ okS = size(rv,1) == 3 && isequal(rv(:,2)',{'1 E1','1 Xt','1 Yt'}) && strcmp(rv{2
 rows(end+1,:) = check('GV85 Random inputs from material SD: one input per property with an SD (strengths Weibull, others normal, CoV = SD / mean; G77); none imported: the status says so',okS && okN,st.Text);
 m = getappdata(fig,'model'); m.study = setStudy(m.study,P('kind','Monte Carlo','out','fpf','rv',{rv0},'mcN',100,'seed',2,'ult',false,'corr','')); r1 = modelStudy(m); r2 = modelStudy(m);
 rows(end+1,:) = check('GV86 modelStudy is pure for Monte Carlo (same seed: the same samples and summary twice)',isequaln(r1,r2),'model struct');
+end
+
+function rows = layupOptChecks()
+% GV87-GV94: Analysis > Layup optimisation and its Results page (plan W2b S6); status line and designs table against the old GUI's
+% Layup optimisation tab; ports of G71-G75, G140
+rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
+[fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+if isempty(tg('v3OpObj')), rows(end+1,:) = check('GV87 Analysis > Layup optimisation',false,'no objective list'); return; end
+push1(tg('v3Step3')); pickList(tg('v3AnaList'),4); L0 = @() getappdata(fig,'model').lo; m = getappdata(fig,'model');
+okF = isequal(tg('v3OpRules').Parent.RowHeight{tg('v3OpRules').Layout.Row},0); push1(tg('v3OpRulesLink')); okF = okF && ~isequal(tg('v3OpRules').Parent.RowHeight{tg('v3OpRules').Layout.Row},0);
+okM = isequal(tg('v3OpMat').Items,m.mats(:,1)') && numel(tg('v3OpObj').Items) == 5; s0 = st.Text;
+setEd(tg('v3OpPlies'),'24'); setEd(tg('v3OpMat'),2); setBox(tg('v3OpMin10'),true); setEd(tg('v3OpAng'),'0 30 90'); lo = L0();
+okW = strcmp(lo.plies,'24') && lo.mat == 2 && lo.min10 && strcmp(lo.ang,'0 30 90') && strcmp(st.Text,s0);
+setEd(tg('v3OpPlies'),'16'); setEd(tg('v3OpMat'),1); setBox(tg('v3OpMin10'),false); setEd(tg('v3OpAng'),'0 45 90');
+rows(end+1,:) = check('GV87 Layup optimisation page: five objectives, the materials by name, the design rules folded at first; the controls write m.lo (the old model file''s lo part) without re-analysing', ...
+    okF && okM && okW,sprintf('fold %d, lists %d, write %d',okF,okM,okW));
+P = @(varargin) struct(varargin{:});
+b = loBoth(fig,f2,P('obj','both','plies','16'),'default',{});
+b = loBoth(fig,f2,P('obj','failure','plies','16'),'failure',b);
+b = loBoth(fig,f2,P('obj','buckling','plies','16'),'buckling',b);
+b = loBoth(fig,f2,P('obj','stiffness','plies','16','ang','0 30 60 90'),'stiffest, angles',b);
+b = loBoth(fig,f2,P('obj','minplies','plies','16 32','ang','0 45 90'),'fewest plies',b);
+b = loBoth(fig,f2,P('obj','both','plies','24','min10',true,'outer',true,'n090',true,'share',60),'design rules',b);
+rows(end+1,:) = check('GV88 text identity: maximum of the smaller, failure, buckling, stiffest with angles 0 30 60 90, fewest plies 16-32, design rules on',isempty(b),strjoin(b,'; '));
+lN = findall(f2,'Type','uilabel'); lN = lN(ismember({lN.Text},{'Nx','Nxy'})); fN = findall(lN(1).Parent,'Type','uinumericeditfield');
+fx = fN(arrayfun(@(f) isequal(f.Layout.Column,lN(strcmp({lN.Text},'Nx')).Layout.Column),fN)); fs = fN(arrayfun(@(f) isequal(f.Layout.Column,lN(strcmp({lN.Text},'Nxy')).Layout.Column),fN));
+v0 = [fx.Value fs.Value]; setEd(fx,-50); setEd(fs,100); setEd(tg('v3Load1'),-50); setEd(tg('v3Load3'),100);
+b = loBoth(fig,f2,P('obj','buckling','plies','16','min10',false,'outer',false,'n090',false,'share',0),'shear and compression',{});
+setEd(fx,v0(1)); setEd(fs,v0(2)); setEd(tg('v3Load1'),v0(1)); setEd(tg('v3Load3'),v0(2));
+lF = findall(f2,'Type','uilabel','Text','Tsai-Wu F12* ='); ddC = findall(lF.Parent,'Type','uidropdown'); setEd(ddC,6); setEd(tg('v3Crit'),6);
+b = loBoth(fig,f2,P('obj','failure','plies','16'),'mechanism criterion',b); setEd(ddC,4); setEd(tg('v3Crit'),4);
+b = loBoth(fig,f2,P('obj','both','plies','abc'),'plies refusal',b);
+b = loBoth(fig,f2,P('obj','both','plies','16','min10',true,'share',10),'no design',b);
+rows(end+1,:) = check('GV89 text identity: shear and compression (G140), a mechanism criterion (searched with Tsai-Wu), refusals (plies not a number; no design satisfies the rules)',isempty(b),strjoin(b,'; '));
+m = getappdata(fig,'model'); m.lo = setStudy(m.lo,P('obj','stiffness','plies','16','ang','0 45 90','min10',false,'share',0)); setappdata(fig,'model',m); push1(tg('v3OpRun'));
+t = tg('v3OpTab'); cn = string(t.ColumnName); pc = findall(tg('v3OpAx'),'Type','patch'); ec = arrayfun(@(p) isequal(p.EdgeColor,[1 0 0]),pc);
+rows(end+1,:) = check('GV90 Results > Layup optimisation: a Run switches to the page; designs tabulated with stiffness index, the five criteria, critical ply and required ply t; stack drawn, critical ply outlined (G71, G74)', ...
+    get(tg('v3ResPages'),'Value') == 14 && size(t.Data,1) >= 1 && all(arrayfun(@(w) any(contains(cn,w)),["stiffness index","Hashin","max strain","critical ply","ply t for factor 1"])) && numel(pc) >= 16 && any(ec) && startsWith(st.Text,'Layup optimisation:'),st.Text);
+lay = str2num(t.Data{1,2}); push1(tg('v3OpUse')); m = getappdata(fig,'model'); %#ok<ST2NM>
+rows(end+1,:) = check('GV91 Use this layup: the layer table holds the optimised 16 plies of the chosen material and ply t, step 1 shows it, the optimisation stays (G72)', ...
+    size(m.layers,1) == 16 && isequal(cell2mat(m.layers(:,2))',lay) && all(strcmp(m.layers(:,1),m.mats{m.lo.mat,1})) && getappdata(fig,'step') == 1 && ~isempty(m.res.lo) && ~isempty(t.Data),sprintf('%d layers',size(m.layers,1)));
+push1(tg('v3Step2')); setEd(tg('v3Load2'),5); ok1 = isempty(getappdata(fig,'model').res.lo) && isempty(t.Data); setEd(tg('v3Load2'),0);
+push1(tg('v3OpRun')); push1(tg('v3Step3')); pickList(tg('v3AnaList'),2); setEd(tg('v3PlB'),150); ok2 = isempty(getappdata(fig,'model').res.lo); setEd(tg('v3PlB'),200);
+push1(tg('v3OpRun')); push1(tg('v3Step3')); pickList(tg('v3AnaList'),2); setEd(tg('v3PlNx'),20); ok3 = ~isempty(getappdata(fig,'model').res.lo);
+rows(end+1,:) = check('GV92 a load change and a plate-size change drop the shown optimisation; a mesh change keeps it (user decision: dropped only when its inputs change)',ok1 && ok2 && ok3,sprintf('load %d, size %d, mesh %d',ok1,ok2,ok3));
+fo = fullfile(d,'opt.csv'); setappdata(0,'cltGuiTestFile',fo); push1(tg('v3OpExport')); to = table(); if isfile(fo), to = readtable(fo,'Delimiter',','); end
+okE = height(to) == size(t.Data,1) && width(to) == numel(t.ColumnName); push1(tg('v3Step2')); setEd(tg('v3Load2'),5); push1(tg('v3OpExport')); okN = startsWith(st.Text,'Run the layup optimisation first'); setEd(tg('v3Load2'),0);
+rows(end+1,:) = check('GV93 Export CSV writes the designs table (G75); without a shown optimisation the status says so',okE && okN,sprintf('CSV %d x %d, table %d x %d, refusal %d',size(to),size(t.Data,1),numel(t.ColumnName),okN));
+m = getappdata(fig,'model'); r1 = modelLayupOpt(m); r2 = modelLayupOpt(m); B = saveBase(f2,d); in = B.inputs; in.lo.plies = '24'; in.lo.obj = 'stiffness'; mi = modelImportOld(m,in);
+rows(end+1,:) = check('GV94 modelLayupOpt is pure (twice the same result); modelImportOld reads the lo part of an old model file (G73)',isequaln(r1,r2) && strcmp(mi.lo.plies,'24') && strcmp(mi.lo.obj,'stiffness'),'model struct');
+end
+
+function bad = loBoth(fig,f2,c,name,bad)
+% one optimisation scenario in both GUIs: settings c into the old Layup optimisation tab and into m.lo, Run in each; status line,
+% table and column names compared
+map = {'obj','loObj';'plies','loPlies';'mat','loMat';'t','loT';'sf','loSF';'ang','loAng';'contig','loContig';'min10','loMin10';'outer','loOuter';'n090','lo090';'share','loShare';'mn','loMN'};
+for k = 1:size(map,1), if isfield(c,map{k,1}), set(findall(f2,'Tag',map{k,2}),'Value',c.(map{k,1})); end, end
+pushText(f2,'Run optimisation'); tO = findall(f2,'Tag','loTab');
+lb = string(get(findall(f2,'Type','uilabel'),'Text')); i = find(startsWith(lb,'Layup optimisation'),1); so = ''; if ~isempty(i), so = char(lb(i)); end
+m = getappdata(fig,'model'); m.lo = setStudy(m.lo,c); setappdata(fig,'model',m); push1(findall(fig,'Tag','v3OpRun'));
+sn = findall(fig,'Tag','v3Status').Text; tN = findall(fig,'Tag','v3OpTab');
+if ~strcmp(so,sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,so,sn); return; end
+if startsWith(so,'Layup optimisation failed'), return; end           % a refusal: the old GUI keeps an older table, v3 drops a stale one
+if ~isequaln(tO.Data,tN.Data), bad{end+1} = sprintf('%s: table differs (%d x %d old, %d x %d new)',name,size(tO.Data),size(tN.Data)); end
+if ~isequal(cellstr(tO.ColumnName)',cellstr(tN.ColumnName)'), bad{end+1} = sprintf('%s: column names differ',name); end
 end
 
 function rv = studyDefaultRv()

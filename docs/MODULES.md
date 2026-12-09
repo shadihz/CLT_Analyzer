@@ -106,6 +106,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `guardRun` | private | `guardRun(fig,fn,args)` | GUARDRUN  run fn(args{:}); an error is shown on the status line (red, 'Warning: <message>') instead of reaching the command window. |
 | `guarded` | private | `cb = guarded(fig,fn)` | GUARDED  callback that runs fn() through guardRun: any error ends on the status line of fig (plan W2b: the central guard). |
 | `guiFields` | private | `F = guiFields(kind)` | GUIFIELDS  the input controls of steps 2 and 3 and their model fields (dotted paths, '#k' = element k of a vector; one place |
+| `guiLayupOpt` | private | `guiLayupOpt(fig,parent)` | GUILAYUPOPT  Analysis > Layup optimisation (plan W2b S6, old GUI Layup optimisation tab): objective, plies, material, ply t, safety |
 | `guiMaterialLibrary` | private | `lib = guiMaterialLibrary(fig)` | GUIMATERIALLIBRARY  the material library window of the workflow GUI (plan W2b decision 2): search, the scopes In project / |
 | `guiPlate` | private | `guiPlate(fig,parent)` | GUIPLATE  Analysis > Plate (plan W2b S4a, design board 3): four tabs Shape & mesh / Supports / Loads / Solve on the left, the |
 | `guiResultsLaminate` | private | `guiResultsLaminate(fig,parent)` | GUIRESULTSLAMINATE  step 4 Results > Laminate: a page list (ply strains & stresses, failure, stiffness vs direction, |
@@ -160,6 +161,16 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `libRows` | private | `[names,rows,src] = libRows(m,scope)` | LIBROWS  materials of a library scope: names, value rows (table units, materialSchema order after the name) and source notes. |
 | `libScope` | private | `libScope(fig,lib,scope)` | LIBSCOPE  switch the library list to 'project', 'library' or 'mine' (the scope button is shown bold). |
 | `libShearFit` | private | `libShearFit(fig,lib)` | LIBSHEARFIT  Fit shear law... of the library window: Ramberg-Osgood K, n of the selected project material from a pasted shear |
+| `loDefault` | private | `s = loDefault()` | LODEFAULT  the layup optimisation settings of a new model = the old GUI's start-up Layup optimisation tab; fields = the old model |
+| `loDraw` | private | `loDraw(ax,P)` | LODRAW  the best design as a ply stack (0 red, 45 green, -45 blue, 90 dark blue, other angles grey) with the critical ply of the |
+| `loExport` | private | `loExport(fig)` | LOEXPORT  the designs table of the shown layup optimisation as CSV (old GUI exportLayup). |
+| `loKeep` | private | `m = loKeep(m,old)` | LOKEEP  the layup optimisation of the results old into m.res.lo while its inputs are unchanged (loSig), otherwise none. |
+| `loMats` | private | `loMats(fig)` | LOMATS  the material list of Analysis > Layup optimisation follows the project's materials (by name; m.lo.mat keeps the row, back to |
+| `loResults` | private | `loResults(fig)` | LORESULTS  Results > Layup optimisation from m.res.lo: the best stack and the designs table (empty without a valid optimisation). |
+| `loRun` | private | `loRun(fig)` | LORUN  Run optimisation: modelLayupOpt, the result into m.res.lo, Results > Layup optimisation drawn and shown; status as the old |
+| `loSig` | private | `g = loSig(m)` | LOSIG  the inputs a layup optimisation depends on (materials, loads, environment, failure settings, plate a and b; not the layers |
+| `loTable` | private | `[d,msg] = loTable(Ol,crit,minPlies)` | LOTABLE  the designs table of a layup optimisation (columns of Results > Layup optimisation: layup bottom to top, objective, buckling and failure factors, |
+| `loUse` | private | `loUse(fig)` | LOUSE  Use this layup: the selected (or first) design into the layer table with the optimised material and ply t, the laminate |
 | `loadExample` | private | `loadExample(fig,k)` | LOADEXAMPLE  File > Load example k: the preset into the model, then analyse (the old GUI's loadExample). |
 | `matBasisRow` | private | `[r,nb] = matBasisRow(r,nm0,nm,st,TB)` | MATBASISROW  strengths of one imported table row as B-basis: the document's value (TB), else normal from mean, SD, n |
 | `matImport` | private | `[m,msg,last] = matImport(m,useB)` | MATIMPORT  materials with mean, SD, n and source from a CSV file or an NCAMP / CMH-17 table document (old GUI importMats); |
@@ -175,6 +186,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `modelField` | private | `out = modelField(m,path,v)` | MODELFIELD  read (two arguments) or write (three: returns the model) a model field by a guiFields path: dotted names, '#k' = |
 | `modelImportOld` | public | `m = modelImportOld(m,in)` | MODELIMPORTOLD  the plate part of an old-GUI model file (m.inputs = in: in.plate, constraints, pointLoads, distLoads, cutouts, |
 | `modelLaminate` | public | `[R,L,M,H,F] = modelLaminate(m)` | MODELLAMINATE  laminate analysis of a GUI model; reads only the model (plan W2b: replaces the old GUI's readInputs / readEnv / |
+| `modelLayupOpt` | public | `r = modelLayupOpt(m)` | MODELLAYUPOPT  the layup optimisation of m.lo for the analysed model (pure; plan W2b S6, old GUI runLayupOpt): plate a x b of |
 | `modelNew` | public | `m = modelNew()` | MODELNEW  default model of the workflow GUI (plan W2b): the start-up state of the old GUI (T300 and E-glass, example 1, |
 | `modelPlateInput` | public | `[P,mi] = modelPlateInput(m)` | MODELPLATEINPUT  plate-solver input of a GUI model; reads only the model and its current laminate results m.res (plan W2b S4a: |
 | `modelPlateSolve` | public | `pr = modelPlateSolve(m,kind)` | MODELPLATESOLVE  plate analysis of a GUI model: kind 'static', 'transient', 'modal', 'buckle' or 'convergence' (plan W2b S4a: |
@@ -185,6 +197,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `newAxes` | private | `ax = newAxes(parent,tag,row,col)` | NEWAXES  uiaxes with a Tag, placed in a grid cell, title left-aligned and not larger than the labels (the axes toolbar |
 | `notchEdge` | private | `ed = notchEdge(shape)` | NOTCHEDGE  edge code of plateNotchOutline for a cutout shape name: 1 bottom, 2 right, 3 top, 4 left, 0 nearest, -k outline edge k |
 | `numList` | public | `v = numList(s,what)` | NUMLIST  positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated (old GUI numList) |
+| `oldPart` | private | `s = oldPart(s,in,f)` | OLDPART  the settings part in.(f) of an old model file over the defaults s; older files keep the defaults of the newer settings |
 | `plBtns` | private | `plBtns(fig,g,spec)` | PLBTNS  a row of plate buttons in a new grid inside g; spec rows: text, Tag, plateAction name. |
 | `plCtl` | private | `h = plCtl(fig,g,label,tag,kind,arg)` | PLCTL  one labelled input of the plate tabs in grid g (label, then the control in the next cell); kind 'num' (arg = limits), |
 | `plPrevCons` | private | `plPrevCons(ax,p,sel)` | PLPREVCONS  supports of the preview: point markers (plPrevMarker) or lines (Tag plvSupport), the selected rows highlighted, labels |
@@ -339,7 +352,6 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `studyDrawMc` | private | `studyDrawMc(ax,P)` | STUDYDRAWMC  probability of failure against the load factor of a Monte Carlo run (sorted samples P.s), the applied load and the |
 | `studyEdit` | private | `studyEdit(fig,act)` | STUDYEDIT  the question list (the method becomes the question's first), the method list, the random-input table (cell edit, Add, |
 | `studyExport` | private | `studyExport(fig)` | STUDYEXPORT  the table of the last study as CSV (old GUI exportStudy; a sweep or DOE: its full table). |
-| `studyImport` | private | `s = studyImport(in)` | STUDYIMPORT  the study part of an old model file (in.study); older files keep the defaults of the newer settings (old GUI apStudy). |
 | `studyLists` | private | `L = studyLists()` | STUDYLISTS  the fixed lists of Analysis > Studies: the four questions with their methods (the old GUI's study kinds) and the function of each, the inputs |
 | `studyMC` | private | `r = studyMC(m,opt,~,o)` | STUDYMC  Monte Carlo of the laminate (monteCarlo; old GUI stMonteCarlo): probability of failure at the applied load, basis load |
 | `studyPlateIn` | private | `P = studyPlateIn(m)` | STUDYPLATEIN  the input of the solved plate as a static analysis, for the plate studies (old GUI S.Pin); refused before a plate |

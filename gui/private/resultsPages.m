@@ -53,4 +53,10 @@ g = uigridlayout(pg(13),[3 1]); g.RowHeight = {'fit','1x',170};
 c = uigridlayout(g,[1 2]); c.ColumnWidth = {'fit','1x'}; c.Padding = [0 0 0 0];
 uibutton(c,'Text','Export CSV...','Tag','v3SdExport','ButtonPushedFcn',guarded(fig,@() studyExport(fig)));
 newAxes(g,'v3SdAx',2,1); t = uitable(g,'Tag','v3SdTab'); t.Layout.Row = 3;
+g = uigridlayout(pg(14),[3 1]); g.RowHeight = {'1x',170,'fit'}; newAxes(g,'v3OpAx',1,1);
+uitable(g,'Tag','v3OpTab','ColumnName',{'#','layup (bottom to top)','objective','buckling factor','failure factor','governs','stiffness index', ...
+    'max stress','max strain','Tsai-Hill','Tsai-Wu','Hashin','critical ply (mode)','ply t for factor 1 [mm]'},'CellSelectionCallback',@(~,ev) setappdata(fig,'plSel_v3OpTab',unique(ev.Indices(:,1))'));
+c = uigridlayout(g,[1 3]); c.ColumnWidth = {'fit','fit','1x'}; c.Padding = [0 0 0 0];
+uibutton(c,'Text','Use this layup','Tag','v3OpUse','Tooltip','Writes the selected (or first) design into the layer table and analyses it.','ButtonPushedFcn',guarded(fig,@() loUse(fig)));
+uibutton(c,'Text','Export CSV...','Tag','v3OpExport','ButtonPushedFcn',guarded(fig,@() loExport(fig)));
 end
