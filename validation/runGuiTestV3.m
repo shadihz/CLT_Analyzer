@@ -85,6 +85,7 @@ rows = [rows; plateClickChecks()];
 rows = [rows; studyChecks()];
 rows = [rows; scatterChecks()];
 rows = [rows; layupOptChecks()];
+rows = [rows; fileChecks()];
 results = finish(rows,verbose);
 end
 
@@ -451,6 +452,87 @@ okE = height(to) == size(t.Data,1) && width(to) == numel(t.ColumnName); push1(tg
 rows(end+1,:) = check('GV93 Export CSV writes the designs table (G75); without a shown optimisation the status says so',okE && okN,sprintf('CSV %d x %d, table %d x %d, refusal %d',size(to),size(t.Data,1),numel(t.ColumnName),okN));
 m = getappdata(fig,'model'); r1 = modelLayupOpt(m); r2 = modelLayupOpt(m); B = saveBase(f2,d); in = B.inputs; in.lo.plies = '24'; in.lo.obj = 'stiffness'; mi = modelImportOld(m,in);
 rows(end+1,:) = check('GV94 modelLayupOpt is pure (twice the same result); modelImportOld reads the lo part of an old model file (G73)',isequaln(r1,r2) && strcmp(mi.lo.plies,'24') && strcmp(mi.lo.obj,'stiffness'),'model struct');
+end
+
+function rows = fileChecks()
+% GV95-GV103: File > Open model / Save model (plan W2b S7a): old model files open in v3 with the old GUI's texts and status, v3 files
+% round-trip and open in the old GUI, same inputs give the same hash; ports of G20, G20b, G21, G41, G47, G49, G51, G53, G56, G58, G64,
+% G67, G70, G73, G77, G84, G105
+rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
+[fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+if isempty(tg('v3MenuOpen')) || isempty(tg('v3MenuSave')), rows(end+1,:) = check('GV95 File > Open / Save model',false,'no menu items'); return; end
+B = saveBase(f2,d); B0 = B;
+b = openBoth(fig,f2,d,B,'default',false,{});
+dd = findall(f2,'Type','uidropdown'); ddEx = dd(arrayfun(@(x) any(strcmp(x.Items,'Load example...')),dd)); setEd(ddEx,32); pushText(f2,'SOLVE PLATE'); B = saveBase(f2,d);
+b = openBoth(fig,f2,d,B,'sandwich with a plate result',true,b);
+rows(end+1,:) = check('GV95 an old model file opens in v3: status (results reproduce, laminate and plate), laminate report and info line equal the old GUI''s after its own load (default; sandwich with a solved plate; G21)', ...
+    isempty(b),strjoin(b,'; '));
+setEd(ddEx,1); B = saveBase(f2,d,B0); in = B.inputs;
+nM = size(in.materials,1); ls = @(v) strjoin(compose('%g',v(1:nM)),', ');                % one value per material, as the old GUI asks
+in.env = setStudy(in.env,struct('on',true,'T',80,'Mc',0.5,'dTz',30,'k3',ls([0.6 0.04 0.3 0.2]),'moist','diffusion','D3',ls([1e-6 2e-6 3e-6 4e-6]),'Mm',ls([1.5 1.2 1.1 1]),'days',30));
+b = openBoth(fig,f2,d,setfield(B,'inputs',in),'hot / wet, gradient with k3, diffusion with D3 / Mm',false,{}); %#ok<SFLD>
+in.env.k3 = ls([0.6 0.04 0.3 0.2]); in.env.k3 = in.env.k3(1:find(in.env.k3 == ',',1,'last') - 1); fw = fullfile(d,'wrong.mat'); saveModel(fw,setfield(B,'inputs',in)); %#ok<SFLD>
+setappdata(0,'cltGuiTestFile',fw); mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow;
+if ~startsWith(st.Text,'Warning: The file does not fit this program version: k3 in the model file'), b{end+1} = ['k3 list one short: ' st.Text]; end
+in = B.inputs; in.fail.crit = 6; in.fail.nlShear = true; in.fe.b = 14;
+b = openBoth(fig,f2,d,setfield(B,'inputs',in),'mechanism criterion, nonlinear shear, free-edge width',false,b); %#ok<SFLD>
+ssw = @(xy) {true,'Pinned / soft SS (w only)','Segment / point',xy(1),xy(2),xy(3),xy(4),false,false,true,false,false};
+in = B.inputs; in.plate.tri = [1 12 1]; in.constraints = [ssw([0 0 300 0]); ssw([300 0 300 120]); ssw([300 120 180 200]); ssw([180 200 0 200]); ssw([0 200 0 0])];
+in.plate.mesh = 'scenario'; in.plate.target = 7; in.plate.theory = 'fsdt'; in.trans.zeta = 3;
+b = openBoth(fig,f2,d,setfield(B,'inputs',in),'free outline, mesh mode, transient settings',true,b); %#ok<SFLD>
+rows(end+1,:) = check('GV96 cross-load: hot / wet with k3, D3, Mm (a list one value short is refused with the reason); mechanism criterion with nonlinear shear and free-edge width; free outline with mesh mode and transient settings: the same texts and status in both GUIs (G41, G49, G51, G53, G56, G58, G105)', ...
+    isempty(b),strjoin(b,'; '));
+in = B.inputs; in.materials = in.materials(:,1:24); in.fail.nlShear = true;
+b = openBoth(fig,f2,d,setfield(B,'inputs',in),'material table of an older version (24 columns), nonlinear shear',false,{}); %#ok<SFLD>
+m = getappdata(fig,'model');
+rows(end+1,:) = check('GV97 a model file of an older version (24 material columns) opens in v3 with the current 30 columns and the old GUI''s report (G84)',isempty(b) && size(m.mats,2) == 30,strjoin(b,'; '));
+Bt = B; Bt.results.lam.Ex = 1.1*Bt.results.lam.Ex; b = openBoth(fig,f2,d,Bt,'tampered results',false,{});
+in = B.inputs; in.layers{1,3} = -1; fb = fullfile(d,'bad.mat'); saveModel(fb,setfield(B,'inputs',in)); setappdata(0,'cltGuiTestFile',fb); %#ok<SFLD>
+mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow; okB = startsWith(st.Text,'Model loaded, but its inputs cannot be analysed');
+rows(end+1,:) = check('GV98 saved results that differ are reported as not reproduced (old GUI''s text); a file that cannot be analysed is reported, not called reproduced (G20b)', ...
+    isempty(b) && okB,strjoin([b {st.Text}],'; '));
+mi = findall(fig,'Tag','v3Ex1'); mi.MenuSelectedFcn(mi,[]); fr = fullfile(d,'rt.mat'); bad = {};
+P = @(varargin) struct(varargin{:}); m0 = getappdata(fig,'model');
+cases = {@(m) m, @(m) modelExample(m,32), @(m) setfield(setfield(m,'env',setStudy(m.env,P('on',true,'T',70,'Mc',0.4,'dTz',20))),'matHyg',table(m.mats(:,1),0.1*(1:size(m.mats,1))',zeros(size(m.mats,1),1),zeros(size(m.mats,1),1),'VariableNames',{'name','k3','D3','Mm'})), ...
+    @(m) setfield(setfield(m,'fail',setfield(m.fail,'crit',6)),'nlShear',true), @(m) setfield(setfield(m,'study',setStudy(m.study,P('kind','Monte Carlo','mcN',321,'target','1 2','data',{{'1 2 3'}},'modcv',true))),'lo',setStudy(m.lo,P('plies','24','obj','stiffness'))), ...
+    @(m) setfield(m,'plate',setStudy(m.plate,P('tri',[1 12 0],'pointLoads',{{150,100,0,0,50,0,0}})))}; %#ok<SFLD>
+nm = {'default','sandwich example','hot with k3 gradient','mechanism + nonlinear shear','study and optimisation settings','free outline with a point load'};
+for k = 1:numel(cases)
+    m = cases{k}(m0); setappdata(fig,'model',m); push1(tg('v3Step1')); setLayers(fig,m.layers); m1 = getappdata(fig,'model');
+    setappdata(0,'cltGuiTestFile',fr); if isfile(fr), delete(fr); end
+    mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow; mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow; m2 = getappdata(fig,'model');
+    if ~isfile(fr) || ~isequaln(rmfield(m1,'res'),rmfield(m2,'res')), bad{end+1} = nm{k}; end %#ok<AGROW>
+end
+rows(end+1,:) = check('GV99 round trip: Save then Open gives the same inputs (default, sandwich, hot with k3 gradient, mechanism with nonlinear shear, study / optimisation settings, free outline with a point load; G47, G64, G67, G70, G73)', ...
+    isempty(bad),strjoin(bad,', '));
+setEd(ddEx,32); B = saveBase(f2,d); ho = B.meta.hash; fb = fullfile(d,'base.mat');   % the old GUI's own file (sandwich example)
+setappdata(0,'cltGuiTestFile',fb); mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow;
+setappdata(0,'cltGuiTestFile',fr); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow; hv = loadModel(fr).meta.hash;
+fo = fullfile(d,'o3.mat'); copyfile(fr,fo); setappdata(0,'cltGuiTestFile',fo); pushText(f2,'Load model...'); lb = findall(f2,'Type','uilabel'); lo = lb(startsWith({lb.Text},'Model loaded'));
+rows(end+1,:) = check('GV100 the same inputs saved by v3 and by the old GUI carry the same input hash; a v3 file opens in the old GUI and reproduces its results',strcmp(hv,ho) && ~isempty(lo) && startsWith(lo(1).Text,'Model loaded. Results reproduce'), ...
+    sprintf('v3 %s, old %s',hv(1:12),ho(1:12)));
+m = getappdata(fig,'model'); i1 = modelExportOld(m); i2 = modelExportOld(m); m2 = modelImportOld(m,i1);
+rows(end+1,:) = check('GV101 modelExportOld is pure and modelImportOld is its inverse (the model without results)',isequaln(i1,i2) && isequaln(rmfield(m2,'res'),rmfield(m,'res')),'model struct');
+fn = fullfile(d,'nosave.mat'); setappdata(0,'cltGuiTestFile',fn); tL = tg('v3Layers'); d0 = tL.Data; editCell(tL,1,3,-1); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow;
+okS = ~isfile(fn) && startsWith(st.Text,'Warning:'); editCell(tL,1,3,d0{1,3});
+rows(end+1,:) = check('GV102 a model is not saved while the inputs have an error (G20)',okS,st.Text);
+setappdata(0,'cltGuiTestFile',fr); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow; okH = startsWith(st.Text,'Model saved: rt.mat  (input hash');
+rows(end+1,:) = check('GV103 Save model reports the file and the input hash on the status line, as the old GUI',okH,st.Text);
+end
+
+function bad = openBoth(fig,f2,d,B,name,plate,bad)
+% one old model file B opened in both GUIs (old Load model..., v3 File > Open model): status line, laminate report and info line, and
+% with plate = true the plate text after Solve in both, compared
+fm = fullfile(d,'open.mat'); saveModel(fm,B); setappdata(0,'cltGuiTestFile',fm); pushText(f2,'Load model...');
+lb = findall(f2,'Type','uilabel'); so = lb(startsWith({lb.Text},'Model loaded')); so = ternary(isempty(so),'',so(1).Text);
+mi = findall(fig,'Tag','v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow; sn = findall(fig,'Tag','v3Status').Text;
+mask = @(s) regexprep(s,'\d+\.\d+ s\>','# s');
+if ~strcmp(so,sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,so,sn); return; end
+bad = sameText(fig,f2,name,bad);
+if ~plate, return; end
+pushText(f2,'SOLVE PLATE'); push1(findall(fig,'Tag','v3PlSolve'));
+a = mask(strjoin(cellstr(findall(f2,'Tag','plateText').Value),newline)); b = mask(strjoin(cellstr(findall(fig,'Tag','v3PlReport').Value),newline));
+if ~strcmp(a,b), bad{end+1} = [name ': plate text']; end
 end
 
 function bad = loBoth(fig,f2,c,name,bad)

@@ -1,7 +1,10 @@
 function shellMenus(fig)
-% SHELLMENUS  File (Load example, Materials..., Close), View (Text size) and Help (About) menus of the workflow GUI.
+% SHELLMENUS  File (Open model, Save model, Load example, Materials..., Close), View (Text size) and Help (About) menus of the workflow GUI.
 % Module: gui (private)  |  used by: guiShell
-mF = uimenu(fig,'Text','File'); mE = uimenu(mF,'Text','Load example');
+mF = uimenu(fig,'Text','File');
+uimenu(mF,'Text','Open model...','Tag','v3MenuOpen','MenuSelectedFcn',guarded(fig,@() fileOpen(fig)));
+uimenu(mF,'Text','Save model...','Tag','v3MenuSave','MenuSelectedFcn',guarded(fig,@() fileSave(fig)));
+mE = uimenu(mF,'Text','Load example','Separator','on');
 exs = exampleLibrary();
 for k = 1:numel(exs)
     uimenu(mE,'Text',sprintf('%d  %s',k,exs{k}.title),'Tag',sprintf('v3Ex%d',k),'MenuSelectedFcn',guarded(fig,@() loadExample(fig,k)));

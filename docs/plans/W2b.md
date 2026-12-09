@@ -647,7 +647,7 @@ Built as planned, with the user's two decisions:
 - Next: S7 (File / View / Help menus: open / save with old files, examples, export report Word / PDF, export CSV, batch run, text
   size, about).
 
-## S7 plan (written 2026-12-09, waiting for the user)
+## S7 plan (written 2026-12-09, approved by the user the same day with the three recommendations: old model-file format, no "Hide input panel", batch run on Results > Studies)
 Scope: the File / View / Help menus of the workflow GUI, porting the old GUI's top-row buttons and file functions (saveModelGui,
 loadModelGui, applyModel / ap*, collectModel, collectResults, apReproduce, exportReport, exportMats, batchRun, fitWindow,
 showGuide). No new physics.
@@ -681,3 +681,28 @@ Estimate: S7a about half a session to a session, S7b half a session. Papers: non
 Questions for the user: (1) save in the old model-file format (recommended: one format for both GUIs, hashes and compareResults keep
 working; S8 can add fields later) or a new format for the workflow GUI; (2) drop "Hide input panel" (recommended: no side panel any
 more); (3) batch-run results on Results > Studies (recommended) or a page of their own.
+
+## S7a outcome (2026-12-09)
+Built as planned (open / save / reproduce / cross-load), with these points:
+- modelImportOld reads every part of an old model file: matsUpgrade (port of apMaterials: older 20 / 22 / 24 / 26 / 28-column
+  material tables padded; libByName), envImport with hygImport (comma lists k3 / D3 / Mm -> m.matHyg), failImport (criterion,
+  mechanisms, nonlinear shear), fe, matStats, plateImport (the S4a plate code moved out), study, lo and the old view choices (new
+  model field m.view, kept only for the file and its input hash). It imports over the current model, so settings that old files do
+  not hold (large deflection, mode count) stay, as in the old GUI.
+- modelExportOld writes the old collectModel layout (field order and types), with hygList turning m.matHyg back into the comma lists;
+  modelResultsOld = collectResults. File > Open model (fileOpen, fileReproduce: port of loadModelGui, applyModel, apReproduce, the plate
+  solved again when the file has a plate result) and File > Save model (fileSave: port of saveModelGui, note prompt, refused while
+  stale).
+- Format limits (one each way): a per-material k3 / D3 / Mm given for only some materials cannot be written in the old comma list
+  and is saved as '' (the old format has no material names there); a file whose list has another number of values than materials
+  is refused at Open with the reason (the old GUI loaded it and refused at the analysis).
+- Tests: GV95-GV103 written first (RED: no menu items). Final 9 of 9: old files open in v3 with the old GUI's status line, laminate
+  report, info line and plate text (default; sandwich with a solved plate, reproduced; hot / wet with k3, D3, Mm and the refusal of
+  a short list; mechanism criterion with nonlinear shear and free-edge width; free outline with mesh mode and transient settings; a
+  24-column material table; tampered results "do NOT reproduce"); a file that cannot be analysed is reported (G20b); six round trips
+  v3 -> file -> v3 give the same inputs; the same inputs carry the same hash in both GUIs and a v3 file reproduces in the old GUI;
+  modelExportOld pure and inverse to modelImportOld; no save while stale (G20); the save status line.
+- Levers: complexity <= 9 (envImport 10 -> hygImport); dryer 25 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED, MODULES
+  regenerated; runAll(true): dependency check 1015 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest
+  154 of 154, runGuiTestV3 103 of 103.
+- Next: S7b (export report Word / PDF / text, export materials CSV, batch run on Results > Studies, maximise window, plate guide).

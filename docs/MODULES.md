@@ -98,9 +98,14 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `critNames` | private | `c = critNames()` | CRITNAMES  names of the ply failure criteria 1-7 as the GUI shows them. |
 | `envAdvancedBlock` | private | `envAdvancedBlock(fig,gE)` | ENVADVANCEDBLOCK  the folded block of step 2 (row 4 of gE, height 0 until unfolded): gradient, moisture through the thickness, |
 | `envBox` | private | `envBox(fig,g,text,tag)` | ENVBOX  a check box of step 2 that writes its model field (guiFields) and re-analyses. |
+| `envImport` | private | `m = envImport(m,in)` | ENVIMPORT  the environment of an old model file into m.env (old models: uniform temperature, uniform moisture; old GUI apEnv) and its |
 | `envInfoText` | private | `s = envInfoText(r)` | ENVINFOTEXT  the environment info line of step 2 from the results r (R, L, M): dT, moisture and the lowest matrix-property |
 | `envRow` | private | `envRow(fig,g,spec)` | ENVROW  labels (row 1) and numeric fields (row 2) of a 2 x n grid g; spec rows: label, Tag, limits. Each field writes the model |
+| `failImport` | private | `m = failImport(m,in)` | FAILIMPORT  the failure settings of an old model file into m.fail (criterion, F12*, mechanisms and their parameters) and its |
 | `feOnsetText` | private | `L = feOnsetText(O)` | FEONSETTEXT  report lines of the edge delamination onset (freeEdgeDelam result O; roadmap X55). Column vector of lines. |
+| `fileOpen` | private | `fileOpen(fig)` | FILEOPEN  File > Open model...: an old model file into the model (modelImportOld), analysed, every page redrawn, then the saved |
+| `fileReproduce` | private | `fileReproduce(fig,M)` | FILEREPRODUCE  re-compute the results saved in model file M and say on the status line whether they reproduce (laminate; the plate, |
+| `fileSave` | private | `fileSave(fig)` | FILESAVE  File > Save model...: the model in the old model-file format (modelExportOld, modelResultsOld, saveModel with the input |
 | `foldBlock` | private | `foldBlock(fig,blockTag,linkTag)` | FOLDBLOCK  fold or unfold a block (its grid row: 0 <-> 'fit'); the link-style button shows the state (triangle right / down). |
 | `goStep` | private | `goStep(fig,k)` | GOSTEP  show workflow step k: its page, the step button marked (bold, tinted) and the Next button's text. |
 | `guardRun` | private | `guardRun(fig,fn,args)` | GUARDRUN  run fn(args{:}); an error is shown on the status line (red, 'Warning: <message>') instead of reaching the command window. |
@@ -115,6 +120,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `guiStepLayup` | private | `guiStepLayup(fig,parent)` | GUISTEPLAYUP  step 1 Material & layup: project materials as compact cards (Materials... opens the library window), laminate |
 | `guiStepLoads` | private | `guiStepLoads(fig,parent)` | GUISTEPLOADS  step 2 Loads & environment: laminate loads N, M; environment (on/off, service T, cure T, moisture) with a folded |
 | `guiStudies` | private | `guiStudies(fig,parent)` | GUISTUDIES  Analysis > Studies (plan W2b S5): a question first, then its method (the old GUI's study kinds) and only the inputs that |
+| `hygImport` | private | `v = hygImport(e,n)` | HYGIMPORT  the old comma lists e.k3, e.D3, e.Mm of an old model file's environment as columns of an n x 3 matrix (one row per |
+| `hygList` | private | `s = hygList(T,names,prop)` | HYGLIST  the old comma list of a per-material property (k3, D3 or Mm of table T = m.matHyg) in material order; '' unless it is |
 | `lamApplied` | private | `lamApplied(ax,R)` | LAMAPPLIED  the applied (Nx, Ny) as a star, axis lines, equal axes and grid of an envelope plot. |
 | `lamEnv` | private | `Hc = lamEnv(m,Mt,Lt)` | LAMENV  environment struct for cltAnalyze from the model's environment inputs m.env and the per-material values m.matHyg |
 | `lamEnvDiff` | private | `lamEnvDiff(ax,env,c,names,cols,styles)` | LAMENVDIFF  envelope view 3: capacity of every criterion relative to the selected one c over the load direction. |
@@ -148,6 +155,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `layupOp` | private | `layupOp(fig,op)` | LAYUPOP  a layup button (add, delete, up, down, mirror) on the selected rows; the selection follows a moved row. |
 | `layupView` | private | `layupView(fig)` | LAYUPVIEW  step 1 from the model: layup table, material cards, and (when the results are current) laminate properties, |
 | `libAction` | private | `libAction(fig,lib,act)` | LIBACTION  library window buttons: 'add' (library material to the project), 'new' (blank material, schema defaults), |
+| `libByName` | private | `v = libByName(names,cols)` | LIBBYNAME  library columns cols (materialLibrary rows) of the materials with these names; 0 where a name is not in the library. |
 | `libField` | private | `libField(fig,lib,j)` | LIBFIELD  an edited form field (property j of materialSchema) of the selected project material: into the model, then analyse. |
 | `libForm` | private | `libForm(fig,lib)` | LIBFORM  show the selected material in the form; fields are editable only for project materials (library entries are added |
 | `libFormPanel` | private | `libFormPanel(fig,lib,g)` | LIBFORMPANEL  right side of the library window: name, source, the five form tabs built from materialSchema (fields libF_<prop>), |
@@ -178,13 +186,15 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `matImportRead` | private | `[rw,st,inf_] = matImportRead(fp,ext)` | MATIMPORTREAD  read a CSV, or an NCAMP / CMH-17 table document (PDF or its layout text); a failure raises 'Import failed: ...' |
 | `matSaveMine` | private | `msg = matSaveMine(m)` | MATSAVEMINE  the imported project materials (those with statistics) into the user library file, read by materialLibrary at |
 | `materialCards` | private | `materialCards(panel,m)` | MATERIALCARDS  one compact card per project material (name, E1 / E2 / G12); materials used by a layer in bold. |
+| `matsUpgrade` | private | `d = matsUpgrade(d)` | MATSUPGRADE  a material table of an older model file padded to the current 30 columns (old GUI apMaterials): G13 = G12 and |
 | `mechAdvancedBlock` | private | `mechAdvancedBlock(fig,o)` | MECHADVANCEDBLOCK  the folded block of Analysis > Laminate options (row 5 of o, height 0 until unfolded): the seven failure |
 | `mechOptions` | private | `op = mechOptions()` | MECHOPTIONS  the criterion choices of the seven failure mechanisms (order of mechNames; values = F.mech.crit). |
 | `modelAddLibrary` | public | `[m,added,skipped] = modelAddLibrary(m,names)` | MODELADDLIBRARY  add library materials (by name) to the project materials; names already in the project are skipped. |
 | `modelEdit` | private | `modelEdit(fig,tag)` | MODELEDIT  an input control of step 2 or 3 (Tag) into the model (guiFields; loads and mechanism switches by number); then the |
 | `modelExample` | public | `m = modelExample(m,k)` | MODELEXAMPLE  model with example preset k of exampleLibrary: its materials are added to the project (kept if already there), |
+| `modelExportOld` | public | `in = modelExportOld(m)` | MODELEXPORTOLD  the inputs of a workflow-GUI model in the old model-file format (pure; inverse of modelImportOld): the fields, their |
 | `modelField` | private | `out = modelField(m,path,v)` | MODELFIELD  read (two arguments) or write (three: returns the model) a model field by a guiFields path: dotted names, '#k' = |
-| `modelImportOld` | public | `m = modelImportOld(m,in)` | MODELIMPORTOLD  the plate part of an old-GUI model file (m.inputs = in: in.plate, constraints, pointLoads, distLoads, cutouts, |
+| `modelImportOld` | public | `m = modelImportOld(m,in)` | MODELIMPORTOLD  an old-GUI model file's inputs (m.inputs = in) into a workflow-GUI model: material table (older layouts padded, |
 | `modelLaminate` | public | `[R,L,M,H,F] = modelLaminate(m)` | MODELLAMINATE  laminate analysis of a GUI model; reads only the model (plan W2b: replaces the old GUI's readInputs / readEnv / |
 | `modelLayupOpt` | public | `r = modelLayupOpt(m)` | MODELLAYUPOPT  the layup optimisation of m.lo for the analysed model (pure; plan W2b S6, old GUI runLayupOpt): plate a x b of |
 | `modelNew` | public | `m = modelNew()` | MODELNEW  default model of the workflow GUI (plan W2b): the start-up state of the old GUI (T300 and E-glass, example 1, |
@@ -192,6 +202,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `modelPlateSolve` | public | `pr = modelPlateSolve(m,kind)` | MODELPLATESOLVE  plate analysis of a GUI model: kind 'static', 'transient', 'modal', 'buckle' or 'convergence' (plan W2b S4a: |
 | `modelPlateText` | public | `[o,nBad] = modelPlateText(m,pr,cvLast,view)` | MODELPLATETEXT  report lines of a plate analysis pr (modelPlateSolve) of model m (plan W2b S4a: port of the old GUI's |
 | `modelReport` | public | `txt = modelReport(m,R,L,M)` | MODELREPORT  laminate report lines of a GUI model and its analysis (buildReport with the source of each imported material and, |
+| `modelResultsOld` | private | `r = modelResultsOld(m)` | MODELRESULTSOLD  the key numbers saved with a model file to prove reproducibility (old GUI collectResults): laminate Ex, Ey, Gxy, nuxy, |
 | `modelStudy` | public | `r = modelStudy(m,o)` | MODELSTUDY  the study of m.study on the analysed model (pure; plan W2b S5, old GUI runStudy / studyDispatch): r.kind, r.T (table for |
 | `modelView` | private | `modelView(fig)` | MODELVIEW  the input controls of steps 2 and 3 from the model (e.g. after Load example or a refused edit); the environment |
 | `newAxes` | private | `ax = newAxes(parent,tag,row,col)` | NEWAXES  uiaxes with a Tag, placed in a grid cell, title left-aligned and not larger than the labels (the axes toolbar |
@@ -238,6 +249,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateGridMesh` | private | `[P,mi] = plateGridMesh(P,p,mi)` | PLATEGRIDMESH  mesh advisor on the rectangular grid: node lines from the scenario, then refined to the error target (old GUI |
 | `plateHygroNM` | private | `NM = plateHygroNM(p,R)` | PLATEHYGRONM  hygrothermal resultants on the plate when "add hygrothermal load" is on and the environment is on (old GUI hygroNM). |
 | `plateIfField` | private | `v = plateIfField(Rec,code,E)` | PLATEIFFIELD  interlaminar field at the interface with the largest delamination index: txz, tyz, sz (codes 24-26), energy release |
+| `plateImport` | private | `p = plateImport(p,in)` | PLATEIMPORT  the plate part of an old model file (in.plate, constraints, pointLoads, distLoads, cutouts, trans) over the plate inputs |
 | `plateInLoads` | private | `l = plateInLoads(p,NM)` | PLATEINLOADS  pressure, point loads, patch and edge line loads of the plate inputs, hygrothermal resultants NM (old GUI readLoads). |
 | `plateKeep` | private | `m = plateKeep(m,old)` | PLATEKEEP  after a laminate analysis: keep the plate result of the old results old when the plate stiffness is unchanged |
 | `plateMatchEdge` | private | `ri = plateMatchEdge(p,xy)` | PLATEMATCHEDGE  region of a constraint segment: plate edge 1-4 when it coincides with one (four-sided plate: its corners), |
@@ -336,7 +348,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `shearFitPlot` | private | `shearFitPlot(dt,G,ro,nm)` | SHEARFITPLOT  window 'Shear law fit' (Tag shearFitFig): the data, the Ramberg-Osgood fit and the linear law (old GUI's fitShearGui). |
 | `shearLaws` | private | `ro = shearLaws(m,M)` | SHEARLAWS  Ramberg-Osgood [K n] per material when nonlinear in-plane shear (option 7) is on ([] when off); K = 0: linear (NaN row) |
 | `shearPoints` | public | `dt = shearPoints(unit,data)` | SHEARPOINTS  pasted shear curve of the Fit shear law dialog: gamma tau, or sx ex ey of a +-45 test; strains in % are converted. |
-| `shellMenus` | private | `shellMenus(fig)` | SHELLMENUS  File (Load example, Materials..., Close), View (Text size) and Help (About) menus of the workflow GUI. |
+| `shellMenus` | private | `shellMenus(fig)` | SHELLMENUS  File (Open model, Save model, Load example, Materials..., Close), View (Text size) and Help (About) menus of the workflow GUI. |
 | `shellNote` | private | `shellNote(parent,title,text)` | SHELLNOTE  a step page that holds only a heading and one explaining paragraph (steps not yet rebuilt). |
 | `shellWorkflow` | private | `shellWorkflow(fig,root)` | SHELLWORKFLOW  left column of the workflow GUI: the four step buttons and the laminate summary box. |
 | `studyBars` | private | `studyBars(ax,v,lab)` | STUDYBARS  horizontal bars v with the labels lab, first bar on top (sensitivity tornado, FORM / SORM importance factors). |

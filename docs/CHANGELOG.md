@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S7a File > Open model / Save model (old model-file format)
+- v3 GUI File > Open model: every part of an old model file (older material tables padded), analysed, saved results re-computed and compared ("Model loaded. Results reproduce ..." as the old GUI); File > Save model in the old format with the note and the input hash, refused while the inputs have an error
+- gui/modelImportOld for every part, new gui/modelExportOld (its inverse, the old field order and types: the same inputs give the same input hash in both GUIs); model field view kept for the file
+- Format limits: k3 / D3 / Mm given for only some materials are saved as '' (the old comma list has no names); a list of the wrong length is refused at Open
+- Proved: GV95-GV103 (RED first); old files open in v3 with the old GUI's status, report and plate text in 7 scenarios; six round trips give the same inputs; same hash in both GUIs; ports of G20, G20b, G21, G41, G47, G49, G51, G53, G56, G58, G64, G67, G70, G73, G84, G105; complexity <= 9; dryer 25 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED; runAll(true): dependency check 1015 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 103 of 103
+
 ## sprint 8: WRAPUP W2b S6 Analysis > Layup optimisation and its Results page
 - v3 GUI Analysis > Layup optimisation (objective, plies, material by name, ply t, safety factor, folded design rules) and Results > Layup optimisation (stack with the critical ply, designs table, Use this layup, Export CSV); m.lo = the old model file's lo part (imported); a shown optimisation stays across a layers change and is dropped when its inputs change (user decision)
 - Pure gui/modelLayupOpt (port of the old GUI's runLayupOpt; a mechanism criterion searches with Tsai-Wu)
