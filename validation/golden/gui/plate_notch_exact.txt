@@ -1,0 +1,61 @@
+=== struct ===
+=== text ===
+Plate 300 x 200 mm with a V-notch (root at 60, 100; opening 60 deg; root radius 3), MAPPED mesh: 768 quadrilateral elements, 4225 DOF, minimum element angle 22.0 deg, FSDT/MITC4, solve # s
+Transverse shear stiffness: 5/6 (sandwich cores: equilibrium), K11 4520.4, K22 4520.4, K12 0 N/mm
+Constrained DOFs: 182 direct + 0 interpolated (off-node) constraint rows
+max |w| = 2.8042 mm at x = 137.0, y = 100.0   (w range 0 ... 2.804)
+max |u| = 2.359e-19 mm, max |v| = 3.207e-19 mm
+
+*** NOT VALID: the linear solution has max |w| = 2.8 x the thickness (2.8 mm); the deflection is probably about 49 % too large and the stresses and failure indices are unreliable (membrane action is ignored; calibration with the nonlinear solver). The edges can move in-plane, which delays the membrane effect. Use the large-deflection analysis (Analysis tab). ***
+
+FAILURE CHECK (Tsai-Wu, ply stresses at element centroids, both ply surfaces):
+  max FI = 0.129  in element 397 at (x=64.6, y=100.9), ply 8 (0°)  -> safe
+  min strength ratio SR = 6.677 (all loads scaled together, valid for the linear analysis) at (x=64.6, y=100.9)
+  largest ply strains against the material strain limits (the strain, not the deflection, decides failure):
+    fibre direction (eps1)  -0.027 %  against the limit 0.829 %  (3 % of it)  at (x=64.2, y=97.3), ply 2, bottom surface
+    transverse (eps2)       +0.058 %  against the limit 0.388 %  (15 % of it)  at (x=64.6, y=100.9), ply 8, top surface
+    shear (gamma12)         -0.081 %  against the limit 0.948 %  (9 % of it)  at (x=2.9, y=137.4), ply 1, bottom surface
+  WORST ELEMENTS (Failure index (max over plies) [-], shown field):
+    element 397 at (x=64.6, y=100.9): 0.1286
+    element 409 at (x=64.5, y=101.5): 0.1282
+    element 385 at (x=64.6, y=100.3): 0.1277
+    element 421 at (x=64.4, y=102.1): 0.1264
+    element 373 at (x=64.6, y=99.7): 0.1254
+    element 433 at (x=64.2, y=102.7): 0.1235
+    element 361 at (x=64.6, y=99.1): 0.1218
+    element 445 at (x=64.0, y=103.3): 0.1196
+    element 349 at (x=64.5, y=98.5): 0.1172
+    element 457 at (x=63.7, y=103.8): 0.115
+  failed elements: 0 of 768
+  delamination index (interlaminar, indicative) max = 0.004 at (x=61.8, y=94.8), interface between layers 4/5
+  max interface energy release rate G = 0.00 J/m2 at (x=64.6, y=100.9)  (estimate; process zone = ply thickness unless set)
+
+ACCURACY REPORT  (what this result can and cannot be trusted for)
+Model form (a mesh study cannot detect these):
+  - linear small-deflection theory: NOT VALID, max |w| = 2.8 x thickness (limit 1.5 x): do not use the stresses or failure indices.
+  - first-order shear (Mindlin) plate theory: thickness / shorter side = 1/200, thin plate, shear deformation is small.
+  - first-ply failure only (no progressive damage); stresses at element centroids; interlaminar stresses and delamination indices are estimates.
+Discretisation:
+  - mapped mesh (notch flanks and root follow the exact shape): 768 elements, 845 nodes, element size 2.36..20.5 mm (square root of area), max aspect ratio 26.3, minimum angle 22.0 deg, maximum angle 157.2 deg.
+  - error estimate not available: press "Convergence study" on the Analysis tab (targets: global quantities 2 %, local stresses 5 %).
+Singular or mesh-dependent locations (local values there must not be quoted):
+  - V-notch root at (60.0, 100.0), opening 60 deg, root radius 3 mm: the peak depends on the radius and tends to infinity for a sharp tip. Quote the edge value only with a converged study; never quote a centroid peak.
+  - max failure index at (64.6, 100.9) is NEAR a V-notch root (4.7 mm away): mesh-dependent, do not quote this value.
+  - max delamination index at (61.8, 94.8) is NEAR a V-notch root (5.5 mm away): mesh-dependent, do not quote this value.
+
+Support reactions (force exerted by the support on the plate):
+  row   Rx[N]        Ry[N]        Rz[N]        Mbx[N.mm]    Mby[N.mm]
+  C1             0            0       -12.68            0        14.61
+  C2             0            0       -14.05            0        1.772
+  C3             0            0          -15       -3.426            0
+  C4             0            0       -15.99        16.88            0
+Sum of loads    Fx,Fy,Fz = 0, 0, 57.71 N
+Sum of reactions Rx,Ry,Rz = 0, 0, -57.71 N
+Equilibrium error (all force components) = 5.33e-10 % of the load
+HOW FAR TO TRUST THESE RESULTS  (TESTED = compared with published tests; CHECKED = theory only; NOT VALIDATED = no data behind it, do not rely on it)
+  CHECKED        Laminate stiffness (CLT): closed forms; no test comparison needed for elastic constants of given plies.
+  TESTED         Ply criteria on single plies: 69 World-Wide Failure Exercise tests, Tsai-Wu mean error 4 to 18 percent, but up to 34 percent too high on single points; other criteria are worse (max stress up to 61 percent).
+  NOT VALIDATED  First-ply failure of a LAMINATE is not its strength: on WWFE tubes the median was 7 to 20 times below final failure with residual stress, except thick +-55 tubes under external pressure. Do not read it as a laminate failure load.
+  CHECKED        Plate deflection and in-plane stress: 3-D solutions (Pagano, Zenkour), error under 1 percent above side / h = 50, about 5 percent at 20 (here 200).
+=== status ===
+Solved in # s (4225 DOF). NOT VALID: w/h = 2.8, linear deflection about 49 % too large  1 result type(s) NOT VALIDATED: see the end of the report.

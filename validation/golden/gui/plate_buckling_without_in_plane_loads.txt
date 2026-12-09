@@ -1,0 +1,5 @@
+=== struct ===
+=== text ===
+Model changed - press SOLVE PLATE.
+=== status ===
+Warning: No in-plane prestress: apply in-plane loads (edge line / in-plane patch) before the buckling analysis.

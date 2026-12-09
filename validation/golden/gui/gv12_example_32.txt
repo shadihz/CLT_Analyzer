@@ -1,0 +1,191 @@
+===========  CLASSICAL LAMINATE THEORY - RESULTS  ===========
+Number of plies   : 9
+Total thickness   : 22.0000 mm   (z from -11.0000 to 11.0000 mm)
+Layup (bottom->top): [0_m1/90_m1/90_m1/0_m1/0_m16/0_m1/90_m1/90_m1/0_m1]  =  [0_m1/90_m1/90_m1/0_m1/0_m16]s  (middle ply counted once)
+
+--- LAMINATE RECOGNITION ----------------------------------------
+>>> Symmetric, SPECIALLY ORTHOTROPIC laminate (no coupling at all)
+  Symmetric (mirror about mid-plane)      : YES
+  Antisymmetric (mirror with -theta)      : no 
+  Cross-ply (only 0/90 plies)             : YES
+  Balanced / no ext-shear coupling (A16=A26=0)   : YES
+  No extension-bending coupling (B = 0)          : YES
+  No bending-twisting coupling (D16=D26=0)       : YES
+  Fully orthotropic (A,B,D 16/26 terms all = 0)  : YES
+  Specially orthotropic (B=0, A16=A26=D16=D26=0) : YES
+  Quasi-isotropic in-plane                       : no 
+  (numerical tolerance: 1e-6 relative to the largest matrix entry)
+
+--- HYGROTHERMAL ENVIRONMENT ------------------------------------
+  OFF: dry, nominal properties, no thermal or moisture strains.
+  Laminate coefficients of thermal expansion (free, per K):
+     alpha_x =     2.431   alpha_y =     2.431   alpha_xy =     0.000   [1e-6/K]
+     thermal curvature per K = [-4.554e-24 -1.400e-23  0.000e+00] 1/(mm.K)
+  Laminate coefficients of moisture expansion (per unit mass fraction):
+     beta_x  =    0.0393   beta_y  =    0.0393   beta_xy  =    0.0000   [-]
+     moisture curvature      = [-1.256e-19  3.058e-20  0.000e+00] 1/mm
+
+--- MATERIALS ----------------------------------------------------
+m1 = T300/5208 carbon/epoxy
+   E1=181.000  E2=10.300  G12=7.170 GPa   nu12=0.2800  nu21=0.0159
+   Q11=181.811  Q22=10.346  Q12=2.897  Q66=7.170 GPa  (nominal)
+   Xt=1500 Xc=1500 Yt=40 Yc=246 S=68 MPa   a1=-0.018 a2=24.3 [1e-6/K]  b1=0 b2=0.6
+   Tg0 = 180 C  (0 = no degradation)
+m2 = E-glass/epoxy
+   E1=38.600  E2=8.270  G12=4.140 GPa   nu12=0.2600  nu21=0.0557
+   Q11=39.167  Q22=8.392  Q12=2.182  Q66=4.140 GPa  (nominal)
+   Xt=1062 Xc=610 Yt=31 Yc=118 S=72 MPa   a1=8.6 a2=22.1 [1e-6/K]  b1=0 b2=0.3
+   Tg0 = 125 C  (0 = no degradation)
+m3 = IM7/8552 carbon/epoxy
+   E1=171.400  E2=9.080  G12=5.290 GPa   nu12=0.3200  nu21=0.0170
+   Q11=172.335  Q22=9.130  Q12=2.921  Q66=5.290 GPa  (nominal)
+   Xt=2326 Xc=1200 Yt=62.3 Yc=199.8 S=92.3 MPa   a1=-0.3 a2=31 [1e-6/K]  b1=0 b2=0.35
+   Tg0 = 200 C  (0 = no degradation)
+m4 = M55J HM carbon/epoxy (typical)
+   E1=300.000  E2=6.500  G12=5.000 GPa   nu12=0.3000  nu21=0.0065
+   Q11=300.586  Q22=6.513  Q12=1.954  Q66=5.000 GPa  (nominal)
+   Xt=1700 Xc=900 Yt=30 Yc=150 S=60 MPa   a1=-1.1 a2=34 [1e-6/K]  b1=0 b2=0.3
+   Tg0 = 150 C  (0 = no degradation)
+m5 = Carbon plain-weave fabric/epoxy (typical)
+   E1=60.000  E2=60.000  G12=4.500 GPa   nu12=0.0500  nu21=0.0500
+   Q11=60.150  Q22=60.150  Q12=3.008  Q66=4.500 GPa  (nominal)
+   Xt=600 Xc=550 Yt=580 Yc=520 S=90 MPa   a1=2.5 a2=2.5 [1e-6/K]  b1=0.25 b2=0.25
+   Tg0 = 125 C  (0 = no degradation)
+m6 = E-glass CSM/polyester (typical)
+   E1=8.000  E2=8.000  G12=3.000 GPa   nu12=0.3300  nu21=0.3300
+   Q11=8.978  Q22=8.978  Q12=2.963  Q66=3.000 GPa  (nominal)
+   Xt=100 Xc=150 Yt=100 Yc=150 S=70 MPa   a1=25 a2=25 [1e-6/K]  b1=0.5 b2=0.5
+   Tg0 = 90 C  (0 = no degradation)
+m7 = E-glass woven roving/polyester (typical)
+   E1=18.000  E2=18.000  G12=3.000 GPa   nu12=0.1500  nu21=0.1500
+   Q11=18.414  Q22=18.414  Q12=2.762  Q66=3.000 GPa  (nominal)
+   Xt=260 Xc=230 Yt=260 Yc=230 S=60 MPa   a1=14 a2=14 [1e-6/K]  b1=0.3 b2=0.3
+   Tg0 = 90 C  (0 = no degradation)
+m8 = E-glass plain-weave fabric/epoxy (typical)
+   E1=24.000  E2=24.000  G12=4.500 GPa   nu12=0.1200  nu21=0.1200
+   Q11=24.351  Q22=24.351  Q12=2.922  Q66=4.500 GPa  (nominal)
+   Xt=400 Xc=380 Yt=400 Yc=380 S=70 MPa   a1=12 a2=12 [1e-6/K]  b1=0.2 b2=0.2
+   Tg0 = 125 C  (0 = no degradation)
+m9 = Aluminium 2024-T3
+   E1=72.400  E2=72.400  G12=27.200 GPa   nu12=0.3300  nu21=0.3300
+   Q11=81.248  Q22=81.248  Q12=26.812  Q66=27.200 GPa  (nominal)
+   Xt=345 Xc=345 Yt=345 Yc=345 S=200 MPa   a1=22.9 a2=22.9 [1e-6/K]  b1=0 b2=0
+   Tg0 = 0 C  (0 = no degradation)
+m10 = S2-glass/FM94 GLARE ply (typical)
+   E1=48.900  E2=5.500  G12=5.500 GPa   nu12=0.3300  nu21=0.0371
+   Q11=49.506  Q22=5.568  Q12=1.838  Q66=5.500 GPa  (nominal)
+   Xt=1700 Xc=600 Yt=35 Yc=120 S=70 MPa   a1=6.1 a2=26 [1e-6/K]  b1=0 b2=0.2
+   Tg0 = 110 C  (0 = no degradation)
+m11 = Kevlar 49/epoxy
+   E1=76.000  E2=5.500  G12=2.300 GPa   nu12=0.3400  nu21=0.0246
+   Q11=76.641  Q22=5.546  Q12=1.886  Q66=2.300 GPa  (nominal)
+   Xt=1400 Xc=235 Yt=12 Yc=53 S=34 MPa   a1=-4 a2=58 [1e-6/K]  b1=0 b2=0.6
+   Tg0 = 125 C  (0 = no degradation)
+m12 = Boron/epoxy
+   E1=204.000  E2=18.500  G12=5.590 GPa   nu12=0.2300  nu21=0.0209
+   Q11=204.983  Q22=18.589  Q12=4.276  Q66=5.590 GPa  (nominal)
+   Xt=1260 Xc=2500 Yt=61 Yc=202 S=67 MPa   a1=6.1 a2=30.3 [1e-6/K]  b1=0 b2=0.3
+   Tg0 = 125 C  (0 = no degradation)
+m13 = AS4/APC-2 carbon/PEEK
+   E1=134.000  E2=8.900  G12=5.100 GPa   nu12=0.2800  nu21=0.0186
+   Q11=134.701  Q22=8.947  Q12=2.505  Q66=5.100 GPa  (nominal)
+   Xt=2130 Xc=1100 Yt=80 Yc=200 S=160 MPa   a1=-0.4 a2=30 [1e-6/K]  b1=0 b2=0.05
+   Tg0 = 143 C  (0 = no degradation)
+m14 = Carbon/PPS (typical)
+   E1=125.000  E2=8.500  G12=4.500 GPa   nu12=0.3200  nu21=0.0218
+   Q11=125.877  Q22=8.560  Q12=2.739  Q66=4.500 GPa  (nominal)
+   Xt=1800 Xc=1000 Yt=60 Yc=170 S=80 MPa   a1=0 a2=32 [1e-6/K]  b1=0 b2=0.05
+   Tg0 = 90 C  (0 = no degradation)
+m15 = Flax/epoxy UD (typical)
+   E1=30.000  E2=4.000  G12=2.500 GPa   nu12=0.3000  nu21=0.0400
+   Q11=30.364  Q22=4.049  Q12=1.215  Q66=2.500 GPa  (nominal)
+   Xt=300 Xc=150 Yt=15 Yc=60 S=30 MPa   a1=5 a2=50 [1e-6/K]  b1=0.1 b2=0.8
+   Tg0 = 100 C  (0 = no degradation)
+m16 = Divinycell H100 PVC foam
+   E1=0.130  E2=0.130  G12=0.035 GPa   nu12=0.4000  nu21=0.4000
+   Q11=0.155  Q22=0.155  Q12=0.062  Q66=0.035 GPa  (nominal)
+   Xt=3.5 Xc=2 Yt=3.5 Yc=2 S=1.6 MPa   a1=40 a2=40 [1e-6/K]  b1=0 b2=0
+   Tg0 = 0 C  (0 = no degradation)
+   SANDWICH CORE: Ez=0.135 GPa  G13=0.035 G23=0.035 GPa  cell size 0 mm (0 = solid)
+Library values without a traceable source: M55J HM carbon/epoxy (typical), Carbon plain-weave fabric/epoxy (typical), E-glass CSM/polyester (typical), E-glass woven roving/polyester (typical), E-glass plain-weave fabric/epoxy (typical), S2-glass/FM94 GLARE ply (typical), Carbon/PPS (typical), Flax/epoxy UD (typical)
+
+--- PLY TABLE  (Qbar in GPa, environment-adjusted) ---------------
+ Ply  Mat  theta[deg]   t[mm]   z_bot[mm]  z_top[mm]    Qb11     Qb12     Qb22     Qb16     Qb26     Qb66
+   1  m1       0.00   0.2500   -11.0000   -10.7500   181.81     2.90    10.35     0.00     0.00     7.17
+   2  m1      90.00   0.2500   -10.7500   -10.5000    10.35     2.90   181.81     0.00     0.00     7.17
+   3  m1      90.00   0.2500   -10.5000   -10.2500    10.35     2.90   181.81     0.00     0.00     7.17
+   4  m1       0.00   0.2500   -10.2500   -10.0000   181.81     2.90    10.35     0.00     0.00     7.17
+   5  m16      0.00  20.0000   -10.0000    10.0000     0.15     0.06     0.15     0.00     0.00     0.04
+   6  m1       0.00   0.2500    10.0000    10.2500   181.81     2.90    10.35     0.00     0.00     7.17
+   7  m1      90.00   0.2500    10.2500    10.5000    10.35     2.90   181.81     0.00     0.00     7.17
+   8  m1      90.00   0.2500    10.5000    10.7500    10.35     2.90   181.81     0.00     0.00     7.17
+   9  m1       0.00   0.2500    10.7500    11.0000   181.81     2.90    10.35     0.00     0.00     7.17
+
+--- A MATRIX  [N/mm]   (extensional stiffness) ---------------------
+      1.95253e+05   7.03194e+03   0.00000e+00
+      7.03194e+03   1.95253e+05   0.00000e+00
+      0.00000e+00   0.00000e+00   1.50400e+04
+--- B MATRIX  [N]      (extension-bending coupling) ---------------
+      0.00000e+00  -0.00000e+00   0.00000e+00
+     -0.00000e+00   0.00000e+00   0.00000e+00
+      0.00000e+00   0.00000e+00   0.00000e+00
+--- D MATRIX  [N.mm]   (bending stiffness) -----------------------
+      2.13152e+07   6.80525e+05   0.00000e+00
+      6.80525e+05   2.12938e+07   0.00000e+00
+      0.00000e+00   0.00000e+00   1.60551e+06
+--- A/h  [MPa]  (average in-plane stiffness) ---------------------
+      8.87512e+03   3.19634e+02   0.00000e+00
+      3.19634e+02   8.87512e+03   0.00000e+00
+      0.00000e+00   0.00000e+00   6.83636e+02
+
+--- EFFECTIVE IN-PLANE (MEMBRANE) CONSTANTS  (from inv(ABD), M = 0) ---
+   Ex =     8.864 GPa    Ey =     8.864 GPa    Gxy =     0.684 GPa
+   nu_xy =   0.0360     nu_yx =   0.0360
+--- EFFECTIVE FLEXURAL CONSTANTS  (from inv(ABD), N = 0) ---------------
+   Ex_f =    23.997 GPa  Ey_f =    23.973 GPa  Gxy_f =     1.809 GPa   nu_xy_f = 0.0320
+
+--- RESPONSE (mechanical + hygrothermal) -------------------------
+   Mid-plane strains  eps0  = [-1.0256e-03  3.6938e-05  0.0000e+00]  (ex, ey, gxy)
+   Curvatures         kappa = [ 2.3481e-06 -7.5044e-08  0.0000e+00]  [1/mm]
+   (ply stresses: see tab "Ply strains & stresses")
+
+--- FAILURE ANALYSIS (first-ply failure, plane stress) ------------
+ Criterion          max FI    min SR   critical ply/surface   mode
+ Maximum stress      0.127     7.851   L1  (bottom)  Fibre compression   [safe]
+ Maximum strain      0.127     7.882   L1  (bottom)  Fibre compression   [safe]
+ Tsai-Hill           0.016     7.877   L1  (bottom)  Combined (Tsai-Hill)   [safe]
+ Tsai-Wu             0.050    10.893   L1  (bottom)  Combined (Tsai-Wu)   [safe]
+ Hashin              0.016     7.851   L1  (bottom)  Fibre compression   [safe]
+ Mechanism-based     0.127     7.851   L1  (bottom)  Fibre compression (kinking)   [safe]
+ Puck                0.127     7.851   L1  (bottom)  Fibre fracture (compression)   [safe]
+ FI >= 1: ply failed.  SR = factor on the applied MECHANICAL load at first-ply
+ failure (hygrothermal load kept constant): SR < 1 failed, SR = 0 failed by the
+ environment alone, SR = Inf no mechanical load applied.  Max-stress/strain FI are
+ linear ratios, Tsai-Hill/Tsai-Wu FI are quadratic -> compare criteria via SR.
+ Mechanism-based = scenarios of the tab "Loads & environment" (linearised indices, FI = 1/SR).
+ Puck = fibre fracture and the action-plane inter-fibre criterion (efforts: FI = 1/SR without environment).
+
+--- SANDWICH FAILURE MODES (membrane and bending loads only, elastic estimates) ---
+ Core thickness 20.000 mm, distance between face centres 21.000 mm.
+ Face wrinkling                           FI =    0.262   [safe]
+ Shear crimping                           FI =    0.281   [safe]
+ Core shear                               FI =    0.000   [safe]
+ Core crushing (surface pressure)         FI =    0.000   [safe]
+ Wrinkling, layered face (no knock-down)  FI =    0.134   [safe]
+ Core shear and crushing need transverse load: see the plate analysis. Ply criteria above do not apply to the core.
+
+--- FAILURE SCENARIOS (mechanisms, worst ply) ---------------------
+ Fibre tension (rupture)          max FI =   0.003  (ply 2, 90 deg)  safe
+ Fibre compression (kinking)      max FI =   0.127  (ply 1, 0 deg)  safe
+ Matrix tension (cracking)        max FI =   0.000  (ply 1, 0 deg)  safe
+ Matrix compression (crushing)    max FI =   0.044  (ply 2, 90 deg)  safe
+ In-plane shear                   max FI =   0.000  (ply 1, 0 deg)  safe
+ Fibre pull-out                   max FI =   0.002  (ply 2, 90 deg)  safe
+ Delamination is evaluated in the plate analysis (needs interlaminar stresses).
+
+HOW FAR TO TRUST THESE RESULTS  (TESTED = compared with published tests; CHECKED = theory only; NOT VALIDATED = no data behind it, do not rely on it)
+  CHECKED        Laminate stiffness (CLT): closed forms; no test comparison needed for elastic constants of given plies.
+  TESTED         Ply criteria on single plies: 69 World-Wide Failure Exercise tests, Tsai-Wu mean error 4 to 18 percent, but up to 34 percent too high on single points; other criteria are worse (max stress up to 61 percent).
+  NOT VALIDATED  First-ply failure of a LAMINATE is not its strength: on WWFE tubes the median was 7 to 20 times below final failure with residual stress, except thick +-55 tubes under external pressure. Do not read it as a laminate failure load.
+  NOT VALIDATED  Progressive damage is not available for sandwich: the ply discount was tested on laminates only.
+  TESTED         Sandwich core shear and face failure: 28 beams (Steeves and Fleck, glass faces on PVC foam), wrinkling 9 panels (Fagerberg, carbon faces on PVC foam). Other materials are extrapolation.

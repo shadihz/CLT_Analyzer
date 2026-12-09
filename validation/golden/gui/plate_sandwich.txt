@@ -1,0 +1,70 @@
+=== struct ===
+=== text ===
+Plate 300 x 200 mm, mesh 24 x 16, 2125 DOF, FSDT/MITC4, solve # s
+Transverse shear stiffness: 5/6 (sandwich cores: equilibrium), K11 773.15, K22 771.52, K12 0 N/mm
+Constrained DOFs: 164 direct + 0 interpolated (off-node) constraint rows
+max |w| = 0.0061794 mm at x = 150.0, y = 100.0   (w range 0 ... 0.006179)
+max |u| = 8.269e-22 mm, max |v| = 4.826e-21 mm
+
+FAILURE CHECK (Tsai-Wu, ply stresses at element centroids, both ply surfaces):
+  max FI = 0.001  in element 204 at (x=143.8, y=106.2), ply 9 (0°)  -> safe
+  min strength ratio SR = 1687.641 (all loads scaled together, valid for the linear analysis) at (x=156.2, y=106.2)
+  largest ply strains against the material strain limits (the strain, not the deflection, decides failure):
+    fibre direction (eps1)  -0.000 %  against the limit 0.829 %  (0 % of it)  at (x=156.2, y=106.2), ply 2, bottom surface
+    transverse (eps2)       +0.000 %  against the limit 0.388 %  (0 % of it)  at (x=156.2, y=106.2), ply 9, top surface
+    shear (gamma12)         +0.000 %  against the limit 0.948 %  (0 % of it)  at (x=6.2, y=6.2), ply 1, bottom surface
+  WORST ELEMENTS (Failure index (max over plies) [-], shown field):
+    element 204 at (x=143.8, y=106.2): 0.0005103
+    element 205 at (x=156.2, y=106.2): 0.0005103
+    element 181 at (x=156.2, y=93.8): 0.0005103
+    element 180 at (x=143.8, y=93.8): 0.0005103
+    element 206 at (x=168.8, y=106.2): 0.000505
+    element 182 at (x=168.8, y=93.8): 0.000505
+    element 203 at (x=131.2, y=106.2): 0.000505
+    element 179 at (x=131.2, y=93.8): 0.000505
+    element 229 at (x=156.2, y=118.8): 0.0004948
+    element 228 at (x=143.8, y=118.8): 0.0004948
+  failed elements: 0 of 384
+  delamination index (interlaminar, indicative) max = 0.002 at (x=156.2, y=193.8), interface between layers 5/6
+  max interface energy release rate G = 0.00 J/m2 at (x=156.2, y=193.8)  (estimate; process zone = ply thickness unless set)
+
+ACCURACY REPORT  (what this result can and cannot be trusted for)
+Model form (a mesh study cannot detect these):
+  - linear small-deflection theory: max |w| = 0.00028 x thickness, within the limit (0.5 x).
+  - first-order shear (Mindlin) plate theory: thickness / shorter side = 1/9.1, THICK plate, the theory loses accuracy: results are indicative only. Transverse shear rule: 5/6 is too stiff for thick laminates (deflection up to 13 % low at side / h = 10); use the ABAQUS rule for pure +-theta laminates and equilibrium otherwise (within 3.5 % of 3-D elasticity, roadmap X89).
+  - first-ply failure only (no progressive damage); stresses at element centroids; interlaminar stresses and delamination indices are estimates.
+Discretisation:
+  - mesh 24 x 16, element size x 12.5..12.5 mm, y 12.5..12.5 mm, max aspect ratio 1.0.
+  - error estimate not available: press "Convergence study" on the Analysis tab (targets: global quantities 2 %, local stresses 5 %).
+Singular or mesh-dependent locations (local values there must not be quoted):
+  - none found (no re-entrant corners, point loads, point supports or circular holes).
+  - max failure index at (143.8, 106.2) is away from the flagged locations.
+  - max delamination index at (156.2, 193.8) is away from the flagged locations.
+
+Support reactions (force exerted by the support on the plate):
+  row   Rx[N]        Ry[N]        Rz[N]        Mbx[N.mm]    Mby[N.mm]
+  C1             0            0        -10.4            0    5.329e-15
+  C2             0            0        -10.4            0    3.997e-14
+  C3             0            0        -19.6    1.528e-13            0
+  C4             0            0        -19.6   -5.862e-14            0
+Sum of loads    Fx,Fy,Fz = 0, 0, 60 N
+Sum of reactions Rx,Ry,Rz = 0, 0, -60 N
+Weak stabilisation springs carry Fx,Fy = -5.17e-31, 4.27e-30 N (should be ~0)
+Equilibrium error (all force components) = 7.11e-13 % of the load
+SANDWICH FAILURE MODES (elastic estimates, worst element; shear factor from the equilibrium shear stress):
+  Face wrinkling                           FI =    0.000 at (156.2, 106.2)  [safe]
+  Shear crimping                           FI =    0.000 at (156.2, 93.8)  [safe]
+  Core shear                               FI =    0.002 at (156.2, 193.8)  [safe]
+  Core crushing (surface pressure)         FI =    0.001 at (6.2, 6.2)  [safe]
+  Wrinkling, layered face (no knock-down)  FI =    0.000 at (156.2, 106.2)  [safe]
+  Ply criteria do not apply to the core; debonding: delamination index at the face/core interface. Set a contact width to check point loads.
+HOW FAR TO TRUST THESE RESULTS  (TESTED = compared with published tests; CHECKED = theory only; NOT VALIDATED = no data behind it, do not rely on it)
+  CHECKED        Laminate stiffness (CLT): closed forms; no test comparison needed for elastic constants of given plies.
+  TESTED         Ply criteria on single plies: 69 World-Wide Failure Exercise tests, Tsai-Wu mean error 4 to 18 percent, but up to 34 percent too high on single points; other criteria are worse (max stress up to 61 percent).
+  NOT VALIDATED  First-ply failure of a LAMINATE is not its strength: on WWFE tubes the median was 7 to 20 times below final failure with residual stress, except thick +-55 tubes under external pressure. Do not read it as a laminate failure load.
+  NOT VALIDATED  Progressive damage is not available for sandwich: the ply discount was tested on laminates only.
+  TESTED         Sandwich core shear and face failure: 28 beams (Steeves and Fleck, glass faces on PVC foam), wrinkling 9 panels (Fagerberg, carbon faces on PVC foam). Other materials are extrapolation.
+  CHECKED        Sandwich deflection: 3-D solution, under 1 percent at side / h = 10 or more, 3.4 percent at 4 (here 9.1).
+  NOT VALIDATED  Wrinkling under biaxial or shear load: tests only up to Ny/Nx = 0.3 on one face (values read from a figure); the no-knock-down mode was about 30 percent too high there, Hoff stayed safe.
+=== status ===
+Solved in # s (2125 DOF).  3 result type(s) NOT VALIDATED: see the end of the report.

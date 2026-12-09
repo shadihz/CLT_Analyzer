@@ -1,0 +1,1 @@
+Probe at (40, 40): w (deflection) = 0.78581 mm  [interpolated nodal value]

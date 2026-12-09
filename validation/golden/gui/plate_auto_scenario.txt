@@ -1,0 +1,63 @@
+=== struct ===
+=== text ===
+Plate 300 x 200 mm, mesh 24 x 16, 2125 DOF, FSDT/MITC4, solve # s
+Mesh advisor: element size x 7.18..21.5 mm, y 8.02..23.9 mm; the mesh was graded toward: circular hole at (150, 100)
+Transverse shear stiffness: 5/6 (sandwich cores: equilibrium), K11 4520.4, K22 4520.4, K12 0 N/mm
+Constrained DOFs: 164 direct + 0 interpolated (off-node) constraint rows
+max |w| = 3.2504 mm at x = 171.5, y = 116.0   (w range 0 ... 3.25)
+max |u| = 2.825e-19 mm, max |v| = 1.167e-19 mm
+
+*** NOT VALID: the linear solution has max |w| = 3.25 x the thickness (3.25 mm); the deflection is probably about 58 % too large and the stresses and failure indices are unreliable (membrane action is ignored; calibration with the nonlinear solver). The edges can move in-plane, which delays the membrane effect. Use the large-deflection analysis (Analysis tab). ***
+
+FAILURE CHECK (Tsai-Wu, ply stresses at element centroids, both ply surfaces):
+  max FI = 0.127  in element 152 at (x=117.4, y=88.0), ply 8 (0°)  -> safe
+  min strength ratio SR = 6.522 (all loads scaled together, valid for the linear analysis) at (x=117.4, y=88.0)
+  largest ply strains against the material strain limits (the strain, not the deflection, decides failure):
+    fibre direction (eps1)  -0.031 %  against the limit 0.829 %  (4 % of it)  at (x=175.1, y=80.0), ply 2, bottom surface
+    transverse (eps2)       +0.057 %  against the limit 0.388 %  (15 % of it)  at (x=182.6, y=88.0), ply 8, top surface
+    shear (gamma12)         +0.061 %  against the limit 0.948 %  (6 % of it)  at (x=289.2, y=188.0), ply 1, bottom surface
+  WORST ELEMENTS (Failure index (max over plies) [-], shown field):
+    element 152 at (x=117.4, y=88.0): 0.127
+    element 233 at (x=182.6, y=112.0): 0.127
+    element 161 at (x=182.6, y=88.0): 0.1268
+    element 224 at (x=117.4, y=112.0): 0.1268
+    element 185 at (x=182.6, y=96.0): 0.1148
+    element 200 at (x=117.4, y=104.0): 0.1148
+    element 209 at (x=182.6, y=104.0): 0.1138
+    element 176 at (x=117.4, y=96.0): 0.1138
+    element 186 at (x=191.0, y=96.0): 0.1032
+    element 199 at (x=109.0, y=104.0): 0.1032
+  failed elements: 0 of 336
+  delamination index (interlaminar, indicative) max = 0.005 at (x=139.2, y=128.1), interface between layers 4/5
+  max interface energy release rate G = 0.00 J/m2 at (x=139.2, y=128.1)  (estimate; process zone = ply thickness unless set)
+
+ACCURACY REPORT  (what this result can and cannot be trusted for)
+Model form (a mesh study cannot detect these):
+  - linear small-deflection theory: NOT VALID, max |w| = 3.25 x thickness (limit 1.5 x): do not use the stresses or failure indices.
+  - first-order shear (Mindlin) plate theory: thickness / shorter side = 1/200, thin plate, shear deformation is small.
+  - first-ply failure only (no progressive damage); stresses at element centroids; interlaminar stresses and delamination indices are estimates.
+Discretisation:
+  - mesh 24 x 16, element size x 7.18..21.5 mm, y 8.02..23.9 mm, max aspect ratio 3.3.
+  - error estimate not available: press "Convergence study" on the Analysis tab (targets: global quantities 2 %, local stresses 5 %).
+Singular or mesh-dependent locations (local values there must not be quoted):
+  - circular hole at (150.0, 100.0): staircase edge, 3.9 elements across the radius, removed area -2.2 % against the exact circle; stresses at the edge depend on the mesh.
+  - max failure index at (117.4, 88.0) is NEAR a circular hole (4.7 mm away): mesh-dependent, do not quote this value.
+  - max delamination index at (139.2, 128.1) is NEAR a circular hole (0.1 mm away): mesh-dependent, do not quote this value.
+
+Support reactions (force exerted by the support on the plate):
+  row   Rx[N]        Ry[N]        Rz[N]        Mbx[N.mm]    Mby[N.mm]
+  C1             0            0       -13.73            0       -7.045
+  C2             0            0       -13.73            0        7.045
+  C3             0            0       -14.89       -16.55            0
+  C4             0            0       -14.89        16.55            0
+Sum of loads    Fx,Fy,Fz = 0, 0, 57.23 N
+Sum of reactions Rx,Ry,Rz = 0, 0, -57.23 N
+Weak stabilisation springs carry Fx,Fy = 4.14e-29, 9.29e-29 N (should be ~0)
+Equilibrium error (all force components) = 2.06e-10 % of the load
+HOW FAR TO TRUST THESE RESULTS  (TESTED = compared with published tests; CHECKED = theory only; NOT VALIDATED = no data behind it, do not rely on it)
+  CHECKED        Laminate stiffness (CLT): closed forms; no test comparison needed for elastic constants of given plies.
+  TESTED         Ply criteria on single plies: 69 World-Wide Failure Exercise tests, Tsai-Wu mean error 4 to 18 percent, but up to 34 percent too high on single points; other criteria are worse (max stress up to 61 percent).
+  NOT VALIDATED  First-ply failure of a LAMINATE is not its strength: on WWFE tubes the median was 7 to 20 times below final failure with residual stress, except thick +-55 tubes under external pressure. Do not read it as a laminate failure load.
+  CHECKED        Plate deflection and in-plane stress: 3-D solutions (Pagano, Zenkour), error under 1 percent above side / h = 50, about 5 percent at 20 (here 200).
+=== status ===
+Solved in # s (2125 DOF). NOT VALID: w/h = 3.25, linear deflection about 58 % too large  1 result type(s) NOT VALIDATED: see the end of the report.

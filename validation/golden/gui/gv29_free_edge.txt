@@ -1,0 +1,5 @@
+FREE EDGE (quasi-3-D strip, half width 10 mm, Nx = 300 N/mm): interface 3, averaged over 0.125 mm (one ply, Kim and Soni) from the edge:
+  sz = 22.16 MPa, txz = -5.805 MPa, tyz = 34.85 MPa; far from the edge the ply stresses are those of lamination theory.
+  delamination onset by sz (average-stress criterion, Zt = 50 MPa): at 2.26 x the applied Nx (environment held).
+  ratios at the applied load: sz/Zt = 0.443, shear/ILSS = 0.372. The stress AT the edge is singular (mesh dependent) and is not quoted.
+  CHECKED: equilibrium and lamination-theory far field (Pipes, Pagano 1970); onset of [+-30/90]s, [0/+-45/90]s within 20 % of Kim and Soni 1984. Thicker laminates: onset predicted too low.

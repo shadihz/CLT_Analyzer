@@ -1,0 +1,25 @@
+=== struct ===
+=== text ===
+MESH CONVERGENCE STUDY (static, element splitting x1, x2, x4)
+meshes 24x16  48x32  96x64 | elements [384 1536 6144] | DOF [2125 8085 31525] | solve time # s
+
+max |w| [mm]  (global quantity, target 2 %)
+   values on the three meshes: 2.77842   2.78117   2.78189
+   observed order 1.93, extrapolated value 2.78214, estimated error of the finest mesh 0.0092 %
+   VERDICT: converged within the target
+
+strain energy W [N.mm]  (global quantity, target 2 %)
+   values on the three meshes: 34.6394   34.8277   34.8755
+   observed order 1.98, extrapolated value 34.8917, estimated error of the finest mesh 0.046 %
+   VERDICT: converged within the target
+
+max failure index [-]  (local quantity, target 5 %)
+   values on the three meshes: 0.0783775   0.0785951   0.0786504
+   observed order 1.98, extrapolated value 0.0786691, estimated error of the finest mesh 0.024 %
+   VERDICT: converged within the target
+
+Accuracy policy: global quantities (deflection, energy) within 2 %, local stresses within 5 % away from singularities.
+A failure index at a clamped edge, point load, point support or re-entrant corner may never converge: do not quote it.
+This study covers the DISCRETISATION error only; model-form errors (linear theory, first-order shear, first-ply failure) are separate.
+=== status ===
+Convergence study done in # s.

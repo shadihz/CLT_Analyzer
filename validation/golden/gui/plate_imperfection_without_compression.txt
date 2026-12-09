@@ -1,0 +1,5 @@
+=== struct ===
+=== text ===
+Model changed - press SOLVE PLATE.
+=== status ===
+Warning: The initial imperfection is the lowest buckling mode of the load case, which needs an in-plane compressive load (No in-plane prestress: apply in-plane loads (edge line / in-plane patch) before the buckling analysis.).

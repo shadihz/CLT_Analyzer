@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S8a golden texts of the old GUI, 30 more runGuiTest rows ported
+- runGuiTestV3: every comparison with the old GUI reads its side from validation/golden/gui (80 texts, 47 .mat tables and model files), recorded from the old GUI by runGuiTestV3(verbose,'record'); the rows no longer need the old GUI's texts (GV100's second half still opens the old GUI until S8c)
+- New rows GV109-GV138, ports of G4, G5, G7, G8, G11, G15-G19, G37, G40, G45, G46, G54, G78, G79, G81, G84, G87, G92, G104, G125b, G127, G136, G137, G146, G148, G152, G154 (titles "GVnnn (Gk)")
+- Fixed: the first CSV import in a freshly opened library window failed with "Inputs must be the same size" (gui/private/libList.m: an empty list selection is {}), found by GV110
+- Proved: RED (no golden files); record 108 of 108, then 108 of 108 against the files; runAll(true): dependency check 1022 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154; runGuiTestV3 138 of 138; complexity <= 9; dryer 26 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED
+
 ## sprint 8: WRAPUP W2b S7b Export report, Export materials, Batch run, Maximise window, Plate guide
 - v3 GUI File > Export report (Word / PDF with the input hash and the plots, or text), Export materials (CSV), Batch run model files (pure gui/modelBatch; the table on Results > Studies, user decision); View > Maximise window; Help > Plate guide. "Hide input panel" not ported (user decision)
 - Proved: GV104-GV108 (RED first); batch rows identical to the old GUI's; ports of G22, G59, G60, G69, G89 (window parts); complexity <= 9; dryer 26 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED; runAll(true): dependency check 1022 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154, runGuiTestV3 108 of 108

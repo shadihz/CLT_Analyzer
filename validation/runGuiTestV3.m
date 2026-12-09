@@ -1,11 +1,14 @@
-function results = runGuiTestV3(verbose,group)
+function results = runGuiTestV3(verbose,group,~)
 % RUNGUITESTV3  scripted test of the new workflow GUI (CLT_Laminate_Analyzer('v3'), plan W2b slice S1). Needs a display.
 %   results = runGuiTestV3(verbose)  opens the v3 window (and the old GUI for the text identity), drives the controls by Tag,
 %   closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTestV3(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
+%   runGuiTestV3(verbose,'record') / runGuiTestV3(verbose,group,'record')  records the old GUI's side of every text identity as
+%   golden files (validation/golden/gui, plan W2b S8); without 'record' the rows compare the new GUI with those files.
 % Module: validation (public)
 if nargin < 1, verbose = true; end
-if nargin > 1, results = finish(feval(str2func(group)),verbose); return; end
+if nargin > 2 || (nargin > 1 && strcmp(group,'record')), setappdata(0,'cltGuiRecord',true); cR = onCleanup(@() rmappdata0('cltGuiRecord')); end
+if nargin > 1 && ~strcmp(group,'record'), results = finish(feval(str2func(group)),verbose); return; end
 old = findall(0,'Type','figure'); CLT_Laminate_Analyzer('v3'); drawnow;
 fig = setdiff(findall(0,'Type','figure'),old); closer = onCleanup(@() delete(setdiff(findall(0,'Type','figure'),old)));
 rows = cell(0,3);
@@ -87,7 +90,141 @@ rows = [rows; scatterChecks()];
 rows = [rows; layupOptChecks()];
 rows = [rows; fileChecks()];
 rows = [rows; menuChecks()];
+rows = [rows; portLamChecks()];
+rows = [rows; portPlateChecks()];
 results = finish(rows,verbose);
+end
+
+function [fig,c] = newV3()
+% a fresh v3 window, closed (with its library window) by the returned cleanup
+before = findall(0,'Type','figure'); CLT_Laminate_Analyzer('v3'); drawnow; fig = setdiff(findall(0,'Type','figure'),before);
+c = onCleanup(@() delete([fig(:); findall(0,'Tag','v3Library')]));
+end
+
+function k = mcol(p)
+% column of material property p in the model's material table (name first)
+S = materialSchema(); k = find(strcmp({S.prop},p)) + 1;
+end
+
+function rows = portLamChecks()
+% GV109-GV122: ports of old runGuiTest rows (plan W2b S8a): laminate, materials, and plate results that follow their inputs
+rows = cell(0,3); [d,cS] = guiStubs(); [fig,c2] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+m = getappdata(fig,'model'); m.env.on = true; m.env.moist = 'diffusion'; m.env.days = 30; n = size(m.mats,1);
+m.matHyg = table(m.mats(:,1),zeros(n,1),1e-6*ones(n,1),1.2*ones(n,1),'VariableNames',{'name','k3','D3','Mm'}); setappdata(fig,'model',m); setLayers(fig,m.layers);
+push1(tg('v3Step4')); pickList(tg('v3ResPages'),4); ax = [tg('v3Hyg1') tg('v3Hyg2') tg('v3Hyg3') tg('v3Hyg4')]; ok = true;
+for v = 4:5
+    pickList(tg('v3HygView'),v); t = arrayfun(@(a) strjoin(cellstr(a.Title.String),' '),ax,'UniformOutput',false);
+    k = find(contains(t,ternary(v == 4,'Moisture profile','Moisture uptake')),1); ok = ok && ~isempty(k) && ~isempty(findall(ax(k),'Type','line'));
+end
+pickList(tg('v3HygView'),3); t = arrayfun(@(a) strjoin(cellstr(a.Title.String),' '),ax,'UniformOutput',false); k = find(contains(t,'vs moisture'),1); okS = false;
+if ~isempty(k), l = findall(ax(k),'Type','line'); okS = ~isempty(l) && max(l(1).YData) - min(l(1).YData) > 0; end
+rows(end+1,:) = check('GV109 (G54) diffusion: moisture profile and uptake plots are drawn, and the moisture sweep plot still varies with M',ok && okS && startsWith(st.Text,'Analysis OK'),st.Text);
+pickList(tg('v3HygView'),1); m = getappdata(fig,'model'); m.env.on = false; m.env.moist = 'uniform'; m.matHyg.D3(:) = 0; m.matHyg.Mm(:) = 0; setappdata(fig,'model',m); setLayers(fig,m.layers);
+fI = fullfile(d,'mat.csv'); fid = fopen(fI,'w'); fprintf(fid,['material,property,value,sd,n,unit,source\nImpGr,E1,127.5,2.1,12,GPa,lab report 7\nImpGr,E2,9.3,,,GPa,\nImpGr,G12,5.0,,,GPa,\n' ...
+    'ImpGr,nu12,0.3,,,,\nImpGr,Xt,2200,110,18,MPa,\nImpGr,Xc,1400,,,MPa,\nImpGr,Yt,60,4,20,MPa,\nImpGr,Yc,220,,,MPa,\nImpGr,S,90,,,MPa,\n']); fclose(fid);
+push1(tg('v3MatOpen')); lib = findall(0,'Tag','v3Library'); lt = @(t) findall(lib,'Tag',t);
+setappdata(0,'cltGuiTestFile',fI); push1(lt('libImport')); uL = fullfile(d,'userlib.csv'); setappdata(0,'cltUserLibrary',uL); push1(lt('libSaveMine')); okL = false;
+if isfile(uL), lb = materialLibrary(uL); i = find(strcmp(lb(:,2),'ImpGr'),1); okL = ~isempty(i) && strcmp(lb{i,24},'lab report 7'); end
+rmappdata0('cltUserLibrary');
+rows(end+1,:) = check('GV110 (G78) imported materials saved to my library appear in the library (source as notes)',okL && any(strcmp(getappdata(fig,'model').mats(:,1),'ImpGr')),st.Text);
+fN = fullfile(fileparts(mfilename('fullpath')),'benchmarks','sources','NCP-RP-2009-028-Rev-B-HEXCEL-8552-IM7-Uni-SAR-4-16-2019.pdf');
+if isfile(fN)                                                                    % the NCAMP report PDF is not in git
+    n0 = size(getappdata(fig,'model').mats,1); set(lt('matBasis'),'Value',true); setappdata(0,'cltGuiTestFile',fN); push1(lt('libImport')); set(lt('matBasis'),'Value',false);   % read at import, no callback
+    m = getappdata(fig,'model'); i = find(strcmp(m.mats(:,1),'Hexcel 8552 IM7 Unidirectional (RTD)'),1);
+    rows(end+1,:) = check('GV111 (G79) import from an NCAMP report PDF: three environments added, strengths as B-basis take the report''s B-basis (RTD Xt 345.66 ksi)', ...
+        size(m.mats,1) == n0 + 3 && ~isempty(i) && abs(m.mats{i,mcol('Xt')}/(345.66*6.894757) - 1) < 1e-6 && contains(st.Text,'Imported 3 material') && contains(st.Text,'NCAMP'),st.Text);
+else
+    rows(end+1,:) = check('GV111 (G79) import from an NCAMP report PDF (SKIPPED: the PDF is not in validation/benchmarks/sources)',true,'not in git');
+end
+delete(lib); tL = tg('v3Layers'); push1(tg('v3Step1')); okU = ~getappdata(fig,'stale'); n1 = tL.Data{1,1}; editCell(tL,1,1,'ImpGr');   % okU: the status still shows the import message
+okZ = contains(st.Text,'ImpGr') && contains(st.Text,'Zt') && contains(st.Text,'not given'); s81 = st.Text; editCell(tL,1,1,n1);
+rows(end+1,:) = check('GV112 (G81) imported materials without Zt, GIc, GIIc: unused they do not block the analysis, used in a layer the message names them',okU && okZ && startsWith(st.Text,'Analysis OK'),s81);
+fm = fullfile(d,'m.mat'); setappdata(0,'cltGuiTestFile',fm); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow;
+mO = loadModel(fm); mt = mO.inputs.layers{1,1}; mO.inputs.materials = mO.inputs.materials(:,1:24); mO.inputs.materials(strcmp(mO.inputs.materials(:,1),mt),1) = {'Old 3501'};
+mO.inputs.layers(strcmp(mO.inputs.layers(:,1),mt),1) = {'Old 3501'}; mO.inputs.fail.nlShear = true; fO = fullfile(d,'old.mat'); saveModel(fO,mO);
+setappdata(0,'cltGuiTestFile',fO); mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow; m = getappdata(fig,'model'); i = find(strcmp(m.mats(:,1),'Old 3501'),1);
+rows(end+1,:) = check('GV113 (G84) a model saved before E8 with nonlinear shear on opens with the old name lookup as K, n', ...
+    ~isempty(i) && size(m.mats,2) == 30 && isequal(cell2mat(m.mats(i,[mcol('K12') mcol('n12')])),shearLawData({'Old 3501'})) && m.nlShear,st.Text);
+mi = tg('v3Ex1'); mi.MenuSelectedFcn(mi,[]); push1(tg('v3MatOpen')); lib = findall(0,'Tag','v3Library'); lt = @(t) findall(lib,'Tag',t); mn = matNames();
+push1(lt('libScopeLibrary')); pickList(lt('libList'),mn.T700); sT = lt('libSource').Text; pickList(lt('libList'),mn.AS4W); sW = lt('libSource').Text; delete(lib);
+rows(end+1,:) = check('GV114 (G127) library window: T700 is marked typical, unsourced; AS4/3501-6 (WWFE-I) is not and names its source',contains(sT,'typical, unsourced') && ~contains(sW,'unsourced') && contains(sW,'Soden, Hinton, Kaddour 1998'),[sT ' | ' sW]);
+push1(tg('v3Step4')); pickList(tg('v3ResPages'),2); aE = tg('v3FailEnv'); pickList(tg('v3EnvView'),3);
+okE = startsWith(strjoin(cellstr(aE.Title.String),' '),'Difference to') && numel(findall(aE,'Type','line')) >= 6; pickList(tg('v3EnvView'),1); x1 = aE.XLim; pickList(tg('v3EnvView'),4); okE = okE && ~isequal(aE.XLim,x1); pickList(tg('v3EnvView'),1);
+rows(end+1,:) = check('GV115 (G137) failure envelope views: difference to the selected criterion (six curves) and zoomed to it (other limits)',okE,strjoin(cellstr(aE.Title.String),' '));
+setEd(tg('v3PlP'),0.1); push1(tg('v3PlSolve')); a = plFailLine(fig); m = getappdata(fig,'model'); i = find(strcmp(m.mats(:,1),m.layers{1,1}),1); s0 = m.mats(i,:);
+for p = {'Yt','Yc','S'}, m.mats{i,mcol(p{1})} = 4*m.mats{i,mcol(p{1})}; end; setappdata(fig,'model',m); setLayers(fig,m.layers); b = plFailLine(fig); push1(tg('v3PlSolve')); c = plFailLine(fig);
+rows(end+1,:) = check('GV116 (G17) changing a strength updates the failure load of the kept plate solution',~isempty(a) && ~strcmp(a,b) && strcmp(b,c),[a ' | ' b]);
+m = getappdata(fig,'model'); m.mats(i,:) = s0; setappdata(fig,'model',m); setLayers(fig,m.layers);
+push1(tg('v3PlModal')); okM = ~isempty(getappdata(fig,'model').res.plate); m = getappdata(fig,'model'); m.mats{i,mcol('rho')} = 4*m.mats{i,mcol('rho')}; setappdata(fig,'model',m); setLayers(fig,m.layers);
+rows(end+1,:) = check('GV117 (G18) changing the density clears the natural frequencies',okM && isempty(getappdata(fig,'model').res.plate),st.Text);
+m = getappdata(fig,'model'); m.mats(i,:) = s0; m.mats(i,[mcol('K12') mcol('n12')]) = {100,5}; setappdata(fig,'model',m); setBox(tg('v3NlShear'),true); setEd(tg('v3PlP'),0.001);
+push1(tg('v3PlSolve')); okS = startsWith(st.Text,'Solved') && ~isempty(getappdata(fig,'model').res.plate);
+m = getappdata(fig,'model'); m.mats(i,[mcol('K12') mcol('n12')]) = {120,6}; setappdata(fig,'model',m); setLayers(fig,m.layers);
+rows(end+1,:) = check('GV118 (G92) a new shear law (option 7 on, K, n set) invalidates the plate result of the old one',okS && isempty(getappdata(fig,'model').res.plate),st.Text);
+m = getappdata(fig,'model'); m.mats(i,:) = s0; setappdata(fig,'model',m); setBox(tg('v3NlShear'),false);
+setEd(tg('v3Crit'),7); push1(tg('v3PlSolve')); r = strjoin(cellstr(tg('v3PlReport').Value),newline); s7 = st.Text; setEd(tg('v3Crit'),4);
+rows(end+1,:) = check('GV119 (G125b) the plate failure check runs with Puck and names it',startsWith(s7,'Solved') && contains(r,'FAILURE CHECK (Puck'),s7);
+setEd(tg('v3PlShear'),'equilibrium'); push1(tg('v3PlSolve')); okQ = contains(strjoin(cellstr(tg('v3PlReport').Value),newline),'Transverse shear stiffness: equilibrium');
+setEd(tg('v3PlShear'),'abaqus'); push1(tg('v3PlSolve')); okQ = okQ && startsWith(st.Text,'Solved') && contains(strjoin(cellstr(tg('v3PlReport').Value),newline),'Transverse shear stiffness: ABAQUS rule'); setEd(tg('v3PlShear'),'k');
+rows(end+1,:) = check('GV120 (G146) transverse-shear rule list: equilibrium and ABAQUS rule (Theory Guide 3.6.8) solve and the plate text names the rule',okQ,st.Text);
+rows(end+1,:) = check('GV121 (G148) the transverse-shear list says which rule to choose for thick laminates (tooltip; 3-D check of X89)',contains(tg('v3PlShear').Tooltip,'pure +-theta'),'tooltip');
+rows(end+1,:) = check('GV122 (G154) the finite-strain check box says where it is validated and that a load maximum may stop the solve after buckling (tooltip)',contains(tg('v3PlGreen').Tooltip,'load maximum'),'tooltip');
+end
+
+function s = plFailLine(fig)
+% the first-ply failure line of the plate report ('' when there is none)
+v = string(findall(fig,'Tag','v3PlReport').Value); i = find(contains(v,'THE LAMINATE FAILS'),1); s = '';
+if ~isempty(i), s = char(extractBefore(v(i),' of the applied')); end
+end
+
+function rows = portPlateChecks()
+% GV123-GV138: ports of old runGuiTest rows (plan W2b S8a): plate inputs, mesh line and refusals
+rows = cell(0,3); [fig,c2] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+rep = @() strjoin(cellstr(tg('v3PlReport').Value),newline); setCut = @(c) setappdata(fig,'model',setfield(getappdata(fig,'model'),'plate',setfield(getappdata(fig,'model').plate,'cutouts',c))); %#ok<SFLD>
+push1(tg('v3Step3')); pickList(tg('v3AnaList'),2);
+setEd(tg('v3PlCutPreset'),5); setBox(tg('v3PlMap'),true);
+rows(end+1,:) = check('GV123 (G4) the mesh line follows the notch (768 elements on the default numbers)',startsWith(tg('v3PlMeshInfo').Text,'Mapped mesh: 768 elements'),tg('v3PlMeshInfo').Text);
+setBox(tg('v3PlMap'),false); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV124 (G5) a V-notch on the standard mesh solves and is flagged',startsWith(st.Text,'Solved') && contains(rep(),'V-notch root at'),st.Text);
+setBox(tg('v3PlMap'),true); setCut({true,'V-notch left',180,100,30,2}); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV125 (G7) a deep notch with a chosen edge reaches the solver',startsWith(st.Text,'Solved') && contains(rep(),'root at 180, 100'),st.Text);
+setCut({true,'V-notch left',180,100,60,2}); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV126 (G8) a notch that does not fit shows the solver message',startsWith(st.Text,'Warning: The notch mouth'),st.Text);
+setEd(tg('v3PlCutPreset'),5); nm = {'V-notch right','V-notch bottom','V-notch top','V-notch left'}; want = {'root at 240, 100','root at 150, 60','root at 150, 140','root at 60, 100'}; bad = {};
+for k = 1:4, editCell(tg('v3PlCuts'),1,2,nm{k}); push1(tg('v3PlSolve')); if ~startsWith(st.Text,'Solved') || ~contains(rep(),want{k}), bad{end+1} = nm{k}; end, end %#ok<AGROW>
+rows(end+1,:) = check('GV127 (G11) changing the shape to a V-notch on another edge moves the root to that edge and solves (all four edges)',isempty(bad),strjoin(bad,', '));
+setEd(tg('v3PlCutPreset'),3); m = getappdata(fig,'model'); m.plate.pointLoads = {150,100,0,0,50,0,0}; setappdata(fig,'model',m); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV128 (G15) a point load inside the hole is refused with a clear message, exact mesh',startsWith(st.Text,'Warning: Point load 1'),st.Text);
+setBox(tg('v3PlMap'),false); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV129 (G16) a point load inside the hole is refused, standard mesh',startsWith(st.Text,'Warning: Point load 1'),st.Text);
+m = getappdata(fig,'model'); m.plate.pointLoads = cell(0,7); setappdata(fig,'model',m); setCut(cell(0,6));
+tL = tg('v3Layers'); t0 = tL.Data{1,3}; editCell(tL,1,3,0); push1(tg('v3PlSolve')); s19 = st.Text; editCell(tL,1,3,t0);
+rows(end+1,:) = check('GV130 (G19) the plate refuses to solve while the laminate inputs have an error',contains(s19,'The laminate inputs have an error'),s19);
+ab = @() [getappdata(fig,'model').plate.a getappdata(fig,'model').plate.b]; ab0 = ab();
+setBox(tg('v3PlQuad'),true); abQ = ab(); setBox(tg('v3PlQuad'),false);
+rows(end+1,:) = check('GV131 (G37) switching the four-sided plate off restores the rectangle a, b',~isequal(abQ,ab0) && isequal(ab(),ab0) && tg('v3PlA').Value == ab0(1),mat2str([abQ ab()]));
+setBox(tg('v3PlTri'),true); offT = strcmp(tg('v3PlA').Enable,'off'); setBox(tg('v3PlTri'),false);   % the default outline's box is 300 x 200 too
+rows(end+1,:) = check('GV132 (G104) switching the free outline off restores the rectangle a, b (a, b editable again)',offT && isequal(ab(),ab0) && strcmp(tg('v3PlA').Enable,'on'),mat2str(ab()));
+on = @(t) strcmp(tg(t).Enable,'on'); setEd(tg('v3PlMesh'),'scenario'); okE = ~on('v3PlGx') && ~on('v3PlGy');
+setBox(tg('v3PlQuad'),true); okE = okE && on('v3PlMesh'); setBox(tg('v3PlQuad'),false); okE = okE && on('v3PlMesh'); setEd(tg('v3PlMesh'),'manual'); okE = okE && on('v3PlGx') && on('v3PlGy');
+rows(end+1,:) = check('GV133 (G40) manual grading is off in the Auto modes, Auto stays on with the four-sided outline',okE,'enable states');
+mi = tg('v3Ex32'); mi.MenuSelectedFcn(mi,[]); setEd(tg('v3PlTheory'),'rzt'); setBox(tg('v3PlNL'),true); push1(tg('v3PlSolve')); s45 = st.Text; setBox(tg('v3PlNL'),false);
+rows(end+1,:) = check('GV134 (G45) RZT with large deflection: the status line shows the refusal',startsWith(s45,'Warning: The refined zigzag theory'),s45);
+push1(tg('v3PlModal')); s46 = st.Text; setEd(tg('v3PlTheory'),'fsdt'); mi = tg('v3Ex1'); mi.MenuSelectedFcn(mi,[]);
+rows(end+1,:) = check('GV135 (G46) RZT with natural frequencies: the status line shows the refusal',startsWith(s46,'Warning: The refined zigzag theory'),s46);
+P = @() getappdata(fig,'model').plate; sel = @(t,r) tg(t).CellSelectionCallback(tg(t),struct('Indices',[r(:) ones(numel(r),1)]));
+c0 = size(P().constraints,1); push1(tg('v3PlAddEdge')); push1(tg('v3PlAddPointC')); sel('v3PlCons',c0 + 2); push1(tg('v3PlDupC')); okC = size(P().constraints,1) == c0 + 3;
+sel('v3PlCons',(c0 + 1):(c0 + 3)); push1(tg('v3PlDelC')); okC = okC && size(P().constraints,1) == c0;
+k0 = size(P().cutouts,1); push1(tg('v3PlAddRect')); push1(tg('v3PlAddHole')); okK = size(P().cutouts,1) == k0 + 2; sel('v3PlCuts',(k0 + 1):(k0 + 2)); push1(tg('v3PlDelCut')); okK = okK && size(P().cutouts,1) == k0;
+p0 = size(P().pointLoads,1); push1(tg('v3PlAddPoint')); okP = size(P().pointLoads,1) == p0 + 1; sel('v3PlPts',p0 + 1); push1(tg('v3PlDelPoint')); okP = okP && size(P().pointLoads,1) == p0;
+q0 = size(P().distLoads,1); push1(tg('v3PlAddPatch')); okQ = size(P().distLoads,1) == q0 + 1; sel('v3PlDist',q0 + 1); push1(tg('v3PlDelDist')); okQ = okQ && size(P().distLoads,1) == q0;
+cD = P().constraints; push1(tg('v3PlClearC')); okL = isempty(P().constraints); m = getappdata(fig,'model'); m.plate.constraints = cD; setappdata(fig,'model',m);
+rows(end+1,:) = check('GV136 (G87) plate input buttons: add edge / point, duplicate, delete constraints; add / delete cutouts, point loads, patch loads; clear all constraints', ...
+    okC && okK && okP && okQ && okL,sprintf('constraints %d, cutouts %d, point loads %d, patch loads %d, clear %d',okC,okK,okP,okQ,okL));
+setEd(tg('v3PlGr'),50); setEd(tg('v3PlGx'),'start'); okW = contains(tg('v3PlMeshInfo').Text,'slender elements'); setEd(tg('v3PlGx'),'uniform'); setEd(tg('v3PlGr'),3);
+rows(end+1,:) = check('GV137 (G136) a strongly graded manual mesh: the mesh line warns about slender elements',okW && ~contains(tg('v3PlMeshInfo').Text,'slender elements'),tg('v3PlMeshInfo').Text);
+setBox(tg('v3PlQuad'),true); editCell(tg('v3PlCons'),1,2,'Fixed (all DOF)'); setBox(tg('v3PlNL'),true); push1(tg('v3PlTransient')); s52 = st.Text; setBox(tg('v3PlNL'),false); setBox(tg('v3PlQuad'),false);
+rows(end+1,:) = check('GV138 (G152) refusal reaches the status line: the large-deflection transient with constraints on inclined edges',startsWith(s52,'Warning: The large-deflection transient analysis is not available with constraints on inclined edges'),s52);
 end
 
 function rows = plateViewChecks()
@@ -99,9 +236,8 @@ push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12); bad = [];
 for f = setdiff(1:30,22), setEd(tg('v3PlField'),f); if isempty(findall(tg('v3PlFieldMap'),'Type','patch','-or','Type','contour')) || ~startsWith(st.Text,'Solved'), bad(end+1) = f; end, end %#ok<AGROW>
 setEd(tg('v3PlField'),15); r = strjoin(cellstr(tg('v3PlReport').Value),newline);
 rows(end+1,:) = check('GV46 field maps: all 29 result fields draw in the 2-D map; the worst-element list of the report follows the shown field',isempty(bad) && contains(r,'WORST ELEMENTS (sigma_x'),sprintf('failed fields %s',mat2str(bad)));
-pushText(f2,'SOLVE PLATE'); dd = findall(f2,'Type','uidropdown'); ddF = dd(arrayfun(@(x) numel(x.Items) == 30,dd)); setEd(ddF,15);
-mask = @(s) regexprep(s,'\d+\.\d+ s\>','# s'); a = mask(strjoin(cellstr(findall(f2,'Tag','plateText').Value),newline));
-rows(end+1,:) = check('GV47 with the field sigma_x shown, the plate report (worst elements included) equals the old GUI''s',strcmp(a,mask(r)),'text identity');
+a = gold('GV47 plate report sigma_x',@() oldSigmaX(f2));
+rows(end+1,:) = check('GV47 with the field sigma_x shown, the plate report (worst elements included) equals the old GUI''s',strcmp(a,maskTime(r)),'text identity');
 ok = true;
 for v = 1:3, setEd(tg('v3PlView3'),v); ok = ok && ~isempty(findall(tg('v3PlAx3'),'Type','patch')); end
 setEd(tg('v3PlSolidCol'),1); cm = colormap(tg('v3PlAx3')); n = size(getappdata(fig,'model').res.L.t,1);
@@ -136,6 +272,11 @@ C = reshape(cell2mat(m.plate.outline),[],2); ln = findall(tg('v3PlFieldMap'),'Ty
 for k = 1:numel(ln), xy = [xy; ln(k).XData(:) ln(k).YData(:)]; end %#ok<AGROW>
 xy = xy(all(isfinite(xy),2),:); dmin = arrayfun(@(i) min(arrayfun(@(e) ptSegDist(xy(i,:),[C(e,:) C(mod(e,size(C,1)) + 1,:)]),1:size(C,1))),1:size(xy,1));
 rows(end+1,:) = check('GV55 V5: on the free outline the supports are drawn only where the outline has an edge',~isempty(xy) && max(dmin) < 1e-6*300,sprintf('%d points, largest distance %.3g mm',size(xy,1),max([dmin 0])));
+end
+
+function a = oldSigmaX(f2)
+pushText(f2,'SOLVE PLATE'); dd = findall(f2,'Type','uidropdown'); ddF = dd(arrayfun(@(x) numel(x.Items) == 30,dd)); setEd(ddF,15);
+a = maskTime(strjoin(cellstr(findall(f2,'Tag','plateText').Value),newline));
 end
 
 function rows = plateInputChecks()
@@ -175,18 +316,18 @@ P = @(varargin) struct(varargin{:}); nl0 = P('on',false,'steps',10,'imp',0,'gree
 hole = {true,'Circle',150,100,30,0}; notch = {true,'V-notch left',60,100,60,3}; ssw = @(xy) {true,'Pinned / soft SS (w only)','Segment / point',xy(1),xy(2),xy(3),xy(4),false,false,true,false,false};
 quadC = [ssw([0 0 300 0]); ssw([300 0 360 200]); ssw([360 200 60 200]); ssw([60 200 0 0])];
 triC = [ssw([0 0 300 0]); ssw([300 0 300 120]); ssw([300 120 180 200]); ssw([180 200 0 200]); ssw([0 200 0 0])];
-B = saveBase(f2,d); B0 = B;      % B0: the pristine plate part of every base
+B = saveBase(f2,d,'GV34 example 1'); B0 = B;      % B0: the pristine plate part of every base
 cant = {true,'Fixed (all DOF)','Left edge (x=0)',0,0,0,200,true,true,true,true,true}; eLoad = {true,'Edge line load (q [N/mm])','Right',0,0,0,0,-10,0,0};
 b = {}; b = plateSame(fig,f2,d,B,'plain',@(in) in,nl0,'SOLVE PLATE','v3PlSolve',b);
 b = plateSame(fig,f2,d,B,'notch exact',@(in) setPl(setfield(in,'cutouts',notch),'map',[1 24 16 12 1.5]),nl0,'SOLVE PLATE','v3PlSolve',b); %#ok<SFLD>
 b = plateSame(fig,f2,d,B,'hole exact',@(in) setPl(setfield(in,'cutouts',hole),'map',[1 24 16 12 1.5]),nl0,'SOLVE PLATE','v3PlSolve',b); %#ok<SFLD>
 rows(end+1,:) = check('GV34 plate text identity: plain rectangle, V-notch and circular hole on the exact mesh',isempty(b),strjoin(b,'; '));
 mi = findall(fig,'Tag','v3Ex32'); mi.MenuSelectedFcn(mi,[]); dd = findall(f2,'Type','uidropdown'); ddEx = dd(arrayfun(@(x) any(strcmp(x.Items,'Load example...')),dd)); setEd(ddEx,32);
-B = saveBase(f2,d,B0);
+B = saveBase(f2,d,'GV35 example 32',B0);
 b = plateSame(fig,f2,d,B,'sandwich',@(in) in,nl0,'SOLVE PLATE','v3PlSolve',{});
 b = plateSame(fig,f2,d,B,'sandwich RZT',@(in) setPl(in,'theory','rzt'),nl0,'SOLVE PLATE','v3PlSolve',b);
 rows(end+1,:) = check('GV35 plate text identity: sandwich example (FSDT and RZT)',isempty(b),strjoin(b,'; '));
-mi = findall(fig,'Tag','v3Ex1'); mi.MenuSelectedFcn(mi,[]); setEd(ddEx,1); B = saveBase(f2,d,B0);
+mi = findall(fig,'Tag','v3Ex1'); mi.MenuSelectedFcn(mi,[]); setEd(ddEx,1); B = saveBase(f2,d,'GV36 example 1 again',B0);
 b = plateSame(fig,f2,d,B,'four-sided',@(in) setfield(setPl(in,'quad',[1 300 0 360 200 60 200]),'constraints',quadC),nl0,'SOLVE PLATE','v3PlSolve',{}); %#ok<SFLD>
 b = plateSame(fig,f2,d,B,'free outline MITC3',@(in) setfield(setPl(in,'tri',[1 12 0]),'constraints',triC),nl0,'SOLVE PLATE','v3PlSolve',b);
 rows(end+1,:) = check('GV36 plate text identity: four-sided plate and free outline (MITC3)',isempty(b),strjoin(b,'; '));
@@ -202,11 +343,11 @@ b = plateSame(fig,f2,d,B,'large deflection',@(in) setPl(in,'p',0.002),P('on',tru
 rows(end+1,:) = check('GV40 plate text identity: large deflection with finite membrane strain (10 load steps)',isempty(b),strjoin(b,'; '));
 tb = findall(f2,'Type','uitable'); tM = tb(arrayfun(@(x) size(x.Data,2) == 30 && strcmp(x.ColumnName{1},'Name'),tb)); tM.Data(1,25:26) = {100,5};
 m = getappdata(fig,'model'); sch = materialSchema(); j = @(p) find(strcmp({sch.prop},p)) + 1; m.mats(1,[j('K12') j('n12')]) = {100,5}; setappdata(fig,'model',m);
-setBox(findall(f2,'Tag','nlShear'),true); setBox(findall(fig,'Tag','v3NlShear'),true); B = saveBase(f2,d,B0);
+setBox(findall(f2,'Tag','nlShear'),true); setBox(findall(fig,'Tag','v3NlShear'),true); B = saveBase(f2,d,'GV41 nonlinear shear',B0);
 b = plateSame(fig,f2,d,B,'option 7',@(in) in,nl0,'SOLVE PLATE','v3PlSolve',{});
 rows(end+1,:) = check('GV41 plate text identity: nonlinear in-plane shear (option 7)',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,f2,d,B,'option 7 transient',@(in) in,nl0,'Transient response','v3PlTransient',{});
-setBox(findall(f2,'Tag','nlShear'),false); setBox(findall(fig,'Tag','v3NlShear'),false); B = saveBase(f2,d,B0);
+setBox(findall(f2,'Tag','nlShear'),false); setBox(findall(fig,'Tag','v3NlShear'),false); B = saveBase(f2,d,'GV43 after option 7',B0);
 b = plateSame(fig,f2,d,B,'imperfection without compression',@(in) in,P('on',true,'steps',5,'imp',1,'green',false),'SOLVE PLATE','v3PlSolve',b);
 b = plateSame(fig,f2,d,B,'buckling without in-plane loads',@(in) in,nl0,'Buckling load factor','v3PlBuckle',b);
 b = plateSame(fig,f2,d,B,'imperfection with transient',@(in) in,P('on',true,'steps',5,'imp',1,'green',false),'Transient response','v3PlTransient',b);
@@ -232,9 +373,9 @@ function rows = plateClickChecks()
 rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
 if isempty(tg('v3PlClick')) || isempty(tg('v3PlMapClick')), rows(end+1,:) = check('GV56 clicks on the plate',false,'no click-mode lists'); return; end
-p0 = getappdata(fig,'model').plate; B = saveBase(f2,d);
+p0 = getappdata(fig,'model').plate; B = saveBase(f2,d,'GV56 example 1');
 pushText(f2,'SOLVE PLATE'); push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12);
-b = [probeBoth(fig,f2,15,[40 40]) probeBoth(fig,f2,15,[211.3 37.9]) probeBoth(fig,f2,1,[40 40])];
+b = [probeBoth(fig,f2,15,[40 40],'grid') probeBoth(fig,f2,15,[211.3 37.9],'grid') probeBoth(fig,f2,1,[40 40],'grid')];
 old = findall(0,'Type','figure'); push1(tg('v3PlPath')); fp = setdiff(findall(0,'Type','figure','Name','Field along path'),old); okPa = isscalar(fp) && all(isfinite(fp.UserData.v)); delete(fp);
 rows(end+1,:) = check('GV56 probe by click on the 2-D map (grid): status text identical to the old GUI''s (sigma_x element value, w); the path plot of w on the grid works', ...
     isequal(b(1:2:end),b(2:2:end)) && startsWith(b{5},'Probe at (40, 40): w') && okPa,strjoin(b(5:6),' | '));
@@ -244,8 +385,8 @@ setEd(tg('v3PlQx'),150); setEd(tg('v3PlQy'),60); push1(tg('v3PlQuery')); q2 = tg
 rows(end+1,:) = check('GV57 query by click equals the query by the x / y fields (fields follow the click); a click outside the plate changes nothing', ...
     isequal(q1,q2) && startsWith(q1{1},'QUERY at (150, 60)') && okF && okO,q1{1});
 nl0 = struct('on',false,'steps',10,'imp',0,'green',false); hole = {true,'Circle',150,100,30,0};
-bad = plateSame(fig,f2,d,B,'hole exact',@(in) setPl(setfield(in,'cutouts',hole),'map',[1 24 16 12 1.5]),nl0,'SOLVE PLATE','v3PlSolve',{}); %#ok<SFLD>
-pickList(tg('v3ResPages'),12); b = [probeBoth(fig,f2,1,[40 40]) probeBoth(fig,f2,6,[40 40])];
+bad = plateSame(fig,f2,d,B,'hole exact for the probe',@(in) setPl(setfield(in,'cutouts',hole),'map',[1 24 16 12 1.5]),nl0,'SOLVE PLATE','v3PlSolve',{}); %#ok<SFLD>
+pickList(tg('v3ResPages'),12); b = [probeBoth(fig,f2,1,[40 40],'hole') probeBoth(fig,f2,6,[40 40],'hole')];
 setEd(tg('v3PlField'),15); setEd(tg('v3PlPly'),0); mc.Value = 'probe'; clickAt(am,40,40); okH = contains(st.Text,'value of element');
 rows(end+1,:) = check('GV58 probe on the exact hole mesh: w and Nx (patch recovery) identical to the old GUI''s; a critical-ply field probes the element value (H1)', ...
     isempty(bad) && isequal(b(1:2:end),b(2:2:end)) && contains(b{4},'patch recovery') && okH,strjoin([bad b(3:4) {st.Text}],' | '));
@@ -310,23 +451,23 @@ rows(end+1,:) = check('GV68 Studies: the question list shows only the inputs of 
 pickList(tg('v3SdQ'),1); s0 = st.Text; setEd(tg('v3SdTarget'),'1 2'); setEd(tg('v3SdN'),5); pickList(tg('v3SdOut'),'fpf'); s = S();
 rows(end+1,:) = check('GV69 the study controls write m.study (the old model file''s study part) without re-analysing the laminate',strcmp(s.target,'1 2') && s.n == 5 && strcmp(s.out,'fpf') && strcmp(st.Text,s0),st.Text);
 P = @(varargin) struct(varargin{:}); rv2 = {'Material property','1 Xt','weibull',8; 'Material property','1 Yt','weibull',10};
-b = studyBoth(fig,f2,P('kind','Parameter sweep','par','Ply angle (group)','target','1','from',0,'to',90,'n',7,'out','Ex'),'sweep angle',{});
-b = studyBoth(fig,f2,P('kind','Parameter sweep','par','Material property','target','1 Xt','from',1000,'to',2000,'n',5,'out','fpf'),'sweep Xt',b);
-b = studyBoth(fig,f2,P('kind','Parameter sweep','par','Temperature','target','1','from',20,'to',120,'n',6,'out','fpf'),'sweep T',b);
+b = runBoth(fig,f2,P('kind','Parameter sweep','par','Ply angle (group)','target','1','from',0,'to',90,'n',7,'out','Ex'),'sweep angle',{},'study');
+b = runBoth(fig,f2,P('kind','Parameter sweep','par','Material property','target','1 Xt','from',1000,'to',2000,'n',5,'out','fpf'),'sweep Xt',b,'study');
+b = runBoth(fig,f2,P('kind','Parameter sweep','par','Temperature','target','1','from',20,'to',120,'n',6,'out','fpf'),'sweep T',b,'study');
 rows(end+1,:) = check('GV70 text identity: parameter sweeps (ply angle, material property, temperature): status line and table equal the old GUI''s',isempty(b),strjoin(b,'; '));
-b = studyBoth(fig,f2,P('kind','Sensitivity (one at a time)','delta',5,'out','Ex'),'sensitivity Ex',{});
-b = studyBoth(fig,f2,P('kind','Sensitivity (one at a time)','delta',10,'out','fpf'),'sensitivity fpf',b);
+b = runBoth(fig,f2,P('kind','Sensitivity (one at a time)','delta',5,'out','Ex'),'sensitivity Ex',{},'study');
+b = runBoth(fig,f2,P('kind','Sensitivity (one at a time)','delta',10,'out','fpf'),'sensitivity fpf',b,'study');
 rows(end+1,:) = check('GV71 text identity: one-at-a-time sensitivity (Ex, 5 %; first-ply failure, 10 %)',isempty(b),strjoin(b,'; '));
 b = {}; kd = {'2-level factorial','3-level factorial','central composite','Box-Behnken'};
-for k = 1:4, b = studyBoth(fig,f2,P('kind',['Design of experiments (' kd{k} ')'],'out','fpf','rv',{rv2}),kd{k},b); end
-b = studyBoth(fig,f2,P('kind','Design of experiments (Box-Behnken)','out','Ex','rv',{[rv2; {'Ply thickness','1 2','normal',5}]}),'Box-Behnken 3 factors',b);
+for k = 1:4, b = runBoth(fig,f2,P('kind',['Design of experiments (' kd{k} ')'],'out','fpf','rv',{rv2}),kd{k},b,'study'); end
+b = runBoth(fig,f2,P('kind','Design of experiments (Box-Behnken)','out','Ex','rv',{[rv2; {'Ply thickness','1 2','normal',5}]}),'Box-Behnken 3 factors',b,'study');
 rows(end+1,:) = check('GV72 text identity: design of experiments, all four designs (two strength factors; Box-Behnken also with three factors)',isempty(b),strjoin(b,'; '));
 cmh = {'106.358 105.899 88.464 103.902 80.206 109.200 61.014 99.321 115.862 82.613 85.369';'115.802 44.322 117.328 88.678 107.677 108.960 116.123 80.233 106.146 104.668 104.235'};
-b = studyBoth(fig,f2,P('kind','Basis values from test data','data',{cmh},'modcv',true),'basis CMH-17',{});
-b = studyBoth(fig,f2,P('kind','Basis values from test data','data',{{'5 5 5 5 5 5 6 7 8 9'}},'modcv',false),'basis ties',b);
-b = studyBoth(fig,f2,P('kind','Basis values from test data','data',{{'1 2 abc'}}),'basis refusal',b);
+b = runBoth(fig,f2,P('kind','Basis values from test data','data',{cmh},'modcv',true),'basis CMH-17',{},'study');
+b = runBoth(fig,f2,P('kind','Basis values from test data','data',{{'5 5 5 5 5 5 6 7 8 9'}},'modcv',false),'basis ties',b,'study');
+b = runBoth(fig,f2,P('kind','Basis values from test data','data',{{'1 2 abc'}}),'basis refusal',b,'study');
 tE = readtable(fullfile(fileparts(mfilename('fullpath')),'benchmarks','cmh17_example1.csv'),'TextType','char');
-b = studyBoth(fig,f2,P('kind','Basis values (batches, environments)','data',{cellstr(compose('%s %d %.1f',string(tE.env),tE.batch,tE.value))}),'pooled',b);
+b = runBoth(fig,f2,P('kind','Basis values (batches, environments)','data',{cellstr(compose('%s %d %.1f',string(tE.env),tE.batch,tE.value))}),'pooled',b,'study');
 rows(end+1,:) = check('GV73 text identity: basis values (CMH-17 example with modified CV, ties at the bottom, a refusal) and pooled across environments (CMH-17 Example 1)',isempty(b),strjoin(b,'; '));
 m = getappdata(fig,'model'); r = m.res.study; t = tg('v3SdTab');
 rows(end+1,:) = check('GV74 Results > Studies: a Run switches to the study page; pooled basis values: 5 environments, 3 pooled (G131)', ...
@@ -355,7 +496,7 @@ push1(tg('v3SdExport')); okE = startsWith(st.Text,'Study: run a study first');
 rows(end+1,:) = check('GV78 a laminate change and a plate change drop the shown study (user decision); Export without a study says so',okL && okP && okE,sprintf('laminate %d, plate %d, export %d',okL,okP,okE));
 pickList(tg('v3AnaList'),3); pickList(tg('v3SdQ'),2); tR = tg('v3SdRv'); n0 = size(S().rv,1); push1(tg('v3SdAddRv')); okA = size(S().rv,1) == n0 + 1 && size(tR.Data,1) == n0 + 1;
 selRow(tR,n0 + 1); push1(tg('v3SdDelRv')); okD = size(S().rv,1) == n0; tR.Data{1,4} = 13; tR.CellEditCallback(tR,struct('Indices',[1 4])); drawnow; okE = S().rv{1,4} == 13;
-B = saveBase(f2,d); in = B.inputs; in.study = setStudy(in.study,P('kind','Design of experiments (Box-Behnken)','target','1 2')); mi = modelImportOld(getappdata(fig,'model'),in);
+B = saveBase(f2,d,'GV79 example 1'); in = B.inputs; in.study = setStudy(in.study,P('kind','Design of experiments (Box-Behnken)','target','1 2')); mi = modelImportOld(getappdata(fig,'model'),in);
 rows(end+1,:) = check('GV79 random inputs: Add, Delete and a cell edit write m.study.rv (G88); modelImportOld reads the study part of an old model file', ...
     okA && okD && okE && strcmp(mi.study.kind,'Design of experiments (Box-Behnken)') && strcmp(mi.study.target,'1 2'),sprintf('add %d, delete %d, edit %d',okA,okD,okE));
 end
@@ -374,19 +515,19 @@ pickList(tg('v3SdQ'),2); ok2 = ~vis('v3SdBlkMc');
 rows(end+1,:) = check('GV80 question "How likely is failure": four methods, the random inputs and the Monte Carlo inputs (samples, seed, ultimate, correlations) write m.study; other questions hide them', ...
     ok3 && okW && ok2,sprintf('q3 %d, write %d, q2 %d',ok3,okW,ok2));
 P = @(varargin) struct(varargin{:}); rv0 = studyDefaultRv(); rvM = rv0(1:2,:);
-b = studyBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rv0},'mcN',300,'seed',1,'ult',false,'corr',''),'MC',{});
-b = studyBoth(fig,f2,P('kind','Monte Carlo','out','ult','rv',{rv0},'mcN',60,'seed',3,'ult',true,'corr',''),'MC ultimate',b);
-b = studyBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rvM},'mcN',300,'seed',1,'ult',false,'corr','1 2 0.8'),'MC correlated',b);
-b = studyBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rvM},'mcN',300,'seed',1,'ult',false,'corr','1 2 1.5'),'MC wrong correlation',b);
-b = studyBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rvM},'mcN',300,'seed',1,'ult',false,'corr','1 5 0.3'),'MC wrong pair',b);
+b = runBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rv0},'mcN',300,'seed',1,'ult',false,'corr',''),'MC',{},'study');
+b = runBoth(fig,f2,P('kind','Monte Carlo','out','ult','rv',{rv0},'mcN',60,'seed',3,'ult',true,'corr',''),'MC ultimate',b,'study');
+b = runBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rvM},'mcN',300,'seed',1,'ult',false,'corr','1 2 0.8'),'MC correlated',b,'study');
+b = runBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rvM},'mcN',300,'seed',1,'ult',false,'corr','1 2 1.5'),'MC wrong correlation',b,'study');
+b = runBoth(fig,f2,P('kind','Monte Carlo','out','fpf','rv',{rvM},'mcN',300,'seed',1,'ult',false,'corr','1 5 0.3'),'MC wrong pair',b,'study');
 rows(end+1,:) = check('GV81 text identity: Monte Carlo of the laminate (first-ply, ultimate, correlated) and two refusals (rho 1.5, row 5 of 2)',isempty(b),strjoin(b,'; '));
-b = studyBoth(fig,f2,P('kind','Reliability (FORM / SORM)','rv',{rv0},'corr',''),'FORM',{});
-b = studyBoth(fig,f2,P('kind','Reliability (FORM / SORM)','rv',{rvM},'corr','1 2 0.5'),'FORM correlated',b);
+b = runBoth(fig,f2,P('kind','Reliability (FORM / SORM)','rv',{rv0},'corr',''),'FORM',{},'study');
+b = runBoth(fig,f2,P('kind','Reliability (FORM / SORM)','rv',{rvM},'corr','1 2 0.5'),'FORM correlated',b,'study');
 rows(end+1,:) = check('GV82 text identity: FORM / SORM of the laminate, independent and correlated inputs',isempty(b),strjoin(b,'; '));
 m = getappdata(fig,'model'); m.study = setStudy(m.study,P('kind','Monte Carlo (plate)','mcN',20)); setappdata(fig,'model',m); push1(tg('v3SdRun')); okR = startsWith(st.Text,'Study failed: solve the plate first');
 pushText(f2,'SOLVE PLATE'); push1(tg('v3PlSolve'));
-b = studyBoth(fig,f2,P('kind','Monte Carlo (plate)','rv',{rvM},'mcN',50,'seed',1,'corr',''),'plate MC',{});
-b = studyBoth(fig,f2,P('kind','Reliability (plate)','rv',{rvM},'corr',''),'plate FORM',b);
+b = runBoth(fig,f2,P('kind','Monte Carlo (plate)','rv',{rvM},'mcN',50,'seed',1,'corr',''),'plate MC',{},'study');
+b = runBoth(fig,f2,P('kind','Reliability (plate)','rv',{rvM},'corr',''),'plate FORM',b,'study');
 rows(end+1,:) = check('GV83 text identity: Monte Carlo (50 samples) and FORM / SORM of the solved plate; before a plate solve the plate kinds are refused',isempty(b) && okR,strjoin([b {st.Text}],'; '));
 ax = tg('v3SdAx'); t = tg('v3SdTab');
 m = getappdata(fig,'model'); m.study = setStudy(m.study,P('kind','Monte Carlo','out','fpf','rv',{rv0},'mcN',200,'seed',1,'ult',false,'corr','')); setappdata(fig,'model',m); push1(tg('v3SdRun'));
@@ -420,22 +561,22 @@ setEd(tg('v3OpPlies'),'16'); setEd(tg('v3OpMat'),1); setBox(tg('v3OpMin10'),fals
 rows(end+1,:) = check('GV87 Layup optimisation page: five objectives, the materials by name, the design rules folded at first; the controls write m.lo (the old model file''s lo part) without re-analysing', ...
     okF && okM && okW,sprintf('fold %d, lists %d, write %d',okF,okM,okW));
 P = @(varargin) struct(varargin{:});
-b = loBoth(fig,f2,P('obj','both','plies','16'),'default',{});
-b = loBoth(fig,f2,P('obj','failure','plies','16'),'failure',b);
-b = loBoth(fig,f2,P('obj','buckling','plies','16'),'buckling',b);
-b = loBoth(fig,f2,P('obj','stiffness','plies','16','ang','0 30 60 90'),'stiffest, angles',b);
-b = loBoth(fig,f2,P('obj','minplies','plies','16 32','ang','0 45 90'),'fewest plies',b);
-b = loBoth(fig,f2,P('obj','both','plies','24','min10',true,'outer',true,'n090',true,'share',60),'design rules',b);
+b = runBoth(fig,f2,P('obj','both','plies','16'),'default',{},'lo');
+b = runBoth(fig,f2,P('obj','failure','plies','16'),'failure',b,'lo');
+b = runBoth(fig,f2,P('obj','buckling','plies','16'),'buckling',b,'lo');
+b = runBoth(fig,f2,P('obj','stiffness','plies','16','ang','0 30 60 90'),'stiffest, angles',b,'lo');
+b = runBoth(fig,f2,P('obj','minplies','plies','16 32','ang','0 45 90'),'fewest plies',b,'lo');
+b = runBoth(fig,f2,P('obj','both','plies','24','min10',true,'outer',true,'n090',true,'share',60),'design rules',b,'lo');
 rows(end+1,:) = check('GV88 text identity: maximum of the smaller, failure, buckling, stiffest with angles 0 30 60 90, fewest plies 16-32, design rules on',isempty(b),strjoin(b,'; '));
 lN = findall(f2,'Type','uilabel'); lN = lN(ismember({lN.Text},{'Nx','Nxy'})); fN = findall(lN(1).Parent,'Type','uinumericeditfield');
 fx = fN(arrayfun(@(f) isequal(f.Layout.Column,lN(strcmp({lN.Text},'Nx')).Layout.Column),fN)); fs = fN(arrayfun(@(f) isequal(f.Layout.Column,lN(strcmp({lN.Text},'Nxy')).Layout.Column),fN));
 v0 = [fx.Value fs.Value]; setEd(fx,-50); setEd(fs,100); setEd(tg('v3Load1'),-50); setEd(tg('v3Load3'),100);
-b = loBoth(fig,f2,P('obj','buckling','plies','16','min10',false,'outer',false,'n090',false,'share',0),'shear and compression',{});
+b = runBoth(fig,f2,P('obj','buckling','plies','16','min10',false,'outer',false,'n090',false,'share',0),'shear and compression',{},'lo');
 setEd(fx,v0(1)); setEd(fs,v0(2)); setEd(tg('v3Load1'),v0(1)); setEd(tg('v3Load3'),v0(2));
 lF = findall(f2,'Type','uilabel','Text','Tsai-Wu F12* ='); ddC = findall(lF.Parent,'Type','uidropdown'); setEd(ddC,6); setEd(tg('v3Crit'),6);
-b = loBoth(fig,f2,P('obj','failure','plies','16'),'mechanism criterion',b); setEd(ddC,4); setEd(tg('v3Crit'),4);
-b = loBoth(fig,f2,P('obj','both','plies','abc'),'plies refusal',b);
-b = loBoth(fig,f2,P('obj','both','plies','16','min10',true,'share',10),'no design',b);
+b = runBoth(fig,f2,P('obj','failure','plies','16'),'mechanism criterion',b,'lo'); setEd(ddC,4); setEd(tg('v3Crit'),4);
+b = runBoth(fig,f2,P('obj','both','plies','abc'),'plies refusal',b,'lo');
+b = runBoth(fig,f2,P('obj','both','plies','16','min10',true,'share',10),'no design',b,'lo');
 rows(end+1,:) = check('GV89 text identity: shear and compression (G140), a mechanism criterion (searched with Tsai-Wu), refusals (plies not a number; no design satisfies the rules)',isempty(b),strjoin(b,'; '));
 m = getappdata(fig,'model'); m.lo = setStudy(m.lo,P('obj','stiffness','plies','16','ang','0 45 90','min10',false,'share',0)); setappdata(fig,'model',m); push1(tg('v3OpRun'));
 t = tg('v3OpTab'); cn = string(t.ColumnName); pc = findall(tg('v3OpAx'),'Type','patch'); ec = arrayfun(@(p) isequal(p.EdgeColor,[1 0 0]),pc);
@@ -451,7 +592,7 @@ rows(end+1,:) = check('GV92 a load change and a plate-size change drop the shown
 fo = fullfile(d,'opt.csv'); setappdata(0,'cltGuiTestFile',fo); push1(tg('v3OpExport')); to = table(); if isfile(fo), to = readtable(fo,'Delimiter',','); end
 okE = height(to) == size(t.Data,1) && width(to) == numel(t.ColumnName); push1(tg('v3Step2')); setEd(tg('v3Load2'),5); push1(tg('v3OpExport')); okN = startsWith(st.Text,'Run the layup optimisation first'); setEd(tg('v3Load2'),0);
 rows(end+1,:) = check('GV93 Export CSV writes the designs table (G75); without a shown optimisation the status says so',okE && okN,sprintf('CSV %d x %d, table %d x %d, refusal %d',size(to),size(t.Data,1),numel(t.ColumnName),okN));
-m = getappdata(fig,'model'); r1 = modelLayupOpt(m); r2 = modelLayupOpt(m); B = saveBase(f2,d); in = B.inputs; in.lo.plies = '24'; in.lo.obj = 'stiffness'; mi = modelImportOld(m,in);
+m = getappdata(fig,'model'); r1 = modelLayupOpt(m); r2 = modelLayupOpt(m); B = saveBase(f2,d,'GV94 after the optimisations'); in = B.inputs; in.lo.plies = '24'; in.lo.obj = 'stiffness'; mi = modelImportOld(m,in);
 rows(end+1,:) = check('GV94 modelLayupOpt is pure (twice the same result); modelImportOld reads the lo part of an old model file (G73)',isequaln(r1,r2) && strcmp(mi.lo.plies,'24') && strcmp(mi.lo.obj,'stiffness'),'model struct');
 end
 
@@ -462,13 +603,13 @@ function rows = fileChecks()
 rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,f2,c2] = bothGuis(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
 if isempty(tg('v3MenuOpen')) || isempty(tg('v3MenuSave')), rows(end+1,:) = check('GV95 File > Open / Save model',false,'no menu items'); return; end
-B = saveBase(f2,d); B0 = B;
+B = saveBase(f2,d,'GV95 example 1'); B0 = B;
 b = openBoth(fig,f2,d,B,'default',false,{});
-dd = findall(f2,'Type','uidropdown'); ddEx = dd(arrayfun(@(x) any(strcmp(x.Items,'Load example...')),dd)); setEd(ddEx,32); pushText(f2,'SOLVE PLATE'); B = saveBase(f2,d);
+dd = findall(f2,'Type','uidropdown'); ddEx = dd(arrayfun(@(x) any(strcmp(x.Items,'Load example...')),dd)); setEd(ddEx,32); pushText(f2,'SOLVE PLATE'); B = saveBase(f2,d,'GV95 sandwich solved');
 b = openBoth(fig,f2,d,B,'sandwich with a plate result',true,b);
 rows(end+1,:) = check('GV95 an old model file opens in v3: status (results reproduce, laminate and plate), laminate report and info line equal the old GUI''s after its own load (default; sandwich with a solved plate; G21)', ...
     isempty(b),strjoin(b,'; '));
-setEd(ddEx,1); B = saveBase(f2,d,B0); in = B.inputs;
+setEd(ddEx,1); B = saveBase(f2,d,'GV96 example 1',B0); in = B.inputs;
 nM = size(in.materials,1); ls = @(v) strjoin(compose('%g',v(1:nM)),', ');                % one value per material, as the old GUI asks
 in.env = setStudy(in.env,struct('on',true,'T',80,'Mc',0.5,'dTz',30,'k3',ls([0.6 0.04 0.3 0.2]),'moist','diffusion','D3',ls([1e-6 2e-6 3e-6 4e-6]),'Mm',ls([1.5 1.2 1.1 1]),'days',30));
 b = openBoth(fig,f2,d,setfield(B,'inputs',in),'hot / wet, gradient with k3, diffusion with D3 / Mm',false,{}); %#ok<SFLD>
@@ -506,7 +647,7 @@ for k = 1:numel(cases)
 end
 rows(end+1,:) = check('GV99 round trip: Save then Open gives the same inputs (default, sandwich, hot with k3 gradient, mechanism with nonlinear shear, study / optimisation settings, free outline with a point load; G47, G64, G67, G70, G73)', ...
     isempty(bad),strjoin(bad,', '));
-setEd(ddEx,32); B = saveBase(f2,d); ho = B.meta.hash; fb = fullfile(d,'base.mat');   % the old GUI's own file (sandwich example)
+setEd(ddEx,32); B = saveBase(f2,d,'GV100 sandwich'); ho = B.meta.hash; fb = fullfile(d,'base.mat');   % the old GUI's own file (sandwich example)
 setappdata(0,'cltGuiTestFile',fb); mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow;
 setappdata(0,'cltGuiTestFile',fr); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow; hv = loadModel(fr).meta.hash;
 fo = fullfile(d,'o3.mat'); copyfile(fr,fo); setappdata(0,'cltGuiTestFile',fo); pushText(f2,'Load model...'); lb = findall(f2,'Type','uilabel'); lo = lb(startsWith({lb.Text},'Model loaded'));
@@ -545,8 +686,9 @@ if isfile(fX), rX = importMaterialCSV(fX); okX = size(rX,1) == size(m.mats,1) &&
 rows(end+1,:) = check('GV106 Export materials (CSV) writes every project material, read back by the importer with the same names',okX && startsWith(st.Text,'Materials saved to'),st.Text);
 dd = findall(f2,'Type','uidropdown'); ddEx = dd(arrayfun(@(x) any(strcmp(x.Items,'Load example...')),dd)); bad = {}; m0 = getappdata(fig,'model');
 for k = [1 32]
-    setEd(ddEx,k); fk = fullfile(d,sprintf('b%d.mat',k)); setappdata(0,'cltGuiTestFile',fk); pushText(f2,'Save model...');
-    pushText(f2,'Batch run model files...'); to = findall(f2,'Tag','stTab').Data; menu('v3MenuBatch'); drawnow; tn = tg('v3SdTab').Data;
+    fk = fullfile(d,sprintf('b%d.mat',k)); setappdata(0,'cltGuiTestFile',fk);
+    o = gold(sprintf('GV107 batch example %d',k),@() oldBatch(f2,ddEx,k,fk)); saveModel(fk,o.file); to = o.row;
+    menu('v3MenuBatch'); drawnow; tn = tg('v3SdTab').Data;
     if ~isequaln(to,tn), bad{end+1} = sprintf('example %d: row old [%s] new [%s]',k,strjoin(cellfun(@num2str,to,'UniformOutput',false),' '),strjoin(cellfun(@num2str,tn,'UniformOutput',false),' ')); end %#ok<AGROW>
 end
 B = loadModel(fk); B.inputs.layers{1,3} = -1; fb = fullfile(d,'bad.mat'); saveModel(fb,B); setappdata(0,'cltGuiTestFile',fb); menu('v3MenuBatch'); drawnow; tn = tg('v3SdTab').Data;
@@ -555,39 +697,59 @@ rows(end+1,:) = check('GV107 Batch run: the row of a model file (hash, stiffness
     isempty(bad) && okB && isequaln(rmfield(m0,'res'),rmfield(m1,'res')) && get(tg('v3ResPages'),'Value') == 13 && startsWith(st.Text,'Batch run: 1 model files'),strjoin([bad {st.Text}],'; '));
 p0 = fig.Position; menu('v3MenuMax'); drawnow; okM = strcmp(fig.WindowState,'maximized') || ~isequal(fig.Position,p0); fig.WindowState = 'normal';
 old = findall(0,'Type','figure'); menu('v3MenuGuide'); drawnow; gd = setdiff(findall(0,'Type','figure','Name','Plate & constraints - guide'),old);
-old = findall(0,'Type','figure'); pushText(f2,'Guide ?'); go = setdiff(findall(0,'Type','figure','Name','Plate & constraints - guide'),[old; gd]);   % the old GUI's own guide window
-okG = isscalar(gd) && isscalar(go) && isequal(findall(gd,'Type','uitextarea').Value,findall(go,'Type','uitextarea').Value); delete([gd; go]);
+go = gold('GV108 plate guide',@() oldGuide(f2,gd));   % the old GUI's own guide window
+okG = isscalar(gd) && strcmp(strjoin(cellstr(findall(gd,'Type','uitextarea').Value),newline),go); delete(gd);
 rows(end+1,:) = check('GV108 View > Maximise window maximises; Help > Plate guide opens the plate guide text in a window of its own (G89)',okM && okG,sprintf('maximise %d, guide %d',okM,okG));
+end
+
+function o = oldBatch(f2,ddEx,k,fk)
+% the old GUI with example k saved to fk and that file batch-run: the model file and the batch row
+setEd(ddEx,k); pushText(f2,'Save model...'); o.file = loadModel(fk);
+pushText(f2,'Batch run model files...'); o.row = findall(f2,'Tag','stTab').Data;
+end
+
+function t = oldGuide(f2,gd)
+old = findall(0,'Type','figure'); pushText(f2,'Guide ?'); go = setdiff(findall(0,'Type','figure','Name','Plate & constraints - guide'),[old; gd]);
+t = strjoin(cellstr(findall(go,'Type','uitextarea').Value),newline); delete(go);
 end
 
 function bad = openBoth(fig,f2,d,B,name,plate,bad)
 % one old model file B opened in both GUIs (old Load model..., v3 File > Open model): status line, laminate report and info line, and
 % with plate = true the plate text after Solve in both, compared
-fm = fullfile(d,'open.mat'); saveModel(fm,B); setappdata(0,'cltGuiTestFile',fm); pushText(f2,'Load model...');
-lb = findall(f2,'Type','uilabel'); so = lb(startsWith({lb.Text},'Model loaded')); so = ternary(isempty(so),'',so(1).Text);
+fm = fullfile(d,'open.mat'); saveModel(fm,B); setappdata(0,'cltGuiTestFile',fm); o = gold(['open ' name],@() oldOpen(f2,plate));
 mi = findall(fig,'Tag','v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow; sn = findall(fig,'Tag','v3Status').Text;
-mask = @(s) regexprep(s,'\d+\.\d+ s\>','# s');
-if ~strcmp(so,sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,so,sn); return; end
-bad = sameText(fig,f2,name,bad);
+if ~strcmp(o.status,sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,o.status,sn); return; end
+bad = cmpText(fig,o,name,bad);
 if ~plate, return; end
-pushText(f2,'SOLVE PLATE'); push1(findall(fig,'Tag','v3PlSolve'));
-a = mask(strjoin(cellstr(findall(f2,'Tag','plateText').Value),newline)); b = mask(strjoin(cellstr(findall(fig,'Tag','v3PlReport').Value),newline));
-if ~strcmp(a,b), bad{end+1} = [name ': plate text']; end
+push1(findall(fig,'Tag','v3PlSolve')); b = maskTime(strjoin(cellstr(findall(fig,'Tag','v3PlReport').Value),newline));
+if ~strcmp(o.plate,b), bad{end+1} = [name ': plate text']; end
 end
 
-function bad = loBoth(fig,f2,c,name,bad)
-% one optimisation scenario in both GUIs: settings c into the old Layup optimisation tab and into m.lo, Run in each; status line,
-% table and column names compared
-map = {'obj','loObj';'plies','loPlies';'mat','loMat';'t','loT';'sf','loSF';'ang','loAng';'contig','loContig';'min10','loMin10';'outer','loOuter';'n090','lo090';'share','loShare';'mn','loMN'};
-for k = 1:size(map,1), if isfield(c,map{k,1}), set(findall(f2,'Tag',map{k,2}),'Value',c.(map{k,1})); end, end
-pushText(f2,'Run optimisation'); tO = findall(f2,'Tag','loTab');
-lb = string(get(findall(f2,'Type','uilabel'),'Text')); i = find(startsWith(lb,'Layup optimisation'),1); so = ''; if ~isempty(i), so = char(lb(i)); end
-m = getappdata(fig,'model'); m.lo = setStudy(m.lo,c); setappdata(fig,'model',m); push1(findall(fig,'Tag','v3OpRun'));
-sn = findall(fig,'Tag','v3Status').Text; tN = findall(fig,'Tag','v3OpTab');
-if ~strcmp(so,sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,so,sn); return; end
-if startsWith(so,'Layup optimisation failed'), return; end           % a refusal: the old GUI keeps an older table, v3 drops a stale one
-if ~isequaln(tO.Data,tN.Data), bad{end+1} = sprintf('%s: table differs (%d x %d old, %d x %d new)',name,size(tO.Data),size(tN.Data)); end
-if ~isequal(cellstr(tO.ColumnName)',cellstr(tN.ColumnName)'), bad{end+1} = sprintf('%s: column names differ',name); end
+function o = oldOpen(f2,plate)
+% the old GUI after its own Load model (file in appdata cltGuiTestFile): status, report, info line and, with plate, the plate text
+pushText(f2,'Load model...'); lb = findall(f2,'Type','uilabel'); so = lb(startsWith({lb.Text},'Model loaded'));
+o = oldTexts(f2); o.status = ternary(isempty(so),'',so(1).Text);
+if plate, pushText(f2,'SOLVE PLATE'); o.plate = maskTime(strjoin(cellstr(findall(f2,'Tag','plateText').Value),newline)); end
+end
+
+function s = maskTime(s)
+s = regexprep(s,'\d+\.\d+ s\>','# s');
+end
+
+function bad = runBoth(fig,f2,c,name,bad,part)
+% one study ('study') or layup optimisation ('lo') scenario in both GUIs: settings c into the old GUI's tab (golden) and into m.(part),
+% Run in each; status line, table and column names compared
+if strcmp(part,'lo')
+    map = {'obj','loObj';'plies','loPlies';'mat','loMat';'t','loT';'sf','loSF';'ang','loAng';'contig','loContig';'min10','loMin10';'outer','loOuter';'n090','lo090';'share','loShare';'mn','loMN'};
+    s = {'layup optimisation ','Run optimisation','loTab','Layup optimisation','v3OpRun','v3OpTab','Layup optimisation failed'};
+else
+    map = {'kind','stKind';'par','stPar';'target','stTarget';'from','stFrom';'to','stTo';'n','stN';'out','stOut';'delta','stDelta';'data','stData';'modcv','stModCV';'rv','stRv'; ...
+        'mcN','stMcN';'seed','stSeed';'ult','stUlt';'corr','stCorr'};
+    s = {'study ','Run study','stTab','Study','v3SdRun','v3SdTab','Study failed'};
+end
+o = gold([s{1} name],@() oldRun(f2,c,map,s{2},s{3},s{4}));
+m = getappdata(fig,'model'); m.(part) = setStudy(m.(part),c); setappdata(fig,'model',m); push1(findall(fig,'Tag',s{5}));
+bad = cmpRun(o,findall(fig,'Tag','v3Status').Text,findall(fig,'Tag',s{6}),name,s{7},bad);
 end
 
 function rv = studyDefaultRv()
@@ -600,32 +762,35 @@ function s = setStudy(s,c)
 for f = fieldnames(c)', s.(f{1}) = c.(f{1}); end
 end
 
-function bad = studyBoth(fig,f2,c,name,bad)
-% one study scenario in both GUIs: the settings c into the old Studies tab and into m.study, Run in each; status line, table and
-% column names compared
-map = {'kind','stKind';'par','stPar';'target','stTarget';'from','stFrom';'to','stTo';'n','stN';'out','stOut';'delta','stDelta';'data','stData';'modcv','stModCV';'rv','stRv'; ...
-    'mcN','stMcN';'seed','stSeed';'ult','stUlt';'corr','stCorr'};
+function o = oldRun(f2,c,map,btn,tab,lead)
+% the old GUI's Studies or Layup optimisation tab with the settings c (map: field -> Tag), Run: status line, table, column names
 for k = 1:size(map,1)
     if ~isfield(c,map{k,1}), continue; end
     h = findall(f2,'Tag',map{k,2}); if strcmp(map{k,1},'rv'), h.Data = c.rv; else, h.Value = c.(map{k,1}); end
 end
-pushText(f2,'Run study'); tO = findall(f2,'Tag','stTab');
-lb = string(get(findall(f2,'Type','uilabel'),'Text')); i = find(startsWith(lb,'Study'),1); so = ''; if ~isempty(i), so = char(lb(i)); end
-m = getappdata(fig,'model'); m.study = setStudy(m.study,c); setappdata(fig,'model',m); push1(findall(fig,'Tag','v3SdRun'));
-sn = findall(fig,'Tag','v3Status').Text; tN = findall(fig,'Tag','v3SdTab');
-if ~strcmp(so,sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,so,sn); return; end
-if startsWith(so,'Study failed'), return; end
-if ~isequaln(tO.Data,tN.Data), bad{end+1} = sprintf('%s: table differs (%d x %d old, %d x %d new)',name,size(tO.Data),size(tN.Data)); end
-if ~isequal(cellstr(tO.ColumnName)',cellstr(tN.ColumnName)'), bad{end+1} = sprintf('%s: column names differ',name); end
+pushText(f2,btn); tO = findall(f2,'Tag',tab);
+lb = string(get(findall(f2,'Type','uilabel'),'Text')); i = find(startsWith(lb,lead),1); o.status = ''; if ~isempty(i), o.status = char(lb(i)); end
+o.data = tO.Data; o.cols = cellstr(tO.ColumnName)';
 end
 
-function b = probeBoth(fig,f2,f,xy)
-% probe field f at xy by a click on the old GUI's plate map and on the v3 field map: {old status, new status}
-dd = findall(f2,'Type','uidropdown'); ddF = dd(arrayfun(@(x) numel(x.Items) == 30,dd)); setEd(ddF,f);
-c = findall(f2,'Tag','clickMode'); c.Value = 1; clickAt(findall(f2,'Tag','plate2d'),xy(1),xy(2));
-lb = findall(f2,'Type','uilabel'); lb = lb(startsWith({lb.Text},'Probe at')); b = {''}; if ~isempty(lb), b = {lb(1).Text}; end
+function bad = cmpRun(o,sn,tN,name,failLead,bad)
+if ~strcmp(o.status,sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,o.status,sn); return; end
+if startsWith(o.status,failLead), return; end           % a refusal: the old GUI keeps an older table, v3 drops a stale one
+if ~isequaln(o.data,tN.Data), bad{end+1} = sprintf('%s: table differs (%d x %d old, %d x %d new)',name,size(o.data),size(tN.Data)); end
+cN = cellstr(tN.ColumnName); if ~isequal(o.cols(:),cN(:)), bad{end+1} = sprintf('%s: column names differ',name); end
+end
+
+function b = probeBoth(fig,f2,f,xy,mesh)
+% probe field f at xy by a click on the old GUI's plate map (golden) and on the v3 field map: {old status, new status}
+b = {gold(sprintf('probe %s field %d at %g %g',mesh,f,xy),@() oldProbe(f2,f,xy))};
 setEd(findall(fig,'Tag','v3PlField'),f); set(findall(fig,'Tag','v3PlMapClick'),'Value','probe'); clickAt(findall(fig,'Tag','v3PlFieldMap'),xy(1),xy(2));
 b{2} = findall(fig,'Tag','v3Status').Text;
+end
+
+function s = oldProbe(f2,f,xy)
+dd = findall(f2,'Type','uidropdown'); ddF = dd(arrayfun(@(x) numel(x.Items) == 30,dd)); setEd(ddF,f);
+c = findall(f2,'Tag','clickMode'); c.Value = 1; clickAt(findall(f2,'Tag','plate2d'),xy(1),xy(2));
+lb = findall(f2,'Type','uilabel'); lb = lb(startsWith({lb.Text},'Probe at')); s = ''; if ~isempty(lb), s = lb(1).Text; end
 end
 
 function clickAt(ax,x,y)
@@ -640,25 +805,30 @@ end
 function bad = plateSame(fig,f2,d,B,name,edit,nl,oldBtn,newTag,bad)
 % one scenario: old model file -> edit -> both windows; nl = large-deflection settings (not in old model files: set as controls)
 fm = fullfile(d,'scen.mat'); setappdata(0,'cltGuiTestFile',fm); M = B;   % every scenario starts from the base model B
-M.inputs = edit(M.inputs); saveModel(fm,M); pushText(f2,'Load model...');
-cb = findall(f2,'Type','uicheckbox'); cbNL = cb(startsWith({cb.Text},'large deflection (geometric')); setBox(cbNL,nl.on);
-eS = oldField(f2,'load steps:'); lS = findall(f2,'Type','uilabel','Text','load steps:'); eS = eS(arrayfun(@(e) e.Layout.Column == lS(1).Layout.Column + 1,eS)); setEd(eS,nl.steps); setEd(findall(f2,'Tag','nlImp'),nl.imp); setBox(findall(f2,'Tag','nlGreen'),nl.green);
+M.inputs = edit(M.inputs); saveModel(fm,M); o = gold(['plate ' name],@() oldPlate(f2,nl,oldBtn));
 m = modelImportOld(getappdata(fig,'model'),M.inputs); m.plate.nlin = nl; setappdata(fig,'model',m);
 push1(findall(fig,'Tag','v3Step1')); tL = findall(fig,'Tag','v3Layers'); setLayers(fig,tL.Data);      % re-analyse the laminate with the new model
-pushText(f2,oldBtn); push1(findall(fig,'Tag',newTag));
-mask = @(s) regexprep(s,'\d+\.\d+ s\>','# s');
-a = mask(strjoin(cellstr(findall(f2,'Tag','plateText').Value),newline)); b = mask(strjoin(cellstr(findall(fig,'Tag','v3PlReport').Value),newline));
-lb = findall(f2,'Type','uilabel'); so = lb(startsWith({lb.Text},{'Solved','Warning:','Transient response:','modal analysis','buckle analysis','Convergence study'}));
-sn = mask(findall(fig,'Tag','v3Status').Text);
-if ~strcmp(a,b) && ~(~isempty(so) && startsWith(so(1).Text,'Warning:'))     % a refusal changes no report: compare the status only
+push1(findall(fig,'Tag',newTag));
+a = o.text; b = maskTime(strjoin(cellstr(findall(fig,'Tag','v3PlReport').Value),newline));
+sn = maskTime(findall(fig,'Tag','v3Status').Text); refused = startsWith(o.status,'Warning:');
+if ~strcmp(a,b) && ~refused     % a refusal changes no report: compare the status only
     la = splitlines(a); lb2 = splitlines(b); n = min(numel(la),numel(lb2)); j = find(~strcmp(la(1:n),lb2(1:n)),1); if isempty(j), j = n + 1; la{end+1} = '(end)'; lb2{end+1} = '(end)'; end
     bad{end+1} = sprintf('%s: line %d old [%s] new [%s]',name,j,la{j},lb2{j});
 end
-refused = ~isempty(so) && startsWith(so(1).Text,'Warning:');            % a scenario must solve, a refusal scenario must be refused
-if refused ~= any(strcmp(name,{'option 7 transient','imperfection without compression','buckling without in-plane loads','imperfection with transient'}))
+if refused ~= any(strcmp(name,{'option 7 transient','imperfection without compression','buckling without in-plane loads','imperfection with transient'}))   % a scenario must solve, a refusal scenario must be refused
     bad{end+1} = sprintf('%s: unexpected outcome [%s]',name,sn);
 end
-if isempty(so) || ~strcmp(mask(so(1).Text),sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,ternary(isempty(so),'',mask(so(1).Text)),sn); end
+if isempty(o.status) || ~strcmp(o.status,sn), bad{end+1} = sprintf('%s: status old [%s] new [%s]',name,o.status,sn); end
+end
+
+function o = oldPlate(f2,nl,oldBtn)
+% the old GUI after Load model (file in appdata cltGuiTestFile), large-deflection controls nl and its button oldBtn: plate text, status
+pushText(f2,'Load model...');
+cb = findall(f2,'Type','uicheckbox'); cbNL = cb(startsWith({cb.Text},'large deflection (geometric')); setBox(cbNL,nl.on);
+eS = oldField(f2,'load steps:'); lS = findall(f2,'Type','uilabel','Text','load steps:'); eS = eS(arrayfun(@(e) e.Layout.Column == lS(1).Layout.Column + 1,eS)); setEd(eS,nl.steps); setEd(findall(f2,'Tag','nlImp'),nl.imp); setBox(findall(f2,'Tag','nlGreen'),nl.green);
+pushText(f2,oldBtn); o.text = maskTime(strjoin(cellstr(findall(f2,'Tag','plateText').Value),newline));
+lb = findall(f2,'Type','uilabel'); so = lb(startsWith({lb.Text},{'Solved','Warning:','Transient response:','modal analysis','buckle analysis','Convergence study'}));
+o.status = ''; if ~isempty(so), o.status = maskTime(so(1).Text); end
 end
 
 function pushText(f,txt)
@@ -666,10 +836,9 @@ b = findall(f,'Type','uibutton','Text',txt); push1(b(1));
 end
 
 function [fig,f2,c2] = bothGuis()
-% a fresh v3 window and a fresh old GUI (same start), closed by the returned cleanup
-before = findall(0,'Type','figure'); CLT_Laminate_Analyzer('v3'); drawnow; fig = setdiff(findall(0,'Type','figure'),before);
-before = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow; f2 = setdiff(findall(0,'Type','figure'),before);
-c2 = onCleanup(@() delete([fig(:); f2(:); findall(0,'Tag','v3Library')]));
+% a fresh v3 window and a fresh old GUI (same start), closed by the returned cleanups
+[fig,c1] = newV3(); before = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow; f2 = setdiff(findall(0,'Type','figure'),before);
+c2 = {c1, onCleanup(@() delete(f2))};
 end
 
 function rows = failIdentityChecks()
@@ -738,12 +907,11 @@ end
 function rows = freeEdgeChecks()
 % GV29-GV31: Results > Laminate > Free edge with the edge delamination onset (roadmap X55)
 rows = cell(0,3); [fig,f2,c2] = bothGuis(); %#ok<ASGLU>
-tg = @(t) findall(fig,'Tag',t); to = @(t) findall(f2,'Tag',t);
+tg = @(t) findall(fig,'Tag',t);
 push1(tg('v3Step4')); lst = tg('v3ResPages');
 if ~any(lst.ItemsData == 7), rows(end+1,:) = check('GV29 Free edge page',false,'no seventh results page'); return; end
 pickList(lst,7); m = getappdata(fig,'model'); r = m.res; ax = tg('v3FeAx'); tx = tg('v3FeTxt');
-bt = findall(f2,'Type','uibutton'); bFE = bt(strcmp({bt.Text},'Compute free-edge stresses'));
-push1(bFE); set(to('feIf'),'Value',tg('v3FeIf').Value); push1(bFE); a = cellstr(to('feTxt').Value); b = cellstr(tx.Value);   % the old interface list has no callback
+a = splitlines(gold('GV29 free edge',@() oldFreeEdge(f2,tg('v3FeIf').Value))); b = cellstr(tx.Value);
 ok = numel(findall(ax,'Type','line')) >= 3 && numel(b) > numel(a) && isequal(b(1:numel(a)),a(:));
 rows(end+1,:) = check('GV29 Free edge page: three stress curves; the text starts with the old GUI''s free-edge lines (same interface and strip width)',ok,sprintf('%d old lines, %d new',numel(a),numel(b)));
 o = struct('b',m.fe.b*r.R.h); F = freeEdge(r.M,r.L,r.R.loads(1),r.H,o); Ft = []; if r.H.on, Ft = freeEdge(r.M,r.L,0,r.H,o); end
@@ -754,6 +922,12 @@ rows(end+1,:) = check('GV30 onset block equals freeEdgeDelam called directly (re
 setEd(tg('v3FeB'),14); m = getappdata(fig,'model');
 ok = m.fe.b == 14 && contains(tg('v3FeTxt').Value{1},sprintf('half width %.3g mm',14*r.R.h));
 rows(end+1,:) = check('GV31 strip width writes m.fe.b and, with the page open, the free-edge results are recomputed',ok,tg('v3FeTxt').Value{1});
+end
+
+function a = oldFreeEdge(f2,ifc)
+% the old GUI's free-edge text with the interface ifc (the old interface list has no callback: compute, set, compute again)
+bt = findall(f2,'Type','uibutton'); bFE = bt(strcmp({bt.Text},'Compute free-edge stresses'));
+push1(bFE); set(findall(f2,'Tag','feIf'),'Value',ifc); push1(bFE); a = strjoin(cellstr(findall(f2,'Tag','feTxt').Value),newline);
 end
 
 function rows = loadsChecks(fig)
@@ -824,11 +998,21 @@ row = check('GV21 text identity of the environment scenarios (hot/wet, gradient 
 end
 
 function bad = sameText(fig,f2,name,bad)
-% report text and environment info line of the new GUI against the old GUI
-ta = findall(f2,'Type','uitextarea'); txOld = ta(strcmp(get(ta,'FontName'),'Courier New')); a = strjoin(cellstr(txOld(1).Value),newline);
-lb = findall(f2,'Type','uilabel'); io = lb(startsWith({lb.Text},'dT = ') | startsWith({lb.Text},'Environment OFF'));
-b = reportText(fig); if ~strcmp(a,b), la = splitlines(a); lb = splitlines(b); j = find(~strcmp(la(1:min(end,numel(lb))),lb(1:min(end,numel(la)))),1); if isempty(j), j = min(numel(la),numel(lb)) + 1; la{end+1} = ''; lb{end+1} = ''; end; bad{end+1} = sprintf('%s report line %d: old [%s] new [%s]',name,j,la{j},lb{j}); end
-if isempty(io) || ~strcmp(io(1).Text,findall(fig,'Tag','v3EnvInfo').Text), bad{end+1} = [name ' info line']; end
+% report text and environment info line of the new GUI against the old GUI's (golden)
+bad = cmpText(fig,gold(['text ' name],@() oldTexts(f2)),name,bad);
+end
+
+function o = oldTexts(f2)
+% the old GUI's laminate report and environment info line
+ta = findall(f2,'Type','uitextarea'); txOld = ta(strcmp(get(ta,'FontName'),'Courier New')); o.report = strjoin(cellstr(txOld(1).Value),newline);
+lb = findall(f2,'Type','uilabel'); io = lb(startsWith({lb.Text},'dT = ') | startsWith({lb.Text},'Environment OFF')); o.info = '';
+if ~isempty(io), o.info = io(1).Text; end
+end
+
+function bad = cmpText(fig,o,name,bad)
+a = o.report; b = reportText(fig);
+if ~strcmp(a,b), la = splitlines(a); lb = splitlines(b); j = find(~strcmp(la(1:min(end,numel(lb))),lb(1:min(end,numel(la)))),1); if isempty(j), j = min(numel(la),numel(lb)) + 1; la{end+1} = ''; lb{end+1} = ''; end; bad{end+1} = sprintf('%s report line %d: old [%s] new [%s]',name,j,la{j},lb{j}); end
+if isempty(o.info) || ~strcmp(o.info,findall(fig,'Tag','v3EnvInfo').Text), bad{end+1} = [name ' info line']; end
 end
 
 function ed = oldField(f2,labelStart)
@@ -914,12 +1098,42 @@ dd = findall(f2,'Type','uidropdown'); ddEx = dd(arrayfun(@(x) any(strcmp(x.Items
 ta = findall(f2,'Type','uitextarea'); txOld = ta(strcmp(get(ta,'FontName'),'Courier New')); txOld = txOld(1);
 nEx = numel(exampleLibrary()); bad = [];
 for k = 1:nEx
-    ddEx.Value = k; ddEx.ValueChangedFcn(ddEx,[]); drawnow;
+    a = gold(sprintf('GV12 example %02d',k),@() oldExample(ddEx,txOld,k));
     mi = findall(fig,'Tag',sprintf('v3Ex%d',k)); mi.MenuSelectedFcn(mi,[]); drawnow;
-    a = strjoin(cellstr(txOld.Value),newline); b = strjoin(cellstr(findall(fig,'Tag','v3Report').Value),newline);
+    b = strjoin(cellstr(findall(fig,'Tag','v3Report').Value),newline);
     if ~strcmp(a,b), bad(end+1) = k; end %#ok<AGROW>
 end
 row = check(sprintf('GV12 text identity: the laminate report of all %d example presets equals the old GUI''s',nEx),isempty(bad),sprintf('differ: %s',mat2str(bad)));
+end
+
+function a = oldExample(ddEx,txOld,k)
+ddEx.Value = k; ddEx.ValueChangedFcn(ddEx,[]); drawnow; a = strjoin(cellstr(txOld.Value),newline);
+end
+
+function v = gold(key,oldFn)
+% the old GUI's side of a text identity (plan W2b S8): with appdata cltGuiRecord oldFn() drives the old GUI and its value is written
+% to validation/golden/gui/<key>.txt (a text, or a struct of texts in sections) or <key>.mat (tables, model files); else that file
+f = fullfile(fileparts(mfilename('fullpath')),'golden','gui',regexprep(lower(key),'[^a-z0-9]+','_'));
+if isappdata(0,'cltGuiRecord'), v = oldFn(); goldWrite(f,v); return; end
+if isfile([f '.txt']), v = goldParse(f); return; end
+if ~isfile([f '.mat']), error('runGuiTestV3:gold','no golden file for "%s" (record with runGuiTestV3(false,''record''))',key); end
+S = load([f '.mat']); v = S.v;
+end
+
+function goldWrite(f,v)
+if ~isfolder(fileparts(f)), mkdir(fileparts(f)); end
+isTxt = ischar(v) || (isstruct(v) && isscalar(v) && all(structfun(@ischar,v)));
+if ~isTxt, save([f '.mat'],'v'); return; end
+if isstruct(v), n = fieldnames(v); v = strjoin([{'=== struct ==='}; cellfun(@(k) sprintf('=== %s ===\n%s',k,v.(k)),n,'UniformOutput',false)],newline); end
+fid = fopen([f '.txt'],'w','n','UTF-8'); fprintf(fid,'%s',v); fclose(fid);
+end
+
+function v = goldParse(f)
+% a golden text; '=== struct ===' files hold one section per field
+fid = fopen([f '.txt'],'r','n','UTF-8'); t = fread(fid,[1 Inf],'*char'); fclose(fid); t = strrep(t,sprintf('\r\n'),newline);
+h = ['=== struct ===' newline]; v = t; if ~startsWith(t,h), return; end
+[tok,part] = regexp(t(numel(h) + 1:end),'^=== (\w+) ===\n','tokens','split','lineanchors'); v = struct();
+for k = 1:numel(tok), s = part{k + 1}; if k < numel(tok), s = s(1:end - 1); end; v.(tok{k}{1}) = s; end
 end
 
 function results = finish(rows,verbose)
@@ -958,9 +1172,13 @@ function row = check(name,ok,detail)
 row = {name,logical(ok),detail};
 end
 
-function B = saveBase(f2,d,B0)
-% the old GUI's current model as the base of the next scenarios (each scenario edits a copy of it); with B0 its plate part is
-% B0's (a scenario's plate edits must not reach the next scenario)
-fb = fullfile(d,'base.mat'); setappdata(0,'cltGuiTestFile',fb); pushText(f2,'Save model...'); B = loadModel(fb);
-if nargin > 2, for f = {'plate','constraints','pointLoads','distLoads','cutouts','trans'}, B.inputs.(f{1}) = B0.inputs.(f{1}); end, end
+function B = saveBase(f2,d,key,B0)
+% the old GUI's current model file (golden, written to d/base.mat) as the base of the next scenarios (each scenario edits a copy of
+% it); with B0 its plate part is B0's (a scenario's plate edits must not reach the next scenario)
+fb = fullfile(d,'base.mat'); setappdata(0,'cltGuiTestFile',fb); B = gold(['model file ' key],@() oldSave(f2,fb)); saveModel(fb,B);
+if nargin > 3, for f = {'plate','constraints','pointLoads','distLoads','cutouts','trans'}, B.inputs.(f{1}) = B0.inputs.(f{1}); end, end
+end
+
+function B = oldSave(f2,fb)
+pushText(f2,'Save model...'); B = loadModel(fb);
 end

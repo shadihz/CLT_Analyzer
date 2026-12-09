@@ -1,0 +1,1 @@
+Probe at (211.3, 37.9): sigma_x = 10.329 MPa  [value of element 89 (centroid value)]

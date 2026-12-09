@@ -1,0 +1,15 @@
+=== struct ===
+=== text ===
+NATURAL FREQUENCIES (plate 300 x 200 mm, general mesh, 868 elements, # s)
+  mode   f [Hz]      omega [rad/s]   type
+    1     104.270        655.15    bending
+    2     231.410       1453.99    bending
+    3     290.955       1828.12    bending
+    4     406.034       2551.18    bending
+    5     498.207       3130.33    bending
+    6     572.531       3597.32    bending
+  (3 rigid-body mode(s) with f < 0.01 Hz were removed: model is partly free)
+  Mode shapes: choose "Eigen mode shape" in the Show list; pick the mode in the Mode list.
+  Mass includes rotary inertia; hygrothermal loading and prestress are not included.
+=== status ===
+modal analysis done in # s.

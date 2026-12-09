@@ -1,0 +1,5 @@
+=== struct ===
+=== text ===
+Model changed - press SOLVE PLATE.
+=== status ===
+Warning: An initial imperfection needs the static large-deflection analysis: switch large deflection on and the transient analysis off, or set the imperfection to 0.

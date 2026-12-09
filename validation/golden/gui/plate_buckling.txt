@@ -1,0 +1,15 @@
+=== struct ===
+=== text ===
+BUCKLING (linear eigenvalue, reference = applied plate loads, mesh 24 x 16, # s)
+  reference prestress extremes: Nx min = -12.29, Ny min = -2.528 N/mm, |Nxy| max = 2.051 N/mm
+  mode   load factor (critical load = factor x reference load)
+    1       0.028045
+    2         0.2247
+    3        0.25761
+    4        0.46445
+    5        0.72356
+    6        0.91641
+  A factor < 1 means the reference load already exceeds the critical load.
+  Thermal/moisture prestress (if enabled) is scaled together with the mechanical loads.
+=== status ===
+buckle analysis done in # s.

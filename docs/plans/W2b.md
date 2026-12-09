@@ -791,3 +791,36 @@ Questions for the user: (1) golden texts as one text file per scenario in valida
 MAT file; (2) row numbers: keep the GV numbers and tag each row with the G ids it covers, plus the traceability check (recommended:
 no renumbering of 108 working rows) or renumber the new test to G1-G154; (3) split S8a / S8b / S8c as above (recommended) or two
 parts (ports, then switch and delete).
+
+## S8a outcome (2026-12-09)
+Built as planned (golden texts, 30 ports), with these points:
+- Golden texts: runGuiTestV3 has a local gold(key, oldFn). runGuiTestV3(verbose,'record') (or (verbose,group,'record')) drives the old GUI
+  and writes its side of every identity comparison to validation/golden/gui/<key>; without 'record' the rows compare v3 with the
+  files and the old GUI is not read for them. The helpers that compared with the old GUI now take the old side from gold: sameText
+  (oldTexts / cmpText), openBoth (oldOpen), plateSame (oldPlate), probeBoth (oldProbe), studyBoth and loBoth (merged into runBoth with
+  oldRun / cmpRun), saveBase (oldSave, a golden model file per call, written to the temp folder for the later steps), GV12
+  (oldExample), GV29 (oldFreeEdge), GV47 (oldSigmaX), GV107 (oldBatch), GV108 (oldGuide).
+- Deviation from the plan: 127 golden files, 80 texts (.txt; a struct of texts is one file with "=== field ===" sections) and 47 .mat
+  (study / optimisation tables with numbers and the old GUI's model files, which a text file cannot hold exactly). .gitattributes
+  keeps the .txt files LF; the reader also maps CRLF to LF.
+- Still on the old GUI until S8c: the second half of GV100 (a v3 file opens in the old GUI) and the old-GUI steps that only set its
+  state before a golden call (they are skipped in effect, the golden value is used).
+- Ports: GV109-GV122 (laminate, materials, results that follow their inputs: G54, G78, G79, G81, G84, G127, G137, G17, G18, G92, G125b,
+  G146, G148, G154) and GV123-GV138 (plate inputs, mesh line, refusals: G4, G5, G7, G8, G11, G15, G16, G19, G37, G104, G40, G45, G46, G87,
+  G136, G152); each title starts "GVnnn (Gk)". No missing v3 feature was found; the S8 rule (build small, ROADMAP large) was not needed.
+- Bug found by GV110: the first CSV import in a library window opened with nothing selected in its list failed ("Inputs must be the
+  same size"): uilistbox Value is {} then, and libList compared it with strcmp. Fixed in gui/private/libList.m. GV9 had not seen it
+  because earlier steps had selected a material.
+- Test fixes on the way: GV132 first demanded that a, b change with the free outline (the default outline's box is 300 x 200 too; the
+  old G104 checks restore and editability only); GV112 first read the status line (in v3 it still shows the import message: no
+  Analyze button), now the stale flag; GV119 read the status after resetting the criterion; the B-basis box has no callback (Value
+  set directly); two transposes before a quote (pkgtool) rewritten; the first runAll stopped in layupOptChecks because the sed that
+  renamed loBoth put 'lo' on the wrong call of a two-statement line; the next run stopped in GV112, where a % comment put into the
+  middle of a line had cut off the rest of it (the START_NEW_CHAT lesson again). Both fixed, runGuiTestV3 run again.
+- Levers: libList complexity 6; dryer 26 pairs, all old GUI <-> port (the two new pairs loBoth / studyBoth and newV3 / bothGuis merged);
+  pkgtool ALL CHECKS PASSED.
+- Proved: RED (no golden files: "no golden file for GV29 free edge"); recording run: record 108 of 108 (old GUI side written), check
+  108 of 108 against the files; ports run as groups 14 of 14 and 16 of 16; runAll(true): dependency check 1022 files, runValidation
+  854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154; runGuiTestV3 138 of 138 (run alone after the two test fixes
+  above, 3279 s).
+- Next: S8b (the 21 plate-solve ports).

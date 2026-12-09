@@ -1,0 +1,1 @@
+Probe at (40, 40): sigma_x = -1.5178 MPa  [value of element 76 (centroid value)]

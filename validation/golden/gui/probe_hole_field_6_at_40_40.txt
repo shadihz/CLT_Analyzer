@@ -1,0 +1,1 @@
+Probe at (40, 40): Nx = 2.4577e-17 N/mm  [smoothed value: patch recovery of the element values, interpolated]

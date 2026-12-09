@@ -1,0 +1,113 @@
+===========  CLASSICAL LAMINATE THEORY - RESULTS  ===========
+Number of plies   : 4
+Total thickness   : 0.5000 mm   (z from -0.2500 to 0.2500 mm)
+Layup (bottom->top): [0/90/90/0]  =  [0/90]s
+
+--- LAMINATE RECOGNITION ----------------------------------------
+>>> Symmetric, SPECIALLY ORTHOTROPIC laminate (no coupling at all)
+  Symmetric (mirror about mid-plane)      : YES
+  Antisymmetric (mirror with -theta)      : no 
+  Cross-ply (only 0/90 plies)             : YES
+  Balanced / no ext-shear coupling (A16=A26=0)   : YES
+  No extension-bending coupling (B = 0)          : YES
+  No bending-twisting coupling (D16=D26=0)       : YES
+  Fully orthotropic (A,B,D 16/26 terms all = 0)  : YES
+  Specially orthotropic (B=0, A16=A26=D16=D26=0) : YES
+  Quasi-isotropic in-plane                       : no 
+  (numerical tolerance: 1e-6 relative to the largest matrix entry)
+
+--- HYGROTHERMAL ENVIRONMENT ------------------------------------
+  ON:  service T = 23.0 C,  stress-free Tsf = 177.0 C,  dT = -154.0 K
+       moisture M = 0.00 % mass
+       property degradation: OFF (nominal stiffness/strength used)
+  Free hygrothermal mid-plane strain eps0_H = [-2.478e-04 -2.478e-04  0.000e+00]
+  Free hygrothermal curvature     kappa_H   = [ 1.925e-20  4.079e-20  0.000e+00] 1/mm
+  Laminate coefficients of thermal expansion (free, per K):
+     alpha_x =     1.609   alpha_y =     1.609   alpha_xy =     0.000   [1e-6/K]
+     thermal curvature per K = [-1.250e-22 -2.649e-22  0.000e+00] 1/(mm.K)
+  Laminate coefficients of moisture expansion (per unit mass fraction):
+     beta_x  =    0.0401   beta_y  =    0.0401   beta_xy  =    0.0000   [-]
+     moisture curvature      = [ 1.247e-19 -6.904e-18  0.000e+00] 1/mm
+
+--- MATERIALS ----------------------------------------------------
+m1 = T300/5208 carbon/epoxy
+   E1=181.000  E2=10.300  G12=7.170 GPa   nu12=0.2800  nu21=0.0159
+   Q11=181.811  Q22=10.346  Q12=2.897  Q66=7.170 GPa  (nominal)
+   Xt=1500 Xc=1500 Yt=40 Yc=246 S=68 MPa   a1=-0.018 a2=24.3 [1e-6/K]  b1=0 b2=0.6
+   Tg0 = 180 C  (0 = no degradation)
+m2 = E-glass/epoxy
+   E1=38.600  E2=8.270  G12=4.140 GPa   nu12=0.2600  nu21=0.0557
+   Q11=39.167  Q22=8.392  Q12=2.182  Q66=4.140 GPa  (nominal)
+   Xt=1062 Xc=610 Yt=31 Yc=118 S=72 MPa   a1=8.6 a2=22.1 [1e-6/K]  b1=0 b2=0.3
+   Tg0 = 125 C  (0 = no degradation)
+m3 = IM7/8552 carbon/epoxy
+   E1=171.400  E2=9.080  G12=5.290 GPa   nu12=0.3200  nu21=0.0170
+   Q11=172.335  Q22=9.130  Q12=2.921  Q66=5.290 GPa  (nominal)
+   Xt=2326 Xc=1200 Yt=62.3 Yc=199.8 S=92.3 MPa   a1=-0.3 a2=31 [1e-6/K]  b1=0 b2=0.35
+   Tg0 = 200 C  (0 = no degradation)
+
+--- PLY TABLE  (Qbar in GPa, environment-adjusted) ---------------
+ Ply  Mat  theta[deg]   t[mm]   z_bot[mm]  z_top[mm]    Qb11     Qb12     Qb22     Qb16     Qb26     Qb66
+   1  m1       0.00   0.1250    -0.2500    -0.1250   181.81     2.90    10.35     0.00     0.00     7.17
+   2  m1      90.00   0.1250    -0.1250     0.0000    10.35     2.90   181.81     0.00     0.00     7.17
+   3  m1      90.00   0.1250     0.0000     0.1250    10.35     2.90   181.81     0.00     0.00     7.17
+   4  m1       0.00   0.1250     0.1250     0.2500   181.81     2.90    10.35     0.00     0.00     7.17
+
+--- A MATRIX  [N/mm]   (extensional stiffness) ---------------------
+      4.80393e+04   1.44846e+03   0.00000e+00
+      1.44846e+03   4.80393e+04   0.00000e+00
+      0.00000e+00   0.00000e+00   3.58500e+03
+--- B MATRIX  [N]      (extension-bending coupling) ---------------
+      0.00000e+00   0.00000e+00   0.00000e+00
+      0.00000e+00   0.00000e+00   0.00000e+00
+      0.00000e+00   0.00000e+00   0.00000e+00
+--- D MATRIX  [N.mm]   (bending stiffness) -----------------------
+      1.67060e+03   3.01763e+01   0.00000e+00
+      3.01763e+01   3.31034e+02   0.00000e+00
+      0.00000e+00   0.00000e+00   7.46875e+01
+--- A/h  [MPa]  (average in-plane stiffness) ---------------------
+      9.60786e+04   2.89692e+03   0.00000e+00
+      2.89692e+03   9.60786e+04   0.00000e+00
+      0.00000e+00   0.00000e+00   7.17000e+03
+
+--- EFFECTIVE IN-PLANE (MEMBRANE) CONSTANTS  (from inv(ABD), M = 0) ---
+   Ex =    95.991 GPa    Ey =    95.991 GPa    Gxy =     7.170 GPa
+   nu_xy =   0.0302     nu_yx =   0.0302
+--- EFFECTIVE FLEXURAL CONSTANTS  (from inv(ABD), N = 0) ---------------
+   Ex_f =   160.114 GPa  Ey_f =    31.727 GPa  Gxy_f =     7.170 GPa   nu_xy_f = 0.0912
+
+--- RESPONSE (mechanical + hygrothermal) -------------------------
+   Mid-plane strains  eps0  = [-2.4777e-04 -2.4777e-04  0.0000e+00]  (ex, ey, gxy)
+   Curvatures         kappa = [ 1.9252e-20  4.0791e-20  0.0000e+00]  [1/mm]
+   (ply stresses: see tab "Ply strains & stresses")
+
+--- FAILURE ANALYSIS (first-ply failure, plane stress) ------------
+ Criterion          max FI    min SR   critical ply/surface   mode
+ Maximum stress      0.886       Inf   L1  (bottom)  Matrix tension   [safe]
+ Maximum strain      0.900       Inf   L1  (bottom)  Matrix tension   [safe]
+ Tsai-Hill           0.786       Inf   L1  (bottom)  Combined (Tsai-Hill)   [safe]
+ Tsai-Wu             0.878       Inf   L1  (bottom)  Combined (Tsai-Wu)   [safe]
+ Hashin              0.784       Inf   L1  (bottom)  Matrix tension   [safe]
+ Mechanism-based     0.886       Inf   L1  (bottom)  Matrix tension (cracking)   [safe]
+ Puck                0.886       Inf   L1  (bottom)  Inter-fibre fracture, mode A (fracture angle 0 deg)   [safe]
+ FI >= 1: ply failed.  SR = factor on the applied MECHANICAL load at first-ply
+ failure (hygrothermal load kept constant): SR < 1 failed, SR = 0 failed by the
+ environment alone, SR = Inf no mechanical load applied.  Max-stress/strain FI are
+ linear ratios, Tsai-Hill/Tsai-Wu FI are quadratic -> compare criteria via SR.
+ Mechanism-based = scenarios of the tab "Loads & environment" (linearised indices, FI = 1/SR).
+ Puck = fibre fracture and the action-plane inter-fibre criterion (efforts: FI = 1/SR without environment).
+
+--- FAILURE SCENARIOS (mechanisms, worst ply) ---------------------
+ Fibre tension (rupture)          max FI =   0.000  (ply 1, 0 deg)  safe
+ Fibre compression (kinking)      max FI =   0.024  (ply 1, 0 deg)  safe
+ Matrix tension (cracking)        max FI =   0.886  (ply 1, 0 deg)  safe
+ Matrix compression (crushing)    max FI =   0.000  (ply 1, 0 deg)  safe
+ In-plane shear                   max FI =   0.000  (ply 1, 0 deg)  safe
+ Fibre pull-out                   max FI =   0.000  (ply 1, 0 deg)  safe
+ Delamination is evaluated in the plate analysis (needs interlaminar stresses).
+
+HOW FAR TO TRUST THESE RESULTS  (TESTED = compared with published tests; CHECKED = theory only; NOT VALIDATED = no data behind it, do not rely on it)
+  CHECKED        Laminate stiffness (CLT): closed forms; no test comparison needed for elastic constants of given plies.
+  TESTED         Ply criteria on single plies: 69 World-Wide Failure Exercise tests, Tsai-Wu mean error 4 to 18 percent, but up to 34 percent too high on single points; other criteria are worse (max stress up to 61 percent).
+  NOT VALIDATED  First-ply failure of a LAMINATE is not its strength: on WWFE tubes the median was 7 to 20 times below final failure with residual stress, except thick +-55 tubes under external pressure. Do not read it as a laminate failure load.
+  NOT VALIDATED  Hygrothermal stress and property degradation: no test comparison found. In the +-55 tube check, adding residual stress moved first-ply failure further from the test.

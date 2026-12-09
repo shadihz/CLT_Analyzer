@@ -1,0 +1,5 @@
+=== struct ===
+=== text ===
+Model changed - press SOLVE PLATE.
+=== status ===
+Warning: Nonlinear in-plane shear in the plate works with the static analysis (first-order shear theory, with or without large deflection) only: switch the zigzag theory or the transient analysis off, or option 7 off.
