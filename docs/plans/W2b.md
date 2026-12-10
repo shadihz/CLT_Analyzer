@@ -887,3 +887,44 @@ Built as planned: 22 rows in three groups, test-only (no product code changed).
 - Proved: RED 22 of 22 rows fail with their inputs disconnected; groups 4 of 4, 8 of 8, 10 of 10; runGuiTestV3 160 of 160 (3330 s).
 - Next: S8c (switch the entry point, delete the old GUI, rename runGuiTestV3 to runGuiTest, traceability check of the G ids,
   callback coverage).
+
+## S8c plan (written 2026-12-10, approved by the user the same day with the three recommendations; user: one check at the end of both parts, not one per part)
+Scope: the last part of W2b. The workflow GUI becomes the only GUI; the tests and tools stop depending on the old one. No new physics.
+
+Inventory (what depends on the old GUI today): CLT_Laminate_Analyzer.m (3717 lines; the launcher line and the path setup stay);
+validation/runGuiTest.m (154 rows); runGuiTestV3 (bothGuis, the old-GUI side inside gold(), GV100's second half, saveBase's old
+Save); runAll (two GUI tests); devtools/pin/guiSnap_.m (X40 proof tool for the one-file GUI); devtools/pkgtool.py section 3 (handle
+and grid checks of the one-file GUI); comments "used by the old GUI" in gui/checkMatRanges, layerMaterials, shearPoints, numList;
+gui_helpers/tooltipTable (called only by the old GUI); docs (README usage, PROJECT_CONTEXT section 3, START_NEW_CHAT notes about the
+one-file GUI). docs/tdd/*.md and old plans are history and stay.
+
+Part S8c1, while the old GUI still exists (so every step can be checked against it once more):
+- Golden API without the old GUI: gold(key, oldFn) becomes goldCheck(key, newValue): it returns the golden value, and in record mode
+  writes newValue (the v3 value) instead. runGuiTest('record') then re-records from v3 after an intended change, as
+  runSmokeTest('record'). Each of the 12 helpers computes its v3 value first, then compares; the old*() functions go. Proof: the
+  same 127 files, unchanged (git diff empty), and all rows green, with the old GUI never opened (a check counts its windows).
+- GV100's second half (a v3 file opens in the old GUI) becomes: a v3 file reopens in v3 and reproduces; the hash of the same inputs
+  equals the golden hash of the old GUI's file (kept).
+- G tags in every title: the rows ported before S8a get the ids of the S8 map in their titles, e.g. "GV34 (G2, G3, G6) ...".
+- Traceability row GV161: the 151 old ids (a frozen list in validation/golden/gui/g_ids.txt) each appear in a row title, else in a
+  short list of ids dropped by a user decision (only the "hide inputs" part of G89, whose id stays with GV108). It is computed from
+  the titles of the run, so a dropped or renamed row fails it.
+Part S8c2, the switch:
+- CLT_Laminate_Analyzer.m: header (usage, features of the workflow GUI), path setup, guiShell; 'v3' still accepted (ignored) so old
+  scripts keep working. The rest (3700 lines) deleted.
+- validation/runGuiTest.m deleted; runGuiTestV3 renamed runGuiTest (file and function; rows keep their GV numbers); runAll runs one GUI
+  test; bothGuis and the old-GUI helpers of the test removed.
+- devtools/pin/guiSnap_.m deleted; pkgtool section 3 removed (the GUI is many files now, checked by the general rules);
+  gui_helpers/tooltipTable deleted if nothing calls it then (dead-code sweep with pkgtool's dependency data over all modules).
+- Callback coverage: one profiled run of the GUI test (profile on, runGuiTest, profile info); every gui/ function with no executed
+  line is listed. Each gets a row when one control push reaches it (up to about 10), else a line in the outcome and a ROADMAP row.
+- Levers: complexity <= 9 (launcher trivial); dryer 0 pairs (the 26 pairs leave with the old GUI); pkgtool ALL CHECKS PASSED and
+  modules (MODULES.md loses the old GUI); runAll(true) once at the end (about 85 min: the old runGuiTest and the old windows go).
+- Docs: README usage and module line, PROJECT_CONTEXT section 3, START_NEW_CHAT (state, next step W3, practical notes about the
+  one-file GUI and guiSnap_ removed, runGuiTest notes), CHANGELOG, this plan's outcome. Two commits (S8c1, S8c2), no push.
+Estimate: S8c1 half a session, S8c2 half a session to a session (mostly the profiled run and runAll).
+Papers: none needed.
+Questions for the user: (1) record mode after the switch re-records from v3 (recommended: golden files can follow an intended text
+change, e.g. ROADMAP X94) or no record mode (files edited by hand); (2) callback coverage: rows for up to about 10 uncovered callbacks,
+the rest listed and in ROADMAP (recommended) or rows for all; (3) keep accepting CLT_Laminate_Analyzer('v3') (recommended: one line,
+old scripts and docs keep working) or remove it.
