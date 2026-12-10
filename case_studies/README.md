@@ -2,7 +2,7 @@
 
 Open a file with `CLT_Laminate_Analyzer`, then **File > Open model...**. The status line says whether the saved laminate results
 reproduce. Press the button named in the file's note (Results > Plate shows the report, the mode table and the field maps).
-All files were written by the program's own File > Save model. Figures and comparisons: docs/presentation/.
+All files were written by the program's own File > Save model and hold a solved plate. The .mat files stay local (.gitignore, user decision 2026-12-10): a fresh clone has only this README. Figures: docs/presentation/ (local too).
 
 | File | Source | Press | Reference | This tool |
 |---|---|---|---|---|
