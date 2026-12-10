@@ -1,6 +1,6 @@
 function checkMatRanges(Mt)
     % material values: shear law, positive moduli and strengths, admissible Poisson ratio (readInputs)
-    % Module: gui (public)  |  used by: modelLaminate, the old GUI (readInputs); moved from CLT_Laminate_Analyzer in plan W2b S1
+    % Module: gui (public)  |  used by: modelLaminate (moved out of the v2 GUI in plan W2b S1)
     if any(~isfinite([Mt.K12;Mt.n12])) || any(Mt.K12 < 0) || any(Mt.K12 > 0 & ~(Mt.n12 > 1))
         error('Shear law: K must be 0 (linear) or positive with n > 1.');
     end

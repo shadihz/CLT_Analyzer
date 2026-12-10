@@ -66,25 +66,7 @@ def check(root):
                 tm = mod[n]
                 if vis[n] == 'private' and tm != fm: errs.append(f'{p} uses private {n} of {tm}')
                 elif tm != fm and tm not in rules.get(fm, []): errs.append(f'{p}: module {fm} may not call {tm} ({n})')
-    # 3 GUI: handles used but never assigned, duplicate top-level creations, grids with too many children
-    gui = open(os.path.join(root, 'CLT_Laminate_Analyzer.m')).read(); lines = gui.split('\n')
-    end_main = [i for i, l in enumerate(lines) if l.startswith('end   % ====')]
-    top = '\n'.join(strip_line(l) for l in lines[:end_main[0]]) if end_main else ''
-    allt = '\n'.join(strip_line(l) for l in lines)
-    used = set(re.findall(r"\b((?:ed|dd|cb|tbl|ax|txt|btn|lb)[A-Z]\w*)\b", allt))
-    for h in sorted(used):
-        if not re.search(r"\b" + h + r"\s*(?:\([^)]*\))?\s*=", allt): errs.append('GUI handle never assigned: ' + h)
-    cnt = collections.Counter(m.group(1) for l in lines[:end_main[0]] if not l.startswith((' ', '%'))
-                              for m in re.finditer(r"\b(\w+)\s*=\s*(?:ui\w+|gobjects)\(", strip_line(l)))
-    for h, c in cnt.items():
-        if c > 1: errs.append('GUI handle created more than once: ' + h)
-    grids = {m.group(1): int(m.group(2)) * int(m.group(3)) for m in re.finditer(r"\b(\w+)\s*=\s*uigridlayout\(\w+,\[(\d+) (\d+)\]\)", top)}
-    for g, cells in grids.items():
-        n = len(re.findall(r"\bui\w+\(\s*" + g + r"\s*[,)]", top))
-        if n > cells and g not in ('gLoad', 'gMech'): errs.append(f'GUI grid {g}: {n} children for {cells} cells')
-    for cb in set(re.findall(r"@\(~,~\)\s*(\w+)\(", gui)):
-        if not re.search(r"^\s*function (?:\[[^\]]*\]\s*=\s*|\w+\s*=\s*)?" + cb + r"\b", gui, re.M) and cb not in mod:
-            errs.append('callback not defined: ' + cb)
+    # 3 (removed in plan W2b S8: it checked the handles and grids of the one-file v2 GUI; the gui module follows rules 1 and 2)
     # 4 material library: 26 fields per row, names consistent with matNames and the examples
     lib = open(os.path.join(root, 'materials', 'materialLibrary.m')).read()
     blk = lib[lib.index('lib = {'):lib.index('};', lib.index('lib = {'))]; names = []

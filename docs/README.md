@@ -4,7 +4,9 @@ Start with `CLT_Laminate_Analyzer` (it adds all module folders to the MATLAB pat
 
 ## Layout
 ```
-CLT_Laminate_Analyzer.m   GUI only: windows, tables, plots, callbacks (shares one workspace)
+CLT_Laminate_Analyzer.m   entry point: opens the workflow GUI (module gui/: shell, model struct, pure model functions)
+gui/         the workflow GUI (plan W2b): steps, library window, results pages      depends on: all calculation modules
+case_studies/ model files of published case studies, open with File > Open model (see its README.md)
 core/        laminate theory (ABD, Qbar, hygrothermal, recognition)           depends on: nothing
 materials/   material library, examples, library -> struct conversion          depends on: nothing
 utils/       tiny generic helpers                                              depends on: nothing

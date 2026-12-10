@@ -18,7 +18,7 @@ Update it at the end of every work session (section 9 = status). Version of this
 The git repository is the package. Two Claude Docs: complete documentation (+ cutout update section) and the experiment-comparison guide.
 
 ## 3. Package map (details: docs/MODULES.md, docs/README.md)
-Entry: `CLT_Laminate_Analyzer.m` (GUI only: uifigure, nested functions share one workspace; adds module folders to the path).
+Entry: `CLT_Laminate_Analyzer.m` (opens the workflow GUI of module gui/, plan W2b; the one-file v2 GUI was deleted in S8; adds module folders to the path).
 | Module | Content | May call |
 |---|---|---|
 | utils | ternary, mergeStruct | - |

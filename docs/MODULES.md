@@ -212,7 +212,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `modelView` | private | `modelView(fig)` | MODELVIEW  the input controls of steps 2 and 3 from the model (e.g. after Load example or a refused edit); the environment |
 | `newAxes` | private | `ax = newAxes(parent,tag,row,col)` | NEWAXES  uiaxes with a Tag, placed in a grid cell, title left-aligned and not larger than the labels (the axes toolbar |
 | `notchEdge` | private | `ed = notchEdge(shape)` | NOTCHEDGE  edge code of plateNotchOutline for a cutout shape name: 1 bottom, 2 right, 3 top, 4 left, 0 nearest, -k outline edge k |
-| `numList` | public | `v = numList(s,what)` | NUMLIST  positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated (old GUI numList) |
+| `numList` | public | `v = numList(s,what)` | NUMLIST  positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated |
 | `oldPart` | private | `s = oldPart(s,in,f)` | OLDPART  the settings part in.(f) of an old model file over the defaults s; older files keep the defaults of the newer settings |
 | `plBtns` | private | `plBtns(fig,g,spec)` | PLBTNS  a row of plate buttons in a new grid inside g; spec rows: text, Tag, plateAction name. |
 | `plCtl` | private | `h = plCtl(fig,g,label,tag,kind,arg)` | PLCTL  one labelled input of the plate tabs in grid g (label, then the control in the next cell); kind 'num' (arg = limits), |
@@ -405,7 +405,6 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateGroupRef` | public | `ref = plateGroupRef(code,Res,Rec)` | largest magnitude among the fields that share units with field "code" (0 when the recovery Rec is needed and empty) |
 | `plateGuideText` | public | `t = plateGuideText()` |  |
 | `styleLegend` | public | `lg = styleLegend(ax,ncol)` | STYLELEGEND  compact legend BELOW the axes: never covers the data or the title. |
-| `tooltipTable` | public | `tt = tooltipTable()` | {text shown on the control, tooltip}  - applied by findobj on the Text property |
 
 ## materials
 

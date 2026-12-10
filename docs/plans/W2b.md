@@ -928,3 +928,23 @@ Questions for the user: (1) record mode after the switch re-records from v3 (rec
 change, e.g. ROADMAP X94) or no record mode (files edited by hand); (2) callback coverage: rows for up to about 10 uncovered callbacks,
 the rest listed and in ROADMAP (recommended) or rows for all; (3) keep accepting CLT_Laminate_Analyzer('v3') (recommended: one line,
 old scripts and docs keep working) or remove it.
+
+## S8c outcome (2026-12-10)
+Built as planned, one check at the end of both parts (user decision), one commit for both parts.
+- S8c1: gold(key, fn) now returns the golden value and, in record mode, writes fn() = the current GUI's value (model files of the
+  old GUI are test inputs and are never re-recorded). Every old-GUI step left the test (bothGuis, old* helpers, pushText, oldField,
+  oldBelow; the old-side state edits in the groups). GV100's second half: a v3 file opens again and reproduces. Old row ids in the
+  titles of the rows ported before S8a ("GV34 (G2, G2b, G3, G6) ..."); traceability row GV161 against validation/golden/gui/g_ids.txt
+  (the 151 ids, frozen from the old test before its deletion).
+- S8c2: CLT_Laminate_Analyzer.m is the launcher (header plus guiShell; 'v3' still accepted); the 3717-line v2 GUI, validation/runGuiTest
+  (old), devtools/pin/guiSnap_.m and gui_helpers/tooltipTable.m deleted; runGuiTestV3 renamed runGuiTest; runAll runs one GUI test;
+  pkgtool section 3 (one-file GUI checks) removed; "used by the old GUI" comments updated; README, PROJECT_CONTEXT section 3,
+  START_NEW_CHAT notes.
+- Test fixes on the way: the tag script also renamed golden keys that start like titles (GV12, GV29, GV107, and the saveBase keys);
+  found by the first runs, keys restored, files unchanged.
+- Callback coverage (profiled run): 293 gui functions, 3 never run by the GUI test: plateMatchEdge, plvSolidField, shellNote
+  (ROADMAP X97).
+- Levers: dryer 0 function pairs (26 before: all old GUI <-> port); pkgtool ALL CHECKS PASSED, MODULES regenerated.
+- Proved: runAll(false): dependency check 1019 files, runValidation 854 of 854, smoke 36 of 36, benchmarks 39 of 39; runGuiTest 161 of
+  161 (profiled, 3660 s), the old GUI never opened.
+- W2b is complete. Next: W3 (release v3.0, README screenshots).

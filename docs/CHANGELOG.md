@@ -1,5 +1,10 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S8c the workflow GUI is the only GUI
+- CLT_Laminate_Analyzer opens the workflow GUI ('v3' still accepted); the one-file v2 GUI (3717 lines), its test, devtools/pin/guiSnap_.m and gui_helpers/tooltipTable deleted
+- runGuiTestV3 renamed runGuiTest; golden texts of the old GUI are the only reference (record mode now re-records from the current GUI; old model files are never re-recorded); row ids of the old test in the titles, traceability row GV161; runAll runs one GUI test; pkgtool's one-file GUI section removed
+- Proved: runAll(false) all green (854, 36, 39, dependency check 1019 files); runGuiTest 161 of 161; dryer 0 pairs; pkgtool ALL CHECKS PASSED; callback coverage 290 of 293 gui functions (ROADMAP X97)
+
 ## sprint 8: WRAPUP W2b S8b the plate-solve rows of runGuiTest ported
 - New rows GV139-GV160 in runGuiTestV3 (groups portQuadChecks, portTriChecks, portHoleChecks), ports of G10, G14, G42, G43, G91, G93, G106, G108, G111, G113, G115-G120, G123, G124, G141, G143-G145; G141 (option 7 with large deflection) had been counted as covered by GV41
 - Test-only; RED shown by disconnecting each row's key input (appdata cltGuiTestRed)
