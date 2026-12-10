@@ -92,6 +92,9 @@ rows = [rows; fileChecks()];
 rows = [rows; menuChecks()];
 rows = [rows; portLamChecks()];
 rows = [rows; portPlateChecks()];
+rows = [rows; portQuadChecks()];
+rows = [rows; portTriChecks()];
+rows = [rows; portHoleChecks()];
 results = finish(rows,verbose);
 end
 
@@ -169,6 +172,115 @@ setEd(tg('v3PlShear'),'abaqus'); push1(tg('v3PlSolve')); okQ = okQ && startsWith
 rows(end+1,:) = check('GV120 (G146) transverse-shear rule list: equilibrium and ABAQUS rule (Theory Guide 3.6.8) solve and the plate text names the rule',okQ,st.Text);
 rows(end+1,:) = check('GV121 (G148) the transverse-shear list says which rule to choose for thick laminates (tooltip; 3-D check of X89)',contains(tg('v3PlShear').Tooltip,'pure +-theta'),'tooltip');
 rows(end+1,:) = check('GV122 (G154) the finite-strain check box says where it is validated and that a load maximum may stop the solve after buckling (tooltip)',contains(tg('v3PlGreen').Tooltip,'load maximum'),'tooltip');
+end
+
+function [fig,c,tg,st] = plateWin()
+% a fresh v3 window on Analysis > Plate, with its Tag finder and status line
+[fig,c] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); push1(tg('v3Step3')); pickList(tg('v3AnaList'),2);
+end
+
+function s = plRep(fig)
+s = strjoin(cellstr(findall(fig,'Tag','v3PlReport').Value),newline);
+end
+
+function plSet(fig,f,v)
+% one field of m.plate (the solver reads the model)
+m = getappdata(fig,'model'); m.plate.(f) = v; setappdata(fig,'model',m);
+end
+
+function box(cb,v)
+% setBox / setEd, except for the inputs disconnected on purpose in the RED run of plan W2b S8b (appdata cltGuiTestRed: Tags)
+if isappdata(0,'cltGuiTestRed') && ismember(cb.Tag,getappdata(0,'cltGuiTestRed')), return; end
+if isa(cb,'matlab.ui.control.CheckBox'), setBox(cb,v); else, setEd(cb,v); end
+end
+
+function rows = portQuadChecks()
+% GV139-GV142: ports of old runGuiTest rows (plan W2b S8b): the four-sided plate
+rows = cell(0,3); [fig,c2,tg,st] = plateWin(); rp = @() plRep(fig); %#ok<ASGLU>
+box(tg('v3PlQuad'),true); push1(tg('v3PlAddEdgeLoad')); n = size(getappdata(fig,'model').plate.distLoads,1); editCell(tg('v3PlCons'),1,2,'Fixed (all DOF)'); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV139 (G43) the four-sided plate solves with an edge line load',startsWith(st.Text,'Solved') && contains(rp(),'Quadrilateral plate'),st.Text);
+editCell(tg('v3PlDist'),n,8,-10); push1(tg('v3PlBuckle')); okB = startsWith(st.Text,'buckle analysis done') && contains(rp(),'BUCKLING') && contains(rp(),'general mesh');
+push1(tg('v3PlModal')); pickList(tg('v3ResPages'),12);
+a3 = tg('v3PlAx3'); setEd(tg('v3PlField'),22); okM = startsWith(st.Text,'modal analysis done') && contains(rp(),'NATURAL FREQUENCIES') && contains(rp(),'general mesh') && ~isempty(a3.Children) && ~isempty(tg('v3PlFieldMap').Children) && contains(char(a3.Title.String),'Mode 1'); setEd(tg('v3PlField'),1);
+rows(end+1,:) = check('GV140 (G106) four-sided plate: buckling under a compressive edge load and natural frequencies run, the report names the general mesh, the mode shape is drawn on the mesh in both views',okB && okM,st.Text);
+setEd(tg('v3PlMesh'),'error'); setEd(tg('v3PlTarget'),10); okS = contains(tg('v3PlMeshInfo').Text,'start mesh'); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV141 (G115) four-sided plate: Auto error target adapts the mesh at Solve, the report lists the rounds (Zienkiewicz-Zhu estimate) and the mesh line names the start mesh', ...
+    okS && startsWith(st.Text,'Solved') && contains(rp(),'ADAPTIVE MESH') && contains(rp(),'Zienkiewicz-Zhu') && contains(rp(),'Quadrilateral plate'),st.Text);
+setEd(tg('v3PlMesh'),'manual'); box(tg('v3PlNL'),true); push1(tg('v3PlSolve')); s145 = st.Text; r145 = rp(); box(tg('v3PlNL'),false);
+rows(end+1,:) = check('GV142 (G145) four-sided plate (parallelogram) with all DOF fixed on its inclined first support edge solves with large deflection (edge frames)',startsWith(s145,'Solved (large deflection') && contains(r145,'Quadrilateral plate'),s145);
+end
+
+function rows = portTriChecks()
+% GV143-GV150: ports of old runGuiTest rows (plan W2b S8b): the free outline (triangle mesh, element MITC3 as the old rows)
+rows = cell(0,3); [fig,c2,tg,st] = plateWin(); rp = @() plRep(fig); %#ok<ASGLU>
+box(tg('v3PlTri'),true); setEd(tg('v3PlTriEl'),0); plSet(fig,'cutouts',{true,'Circle',100,100,30,0}); t0 = getappdata(fig,'model').plate.constraints{1,2}; editCell(tg('v3PlCons'),1,2,'Fixed (all DOF)');
+push1(tg('v3PlConv')); okC = startsWith(st.Text,'Convergence study done') && contains(rp(),'triangle mesh');
+delete(findall(0,'Type','figure','Name','Mesh convergence'));
+rows(end+1,:) = check('GV143 (G108) free outline: the convergence study runs (element size h, h/2, h/4) and its note names the triangle mesh',okC,st.Text);
+push1(tg('v3PlSolve')); setEd(tg('v3PlTrHist'),'step'); push1(tg('v3PlTransient'));
+okT = startsWith(st.Text,'Transient response: peak') && contains(rp(),'TRANSIENT RESPONSE') && ~isempty(findall(tg('v3PlTrAx'),'Type','line'));
+pickList(tg('v3ResPages'),12); setEd(tg('v3PlFrames'),24); push1(tg('v3PlPlay'));
+rows(end+1,:) = check('GV144 (G111) free outline: the transient response runs on the triangle mesh (w(t) plotted, report block) and Play shows its history',okT && contains(st.Text,'Animation: 24 frames') && contains(rp(),'TRIANGLE mesh'),st.Text);
+plSet(fig,'cutouts',{true,'V-notch bottom',150,40,60,5}); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV145 (G113) free outline: a V-notch on an outline edge solves on the triangle mesh',startsWith(st.Text,'Solved') && contains(rp(),'TRIANGLE mesh'),st.Text);
+plSet(fig,'cutouts',{true,'V-notch on outline edge 3',228.9,143.4,60,2}); push1(tg('v3PlSolve'));   % inclined edge (300,120) -> (180,200), root 20 mm inside its middle
+rows(end+1,:) = check('GV146 (G120) free outline: a V-notch on the inclined outline edge 3 solves on the triangle mesh',startsWith(st.Text,'Solved') && contains(rp(),'TRIANGLE mesh'),st.Text);
+plSet(fig,'cutouts',{true,'Circle',100,100,30,0}); setEd(tg('v3PlMesh'),'error'); setEd(tg('v3PlTarget'),10); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV147 (G116) free outline: Auto error target adapts the triangle mesh at Solve (Zienkiewicz-Zhu size field) and the report lists the rounds', ...
+    startsWith(st.Text,'Solved') && contains(rp(),'ADAPTIVE MESH') && contains(rp(),'Zienkiewicz-Zhu') && contains(rp(),'TRIANGLE mesh'),st.Text);
+setEd(tg('v3PlMesh'),'scenario'); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV148 (G123) free outline: Auto scenario grades the triangle mesh and the report names the features',startsWith(st.Text,'Solved') && contains(rp(),'scenario rules) on the general mesh, graded toward'),st.Text);
+setEd(tg('v3PlMesh'),'error'); editCell(tg('v3PlCons'),1,2,'Pinned / soft SS (w only)'); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV149 (G118) free outline: a soft simple support with Auto error target solves; the estimate includes the transverse shear (the report lists the rounds)', ...
+    startsWith(st.Text,'Solved') && contains(rp(),'ADAPTIVE MESH') && contains(rp(),'TRIANGLE mesh'),st.Text);
+setEd(tg('v3PlMesh'),'manual'); editCell(tg('v3PlCons'),1,2,t0); box(tg('v3PlNL'),true); push1(tg('v3PlSolve')); s124 = st.Text; r124 = rp(); box(tg('v3PlNL'),false);
+rows(end+1,:) = check('GV150 (G124) free outline: large deflection solves on the triangle mesh',startsWith(s124,'Solved') && contains(r124,'TRIANGLE mesh'),s124);
+end
+
+function w = plW(fig)
+% max |w| of the solved plate in the model (the report prints only 5 digits)
+pr = getappdata(fig,'model').res.plate; w = NaN; if ~isempty(pr) && isfield(pr,'Res'), w = max(abs(pr.Res.w(:))); end
+end
+
+function rows = portHoleChecks()
+% GV151-GV160: ports of old runGuiTest rows (plan W2b S8b): exact hole / notch mesh, sandwich, imperfection and option 7
+rows = cell(0,3); [fig,c2,tg,st] = plateWin(); rp = @() plRep(fig); %#ok<ASGLU>
+setEd(tg('v3PlCutPreset'),3); box(tg('v3PlMap'),true); box(tg('v3PlNs0'),500); setEd(tg('v3PlShear'),'equilibrium'); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV151 (G10) the notched strength line and the equilibrium shear option work',startsWith(st.Text,'Solved') && contains(rp(),'NOTCHED STRENGTH along x') && contains(rp(),'Transverse shear stiffness: equilibrium'),st.Text);
+setEd(tg('v3PlNs0'),0); setEd(tg('v3PlShear'),'k');
+push1(tg('v3PlSolve')); w4 = plW(fig); setEd(tg('v3PlOrder'),9); push1(tg('v3PlSolve')); w9 = plW(fig);
+rows(end+1,:) = check(sprintf('GV152 (G93) element order 9-node (MITC9) on the exact hole mesh solves; max |w| within 5 %% of the 4-node result and not equal to it (ratio %.4f)',w9/w4), ...
+    startsWith(st.Text,'Solved') && abs(w9/w4 - 1) < 0.05 && abs(w9/w4 - 1) > 0,st.Text);
+box(tg('v3PlNL'),true); push1(tg('v3PlSolve')); s119 = st.Text; r119 = rp(); box(tg('v3PlNL'),false); setEd(tg('v3PlOrder'),4);
+rows(end+1,:) = check('GV153 (G119) exact hole mesh with 9-node elements and large deflection solves',startsWith(s119,'Solved') && contains(r119,'circular hole') && contains(r119,'MAPPED mesh'),s119);
+setEd(tg('v3PlMesh'),'error'); setEd(tg('v3PlTarget'),10); push1(tg('v3PlSolve')); okH = startsWith(st.Text,'Solved') && contains(rp(),'ADAPTIVE MESH') && contains(rp(),'circular hole');
+setEd(tg('v3PlMesh'),'scenario'); push1(tg('v3PlSolve')); okH = okH && startsWith(st.Text,'Solved') && contains(rp(),'rectangular grid only'); setEd(tg('v3PlMesh'),'manual');
+rows(end+1,:) = check('GV154 (G117) exact hole mesh: Auto error target adapts the counts of the mapped mesh and lists the rounds; Auto scenario says it works on the rectangular grid only',okH,st.Text);
+setEd(tg('v3PlCutPreset'),5); push1(tg('v3PlAddEdgeLoad')); t0 = getappdata(fig,'model').plate.constraints{1,2}; editCell(tg('v3PlCons'),1,2,'Fixed (all DOF)'); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV155 (G42) a V-notch on the exact mesh with an edge line load on the right solves',startsWith(st.Text,'Solved') && contains(rp(),'with a V-notch'),st.Text);
+box(tg('v3PlMap'),false); plSet(fig,'cutouts',cell(0,6)); n = size(getappdata(fig,'model').plate.distLoads,1); editCell(tg('v3PlDist'),n,8,-10);
+box(tg('v3PlNL'),true); box(tg('v3PlNLimp'),0.01); push1(tg('v3PlSolve')); s144 = st.Text; r144 = rp(); setEd(tg('v3PlNLimp'),0); box(tg('v3PlNL'),false);
+rows(end+1,:) = check('GV156 (G144) large deflection with an initial imperfection (lowest buckling mode, 0.01 mm) under an edge compression solves and the plate text names the imperfection', ...
+    startsWith(s144,'Solved (large deflection') && contains(r144,'initial imperfection (X79)'),s144);
+plSet(fig,'distLoads',cell(0,10)); editCell(tg('v3PlCons'),1,2,t0);
+mi = tg('v3Ex32'); mi.MenuSelectedFcn(mi,[]); plSet(fig,'pointLoads',{150,100,0,0,50,0,0}); box(tg('v3PlContact'),20); push1(tg('v3PlSolve'));
+rows(end+1,:) = check('GV157 (G14) a point load with a contact width reports indentation on a sandwich',startsWith(st.Text,'Solved') && contains(rp(),'Indentation (point load)'),st.Text);
+setEd(tg('v3PlContact'),0); plSet(fig,'pointLoads',cell(0,7)); mi = tg('v3Ex1'); mi.MenuSelectedFcn(mi,[]);
+push1(tg('v3PlSolve')); wL = plW(fig); m = getappdata(fig,'model'); i = find(strcmp(m.mats(:,1),m.layers{1,1}),1); s0 = m.mats(i,:);
+m.mats(i,[mcol('K12') mcol('n12')]) = {100,5}; setappdata(fig,'model',m); box(tg('v3NlShear'),true); push1(tg('v3PlSolve')); wN = plW(fig); r = rp();
+pickList(tg('v3ResPages'),12); setEd(tg('v3PlField'),30); okF = ~isempty(findall(tg('v3PlFieldMap'),'Type','patch')) && ~startsWith(st.Text,'Warning'); setEd(tg('v3PlField'),1);
+rows(end+1,:) = check('GV158 (G91) option 7 in the plate: the nonlinear-shear plate result differs from the linear one, the plate text and its trust notes say so, the secant-ratio field is shown', ...
+    contains(r,'NONLINEAR IN-PLANE SHEAR') && contains(r,'Nonlinear in-plane shear in the plate') && abs(wN/wL - 1) > 1e-9 && okF,sprintf('w %.6g -> %.6g',wL,wN));
+box(tg('v3PlNL'),true); push1(tg('v3PlSolve')); s141 = st.Text; r = rp(); box(tg('v3PlNL'),false);
+rows(end+1,:) = check('GV159 (G141) option 7 together with large deflection solves on the rectangular plate: status, nonlinear-shear block with Newton iterations, first-ply failure from the load history (or none up to the load)', ...
+    startsWith(s141,'Solved (large deflection') && contains(r,'Newton iterations (with large deflection)') && (contains(r,'from the load history') || contains(r,'no first-ply failure up to the applied load')),s141);
+ok3 = @(t) startsWith(st.Text,'Solved') && contains(rp(),'NONLINEAR IN-PLANE SHEAR') && contains(rp(),t); bad = {};
+box(tg('v3PlQuad'),true); push1(tg('v3PlSolve')); if ~ok3('passes'), bad{end+1} = 'four-sided'; end; box(tg('v3PlQuad'),false);
+setEd(tg('v3PlCutPreset'),3); box(tg('v3PlMap'),true); push1(tg('v3PlSolve')); if ~ok3('passes'), bad{end+1} = 'hole mesh'; end
+setEd(tg('v3PlField'),30); setEd(tg('v3PlField'),1); box(tg('v3PlNL'),true); push1(tg('v3PlSolve')); if ~ok3('Newton iterations (with large deflection)'), bad{end+1} = 'hole mesh, large deflection'; end
+box(tg('v3PlNL'),false); box(tg('v3PlMap'),false); plSet(fig,'cutouts',cell(0,6)); box(tg('v3PlTri'),true); push1(tg('v3PlSolve')); if ~ok3('passes') || ~contains(rp(),'TRIANGLE mesh'), bad{end+1} = 'free outline'; end
+box(tg('v3PlTri'),false); m = getappdata(fig,'model'); m.mats(i,:) = s0; setappdata(fig,'model',m); box(tg('v3NlShear'),false);
+rows(end+1,:) = check('GV160 (G143) option 7 solves on the four-sided plate, the exact hole mesh (also with large deflection) and the free outline: nonlinear-shear block in each plate text',isempty(bad),strjoin(bad,', '));
 end
 
 function s = plFailLine(fig)

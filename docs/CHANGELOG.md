@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 8: WRAPUP W2b S8b the plate-solve rows of runGuiTest ported
+- New rows GV139-GV160 in runGuiTestV3 (groups portQuadChecks, portTriChecks, portHoleChecks), ports of G10, G14, G42, G43, G91, G93, G106, G108, G111, G113, G115-G120, G123, G124, G141, G143-G145; G141 (option 7 with large deflection) had been counted as covered by GV41
+- Test-only; RED shown by disconnecting each row's key input (appdata cltGuiTestRed)
+- Found, recorded as ROADMAP X94 (plate header says MITC4 for nine-node meshes, old GUI too) and X95 (unclear refusal of an outline-edge notch without the free outline)
+- Proved: RED 22 of 22; runGuiTestV3 160 of 160; dryer 26 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED; dependency check 1022 files (no product code changed, so the other checks of runAll were not run again)
+
 ## sprint 8: WRAPUP W2b S8a golden texts of the old GUI, 30 more runGuiTest rows ported
 - runGuiTestV3: every comparison with the old GUI reads its side from validation/golden/gui (80 texts, 47 .mat tables and model files), recorded from the old GUI by runGuiTestV3(verbose,'record'); the rows no longer need the old GUI's texts (GV100's second half still opens the old GUI until S8c)
 - New rows GV109-GV138, ports of G4, G5, G7, G8, G11, G15-G19, G37, G40, G45, G46, G54, G78, G79, G81, G84, G87, G92, G104, G125b, G127, G136, G137, G146, G148, G152, G154 (titles "GVnnn (Gk)")

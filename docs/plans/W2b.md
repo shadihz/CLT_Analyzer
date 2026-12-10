@@ -865,3 +865,25 @@ Estimate: half a session to a session (mostly batch runs). Papers: none needed.
 Questions for the user: (1) add G141 to S8b (recommended: it was miscounted as covered); (2) three groups by mesh type as above
 (recommended: one group re-runs in about 5 min while fixing) or one group; (3) the "disconnected input" check as the RED step
 (recommended) or no RED step for pure ports.
+
+## S8b outcome (2026-12-10)
+Built as planned: 22 rows in three groups, test-only (no product code changed).
+- portQuadChecks GV139-GV142 (G43, G106, G115, G145), portTriChecks GV143-GV150 (G108, G111, G113, G120, G116, G123, G118, G124),
+  portHoleChecks GV151-GV160 (G10, G93, G119, G117, G42, G144, G14, G91, G141, G143; numbered in run order, so they differ from the
+  plan's list). Shared helpers: plateWin (a v3 window on Analysis > Plate), plRep, plSet, plW (max |w| from the solved plate in the
+  model: the report prints 5 digits, too few for option 7 at the default pressure), box.
+- RED as planned: box skips the controls named in appdata cltGuiTestRed. With the outline, free outline, exact mesh, option 7,
+  notched strength, imperfection and contact width disconnected, all 22 rows fail; three rows that passed in the first RED run were
+  tightened to check what the old row meant: GV142 (G145) and GV144 (G111) also need "Quadrilateral plate" / "TRIANGLE mesh" in the
+  report, GV153 (G119) needs "MAPPED mesh". The hook stays (a few lines) so the RED check can be repeated.
+- Deviations: GV140 checks the drawn mode shape as GV52 does (field 22, 3-D title "Mode 1", children in both views): on the general
+  mesh the views hold graphics data objects, not the patches the old row counted. Test fixes on the way: the report was read after
+  large deflection was switched off (that clears it; GV150); the 4-node w of GV152 was read before solving again with the 5/6 shear
+  rule.
+- Found, not fixed (ROADMAP): X94 the plate header says FSDT/MITC4 also for nine-node meshes (old GUI too); X95 a V-notch on an
+  outline edge with the free outline off is refused with an index error message.
+- Levers: dryer 26 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED; dependency check 1022 files; no product code, so
+  runValidation, smoke, benchmarks and the old runGuiTest (all green after S8a) were not run again.
+- Proved: RED 22 of 22 rows fail with their inputs disconnected; groups 4 of 4, 8 of 8, 10 of 10; runGuiTestV3 160 of 160 (3330 s).
+- Next: S8c (switch the entry point, delete the old GUI, rename runGuiTestV3 to runGuiTest, traceability check of the G ids,
+  callback coverage).
