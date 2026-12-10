@@ -1,5 +1,13 @@
 # Change log (validation-relevant)
 
+## sprint 8: ROADMAP X96 rigid edge (prescribed edge displacement), X95, X94
+- Plate supports may prescribe the displacement of the DOF they fix (cons.disp = [u v w bx by]): grid (plateSolve) and general mesh (plateSolveQ / plateEigQ), linear static, buckling (lambda scales the displacement; buckling load = lambda x support reaction), large deflection (scaled with the load steps) and transient (follows the load history); points between grid nodes through the multi-point penalties. New plate/private prescribedU, consFixOwn, consOwnVal, mpcPrescribed, nlPrescribed
+- GUI: support type 'Rigid edge (prescribed u, v)' (u, v held) and Supports tab fields u0, v0 (plate.rigidDisp, saved in the model file only when nonzero)
+- Refused: with nonlinear in-plane shear (plateSolve:prescribedSecant, ROADMAP X99); warning when a node is held by two rows with different values
+- X95: 'V-notch on outline edge k' with the free outline off is refused with a message naming the cause; X94: the plate header names MITC9 on a nine-node mesh
+- Case studies: case_studies/*_rigid.mat (Nemeth large holes, Adams rails); Nemeth d/W >= 0.5 mean |error| 28.9 % -> 5.8 %; Adams apparent modulus unchanged (ROADMAP X98)
+- Proved: EA1-EA8 (RED first: no prestress on EA3); complexity <= 9 on every new or touched function (plateNLSolve 15 and typeFlags 14 as before); dryer 26 pairs, all old GUI <-> port; pkgtool ALL CHECKS PASSED
+
 ## sprint 8: WRAPUP W2b S8c the workflow GUI is the only GUI
 - CLT_Laminate_Analyzer opens the workflow GUI ('v3' still accepted); the one-file v2 GUI (3717 lines), its test, devtools/pin/guiSnap_.m and gui_helpers/tooltipTable deleted
 - runGuiTestV3 renamed runGuiTest; golden texts of the old GUI are the only reference (record mode now re-records from the current GUI; old model files are never re-recorded); row ids of the old test in the titles, traceability row GV161; runAll runs one GUI test; pkgtool's one-file GUI section removed

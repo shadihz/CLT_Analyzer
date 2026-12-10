@@ -8,6 +8,7 @@ for k = find(fixed)'
 end
 for q = 1:numel(mpc.act)
     m = mpc.act(q); viol = mpc.w{m}'*U(mpc.dofs{m});
+    if isfield(mpc,'val'), viol = viol - mpc.val(m); end   % prescribed value (X96)
     rea(mpc.own(m),mpc.d(m)) = rea(mpc.own(m),mpc.d(m)) - mpc.al(m)*viol;
 end
 end

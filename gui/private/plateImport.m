@@ -3,7 +3,7 @@ function p = plateImport(p,in)
 % p; older files get the defaults of the newer inputs, as the old GUI's apPlate / apPlateMesh.
 % Module: gui (private)  |  used by: modelImportOld
 d = plateDefault(); q = in.plate;
-for f = {'a','b','nx','ny','p','stab','notched','contact','theory','order','mesh','target','gx','gy','gr','map','quad','tri','outline'}
+for f = {'a','b','nx','ny','p','stab','notched','contact','theory','order','mesh','target','gx','gy','gr','map','quad','tri','outline','rigidDisp'}
     if isfield(q,f{1}), p.(f{1}) = q.(f{1}); else, p.(f{1}) = d.(f{1}); end
 end
 p.hygro = logical(q.hygro); p.stab = logical(p.stab); p.eqShear = 'k';

@@ -13,11 +13,13 @@ g.mesh = nlImperfection(P,g.mesh,g.edof,@(Pb) plateSolve(Pb).buck.W(:,:,1));   %
 K = plateStiffness(P,g,isR);
 F = plateLoads(P,g);
 [fixed,owner,mpc,warn] = plateConstraints(P,g);
+[U0,wP] = prescribedU(P.cons,fixed,owner,@(cs) plateConstraints(setfield(P,'cons',cs),g),md.secOn); warn = [warn wP];   % rigid edge motion (X96)
 for k = find(g.orph)', fixed(5*(k-1)+(1:5)) = true; end   % nodes of removed elements carry no stiffness
 if isR                                            % zigzag amplitudes follow the rotation flags of their node: psix with bx, psiy with by
     F = [F; zeros(2*g.nn,1)]; fz = [fixed(4:5:nd) | ~P.rzt.on(1), fixed(5:5:nd) | ~P.rzt.on(2)]';   % shortcut: off-node points of a support do not hold psi; supports along mesh lines are exact
     fixed = [fixed; fz(:)]; owner = [owner; zeros(2*g.nn,1)];
 end
+U0(end+1:numel(fixed)) = 0;
 free = find(~fixed); map = zeros(numel(fixed),1); map(free) = 1:numel(free);
 if isempty(free), error('All DOFs are constrained.'); end
 if md.secOn                                       % nonlinear in-plane shear (roadmap E9): secant stiffness per element, load steps
@@ -26,11 +28,11 @@ if md.secOn                                       % nonlinear in-plane shear (ro
 else
     dK = full(diag(K));
     [Kf,uv,ks] = plateStab(P,amode,fixed,dK,g,map,K(free,free));
-    [Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf);
+    [Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf); [Fm,mpc] = mpcPrescribed(F,mpc,P.cons);
     if strcmp(amode,'modal'), Res = plateModal(P,g,Kf,free); return; end   % free vibration: no static solve
-    [Uf,F,tr,nlinfo,fintNL] = plateStaticSolve(P,g,md,K,Kf,F,free,map);
+    [Uf,F,tr,nlinfo,fintNL,U0] = plateStaticSolve(P,g,md,K,Kf,F,free,map,U0,Fm);
 end
-U = zeros(numel(fixed),1); U(free) = Uf;
+U = U0; U(free) = Uf;                            % prescribed values on the fixed DOF (X96; at the peak in a transient)
 springF = plateSprings(P,U,F,uv,ks);
 if ~isempty(fintNL), Rf = fintNL - F; else, Rf = K*U - F; end   % large deflection, static or transient (X64)
 rea = plateReactions(Rf,U,numel(P.cons),fixed,owner,mpc);

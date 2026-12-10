@@ -13,15 +13,16 @@ if ~isfield(opt,'tol') || isempty(opt.tol), opt.tol = 1e-6; end
 if ~isfield(opt,'maxit') || isempty(opt.maxit), opt.maxit = 30; end
 if ~isfield(opt,'power') || isempty(opt.power), opt.power = 2; end
 [asmF,strF] = nlAssembler(mesh,opt);                                 % 4-node, quadrilateral (mesh.pre) or with nonlinear shear (opt.sec)
+[U0,fr] = nlPrescribed(opt,nd,free,@(U) asmF(U,mesh,ABD,As,act,edof));   % prescribed displacement (X96, scaled with lambda), its residual scale
 U = zeros(nd,1); Uf = zeros(numel(free),1); lam = 0; lamList = ((1:opt.steps)/opt.steps).^opt.power; k = 1;
 info = struct('lambda',0,'wmax',0,'iter',0,'steps',0,'converged',false,'maxIter',0);
 info.e6hist = {}; info.Uhist = {};                      % centroid strains and full displacement vector of every converged load step
 while lam < 1 - 1e-12
     lamN = lamList(k); Ut = Uf; ok = false;
     for it = 1:opt.maxit
-        U(free) = Ut; [fi,KT] = asmF(U,mesh,ABD,As,act,edof);
+        U = lamN*U0; U(free) = Ut; [fi,KT] = asmF(U,mesh,ABD,As,act,edof);
         R = lamN*Ff - Kc*Ut - fi(free);
-        if norm(R) <= opt.tol*max(norm(lamN*Ff),eps), ok = true; break; end
+        if norm(R) <= opt.tol*max([norm(lamN*Ff) lamN*fr eps]), ok = true; break; end
         dU = (KT(free,free) + Kc)\R;
         if any(~isfinite(dU)), break; end
         Ut = Ut + dU;
@@ -38,6 +39,6 @@ while lam < 1 - 1e-12
         lamList = [lamList(1:k-1), (lam + lamN)/2, lamList(k:end)]; lastwarn('');   % bisect: try the midpoint first; a warning of the discarded trial must not reach the singular checks (X44)
     end
 end
-U(free) = Uf; [fi,~] = asmF(U,mesh,ABD,As,act,edof); fintFull = fi;
+U = U0; U(free) = Uf; [fi,~] = asmF(U,mesh,ABD,As,act,edof); fintFull = fi;
 info.converged = true; info.maxIter = max(info.iter);
 end

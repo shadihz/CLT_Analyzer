@@ -14,4 +14,5 @@ else
     o = sprintf('Plate %g x %g mm with a circular hole (centre %g, %g; radius %g), MAPPED mesh: %d quadrilateral elements, %d DOF, minimum element angle %.1f deg, FSDT/MITC4, solve %.2f s', ...
         Res.a,Res.b,Res.hole,Res.mesh.E,Res.nd,Res.quality.minAngle,Res.tt);
 end
+if isfield(Res.mesh,'type') && strcmp(Res.mesh.type,'quad9'), o = strrep(o,'FSDT/MITC4','FSDT/MITC9'); end   % nine-node mesh (X94)
 end

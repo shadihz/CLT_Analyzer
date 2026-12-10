@@ -16,7 +16,7 @@ switch type
         if orient == 'v', f([1 4]) = true; elseif orient == 'h', f([2 5]) = true; end
     case 'Roller (in-plane normal)'
         if orient == 'v', f(1) = true; elseif orient == 'h', f(2) = true; end
-    case 'In-plane fixed (u,v)'
+    case {'In-plane fixed (u,v)','Rigid edge (prescribed u, v)'}   % the rigid edge moves u, v by the plate's rigidDisp (X96)
         f([1 2]) = true;
 end
 end

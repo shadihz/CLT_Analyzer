@@ -12,5 +12,6 @@ in.fail = struct('crit',F.crit,'f12',F.f12,'mechOn',F.mech.on,'mechCrit',F.mech.
     'vf',F.mech.vf,'le',F.mech.le,'geo',F.mech.geo,'zl',F.mech.zl,'eta',F.mech.eta,'nlShear',logical(m.nlShear));
 f = {'a','b','nx','ny','p','notched','contact','eqShear','hygro','stab','gx','gy','gr','map','quad','tri','outline','mesh','target','theory','order'};
 for k = 1:numel(f), in.plate.(f{k}) = p.(f{k}); end
+if any(p.rigidDisp), in.plate.rigidDisp = p.rigidDisp; end   % rigid edge motion (X96): only when used, older files stay as they were
 in.constraints = p.constraints; in.pointLoads = p.pointLoads; in.distLoads = p.distLoads; in.cutouts = p.cutouts; in.view = m.view;
 end

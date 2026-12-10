@@ -20,6 +20,6 @@ Res.springF = s.springF; Res.nfixed = nnz(fixed) - 5*nnz(g.orph); Res.nmpc = s.n
 if s.nlOn, Res.warn = nlStrainWarn(Res.warn,Res.e6c,isfield(g.mesh,'green')); end   % membrane strain above the small-strain range (X83)
 if s.isR, Res.psx = reshape(psi(1:2:end),nx+1,ny+1); Res.psy = reshape(psi(2:2:end),nx+1,ny+1); Res.rzt = P.rzt; Res.nd = nd + 2*g.nn; end
 if s.trOn                                          % transient: keep the saved states (full DOF vectors) for playback
-    tr = s.tr; Uh = zeros(numel(fixed),size(tr.Us,2)); Uh(s.free,:) = tr.Us; tr.Uhist = num2cell(Uh(1:nd,:),1); Res.trans = rmfield(tr,'Us');
+    tr = s.tr; Uh = zeros(numel(fixed),size(tr.Us,2)); if isfield(tr,'U0'), Uh = tr.U0*tr.f(round(tr.ts/tr.dt) + 1); tr = rmfield(tr,'U0'); end; Uh(s.free,:) = tr.Us; tr.Uhist = num2cell(Uh(1:nd,:),1); Res.trans = rmfield(tr,'Us');
 end
 end

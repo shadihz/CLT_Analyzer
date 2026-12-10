@@ -3,7 +3,8 @@ function T = plateTypes()
 % shapes, distributed-load types, edges.
 % Module: gui (private)  |  used by: plate input and text functions
 T.ctypes = {'Simply supported (hard)','Pinned / soft SS (w only)','Clamped','Fixed (all DOF)', ...
-    'Symmetry plane','Roller (in-plane normal)','In-plane fixed (u,v)','Free (no constraint)','Custom (use DOF flags)'};
+    'Symmetry plane','Roller (in-plane normal)','In-plane fixed (u,v)', ...
+    'Rigid edge (prescribed u, v)','Free (no constraint)','Custom (use DOF flags)'};
 T.cregions = {'Left edge (x=0)','Right edge (x=a)','Bottom edge (y=0)','Top edge (y=b)','Segment / point'};
 T.presets = {'All edges simply supported (SSSS)','All edges clamped (CCCC)','Cantilever: left edge fixed', ...
     'Left & right edges simply supported','Left clamped, right simply supported','Four corner point supports'};
