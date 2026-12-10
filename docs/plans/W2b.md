@@ -824,3 +824,44 @@ Built as planned (golden texts, 30 ports), with these points:
   854 of 854, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 154 of 154; runGuiTestV3 138 of 138 (run alone after the two test fixes
   above, 3279 s).
 - Next: S8b (the 21 plate-solve ports).
+
+## S8b plan (written 2026-12-10, approved by the user the same day with the three recommendations: G141 added, three groups by mesh type, the disconnected-input check as the RED step)
+Scope: port the plate-solve rows of runGuiTest that have no GV row yet. Test-only: every control these rows need exists in v3
+(v3PlTriEl, v3PlTriH, v3PlOrder, v3PlMap, v3PlQuad, v3PlTri, v3PlMesh / v3PlTarget, v3PlNL / v3PlNLimp / v3PlGreen, v3NlShear,
+v3PlContact, v3PlNs0 / v3PlNd0 / v3PlNa0, v3PlShear, v3PlField); no product code is planned. A port that finds a v3 gap follows the S8
+rule (built when small, about 30 lines; else ROADMAP).
+Correction of the S8 map: G141 (option 7 with large deflection) was listed as covered by GV41, but GV41 runs option 7 without large
+deflection. It joins S8b: 22 rows.
+Each new row asserts what the old row asserted (status line start and report phrases, drawn objects), driven through the v3 controls
+or m.plate plus the v3 buttons, as GV109-GV138; title "GVnnn (Gk) ...". No golden files are needed: the old rows check phrases, not
+whole texts.
+- portQuadChecks, four-sided plate (4): GV139 (G43) edge line load solves, report "Quadrilateral plate"; GV140 (G106) buckling under a
+  compressive edge load and natural frequencies, report "general mesh", mode drawn in the 2-D map and 3-D view; GV141 (G115) Auto error
+  target: "ADAPTIVE MESH", "Zienkiewicz-Zhu", mesh line names the start mesh; GV142 (G145) all DOF fixed on the inclined edge solves
+  with large deflection ("Solved (large deflection").
+- portTriChecks, free outline (8): GV143 (G108) convergence study, note names the triangle mesh; GV144 (G111) transient on the triangle
+  mesh (w(t), report block) and Play shows its history (24 frames); GV145 (G113) V-notch on an outline edge; GV146 (G120) V-notch on
+  the inclined outline edge 3; GV147 (G116) Auto error target ("ADAPTIVE MESH", "Zienkiewicz-Zhu", "TRIANGLE mesh"); GV148 (G123) Auto
+  scenario ("graded toward"); GV149 (G118) soft simple support with the error target; GV150 (G124) large deflection on the triangle
+  mesh.
+- portHoleChecks, exact hole / notch mesh, sandwich and option 7 (10): GV151 (G10) notched strength line ("NOTCHED STRENGTH along x")
+  and the equilibrium shear option; GV152 (G14) point load with a contact width on the sandwich ("Indentation (point load)"); GV153
+  (G42) V-notch with an edge line load on the right; GV154 (G93) nine-node hole mesh, max |w| within 5 % of the 4-node value and not
+  equal; GV155 (G117) error target adapts the mapped mesh counts, Auto scenario says "rectangular grid only"; GV156 (G119) nine-node
+  hole mesh with large deflection; GV157 (G144) large deflection with a 0.01 mm imperfection under edge compression ("initial
+  imperfection (X79)"); GV158 (G91) option 7 differs from the linear plate (max |w|), "NONLINEAR IN-PLANE SHEAR", secant-ratio field
+  drawn; GV159 (G141) option 7 with large deflection: "Newton iterations (with large deflection)" and the first-ply line; GV160 (G143)
+  option 7 on the four-sided plate, the exact hole mesh (also with large deflection) and the free outline.
+Tests first: these behaviours exist, so a row cannot fail for a missing feature. Instead, each group is first run with one input
+disconnected on purpose in the test (for example the element choice not set, the large-deflection box left off) and must fail at
+the rows that need that input; then the real rows run green. This shows the rows can see the difference. (Recommended over no
+check; a mutation run of the plate solver is too slow, hours per group.)
+Run time: the solves are heavy (adaptive meshes, nonlinear and transient runs); expected +10 to 15 min on runGuiTestV3 (55 min now).
+S8c then removes the old runGuiTest (about 15 min) and the old-GUI windows of the identity rows.
+Levers: complexity (no product change expected), dryer (the three groups share helpers: newV3, mcol, a plate-setter as in
+portPlateChecks), pkgtool, runAll(true) via runBatch (script written before the run starts). Docs: CHANGELOG, this plan's S8b outcome,
+START_NEW_CHAT next step S8c. One commit, no push.
+Estimate: half a session to a session (mostly batch runs). Papers: none needed.
+Questions for the user: (1) add G141 to S8b (recommended: it was miscounted as covered); (2) three groups by mesh type as above
+(recommended: one group re-runs in about 5 min while fixing) or one group; (3) the "disconnected input" check as the RED step
+(recommended) or no RED step for pure ports.
