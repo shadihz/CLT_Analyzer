@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 8: ROADMAP X87 large-deflection transient with inclined constraints, X88 corner split of reactions
+- X87: the large-deflection transient on the general meshes works with constraints on inclined edges (the Newmark Newton steps use the X80 edge-frame assembler: nlFree takes it from nlAssembler); plateSolveQ:nlInclined removed; GUI row GV138 (G152) now checks that the case solves
+- X88: at a corner node where two support rows hold one in-plane direction (or rotation) each, the reaction is split along the held directions (plate/private/cornerSplit); before, the global x / y components went to the rows (up to 0.7 % per edge on inclined corners); axis-parallel corners and rows holding both directions unchanged
+- Fix found by GV138: a large-deflection transient on a general mesh carried an empty load history (Res.nl = []), which stopped plateFailureLoad and so the GUI; now no Res.nl, as on the grid (failure load by the strength ratio at the peak), row EC6
+- New group EC (EC1-EC7; EC7 and the corner check in EC4 added after the mutation lever); DT5 keeps only the hygrothermal refusal
+- Proved: RED first (EC1-EC3 refused, EC4 4.7 %, EC5 0.68 %, EC6 error in resultHistory), then EC 7 of 7, DT 4 of 4; runValidation 876 of 876, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 161 of 161
+
 ## sprint 8: ROADMAP X100 rigid edge normal only, X98 rigid rail, Nemeth Table 8 (case-study flaws)
 - Nemeth 1990 (NASA TP-3007) plates without a hole: the case model was 10 in long with one loaded end fixed in u, v; the paper's analysis (Table 8) is the 9.5 in square with free Poisson expansion and no D16 / D26 (its P / end shortening / t equals E1). New group EB (EB1, EB2): the tool reproduces Table 8 within 0.6 %. The 21 Nemeth case files rebuilt (square, Poisson-free loaded ends): tests without a hole 7.7 % -> 4.9 % mean |error|; case_studies/README.md tables, two wrong measured loads fixed (B, D at d/W 0.42)
 - X100: support type 'Rigid edge (normal only)' (u on a vertical edge, v on a horizontal one, moved by plate.rigidDisp); row EA9; the Nemeth platen files use it
