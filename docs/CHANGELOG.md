@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## sprint 8: ROADMAP X91 stage A, arc-length path control of the large-deflection solve
+- P.nlin.path = 'arc': Crisfield 1981 cylindrical arc length (predictor sign by the previous increment, root closest to the current increment, step from the iteration count, predicted load increment at most 1 / steps); passes load maxima and snap-through; ends at the full load (Newton at lambda = 1 from the interpolated state), at lambda <= 0 or after P.nlin.maxSteps (default 10 x steps; Res.nl.full false). Grid and general meshes share it (plateNLSolve now dispatches to nlLoadPath / nlArcPath; load control unchanged bit for bit). Res.nl.path, .full, .limit (first maximum)
+- P.nlin.w0: initial stress-free shape (one value per node; shallow arches and panels without a buckling mode); refused together with P.nlin.imp
+- Readers: plateAtStep looks a load factor up on the first rising part, plateAtStep(Res,k,'step') takes a step; the failure-load crossing interpolates linearly where the load falls; reactions of a path that ends below the full load use the load of its last step
+- Refused: arc length with a prescribed displacement (plateSolve:arcPrescribed) and with the transient analysis (plateSolve:arcTransient)
+- Proved: group ED (ED1-ED10, RED first: options unknown): shallow sinusoidal arch through both limit points within 0.55 % of the exact sine-series path (closed form within 0.07 % of Fung and Kaplan 1952), nine-node mesh as well; Hu 1995 Fig. 4 with finite strain passes its maximum at 0.8736 and matches load control before it within 0.12 %; the 312 rows of the large-deflection groups unchanged against main (BH8 differs only by the local sources folder)
+
 ## sprint 8: ROADMAP X100 rigid edge normal only, X98 rigid rail, Nemeth Table 8 (case-study flaws)
 - Nemeth 1990 (NASA TP-3007) plates without a hole: the case model was 10 in long with one loaded end fixed in u, v; the paper's analysis (Table 8) is the 9.5 in square with free Poisson expansion and no D16 / D26 (its P / end shortening / t equals E1). New group EB (EB1, EB2): the tool reproduces Table 8 within 0.6 %. The 21 Nemeth case files rebuilt (square, Poisson-free loaded ends): tests without a hole 7.7 % -> 4.9 % mean |error|; case_studies/README.md tables, two wrong measured loads fixed (B, D at d/W 0.42)
 - X100: support type 'Rigid edge (normal only)' (u on a vertical edge, v on a horizontal one, moved by plate.rigidDisp); row EA9; the Nemeth platen files use it

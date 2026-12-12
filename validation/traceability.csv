@@ -804,3 +804,13 @@ EA12,internal consistency,0,rigid rail refusals off the grid lines and on the ge
 EA13,internal consistency,0,GUI rigid rail pin from railArm, point-symmetric motion, save and open (X98)
 EB1,published analytic,0,Nemeth 1990 NASA TP-3007 Table 8 square plates without a cutout
 EB2,published analytic,0,Nemeth 1990 NASA TP-3007 Table 8 aluminium plate (E 10.0e6 psi)
+ED1,published analytic,0,shallow sinusoidal arch sine series against Fung and Kaplan 1952 NACA TN 2840 one-term snap (X91)
+ED2,closed form,0,arch on the grid with arc length against the exact sine-series path (X91)
+ED3,closed form,0,arch on a nine-node mesh with arc length against the exact sine-series path (X91)
+ED4,internal consistency,1,load control jumps the snap (restated after the first run: expected to stop)
+ED5,internal consistency,0,arc length equals load control on a stiffening strip (X91)
+ED6,internal consistency,0,path load bit for bit (X91)
+ED7,internal consistency,0,arc-length and w0 refusals (X91)
+ED8,internal consistency,0,plateAtStep on a path that turns back (X91)
+ED9,internal consistency,0,failure crossing on a falling part of the path (X91)
+ED10,internal consistency,0,Hu 1995 Fig. 4 finite strain passes the load maximum; matches load control before it (X91)

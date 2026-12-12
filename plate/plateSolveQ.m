@@ -25,7 +25,8 @@ free = find(~fixed);
 [K,Kp,sec] = quadSecant(PQ,K,Kp,Fp,free,edof,T,useT);   % nonlinear in-plane shear without large deflection (X44): the secant stiffness
 [Kf,ks,inpl] = quadStab(PQ,K,Kp(free,free),free,nn);
 [Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T,U0);
-U = T*Up; if ~isempty(tr), F = F*tr.ftp; Res.trans = rmfield(tr,'ftp'); end   % transient: the load at the peak (reactions), saved states (playback)
+U = T*Up; if ~isempty(tr), F = F*tr.ftp; Res.trans = rmfield(tr,'ftp'); end
+if ~isempty(nlinfo), F = F*nlinfo.lambda(end); end   % the load of the last step (an arc-length path may end below the full load, X91)   % transient: the load at the peak (reactions), saved states (playback)
 if any(~isfinite(U)) || max(abs(U)) > 1e9 || contains(lower(lastwarn),'singular'), error('plateSolveQ:singular','The model is singular or unstable (rigid-body motion): check the supports.'); end
 quadSprings(F,T,Up,free,inpl,ks,nd);
 if ~isempty(fintNL), Rf = fintNL - F; else, Rf = K*U - F; end   % large deflection, static or transient (fint at the peak, X64)

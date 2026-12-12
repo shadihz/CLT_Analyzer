@@ -15,6 +15,7 @@ if md.trOn
 elseif md.nlOn
     o = P.nlin; o.U0 = U0; if md.nlSec, o.sec = secantLaw(P.sec); end   % nonlinear shear (X43)
     [Uf,nlinfo,fintNL] = plateNLSolve(Kf - K(free,free),Ff,free,g.nd,g.mesh,P.ABD,P.As,g.aE(:) > 0,g.edof,o);
+    F = F*nlinfo.lambda(end);                     % the load of the last step (an arc-length path may end below the full load, X91; 1 otherwise)
 else
     Uf = Kf\Ff;                                   % linear solution (unchanged path)
 end

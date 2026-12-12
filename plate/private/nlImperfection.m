@@ -6,6 +6,7 @@ function mesh = nlImperfection(P,mesh,edof,modeFn)
 % and for modal / buckling analyses (impWanted). Refused without a buckling mode (no in-plane compression). Also marks finite membrane
 % strain (P.nlin.green true, roadmap X86) as mesh.green, which the large-deflection assemblers read (every analysis).
 if isfield(P,'nlin') && isfield(P.nlin,'green') && isequal(P.nlin.green,true), mesh.green = true; end
+mesh = nlShapeW0(P,mesh,edof); if isfield(mesh,'w0'), return; end   % a given initial shape instead (X91)
 if ~impWanted(P), return; end
 Pb = rmfield(P,intersect(fieldnames(P),{'nlin','sec'})); Pb.analysis = 'buckle'; Pb.nmodes = 1;
 try, w = modeFn(Pb); w = w(:); w(isnan(w)) = 0; [~,i] = max(abs(w)); assert(~isempty(i),'no buckling mode'); catch ME
