@@ -1,22 +1,17 @@
 function f = typeFlags(type,orient)
 % Module: plate (public)  |  used by: <GUI>
-% DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point
-f = false(1,5);
-switch type
-    case 'Simply supported (hard)'
-        f(3) = true;
-        if orient == 'h', f(4) = true; elseif orient == 'v', f(5) = true; end
-    case 'Pinned / soft SS (w only)'
-        f(3) = true;
-    case 'Clamped'
-        f(3:5) = true;
-    case 'Fixed (all DOF)'
-        f(:) = true;
-    case 'Symmetry plane'
-        if orient == 'v', f([1 4]) = true; elseif orient == 'h', f([2 5]) = true; end
-    case 'Roller (in-plane normal)'
-        if orient == 'v', f(1) = true; elseif orient == 'h', f(2) = true; end
-    case {'In-plane fixed (u,v)','Rigid edge (prescribed u, v)'}   % the rigid edge moves u, v by the plate's rigidDisp (X96)
-        f([1 2]) = true;
-end
+% DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point (any other value: as a point);
+% an unknown type (Free, Custom) holds nothing. Table: type, flags on an 'h' edge, on a 'v' edge, at a point.
+T = {'Simply supported (hard)',   [0 0 1 1 0],[0 0 1 0 1],[0 0 1 0 0];
+     'Pinned / soft SS (w only)', [0 0 1 0 0],[0 0 1 0 0],[0 0 1 0 0];
+     'Clamped',                   [0 0 1 1 1],[0 0 1 1 1],[0 0 1 1 1];
+     'Fixed (all DOF)',           [1 1 1 1 1],[1 1 1 1 1],[1 1 1 1 1];
+     'Symmetry plane',            [0 1 0 0 1],[1 0 0 1 0],[0 0 0 0 0];
+     'Roller (in-plane normal)',  [0 1 0 0 0],[1 0 0 0 0],[0 0 0 0 0];
+     'In-plane fixed (u,v)',      [1 1 0 0 0],[1 1 0 0 0],[1 1 0 0 0];
+     'Rigid edge (prescribed u, v)',[1 1 0 0 0],[1 1 0 0 0],[1 1 0 0 0];   % moved by the plate's rigidDisp (X96)
+     'Rigid edge (normal only)',  [0 1 0 0 0],[1 0 0 0 0],[0 0 0 0 0];     % a platen that lets the edge slide (X100)
+     'Rigid rail (free rotation)',[1 1 0 0 0],[1 1 0 0 0],[1 1 0 0 0]};    % u, v of the rail's pin; the rail rotates (X98)
+j = 3 - isequal(orient,'h')*2 - isequal(orient,'v'); k = strcmp(T(:,1),type);
+f = false(1,5); if any(k), f = logical(T{k,j + 1}); end
 end

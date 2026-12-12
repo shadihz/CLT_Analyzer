@@ -344,6 +344,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `ptSandwich` | private | `o = ptSandwich(c,Rec)` | PTSANDWICH  sandwich failure modes of the plate (elastic estimates, worst element; old GUI ptSandwich). |
 | `ptSecant` | private | `o = ptSecant(Res)` | PTSECANT  nonlinear in-plane shear (option 7): load steps, passes, smallest secant ratio and where (old GUI ptSecant). |
 | `ptWorst` | private | `[o,id] = ptWorst(c,Res,Rec,ie)` | PTWORST  strain report, worst elements of the shown field, failed count, mechanism, delamination and energy release rate (old GUI |
+| `railPin` | private | `[pin,mv] = railPin(p,xy)` | RAILPIN  pin of a rigid rail row (segment xy) and its prescribed motion in the plate frame (roadmap X98): pin = edge middle + |
 | `refreshLaminate` | private | `refreshLaminate(fig)` | REFRESHLAMINATE  analyse the model on the figure and redraw step 1 and Results > Laminate ("updates as you type"). |
 | `resultsPages` | private | `resultsPages(fig,pg)` | RESULTSPAGES  the controls of the six Results > Laminate pages pg (tables, axes, view choices; all found by Tag). |
 | `resultsShow` | private | `resultsShow(fig)` | RESULTSSHOW  show the Results > Laminate page chosen in the page list; the free-edge page computes on opening. |
@@ -500,8 +501,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `aqSupports` | private | `L = aqSupports(L,P,clampSeg)` | singular-location lines of the point supports that hold w, then of the clamped / fixed edges |
 | `consAttract` | private | `[ax,ay,why] = consAttract(c)` | grading attractors of one constraint: a point support that holds w, or a fixed or clamped straight edge (edgeAttract) |
 | `consFeatures` | private | `seg = consFeatures(P)` | grading features of the loads and constraints as segments [x1 y1 x2 y2] (a point as a zero-length one): point loads with a non-zero |
+| `consFixOwn` | private | `[fixed,owner] = consFixOwn(consFn,cs)` | plateConstraints gives [fixed, owner], quadConstraints [owner, fixed]: the logical one is fixed |
 | `consNode` | private | `[fixed,owner] = consNode(n,c,cs,pt,L,g,fixed,owner)` | fix the flagged DOF of mesh node n for constraint c (the first constraint to fix a DOF owns its reaction) |
 | `consOff` | private | `[mpc,w_] = consOff(c,cs,pt,L,g,mpc)` | a constraint point between nodes: one multi-point constraint per flagged DOF (shape-function weights of the active element); |
+| `consOwnVal` | private | `U0 = consOwnVal(cons,fixed,owner)` | value of the owning row per fixed DOF (0 where the row has no disp) |
 | `consParams` | private | `t = consParams(p1,p2,L,g)` | parameters t in [0 1] of the points that represent the segment p1 -> p2: half-element spacing plus every mesh node on it |
 | `consPoint` | private | `[fixed,owner,mpc,w_] = consPoint(c,cs,pt,L,g,fixed,owner,mpc)` | one point pt of constraint c: on a mesh node it fixes the flagged DOF, between nodes it adds multi-point constraints; |
 | `convBaseLines` | private | `[xs0,ys0] = convBaseLines(P)` | node lines of the base mesh: the given (graded) ones or uniform |
@@ -555,19 +558,21 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `meshGrade` | private | `xs = meshGrade(att,L,n,ratio)` | n + 1 node lines on 0..L graded toward the attractor intervals att (size grows linearly with the distance, ratio x the smallest a |
 | `meshOrder` | private | `m = meshOrder(m,P)` | element order of a quadrilateral mesh: P.order = 9 gives the 9-node MITC9 mesh (plateQuad9, roadmap B5); 4 or absent keeps 4 nodes |
 | `modalKeep` | private | `keep = modalKeep(fq)` | indices of the elastic modes among the computed frequencies fq: above 0.01 Hz and above 1e-4 of the largest computed one, so a |
+| `mpcPrescribed` | private | `[F,mpc] = mpcPrescribed(F,mpc,cons)` | prescribed value (roadmap X96) of each acting multi-point constraint (a support point between nodes): the penalty al (w'u - val) |
 | `nearDist` | private | `d = nearDist(A,B)` | distance of every point of A (n x 2) to the nearest point of B (k x 2): a distance matrix when small, else the Delaunay |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
 | `nlAssembler` | private | `[asmF,strF] = nlAssembler(mesh,opt)` | internal force / tangent and centroid strain functions of the large-deflection solve: 4-node rectangles (plateNLAssemble), the |
 | `nlFrame` | private | `[asmF,strF] = nlFrame(a0,s0,T,TE)` | large deflection with constraints in edge frames (roadmap X80): plateNLSolve iterates on the frame DOF; the assembler a0 is wrapped |
-| `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
+| `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc,U0t)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
 | `nlImperfection` | private | `mesh = nlImperfection(P,mesh,edof,modeFn)` | initial geometric imperfection of a large-deflection solve (roadmap X79): P.nlin.imp = max |w0| [mm] of the lowest linear buckling |
 | `nlPrepQ` | private | `m = nlPrepQ(PQ,m)` | large deflection on a general mesh (static and transient): refusals (hygrothermal loads, nonlinear in-plane shear on MITC3+ triangles; |
+| `nlPrescribed` | private | `[U0,fr] = nlPrescribed(opt,nd,free,fint)` | prescribed displacement opt.U0 of the large-deflection solve (roadmap X96; zeros without it) and its residual scale fr = |fint(U0)| |
 | `nlSecant` | private | `sec = nlSecant(P,nl)` | Res.secant of a large-deflection result with nonlinear in-plane shear (roadmap X43): the ply secant ratios of every stored Newton |
 | `nlShearTangent` | private | `Kc = nlShearTangent(d,d0,gp,c0,T,dr,gl)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43; any element since X44): the element force |
 | `nlStrainWarn` | private | `warn = nlStrainWarn(warn,e6c,green)` | range check of a large-deflection result (roadmap X83): the von Karman model keeps the in-plane strains linear, so it adds a warning |
 | `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
-| `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |
+| `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt,ft)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |
 | `notchIntoOutline` | private | `out = notchIntoOutline(out,c)` | the outline with a V-notch cut into it (roadmap X59): plateNotchOutline on the bounding box [0 a] x [0 b] of the outline (cutout row |
 | `onSide` | private | `S = onSide(C,c)` | S(r, j) true when the edge constraint c(r) lies on side j of the four-sided plate with corners C (side j runs from C(j) to C(j+1)) |
 | `orientOf` | public | `o = orientOf(xy)` |  |
@@ -634,7 +639,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateQuadShape` | private | `[N,Nxi,Net] = plateQuadShape(xi,et)` | bilinear shape functions of the 4-node quadrilateral and their derivatives with respect to the natural coordinates (1 x 4 each); |
 | `plateQuadStrain` | private | `e6 = plateQuadStrain(Ue,m)` | generalised strains [eps0 kappa] at the element centres (natural point 0,0) of a quadrilateral mesh; Ue = element DOF vectors (E x 20), |
 | `plateQuery` | public | `q = plateQuery(Res,Rec,x,y)` | PLATEQUERY  everything at a point of a plate result (roadmap C5): the nearest node and the element that holds the point. |
-| `plateReactions` | private | `rea = plateReactions(Rf,U,nc,fixed,owner,mpc)` | reactions per constraint [Rx Ry Rz Mbx Mby]: residual Rf at the fixed DOF it owns plus its multi-point penalty forces |
+| `plateReactions` | private | `rea = plateReactions(Rf,U,nc,fixed,owner,mpc)` | reactions per constraint [Rx Ry Rz Mbx Mby]: residual Rf at the fixed DOF it owns plus its multi-point penalty forces; a rigid |
 | `plateRecover` | public | `Rec = plateRecover(Res,R,L,F,NM)` | Element-centroid resultants, ply stresses, interlaminar stresses and failure indices. |
 | `plateRimStress` | public | `[Nt,xr,yr] = plateRimStress(Res,Rec)` | PLATERIMSTRESS  tangential membrane resultant along the hole or notch edge of a mapped mesh (roadmap A3). |
 | `plateSPR` | public | `N = plateSPR(m,V)` | PLATESPR  nodal values from element-centre values by superconvergent patch recovery on a general mesh (roadmap X52). |
@@ -652,7 +657,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateSprings` | private | `springF = plateSprings(P,U,F,uv,ks)` | in-plane loads must be carried by constraints, not by the weak stabilisation springs (uv spring DOF, ks spring stiffness): |
 | `plateStab` | private | `[Kf,uv,ks] = plateStab(P,amode,fixed,dK,g,map,Kf)` | weak in-plane stabilisation springs (P.stab, not for free vibration): stiffness ks = 1e-9 x mean u diagonal of the used nodes |
 | `plateStaticResult` | private | `Res = plateStaticResult(P,g,s)` | result of a static (or transient) solve; s holds U, F, rea, fixed, free, nmpc, warn, springF, isR, nlOn, nlSec, trOn, nlinfo, tr. |
-| `plateStaticSolve` | private | `[Uf,F,tr,nlinfo,fintNL] = plateStaticSolve(P,g,md,K,Kf,F,free,map)` | solution on the free DOF: transient (F scaled to the load at the peak, for the reactions), large deflection, or linear; |
+| `plateStaticSolve` | private | `[Uf,F,tr,nlinfo,fintNL,Ufix] = plateStaticSolve(P,g,md,K,Kf,F,free,map,U0,Fm)` | solution on the free DOF: transient (F scaled to the load at the peak, for the reactions), large deflection, or linear; |
 | `plateStiffness` | private | `K = plateStiffness(P,g,isR)` | global stiffness (FSDT, or RZT with psix, psiy per node after the 5*nn DOF); removed elements carry none |
 | `plateStiffnessE` | private | `K = plateStiffnessE(P,g,ABDe)` | global stiffness with one ABD per element (E x 36); elements of one size and (within 1e-12) one ABD share their element matrix, |
 | `plateStrainReport` | public | `lines = plateStrainReport(Rec,R,L)` | PLATESTRAINREPORT  largest ply strains of a plate result against the material strain limits (text lines for the report). |
@@ -665,6 +670,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
 | `plyTShear` | private | `[s5,e5] = plyTShear(s12,e12,gs,Me,mr,c,s)` | ply stresses / strains in ply axes with the transverse shear of the first-order theory appended (roadmap X77, Reddy and Reddy 1992 |
 | `pointForces` | private | `F = pointForces(F,pts,g)` | point loads [x y Fx Fy Fz Mbx Mby] through the shape functions of the active element that holds the point |
+| `prescribedU` | private | `[U0,warn] = prescribedU(cons,fixed,owner,consFn,secOn)` | prescribed displacement (roadmap X96) on the fixed DOF: the value disp(component) of the owning row (the owner rule decides at a |
 | `pressureLoads` | private | `F = pressureLoads(F,press,g)` | pressure rows [p x1 y1 x2 y2]: the whole plate exactly (lumped quarters), a patch by 2 x 2 Gauss points inside it |
 | `probePoints` | private | `[out,x,y] = probePoints(p1,p2,n)` | n equally spaced points on the line p1 -> p2 (one point p1 when n = 1): out.s distance along the line, out.x, out.y, out.v = NaN, |
 | `probeTri` | private | `out = probeTri(out,m,v,kind,x,y,tol)` | probe on a triangle mesh: the element that contains each point (barycentric coordinates >= 0), linear interpolation of a nodal |
@@ -701,11 +707,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadSecantPass` | private | `st = quadSecantPass(c,ABDe,Fs)` | one linear pass of nonlinear in-plane shear on a general mesh (roadmap X44): stiffness of the element ABD (plateQuadAssemble, |
 | `quadShear` | private | `g = quadShear(m,Ue,PQ)` | assumed (MITC) transverse shear strains [w,x + bx, w,y + by] at the element centres of a general mesh (E x 2); Ue = element DOF |
 | `quadSideAttract` | private | `[as,at,why] = quadSideAttract(C,c)` | attractors in (s, t) of the fixed or clamped edge constraints c that lie on a side of the four-sided plate with corners C: side 1 |
-| `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T)` | solution in the edge frames Up: linear, transient (PQ.analysis = 'transient', PQ.trans as plateSolve; tr = plateNewmark history, Up at |
+| `quadSolve` | private | `[Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T,U0)` | solution in the edge frames Up: linear, transient (PQ.analysis = 'transient', PQ.trans as plateSolve; tr = plateNewmark history, Up at |
 | `quadSprings` | private | `springF = quadSprings(F,T,Up,free,inpl,ks,nd)` | in-plane loads must be carried by constraints, not by the weak springs: springF = their global force; an error when they carry |
 | `quadStab` | private | `[Kf,ks,inpl] = quadStab(PQ,K,Kf,free,nn)` | weak in-plane springs (PQ.stab, default on) on the free u, v DOF inpl (positions in free), stiffness ks = 1e-9 x mean u diagonal |
 | `quadSurfaceLoads` | private | `[sl,NMv] = quadSurfaceLoads(PQ)` | surface loads as rows [qx qy qz x1 y1 x2 y2] (pressure and in-plane patches) and the hygrothermal resultants NMv (6 x 1) |
-| `quadTransient` | private | `[Uf,tr] = quadTransient(PQ,m,Kf,Fp,free,T,varargin)` | linear transient response on a general mesh (roadmap X59), as plateTransient on the grid: Newmark on the free DOF (edge frames), |
+| `quadTransient` | private | `[Uf,tr] = quadTransient(PQ,m,Kf,Fp,free,T,U0p,varargin)` | linear transient response on a general mesh (roadmap X59), as plateTransient on the grid: Newmark on the free DOF (edge frames), |
+| `railMpc` | private | `mpc = railMpc(c,cs,g,mpc)` | rigid rail (roadmap X98): the grid nodes on segment cs move as one rigid line, u(p) = u1 + theta k x (p - p1): along the line t.u |
 | `rayleighC` | private | `[C,ray,z] = rayleighC(o,w,M,K)` | Rayleigh damping C = ray(1) M + ray(2) K with ratio z = o.zeta matched at the first two frequencies w (stiffness-proportional with one) |
 | `recoverMech` | private | `Rec = recoverMech(Rec,F,MG,rowmax,n)` | governing mechanism of the mechanism-based criterion (crit 6); delamination (mechanism 6) governs where its index is larger |
 | `recoverMesh` | private | `[quad,mesh,E,nx,ny,Gqx,Gqy] = recoverMesh(Res)` | mesh of a plate result: quadrilateral (plateSolveQ, with centroid gradient operators Gqx, Gqy) or structured grid (nx x ny) |

@@ -2,7 +2,7 @@ function [owner,fixed,st,warnC] = quadConstraints(PQ,m,nd,tol)
 % Module: plate (private)  |  used by: plateSolveQ
 % constraints on a quadrilateral mesh: w fixed directly, the pairs (u,v) and (bx,by) in the frame of their edge (st.frame angle per
 % node and pair, st.has); conflicting frames lock both global components. owner = constraint index per fixed DOF
-nn = m.nn; owner = zeros(nd,1); fixed = false(nd,1); warnC = {};
+quadRailRefuse(PQ.cons); nn = m.nn; owner = zeros(nd,1); fixed = false(nd,1); warnC = {};
 edgesM = sort([m.quads(:,[1 2]); m.quads(:,[2 3]); m.quads(:,[3 4]); m.quads(:,[4 1])],2); if isfield(m,'edges'), edgesM = m.edges; end   % 9-node: sub-edges through the mid-side nodes
 st = struct('frame',zeros(nn,2),'has',false(nn,2),'req',false(nn,2,2),'conf',false(nn,2),'ownP',zeros(nn,2,2),'cConf',zeros(nn,2));   % pair 1 = u,v ; pair 2 = bx,by
 for c = 1:numel(PQ.cons)

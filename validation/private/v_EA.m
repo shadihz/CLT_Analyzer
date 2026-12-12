@@ -45,6 +45,83 @@ m.plate.cutouts = {true,'V-notch on outline edge 2',300,100,60,1}; msg = '';
 try, modelPlateInput(m); catch err, msg = err.message; end
 rows(end+1,:) = rec('EA8 a V-notch on outline edge k with the free outline off is refused naming the cause (free outline, or an edge notch)',1, ...
     double(contains(msg,'free outline') && contains(msg,'edge notch')),0,sprintf('roadmap X95: %s',msg));
+% EA9 X100: 'Rigid edge (normal only)' holds the normal motion only (u on a vertical edge, v on a horizontal one) and moves it by
+% plate.rigidDisp; a platen stretch then lets the plate contract freely: edge reaction A* d b / a (EA1 closed form) via the GUI model
+rows(end+1,:) = rec('EA9 GUI rigid edge, normal only: flags u (vertical edge) / v (horizontal edge), prescribed rigidDisp; platen stretch with free lateral contraction against A* d b / a (relative error)',0, ...
+    eaNormalOnly(),1e-8,'roadmap X100');
+% EA10-EA13 X98: rigid rail = a support segment whose nodes move as one rigid line (tangential motion uniform, normal motion linear:
+% the rail rotates freely) and whose reference point rail = [xm ym] (the fixture's load pin) holds u, v (flags 1, 2) at disp(1:2)
+[kin,ref,eq] = eaRailKin();
+rows(end+1,:) = rec('EA10 rigid rail (grid): rail nodes move as a rigid line, the reference point moves by its prescribed value, the reactions balance (max relative residual)',0, ...
+    max([kin ref eq]),1e-6,sprintf('roadmap X98: rigid %.1e, reference %.1e, balance %.1e',kin,ref,eq));
+eb = [eaRailBeam(0) eaRailBeam(100)];
+rows(end+1,:) = rec('EA11 in-plane cantilever 200 x 20 mm, tip rail free to rotate, pin at the tip (e = 0) or on a rigid arm e = 100 mm: tip force against Timoshenko beam theory (max |relative error|)',0, ...
+    max(abs(eb)),0.02,sprintf('roadmap X98: %s',mat2str(eb,2)));
+rows(end+1,:) = rec('EA12 a rail off the grid lines (plateSolve:railSegment) and a rail on the general mesh (plateSolveQ:rail) are refused with a message',2, ...
+    eaRailRefuse(),0,'roadmap X98');
+rows(end+1,:) = rec('EA13 GUI rigid rail rows: reference point from plate.railArm [e h] (outward normal, counter-clockwise tangent), point-symmetric motion from plate.rigidDisp, railArm kept by save and open',1, ...
+    eaRailGui(),0,'roadmap X98');
+end
+
+function P = eaBeam(e,dy)
+% in-plane cantilever a x b (isotropic, E 70 GPa, nu 0.3, t 1 mm): left edge fixed, right edge a rigid rail with its pin at
+% (a + e, b/2 + dy) holding u = 0, v = 0.1 mm; w and rotations held on the rail nodes
+a = 200; b = 20; E = 70e3; nu = 0.3; Q = E/(1 - nu^2)*[1 nu 0; nu 1 0; 0 0 (1 - nu)/2]; ABD = [Q zeros(3); zeros(3) Q/12]; As = 5/6*E/2/(1 + nu)*eye(2);
+P = struct('a',a,'b',b,'nx',100,'ny',10,'xs',[],'ys',[],'ABD',ABD,'As',As,'press',zeros(0,5),'pts',zeros(0,7),'NM',zeros(6,1), ...
+    'lines',zeros(0,6),'ipatch',zeros(0,6),'stab',false,'analysis','static','nmodes',2,'I',[0 0 0]);
+P.cons = struct('x1',{0,a},'y1',{0,0},'x2',{0,a},'y2',{b,b},'dof',{true(1,5),true(1,5)},'row',{1,2},'disp',{[],[0 0.1 0 0 0]}, ...
+    'rail',{[],[a + e, b/2 + dy]});
+end
+
+function [kin,ref,eq] = eaRailKin()
+% EA10: residual of a rigid-line fit of the rail nodes, of the pin motion, and of the vertical force balance
+P = eaBeam(50,5); R = plateSolve(P); k = abs(R.X(:) - P.a) < 1e-9; y = R.Y(k); u = R.u(k); v = R.v(k); s = max(abs([u; v]));
+c = [ones(nnz(k),1) y]\u; kin = max([abs([ones(nnz(k),1) y]*c - u); abs(v - mean(v))])/s;   % u linear in y, v uniform
+th = -c(2); um = c(1) + c(2)*P.cons(2).rail(2); vm = mean(v) + th*(P.cons(2).rail(1) - P.a);  % rigid motion at the pin
+ref = max(abs([um vm] - P.cons(2).disp(1:2)))/0.1; eq = abs(sum(R.react(:,2)))/abs(R.react(2,2));
+end
+
+function e = eaRailBeam(arm)
+% EA11: relative error of the tip pin force against the Timoshenko cantilever with a rigid arm: v = F (a^3/3 + e a^2 + e^2 a)/EI + F a/(kGA)
+P = eaBeam(arm,0); R = plateSolve(P); a = P.a; b = P.b; E = 70e3; G = E/2.6; I = b^3/12;
+F = 0.1/((a^3/3 + arm*a^2 + arm^2*a)/(E*I) + a/(5/6*G*b));
+e = abs(R.react(2,2))/F - 1;
+end
+
+function n = eaRailRefuse()
+% EA12: number of the two refusals that come with the expected identifier
+P = eaBeam(0,0); P.cons(2).x2 = P.a - 5; ids = {'',''};
+try, plateSolve(P); catch err, ids{1} = err.identifier; end
+P = eaBeam(0,0); P.nx = 20; P.ny = 4;
+try, eaRun(P,2); catch err, ids{2} = err.identifier; end
+n = strcmp(ids{1},'plateSolve:railSegment') + strcmp(ids{2},'plateSolveQ:rail');
+end
+
+function ok = eaRailGui()
+% EA13: right and left edge rail rows of a GUI model -> reference points and motions; railArm survives modelExportOld / modelImportOld
+T = 'Rigid rail (free rotation)'; m = modelNew(); [m.res.R,m.res.L,m.res.M,m.res.H,m.res.F] = modelLaminate(m);
+a = m.plate.a; b = m.plate.b; m.plate.railArm = [-10 30]; m.plate.rigidDisp = [0.1 0.2];
+m.plate.constraints(1,2) = {T}; m.plate.constraints(1,8:12) = num2cell(logical(typeFlags(T,'v')));
+m.plate.constraints(2,2) = {T}; m.plate.constraints(2,8:12) = num2cell(logical(typeFlags(T,'v')));
+P = modelPlateInput(m); cR = P.cons([P.cons.row] == 2); cL = P.cons([P.cons.row] == 1);
+ok = isequal(cR.rail,[a - 10, b/2 + 30]) && isequal(cL.rail,[10, b/2 - 30]) && isequal(cR.disp,[0.1 0.2 0 0 0]) && ...
+    isequal(cL.disp,[-0.1 -0.2 0 0 0]) && isequal(cR.dof,logical([1 1 0 0 0])) && isempty(P.cons([P.cons.row] == 3).rail);
+m2 = modelImportOld(modelNew(),modelExportOld(m)); ok = ok && isequal(m2.plate.railArm,[-10 30]);
+end
+
+function e = eaNormalOnly()
+% EA9: Inf when a flag or the prescribed displacement is wrong, else the relative error of the platen reaction
+T = 'Rigid edge (normal only)'; d = 0.05; m = modelNew(); [m.res.R,m.res.L,m.res.M,m.res.H,m.res.F] = modelLaminate(m);
+a = m.plate.a; b = m.plate.b; m.plate.rigidDisp = [d 0.3]; m.plate.p = 0; m.plate.stab = false;
+C = @(ty,rg,xy) [{true,ty,rg} num2cell(xy) num2cell(logical(typeFlags(ty,char('h' + 14*(xy(1) == xy(3))))))];   % 'v' on a vertical edge
+m.plate.constraints = [C('Clamped','Left edge (x=0)',[0 0 0 b]); C('Roller (in-plane normal)','Left edge (x=0)',[0 0 0 b]); ...
+    C('Clamped','Right edge (x=a)',[a 0 a b]); C(T,'Right edge (x=a)',[a 0 a b]); C('Clamped','Bottom edge (y=0)',[0 0 a 0]); ...
+    C('Clamped','Top edge (y=b)',[0 b a b]); C('Custom (use DOF flags)','Segment / point',[0 0 0 0])];
+m.plate.constraints(end,8:12) = {false true false false false};
+P = modelPlateInput(m); c4 = P.cons([P.cons.row] == 4); fh = typeFlags(T,'h');
+if ~isscalar(c4) || ~isequal(c4.dof,logical([1 0 0 0 0])) || ~isequal(c4.disp,[d 0.3 0 0 0]) || ~isequal(fh,logical([0 1 0 0 0])), e = Inf; return; end
+s = modelPlateSolve(m,'static'); A = m.res.R.ABD(1:3,1:3);
+e = abs(s.Res.react(4,1)/((A(1,1) - A(1,2)^2/A(2,2))*d/a*b) - 1);
 end
 
 

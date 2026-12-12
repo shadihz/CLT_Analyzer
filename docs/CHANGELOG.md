@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 8: ROADMAP X100 rigid edge normal only, X98 rigid rail, Nemeth Table 8 (case-study flaws)
+- Nemeth 1990 (NASA TP-3007) plates without a hole: the case model was 10 in long with one loaded end fixed in u, v; the paper's analysis (Table 8) is the 9.5 in square with free Poisson expansion and no D16 / D26 (its P / end shortening / t equals E1). New group EB (EB1, EB2): the tool reproduces Table 8 within 0.6 %. The 21 Nemeth case files rebuilt (square, Poisson-free loaded ends): tests without a hole 7.7 % -> 4.9 % mean |error|; case_studies/README.md tables, two wrong measured loads fixed (B, D at d/W 0.42)
+- X100: support type 'Rigid edge (normal only)' (u on a vertical edge, v on a horizontal one, moved by plate.rigidDisp); row EA9; the Nemeth platen files use it
+- X98: support type 'Rigid rail (free rotation)': the grid nodes of the segment move as one rigid line (penalty multi-point constraints with signed weights, plate/private/railMpc), its pin (plate.railArm [e h] from the edge middle) holds u, v; pin force from the nodal residuals; rails on opposite edges move point-symmetrically; refused on the general meshes (plateSolveQ:rail) and off the grid lines (plateSolve:railSegment). Rows EA10-EA13 (Timoshenko cantilever with a rail and an arm within 0.7 %). The Adams gauge modulus does not change with rotating rails (1.20 x G12 for [0]16): X98 stays open, sizes of every candidate in ROADMAP X98; left parts in X101
+- Proved: EB1-EB2, EA9-EA13 (RED first: EA9 and EA13 unknown support type, EA10 rail ignored; EB red with the first case geometry, up to 17 % low)
+
 ## sprint 8: ROADMAP X96 rigid edge (prescribed edge displacement), X95, X94
 - Plate supports may prescribe the displacement of the DOF they fix (cons.disp = [u v w bx by]): grid (plateSolve) and general mesh (plateSolveQ / plateEigQ), linear static, buckling (lambda scales the displacement; buckling load = lambda x support reaction), large deflection (scaled with the load steps) and transient (follows the load history); points between grid nodes through the multi-point penalties. New plate/private prescribedU, consFixOwn, consOwnVal, mpcPrescribed, nlPrescribed
 - GUI: support type 'Rigid edge (prescribed u, v)' (u, v held) and Supports tab fields u0, v0 (plate.rigidDisp, saved in the model file only when nonzero)

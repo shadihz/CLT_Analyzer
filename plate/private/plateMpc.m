@@ -5,7 +5,7 @@ function [Kf,mpc] = plateMpc(mpc,fixed,dK,map,Kf)
 nf = size(Kf,1); I = []; J = []; V = []; act = zeros(0,1); mAl = zeros(1,numel(mpc.dofs));
 for m = 1:numel(mpc.dofs)
     dm0 = mpc.dofs{m}(:); w0 = mpc.w{m}(:);
-    keep = ~fixed(dm0) & w0 > 1e-12;
+    keep = ~fixed(dm0) & abs(w0) > 1e-12;   % signed weights: rigid rail rows (X98)
     dm = dm0(keep); wm = w0(keep);
     if isempty(dm), continue; end
     al = 1e8*mean(dK(dm)); ii = map(dm);

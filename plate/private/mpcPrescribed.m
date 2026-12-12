@@ -6,7 +6,7 @@ mpc.val = zeros(1,numel(mpc.dofs));
 if ~isfield(cons,'disp'), return; end
 for m = mpc.act(:)'
     v = cons(mpc.own(m)).disp;
-    if isempty(v), continue; end
+    if isempty(v) || mpc.d(m) == 0, continue; end   % d = 0: internal rigid-rail row (X98), no value
     mpc.val(m) = v(mpc.d(m)); F(mpc.dofs{m}) = F(mpc.dofs{m}) + mpc.al(m)*mpc.val(m)*mpc.w{m};
 end
 end

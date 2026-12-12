@@ -797,3 +797,10 @@ EA5,internal consistency,0,zero prescribed displacement unchanged; conflict warn
 EA6,internal consistency,0,refusal with nonlinear in-plane shear (X96)
 EA7,internal consistency,0,GUI rigid edge row -> prescribed displacement (X96)
 EA8,internal consistency,0,refusal message of an outline-edge notch without the free outline (X95)
+EA9,closed form,0,GUI rigid edge normal only: platen stretch A* d b / a (X100)
+EA10,internal consistency,0,rigid rail: rigid line, pin motion, force balance (X98)
+EA11,closed form,0,Timoshenko cantilever with a rigid rail and arm (X98)
+EA12,internal consistency,0,rigid rail refusals off the grid lines and on the general mesh (X98)
+EA13,internal consistency,0,GUI rigid rail pin from railArm, point-symmetric motion, save and open (X98)
+EB1,published analytic,0,Nemeth 1990 NASA TP-3007 Table 8 square plates without a cutout
+EB2,published analytic,0,Nemeth 1990 NASA TP-3007 Table 8 aluminium plate (E 10.0e6 psi)
