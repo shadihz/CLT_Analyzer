@@ -6,7 +6,7 @@ function y = pmcOne(P,M,L,H,F,rv,x,o)
 s = 1; j = strcmp({rv.kind},'load'); if any(j), s = x(j); end
 Ri = cltAnalyze(Mi,Li,zeros(6,1),0,H);
 % shortcut: P.NM (hygrothermal resultants) stays that of the mean laminate; recompute it per sample when random moduli with H.on matter
-Pi = pmcScale(P,s); Pi.ABD = Ri.ABD; Pi.As = shearStiffness(Ri,Li,o.kappa); Pi.I = plateInertia(Ri,Li,Mi);
+Pi = pmcScale(P,s); Pi.ABD = Ri.ABD; Pi.As = shearStiffness(Ri,Li,o.kappa,plateSpan(P)); Pi.I = plateInertia(Ri,Li,Mi);
 y = NaN(1,5);
 if any(ismember({'w','fpf','fi'},o.out))
     Pi.analysis = 'static'; Res = o.solve(Pi); y(1) = max(abs(Res.w(:)));

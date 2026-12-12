@@ -1,11 +1,13 @@
-function As = shearStiffness(R,L,kappa)
+function As = shearStiffness(R,L,kappa,varargin)
 % Module: plate (public)  |  used by: <GUI>
 % transverse shear stiffness [gxz;gyz] -> [Qx;Qy] from the material inputs G13, G23 (environment-adjusted, R.Me)
 % Laminate with a sandwich core (material with Ez > 0, roadmap D2) or kappa = 'equilibrium': kappa is not used, the stiffness per direction comes from the equilibrium shear stress
 % distribution of cylindrical bending, 1/As = int(g^2/G dz)/Dt^2, g(z) = int(Qbar*(z - zn) dz) from the bottom face. For one homogeneous layer this gives exactly 5/6 G h.
 % kappa = 'abaqus' (roadmap X85): the ABAQUS rule (Theory Guide 3.6.8: bending about one axis with the other section forces zero, layer
 % shear compliance, coupled K12; private abqShear); equals 'equilibrium' for cross-ply laminates, softer for angle plies.
-if strcmp(kappa,'abaqus'), As = abqShear(R,L); return; end
+% kappa = '3d' with the plate sides [a b] in mm as 4th input (roadmap X92): the ABAQUS-rule matrix scaled so that FSDT gives the exact
+% 3-D cylindrical-bending deflection (cylBend3D, Pagano 1970) in x at a / h and in y at b / h (private shear3D).
+if any(strcmp(kappa,{'abaqus','3d'})), As = namedShear(R,L,kappa,varargin{:}); return; end
 nl = numel(L.t); q55 = zeros(nl,1); q44 = q55; As = zeros(2);
 for k = 1:nl
     i = L.mat(k);

@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## sprint 8: ROADMAP X92 transverse-shear factors matched to 3-D cylindrical bending
+- shearStiffness(R,L,'3d',[a b]) (plate/private shear3D, layerC6, namedShear, scaledK, stripD): the ABAQUS-rule matrix scaled so that FSDT gives the exact 3-D cylindrical-bending deflection in x at a / h and in y at b / h; unsymmetric laminates through the condensed strip stiffness. cylBend3D and cylBendFSDT moved from validation/private to plate (public; cylBendFSDT also takes a 6 x 6 ABD); plate/plateSpan gives the plate extents (rectangle, four-sided plate, free outline)
+- GUI: list "transverse shear" item '3-D matched (cylindrical bending)' (value '3d'), the plate text names it, the tooltip mentions it; the Monte Carlo and reliability pass the plate extents. Default (5/6), accuracy report and golden texts unchanged
+- Group EE (EE1-EE7): Pagano rectangular cross-ply plates within 1.9 % (side / h = 4) and 0.28 % (>= 10), Savoia and Reddy 1992 Table 1 (FSDT column reproduced; 3-D two-layer angle ply within 1.9 %); EE6 restated before the commit (isotropic limit with nu = 0; with nu = 0.3 the matched factor is 0.939, the 3-D normal stress); runGuiTest GV170
+- Proved: EE RED first (shearStiffness had no 4th input); complexity <= 9; dryer 0 pairs; mutation 23 of 25 killed (2 equivalent: the convergence test); pkgtool ALL CHECKS PASSED
+
 ## sprint 8: ROADMAP X100 rigid edge normal only, X98 rigid rail, Nemeth Table 8 (case-study flaws)
 - Nemeth 1990 (NASA TP-3007) plates without a hole: the case model was 10 in long with one loaded end fixed in u, v; the paper's analysis (Table 8) is the 9.5 in square with free Poisson expansion and no D16 / D26 (its P / end shortening / t equals E1). New group EB (EB1, EB2): the tool reproduces Table 8 within 0.6 %. The 21 Nemeth case files rebuilt (square, Poisson-free loaded ends): tests without a hole 7.7 % -> 4.9 % mean |error|; case_studies/README.md tables, two wrong measured loads fixed (B, D at d/W 0.42)
 - X100: support type 'Rigid edge (normal only)' (u on a vertical edge, v on a horizontal one, moved by plate.rigidDisp); row EA9; the Nemeth platen files use it

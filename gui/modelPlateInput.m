@@ -10,7 +10,7 @@ NM = plateHygroNM(p,r.R);
 P = mergeStruct(plateGeometry(p),plateSupports(p));
 P = mergeStruct(P,plateInLoads(p,NM));
 P = mergeStruct(P,plateSolverOpts(p,r.R,r.L));
-P.ABD = r.R.ABD; P.As = shearStiffness(r.R,r.L,plateShearK(p)); P.I = plateInertia(r.R,r.L,r.M);
+P.ABD = r.R.ABD; P.As = shearStiffness(r.R,r.L,plateShearK(p),plateSpan(P)); P.I = plateInertia(r.R,r.L,r.M);
 mi = struct('why',{{}},'adapt',[]);
 if ~P.mapOn && ~strcmp(p.mesh,'manual'), [P,mi] = plateGridMesh(P,p,mi); end      % mesh advisor (roadmap B6)
 ro = shearLaws(m,r.M);

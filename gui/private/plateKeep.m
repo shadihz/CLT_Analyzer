@@ -6,7 +6,7 @@ function m = plateKeep(m,old)
 m.res.plateCv = old.plateCv; pr = old.plate; m.res.plate = [];
 if isempty(pr) || strcmp(pr.kind,'convergence'), return; end
 r = m.res; p = m.plate; NM = plateHygroNM(p,r.R);
-sg = plateSig(m,struct('ABD',r.R.ABD,'NM',NM,'As',shearStiffness(r.R,r.L,plateShearK(p))));
+sg = plateSig(m,struct('ABD',r.R.ABD,'NM',NM,'As',shearStiffness(r.R,r.L,plateShearK(p),plateSpan(plateGeometry(p)))));
 if strcmp(pr.kind,'modal')
     if isequal(sg,pr.sig) && isequal(plateInertia(r.R,r.L,r.M),pr.eig.I), m.res.plate = pr; end
     return

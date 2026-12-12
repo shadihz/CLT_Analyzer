@@ -1,4 +1,5 @@
 function w = cylBend3D(C6,t,S)
+% Module: plate (public)  |  used by: shear3D, validation (DX, DZ, EE)
 % 3-D elasticity of a simply supported laminated strip in cylindrical bending (infinite in y, pinned at x = 0 and S, thickness 1)
 % under the pressure sin(pi x/S) on the top face, layers with monoclinic symmetry about z (angle plies; Pagano 1970, J. Compos.
 % Mater. 4, 330-343, same transfer-matrix method as paganoExact): C6{k} = 6 x 6 stiffness of layer k in the order [x y z yz xz xy],
