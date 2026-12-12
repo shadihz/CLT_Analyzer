@@ -1,5 +1,10 @@
 # Change log (validation-relevant)
 
+## sprint 8: ROADMAP X97 GUI test callback coverage
+- runGuiTest GV162: an edited constraint coordinate sets the region (off the edge -> Segment / point, back -> the edge), rectangle and four-sided plate (reaches plateMatchEdge); GV163: real thickness coloured by field, a ply field through the plies and w the same at every depth (reaches plvSolidField)
+- gui/private/shellNote deleted (the S1 placeholder pages are gone; nothing called it); docs/MODULES.md regenerated
+- Proved: both rows fail with a mutated plateMatchEdge / plvSolidField (14 of 16 in their groups) and pass with the code (16 of 16); full runGuiTest 163 of 163 (profiled: every gui function reached except matBasisRow, whose row GV111 skips without the NCAMP PDF that is not in git); complexity consRegionEdits 5, solidFieldView 5 (plateViewChecks 25 as before); dryer no pairs; pkgtool ALL CHECKS PASSED
+
 ## sprint 8: ROADMAP X100 rigid edge normal only, X98 rigid rail, Nemeth Table 8 (case-study flaws)
 - Nemeth 1990 (NASA TP-3007) plates without a hole: the case model was 10 in long with one loaded end fixed in u, v; the paper's analysis (Table 8) is the 9.5 in square with free Poisson expansion and no D16 / D26 (its P / end shortening / t equals E1). New group EB (EB1, EB2): the tool reproduces Table 8 within 0.6 %. The 21 Nemeth case files rebuilt (square, Poisson-free loaded ends): tests without a hole 7.7 % -> 4.9 % mean |error|; case_studies/README.md tables, two wrong measured loads fixed (B, D at d/W 0.42)
 - X100: support type 'Rigid edge (normal only)' (u on a vertical edge, v on a horizontal one, moved by plate.rigidDisp); row EA9; the Nemeth platen files use it
