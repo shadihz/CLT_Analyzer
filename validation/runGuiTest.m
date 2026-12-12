@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV161). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV163). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -180,6 +180,13 @@ setEd(tg('v3PlShear'),'abaqus'); push1(tg('v3PlSolve')); okQ = okQ && startsWith
 rows(end+1,:) = check('GV120 (G146) transverse-shear rule list: equilibrium and ABAQUS rule (Theory Guide 3.6.8) solve and the plate text names the rule',okQ,st.Text);
 rows(end+1,:) = check('GV121 (G148) the transverse-shear list says which rule to choose for thick laminates (tooltip; 3-D check of X89)',contains(tg('v3PlShear').Tooltip,'pure +-theta'),'tooltip');
 rows(end+1,:) = check('GV122 (G154) the finite-strain check box says where it is validated and that a load maximum may stop the solve after buckling (tooltip)',contains(tg('v3PlGreen').Tooltip,'load maximum'),'tooltip');
+% GV162 / GV163 (X91 stage B): arc-length check box, status of an arc-length solve, refusal with the transient analysis, animation by steps
+box(tg('v3PlNL'),true); box(tg('v3PlArc'),true); push1(tg('v3PlSolve')); s162 = st.Text; ok162 = isequal(getappdata(fig,'model').plate.nlin.arc,true);
+push1(tg('v3PlTransient')); s162t = st.Text; push1(tg('v3PlSolve'));
+pickList(tg('v3ResPages'),12); setEd(tg('v3PlFrames'),6); push1(tg('v3PlPlay')); s163 = st.Text; box(tg('v3PlArc'),false); box(tg('v3PlNL'),false);
+rows(end+1,:) = check('GV162 (X91) arc-length check box: sets plate.nlin.arc, its tooltip says it passes load maxima, a pressure plate solves to the full load with the status naming the path, the transient analysis is refused, the finite-strain tooltip points to it', ...
+    ok162 && startsWith(s162,'Solved (large deflection, arc length') && contains(tg('v3PlArc').Tooltip,'load maxima') && contains(s162t,'arc-length path is for the static') && contains(tg('v3PlGreen').Tooltip,'arc-length'),[s162 ' | ' s162t]);
+rows(end+1,:) = check('GV163 (X91) animation of an arc-length result runs over the solved steps',contains(s163,'6 frames') && contains(s163,'arc-length path'),s163);
 end
 
 function [fig,c,tg,st] = plateWin()
@@ -427,7 +434,7 @@ function rows = plateIdentityChecks()
 rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,c2] = newV3(); %#ok<ASGLU>
 if isempty(findall(fig,'Tag','v3PlSolve')), rows(end+1,:) = check('GV34 (G2, G2b, G3, G6) plate text identity',false,'no plate solve button'); return; end
-P = @(varargin) struct(varargin{:}); nl0 = P('on',false,'steps',10,'imp',0,'green',false);
+P = @(varargin) struct(varargin{:}); nl0 = P('on',false,'steps',10,'imp',0,'green',false,'arc',false);
 hole = {true,'Circle',150,100,30,0}; notch = {true,'V-notch left',60,100,60,3}; ssw = @(xy) {true,'Pinned / soft SS (w only)','Segment / point',xy(1),xy(2),xy(3),xy(4),false,false,true,false,false};
 quadC = [ssw([0 0 300 0]); ssw([300 0 360 200]); ssw([360 200 60 200]); ssw([60 200 0 0])];
 triC = [ssw([0 0 300 0]); ssw([300 0 300 120]); ssw([300 120 180 200]); ssw([180 200 0 200]); ssw([0 200 0 0])];
@@ -454,7 +461,7 @@ b = plateSame(fig,d,B,'buckling',@(in) setfield(setfield(setPl(in,'p',0),'constr
 rows(end+1,:) = check('GV38 (G107) text identity: natural frequencies (free outline) and buckling (cantilever under edge compression)',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,d,B,'transient',@(in) setfield(in,'trans',P('hist','halfsine','td',0.005,'T',0,'dt',0,'zeta',2)),nl0,'v3PlTransient',{}); %#ok<SFLD>
 rows(end+1,:) = check('GV39 (G57) plate text identity: transient response (half-sine pulse, 2 % damping)',isempty(b),strjoin(b,'; '));
-b = plateSame(fig,d,B,'large deflection',@(in) setPl(in,'p',0.002),P('on',true,'steps',10,'imp',0,'green',true),'v3PlSolve',{});
+b = plateSame(fig,d,B,'large deflection',@(in) setPl(in,'p',0.002),P('on',true,'steps',10,'imp',0,'green',true,'arc',false),'v3PlSolve',{});
 rows(end+1,:) = check('GV40 (G147) plate text identity: large deflection with finite membrane strain (10 load steps)',isempty(b),strjoin(b,'; '));
 m = getappdata(fig,'model'); sch = materialSchema(); j = @(p) find(strcmp({sch.prop},p)) + 1; m.mats(1,[j('K12') j('n12')]) = {100,5}; setappdata(fig,'model',m);
 setBox(findall(fig,'Tag','v3NlShear'),true); B = saveBase(fig,d,'GV41 nonlinear shear',B0);
@@ -462,9 +469,9 @@ b = plateSame(fig,d,B,'option 7',@(in) in,nl0,'v3PlSolve',{});
 rows(end+1,:) = check('GV41 plate text identity: nonlinear in-plane shear (option 7)',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,d,B,'option 7 transient',@(in) in,nl0,'v3PlTransient',{});
 setBox(findall(fig,'Tag','v3NlShear'),false); B = saveBase(fig,d,'GV43 after option 7',B0);
-b = plateSame(fig,d,B,'imperfection without compression',@(in) in,P('on',true,'steps',5,'imp',1,'green',false),'v3PlSolve',b);
+b = plateSame(fig,d,B,'imperfection without compression',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false),'v3PlSolve',b);
 b = plateSame(fig,d,B,'buckling without in-plane loads',@(in) in,nl0,'v3PlBuckle',b);
-b = plateSame(fig,d,B,'imperfection with transient',@(in) in,P('on',true,'steps',5,'imp',1,'green',false),'v3PlTransient',b);
+b = plateSame(fig,d,B,'imperfection with transient',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false),'v3PlTransient',b);
 rows(end+1,:) = check('GV43 (G149, G150, G151, G153) refusals (W1 rows G149-G151, G153) reach the one status line in red with the old GUI''s text',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,d,B,'convergence',@(in) in,nl0,'v3PlConv',{});
 delete(findall(0,'Type','figure','Name','Mesh convergence'));
@@ -498,7 +505,7 @@ mc.Value = 'query'; clickAt(am,150,60); q1 = tg('v3PlReport').Value; okF = tg('v
 setEd(tg('v3PlQx'),150); setEd(tg('v3PlQy'),60); push1(tg('v3PlQuery')); q2 = tg('v3PlReport').Value;
 rows(end+1,:) = check('GV57 query by click equals the query by the x / y fields (fields follow the click); a click outside the plate changes nothing', ...
     isequal(q1,q2) && startsWith(q1{1},'QUERY at (150, 60)') && okF && okO,q1{1});
-nl0 = struct('on',false,'steps',10,'imp',0,'green',false); hole = {true,'Circle',150,100,30,0};
+nl0 = struct('on',false,'steps',10,'imp',0,'green',false,'arc',false); hole = {true,'Circle',150,100,30,0};
 bad = plateSame(fig,d,B,'hole exact for the probe',@(in) setPl(setfield(in,'cutouts',hole),'map',[1 24 16 12 1.5]),nl0,'v3PlSolve',{}); %#ok<SFLD>
 pickList(tg('v3ResPages'),12); b = [probeBoth(fig,1,[40 40],'hole') probeBoth(fig,6,[40 40],'hole')];
 setEd(tg('v3PlField'),15); setEd(tg('v3PlPly'),0); mc.Value = 'probe'; clickAt(am,40,40); okH = contains(st.Text,'value of element');

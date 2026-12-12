@@ -10,7 +10,7 @@ tic; Res = plateRunMesh(P); Res.tt = toc; Res.sig = plateSig(m,P);
 Rec = plateRecover(Res,r.R,r.L,r.F,P.NM); restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),P.cons));
 if P.nlin.on && strcmp(pr.kind,'static')                % large deflection: the linear solution shows how wrong it would be
     Pl = P; Pl.nlin.on = false; Pl.nlin.imp = 0; pr.resLin = plateRunMesh(Pl);
-    pr.lin = plateLinearityCheck(pr.resLin,r.R.h,restr); pr.lin.overActual = 100*(max(abs(pr.resLin.w(:)))/max(abs(Res.w(:))) - 1);
+    pr.lin = plateLinearityCheck(pr.resLin,r.R.h,restr); pr.lin.overActual = 100*(abs(Res.nl.lambda(end))*max(abs(pr.resLin.w(:)))/max(abs(Res.w(:))) - 1);   % at the load of the last step (X91; 1 = full load)
 else
     pr.lin = plateLinearityCheck(Res,r.R.h,restr);
 end

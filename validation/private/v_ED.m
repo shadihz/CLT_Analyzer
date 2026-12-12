@@ -75,6 +75,31 @@ k = S.nl.limit(2); S1 = S; S1.nl.lambda = S.nl.lambda(1:k + 1); S1.nl.Uhist = S.
 nd = nnz(diff(S.nl.lambda(k + 1:min(k + 4,end))) < 0);
 rows(end+1,:) = rec('ED10 Hu 1995 Fig. 4 [90/0]2s with finite membrane strain (DY6): the arc-length path passes the load maximum (within 0.5 % of the 0.877 where load control stops), at least 3 steps follow with a falling load, and up to the maximum the curve N(u) matches load control within 0.5 % at u = -0.08 ... -0.20 cm (largest error / allowance; +1 per missing falling step)',0, ...
     max([abs(S.nl.limit(1)/0.877 - 1), abs(NA./NL - 1)])/0.005 + max(3 - nd,0),1,sprintf('maximum %.4f at step %d; N %s against load control %s kN/cm; load factors after it %s',S.nl.limit(1),k,mat2str(round(NA,2)),mat2str(round(NL,2)),mat2str(round(S.nl.lambda(k + 1:end),3))));
+% ED11 stage B: the Hu Fig. 4 plate as a GUI model (modelPlateSolve / modelPlateText); shear factor 5/6 (the GUI has no 0.83),
+% hence 1 % on the maximum (plan stage B said 0.5 %; changed before the first run)
+m = edHuModel(true); pr = modelPlateSolve(m,'static'); t = strjoin(modelPlateText(m,pr,[]),newline); lm = pr.Res.nl.limit;
+m0 = edHuModel(false); m0.plate.nlin.green = false; m0.plate.distLoads{1,8} = 10; m0.plate.distLoads{2,8} = -10; t0 = strjoin(modelPlateText(m0,modelPlateSolve(m0,'static'),[]),newline);
+m0.plate.nlin = rmfield(m0.plate.nlin,'arc'); t1 = strjoin(modelPlateText(m0,modelPlateSolve(m0,'static'),[]),newline);
+e11 = [abs(lm(1)/0.8736 - 1)/0.01, ~contains(t,'arc-length path'), ~contains(t,sprintf('maximum load factor %.3f at step %d',lm(1),lm(2))), ...
+    ~contains(t,'full load was NOT reached'), ~strcmp(regexprep(t0,'\d+\.\d+ s','# s'),regexprep(t1,'\d+\.\d+ s','# s'))];
+rows(end+1,:) = rec('ED11 stage B: Hu 1995 Fig. 4 plate as a GUI model with the arc-length path: maximum within 1 % of ED10 (5/6 shear factor), the plate text names the path, the maximum load factor and its step and that the full load was not reached; with the path off the text equals the one without the setting (largest error / allowance; +1 per missing text)',0, ...
+    max(e11(1),0) + sum(e11(2:end)),1,sprintf('maximum %.4f at step %d; checks %s',lm(1),lm(2),mat2str(e11,3)));
+end
+
+function m = edHuModel(arc)
+% GUI model of the Hu 1995 plate (as dsHu): [90/0]2s, 101.6 mm square, w held on the edges, u, v at (0,0), v at (a,0), edge load
+% 95 kN/cm on both x edges, 16 x 16 grid, large deflection with finite strain, imperfection 0.00816 mm, 40 steps; arc = the path
+m = modelNew(); S = materialSchema(); j = @(p) find(strcmp({S.prop},p)) + 1; r = m.mats(1,:); r{1} = 'Hu 1995 graphite/epoxy (ED11)';
+r{j('E1')} = 138; r{j('E2')} = 14.5; r{j('G12')} = 5.86; r{j('G13')} = 5.86; r{j('G23')} = 3.52; r{j('nu12')} = 0.21;
+ang = [90 0 90 0 0 90 0 90]; m.mats = r; m.layers = [repmat(r(1),8,1) num2cell(ang(:)) repmat({1.02},8,1)];
+[m.res.R,m.res.L,m.res.M,m.res.H,m.res.F] = modelLaminate(m);
+a = 101.6; m.plate.a = a; m.plate.b = a; m.plate.nx = 16; m.plate.ny = 16; m.plate.p = 0;
+C = @(ty,rg,xy,f) [{true,ty,rg} num2cell(xy) num2cell(logical(f))]; w = [0 0 1 0 0];
+m.plate.constraints = [C('Pinned / soft SS (w only)','Left edge (x=0)',[0 0 0 a],w); C('Pinned / soft SS (w only)','Right edge (x=a)',[a 0 a a],w); ...
+    C('Pinned / soft SS (w only)','Bottom edge (y=0)',[0 0 a 0],w); C('Pinned / soft SS (w only)','Top edge (y=b)',[0 a a a],w); ...
+    C('Custom (use DOF flags)','Segment / point',[0 0 0 0],[1 1 0 0 0]); C('Custom (use DOF flags)','Segment / point',[a 0 a 0],[0 1 0 0 0])];
+m.plate.distLoads = {true,'Edge line load (q [N/mm])','Left',0,0,0,0,9500,0,0; true,'Edge line load (q [N/mm])','Right',0,0,0,0,-9500,0,0};
+m.plate.nlin = struct('on',true,'steps',40,'imp',0.00816,'green',true,'arc',arc);
 end
 
 function [err,s] = edCompare(R,L,pf,dc,pc,lim)

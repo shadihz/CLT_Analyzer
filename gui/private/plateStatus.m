@@ -12,7 +12,7 @@ switch pr.kind
 end
 Res = pr.Res; t = sprintf('Solved in %.2f s (%d DOF).',Res.tt,Res.nd);
 if isfield(Res,'nl')
-    t = sprintf('Solved (large deflection, %d load steps) in %.2f s (%d DOF); the linear solution would be %.0f %% too large.',Res.nl.steps,Res.tt,Res.nd,pr.lin.overActual);
+    t = sprintf('Solved (large deflection, %s) in %.2f s (%d DOF); the linear solution would be %.0f %% too large.',nlPathText(Res.nl),Res.tt,Res.nd,pr.lin.overActual);
 elseif pr.lin.level > 0
     t = [t ' ' pr.lin.short]; kind = ternary(pr.lin.level == 1,'warn','error');
 end
