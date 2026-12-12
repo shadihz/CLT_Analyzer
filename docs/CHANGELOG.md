@@ -1,5 +1,23 @@
 # Change log (validation-relevant)
 
+## version 3.0.0 (2026-12-12): release (WRAPUP W3)
+Everything since version 2.1.0 (sprint 7 F1), in short; the entries below give each change with its proof.
+- Workflow GUI (WRAPUP W2b): four steps (Material & layup, Loads & environment, Analysis, Results), material library window,
+  question-first studies, layup optimisation page, File / View / Help menus; the one-file v2 GUI is deleted. The model-file format is
+  unchanged, so files saved with 2.x still open.
+- Plate solver: MITC9 and MITC3+ elements, triangle meshes and free outlines, natural frequencies and buckling on all meshes,
+  patch recovery and error-target meshes, large deflection on every mesh (with imperfection, inclined-edge constraints, finite
+  membrane strain), transient and large-deflection transient response, nonlinear in-plane shear, rigid edges and rails.
+- Failure: Puck with in-situ strengths, transverse shear stresses in the first-ply criteria, edge delamination onset.
+- Studies: Monte Carlo of laminate and plate, FORM / SORM, design of experiments and response surfaces, pooled CMH-17 basis
+  values, Hanson-Koopmans with ties; layup optimisation with manufacturing rules and shear buckling.
+- Validation: 869 runValidation rows with the source of each (validation/traceability.csv), case studies against Crawley 1979,
+  Nemeth 1990 and Adams 2003 (case_studies/README.md).
+- Release files: README.md (with screenshots in docs/images, the one exception to *.png in .gitignore), docs/USER_GUIDE.md,
+  CITATION.cff, utils/appVersion 3.0.0 (written into model files and reports; Help > About shows it); docs/README.md is now the
+  developer guide (v2 toolbar and cutout-table sections removed); ROADMAP parked.
+- Proved: see the W3 outcome in docs/plans/WRAPUP.md (final runAll(true) on main before the tag v3.0.0).
+
 ## sprint 8: ROADMAP X100 rigid edge normal only, X98 rigid rail, Nemeth Table 8 (case-study flaws)
 - Nemeth 1990 (NASA TP-3007) plates without a hole: the case model was 10 in long with one loaded end fixed in u, v; the paper's analysis (Table 8) is the 9.5 in square with free Poisson expansion and no D16 / D26 (its P / end shortening / t equals E1). New group EB (EB1, EB2): the tool reproduces Table 8 within 0.6 %. The 21 Nemeth case files rebuilt (square, Poisson-free loaded ends): tests without a hole 7.7 % -> 4.9 % mean |error|; case_studies/README.md tables, two wrong measured loads fixed (B, D at d/W 0.42)
 - X100: support type 'Rigid edge (normal only)' (u on a vertical edge, v on a horizontal one, moved by plate.rigidDisp); row EA9; the Nemeth platen files use it

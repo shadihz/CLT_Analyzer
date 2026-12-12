@@ -1,4 +1,4 @@
-# CLT Analyzer - ROADMAP (future work)
+# CLT Analyzer - ROADMAP (parked: future possibilities after release 3.0.0)
 
 Cost: S small, M medium, L large, XL very large (solver-level). Origin: (U) user, (A) assistant.
 

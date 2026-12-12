@@ -1,4 +1,4 @@
-# CLT Laminate Analyzer - modular edition
+# CLT Laminate Analyzer - modules (developer guide)
 
 Start with `CLT_Laminate_Analyzer` (it adds all module folders to the MATLAB path itself). Needs MATLAB R2019b or newer.
 
@@ -34,13 +34,13 @@ L = makeLaminate(M,M.name{1},[0 45 -45 90 90 -45 45 0],0.125);
 R = cltAnalyze(M,L,[300;0;0;0;0;0],0,defaultEnv());   % A,B,D, Ex.., ply stresses
 Fa = failAll(R,defaultFail(4));                         % failure indices and strength ratios
 ```
-Plate analyses: build the input struct as in `ssPlateInput` inside `validation/runValidation.m` and call `plateSolve`.
+Plate analyses: build the input struct as in `validation/private/ssPlateInput.m` and call `plateSolve`.
 
 ## Adding a material permanently
-Append a row to `materials/materialLibrary.m` (22 columns, see the header comment of that file) and run `runValidation` (check D1).
+Imported materials can be saved in the material library window (**File > Materials...**) to the user library
+(<prefdir>/CLT_Analyzer_user_materials.csv). Built-in materials are rows of `materials/materialLibrary.m` (columns: see
+`materials/materialSchema.m`); after adding one run `runValidation`.
 
-## Saving and loading models
-Toolbar: **Save model...** stores every input of the window (materials, layers, loads, environment, failure settings, plate, constraints) in a .mat file together with a free-text note, the MATLAB release and a SHA-256 fingerprint of the inputs. **Load model...** restores it, re-runs the analysis (and the plate solution if one was saved) and reports the maximum deviation from the saved results. Identical fingerprints = identical inputs, so a validated run can always be identified and reproduced. Use the note to record the specimen / data source and quote the fingerprint in `validation/VALIDATION_LOG.md`.
-
-## Non-rectangular plates (cutouts)
-The plate tab has a cutout table (rectangles and circles) with presets (L-shape, central opening, central circular hole, edge notch). Elements whose centre lies inside a cutout are removed; the removed region is drawn in grey and shows no results. The new free edges are not constrained automatically: add constraints on them in the constraint table. Circular edges are staircases of elements, so refine the mesh near holes and do not read stress concentrations at hole edges quantitatively. Orthogonal shapes (L, U, T, windows, notches) aligned with the mesh are exact. Not available: skewed or curved outer boundaries, in-plane rotation (bz) as a degree of freedom (it has no effect on the 4-node membrane elements used).
+## Using the window
+See [USER_GUIDE.md](USER_GUIDE.md): workflow steps, plate, studies, layup optimisation, the File menu (model files with an input
+fingerprint, reports, batch runs) and the case studies.

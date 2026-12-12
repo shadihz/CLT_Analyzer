@@ -105,3 +105,11 @@ None needed for this plan.
 - Implementation constraint: R2019b components only (uigridlayout, uipanel, uitabgroup, buttons; folding = row height 0 toggled by
   a link-style button).
 - W2b detailed plan: docs/plans/W2b.md (user's decisions: free edge into the laminate analysis, material library window, question-first studies).
+
+## W3 outcome (2026-12-12; plan docs/plans/W3.md, approved with the screenshots in git)
+- Done on the branch: README.md, docs/USER_GUIDE.md, CITATION.cff, docs/images/*.png (4 screenshots, about 550 kB, taken with
+  exportapp from the running window; .gitignore exception !docs/images/*.png), appVersion 3.0.0 and Help > About shows it,
+  CHANGELOG release section, ROADMAP header "parked", docs/README.md now the developer guide.
+- Left for the user: the GitHub release and any push; the Claude Docs user guide (docs/USER_GUIDE.md is the guide now).
+- Before the tag (on main, after X97, X87/X88, X92, X91): runAll(true); write the counts into README.md "Validation" and here;
+  update the README "Known limits" if X91 (arc-length) has landed; then git tag -a v3.0.0.

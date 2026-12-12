@@ -22,5 +22,5 @@ uimenu(mV,'Text','Maximise window','Tag','v3MenuMax','MenuSelectedFcn',guarded(f
 mH = uimenu(fig,'Text','Help');
 uimenu(mH,'Text','Plate guide','Tag','v3MenuGuide','MenuSelectedFcn',guarded(fig,@() helpGuide()));
 uimenu(mH,'Text','About','MenuSelectedFcn',@(~,~) uialert(fig,['Classical laminate theory, failure, hygrothermal effects and plate FE. ' ...
-    'Workflow: 1 Material & layup, 2 Loads & environment, 3 Analysis, 4 Results. MIT license.'],'About CLT Laminate Analyzer','Icon','info'));
+    'Workflow: 1 Material & layup, 2 Loads & environment, 3 Analysis, 4 Results. Version ' appVersion() '. MIT license.'],'About CLT Laminate Analyzer','Icon','info'));
 end

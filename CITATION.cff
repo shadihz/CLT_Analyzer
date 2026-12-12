@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "CLT Laminate Analyzer"
+abstract: "MATLAB tool for composite laminates: classical laminate theory, ply failure, hygrothermal effects and a validated finite-element solver for laminated plates (statics, natural frequencies, buckling, large deflection, transient response), with studies and layup optimisation."
+type: software
+authors:
+  - family-names: "Hojati Zolpirani"
+    given-names: "Seyed Hadi"
+version: "3.0.0"
+date-released: "2026-12-12"
+license: MIT
+repository-code: "https://github.com/shadihz/CLT_Analyzer"
+keywords:
+  - composite laminates
+  - classical laminate theory
+  - failure criteria
+  - finite element method
+  - MATLAB
