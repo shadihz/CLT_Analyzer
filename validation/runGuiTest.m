@@ -344,7 +344,7 @@ rows(end+1,:) = check('GV136 (G87) plate input buttons: add edge / point, duplic
 setEd(tg('v3PlGr'),50); setEd(tg('v3PlGx'),'start'); okW = contains(tg('v3PlMeshInfo').Text,'slender elements'); setEd(tg('v3PlGx'),'uniform'); setEd(tg('v3PlGr'),3);
 rows(end+1,:) = check('GV137 (G136) a strongly graded manual mesh: the mesh line warns about slender elements',okW && ~contains(tg('v3PlMeshInfo').Text,'slender elements'),tg('v3PlMeshInfo').Text);
 setBox(tg('v3PlQuad'),true); editCell(tg('v3PlCons'),1,2,'Fixed (all DOF)'); setBox(tg('v3PlNL'),true); push1(tg('v3PlTransient')); s52 = st.Text; setBox(tg('v3PlNL'),false); setBox(tg('v3PlQuad'),false);
-rows(end+1,:) = check('GV138 (G152) refusal reaches the status line: the large-deflection transient with constraints on inclined edges',startsWith(s52,'Warning: The large-deflection transient analysis is not available with constraints on inclined edges'),s52);
+rows(end+1,:) = check('GV138 (G152) the large-deflection transient with constraints on inclined edges solves (refused before X87)',startsWith(s52,'Transient response: peak'),s52);
 end
 
 function rows = plateViewChecks()

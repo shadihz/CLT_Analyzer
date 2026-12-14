@@ -27,8 +27,8 @@ rows(end+1,:) = rec('DT2 skew plate (60 deg) with hard simple supports on its in
     max(abs(SN.w - SL.w))/max(abs(SL.w)),1e-6,'roadmap X80');
 rows(end+1,:) = rec('DT3 equilibrium of the rotated plate of DT1 under pressure (large deflection): |sum of reactions + loads| / vertical load in x, y and z',0, ...
     max(abs(Sr.sumReact + Sr.sumLoad))/abs(Sr.sumLoad(3)),1e-6,'roadmap X80: reactions from the frame internal force');
-ok = 0; b1 = P2n; b1.analysis = 'transient'; b2 = P2n; b2.NM = [1;0;0;0;0;0]; idR = {'plateSolveQ:nlInclined','plateSolveQ:nlThermal'}; bb = {b1,b2};
-for k = 1:2, try, plateSolveSkew(bb{k}); catch ME, ok = ok + strcmp(ME.identifier,idR{k}); end, end
-rows(end+1,:) = rec('DT5 still refused: the large-deflection transient with inclined constraints, and hygrothermal loads with large deflection (refused)',2,ok,0,'roadmap X80');
+ok = 0; b2 = P2n; b2.NM = [1;0;0;0;0;0];                          % the transient with inclined constraints works since X87 (group EC)
+try, plateSolveSkew(b2); catch ME, ok = strcmp(ME.identifier,'plateSolveQ:nlThermal'); end
+rows(end+1,:) = rec('DT5 still refused: hygrothermal loads with large deflection (refused; the large-deflection transient with inclined constraints works since X87, group EC)',1,ok,0,'roadmap X80');
 ws = struct();
 end

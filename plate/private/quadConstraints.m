@@ -4,7 +4,7 @@ function [owner,fixed,st,warnC] = quadConstraints(PQ,m,nd,tol)
 % node and pair, st.has); conflicting frames lock both global components. owner = constraint index per fixed DOF
 quadRailRefuse(PQ.cons); nn = m.nn; owner = zeros(nd,1); fixed = false(nd,1); warnC = {};
 edgesM = sort([m.quads(:,[1 2]); m.quads(:,[2 3]); m.quads(:,[3 4]); m.quads(:,[4 1])],2); if isfield(m,'edges'), edgesM = m.edges; end   % 9-node: sub-edges through the mid-side nodes
-st = struct('frame',zeros(nn,2),'has',false(nn,2),'req',false(nn,2,2),'conf',false(nn,2),'ownP',zeros(nn,2,2),'cConf',zeros(nn,2));   % pair 1 = u,v ; pair 2 = bx,by
+st = struct('frame',zeros(nn,2),'has',false(nn,2),'req',false(nn,2,2),'conf',false(nn,2),'ownP',zeros(nn,2,2),'cConf',zeros(nn,2),'lfC',false(nn,2,2),'phiC',zeros(nn,2));   % pair 1 = u,v ; pair 2 = bx,by
 for c = 1:numel(PQ.cons)
     s = PQ.cons(c);
     [idx,w_] = quadConsNodes(s,m,tol,edgesM); if ~isempty(w_), warnC{end+1} = w_; end %#ok<AGROW>

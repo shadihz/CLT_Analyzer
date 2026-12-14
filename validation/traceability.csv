@@ -764,6 +764,13 @@ DT1,closed form,0,frame invariance of the rotated plate
 DT2,internal consistency,0,
 DT3,internal consistency,0,
 DT5,internal consistency,0,
+EC1,closed form,0,frame invariance of the rotated plate (transient)
+EC2,internal consistency,0,quasi-static limit of the transient
+EC3,internal consistency,0,
+EC4,closed form,0,statics of rollers
+EC5,closed form,0,frame invariance of the per-row reactions
+EC6,regression,0,failure load of a large-deflection transient (empty Res.nl stopped the GUI)
+EC7,closed form,0,statics: the clamped row keeps the shared corner
 DU1,published analytic,1,restated twice: X84 (planned absolute 7 % failed at +9.9 %; ratio to skew 90 within 5 %, now DU8) and X85 (user decision 2026-11-22: absolute within 5 % with the ABAQUS shear rule, which Hu's values follow); held out (digitised before the run)
 DU2,published analytic,0,held out (Fig. 9 digitised before the run)
 DU3,published analytic,0,not blind: Fig. 7a seen in the X80 run

@@ -30,7 +30,7 @@ if any(~isfinite(U)) || max(abs(U)) > 1e9 || contains(lower(lastwarn),'singular'
 quadSprings(F,T,Up,free,inpl,ks,nd);
 if ~isempty(fintNL), Rf = fintNL - F; else, Rf = K*U - F; end   % large deflection, static or transient (fint at the peak, X64)
 if useT, Rp = T'*Rf; else, Rp = Rf; end
-rea = quadReactions(Rp,owner,st.frame,numel(PQ.cons));
+rea = quadReactions(Rp,owner,st,numel(PQ.cons));
 Res.mesh = m; Res.U = U; Res.F = F; Res.edof = edof; Res.nodes = m.quads; Res.X = m.X(:,1); Res.Y = m.X(:,2);
 Res.u = U(1:5:end); Res.v = U(2:5:end); Res.w = U(3:5:end); Res.bx = U(4:5:end); Res.by = U(5:5:end);
 Res.nd = nd; Res.nfixed = nnz(fixed); Res.nmpc = 0; Res.active = true(m.E,1); Res.a = m.a; Res.b = m.b; Res.react = rea; Res.consRow = [PQ.cons.row];
