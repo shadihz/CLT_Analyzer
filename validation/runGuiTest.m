@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV161). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV163). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -348,7 +348,7 @@ rows(end+1,:) = check('GV138 (G152) refusal reaches the status line: the large-d
 end
 
 function rows = plateViewChecks()
-% GV46-GV55: Results > Plate: field maps (plan W2b S4b) with the fixes V1-V5 and the H1 rule; GV47 against the old GUI
+% GV46-GV55, GV163: Results > Plate: field maps (plan W2b S4b) with the fixes V1-V5 and the H1 rule; GV47 against the old GUI
 rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,c2] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
 if isempty(tg('v3PlFieldMap')), rows(end+1,:) = check('GV46 (G34, G138) Results > Plate: field maps',false,'no field-map page'); return; end
@@ -362,6 +362,8 @@ ok = true;
 for v = 1:3, setEd(tg('v3PlView3'),v); ok = ok && ~isempty(findall(tg('v3PlAx3'),'Type','patch')); end
 setEd(tg('v3PlSolidCol'),1); cm = colormap(tg('v3PlAx3')); n = size(getappdata(fig,'model').res.L.t,1);
 rows(end+1,:) = check('GV48 (G23, G25) 3-D views: true deformed, height map and real thickness draw; the real-thickness ply colouring has one colour per ply',ok && size(cm,1) == n,sprintf('%d colours, %d plies',size(cm,1),n));
+[okF,tF] = solidFieldView(fig);
+rows(end+1,:) = check('GV163 real thickness coloured by field: a ply field is drawn through the plies, another field the same at every depth (ROADMAP X97)',okF,tF);
 ax = tg('v3PlAx3'); okC = true;
 for c = 2:3
     setEd(tg('v3PlCut'),c); p0 = getappdata(fig,'model').plate; mid = [p0.a p0.b]/2; nrm = double((1:3) == c - 1);
@@ -394,8 +396,17 @@ xy = xy(all(isfinite(xy),2),:); dmin = arrayfun(@(i) min(arrayfun(@(e) ptSegDist
 rows(end+1,:) = check('GV55 V5: on the free outline the supports are drawn only where the outline has an edge',~isempty(xy) && max(dmin) < 1e-6*300,sprintf('%d points, largest distance %.3g mm',size(xy,1),max([dmin 0])));
 end
 
+function [ok,txt] = solidFieldView(fig)
+% GV163: the real-thickness view coloured by field 15 (a ply field) and field 1 (w); restores field and ply colouring after
+tg = @(t) findall(fig,'Tag',t); ax = tg('v3PlAx3'); ttl = @() strjoin(cellstr(ax.Title.String),' ');
+f0 = tg('v3PlField').Value; setEd(tg('v3PlSolidCol'),3);
+setEd(tg('v3PlField'),15); t15 = ttl(); ok = contains(t15,'through the plies') && ~isempty(findall(ax,'Type','patch')) && ~isempty(ax.Colorbar.Label.String);
+setEd(tg('v3PlField'),1); t1 = ttl(); ok = ok && contains(t1,'same at every depth') && ~isempty(findall(ax,'Type','patch'));
+setEd(tg('v3PlField'),f0); setEd(tg('v3PlSolidCol'),1); txt = [t15 ' / ' t1];
+end
+
 function rows = plateInputChecks()
-% GV32, GV33, GV44, GV45: Analysis > Plate inputs, the pure plate input and the Results > Plate pages (plan W2b S4a)
+% GV32, GV33, GV44, GV45, GV162: Analysis > Plate inputs, the pure plate input and the Results > Plate pages (plan W2b S4a)
 rows = cell(0,3); before = findall(0,'Type','figure'); CLT_Laminate_Analyzer(); drawnow; fig = setdiff(findall(0,'Type','figure'),before);
 c2 = onCleanup(@() delete(fig)); tg = @(t) findall(fig,'Tag',t); %#ok<NASGU>
 if isempty(tg('v3AnaList')) || isempty(tg('v3PlA')), rows(end+1,:) = check('GV32 Analysis > Plate',false,'no analysis list or plate controls'); return; end
@@ -419,6 +430,18 @@ push1(tg('v3PlTransient')); ok = ok && numel(findall(tg('v3PlTrAx'),'Type','line
 nC = numel(findall(0,'Type','figure','Name','Mesh convergence'));   % windows left by other tests do not count
 push1(tg('v3PlConv')); t = tg('v3PlConvTab'); ok = ok && ~isempty(t) && size(t.Data,1) >= 3 && numel(findall(0,'Type','figure','Name','Mesh convergence')) == nC;
 rows(end+1,:) = check('GV45 Results > Plate: report after Solve, mode table after Natural frequencies, w(t) after Transient, convergence table (no extra window)',ok,tg('v3Status').Text);
+rows(end+1,:) = check('GV162 an edited constraint coordinate sets the region: off the edge -> Segment / point, back on it -> the edge again (rectangle and four-sided plate)',consRegionEdits(fig),'ROADMAP X97');
+end
+
+function ok = consRegionEdits(fig)
+% GV162: edit one coordinate of constraint row 1 (left edge) away from the edge and back, on the rectangle and the four-sided plate
+tg = @(t) findall(fig,'Tag',t); reg = @() getappdata(fig,'model').plate.constraints{1,3}; ok = true;
+for q = [false true]
+    setBox(tg('v3PlQuad'),q); r0 = reg(); v0 = getappdata(fig,'model').plate.constraints{1,5};
+    editCell(tg('v3PlCons'),1,5,v0 + 10); ok = ok && strcmp(reg(),'Segment / point');
+    editCell(tg('v3PlCons'),1,5,v0); ok = ok && strcmp(reg(),r0) && startsWith(r0,'Left edge');
+end
+setBox(tg('v3PlQuad'),false);
 end
 
 function rows = plateIdentityChecks()

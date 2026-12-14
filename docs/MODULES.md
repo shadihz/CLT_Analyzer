@@ -344,7 +344,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `ptSandwich` | private | `o = ptSandwich(c,Rec)` | PTSANDWICH  sandwich failure modes of the plate (elastic estimates, worst element; old GUI ptSandwich). |
 | `ptSecant` | private | `o = ptSecant(Res)` | PTSECANT  nonlinear in-plane shear (option 7): load steps, passes, smallest secant ratio and where (old GUI ptSecant). |
 | `ptWorst` | private | `[o,id] = ptWorst(c,Res,Rec,ie)` | PTWORST  strain report, worst elements of the shown field, failed count, mechanism, delamination and energy release rate (old GUI |
-| `railPin` | private | `[pin,mv] = railPin(p,xy)` | RAILPIN  pin of a rigid rail row (segment xy) and its prescribed motion in the plate frame (roadmap X98): pin = edge middle + |
+| `railPin` | private | `[pin,mv] = railPin(p,xy,type,mv)` | RAILPIN  pin of a rigid rail row (segment xy) and its prescribed motion in the plate frame (roadmap X98): pin = edge middle + |
 | `refreshLaminate` | private | `refreshLaminate(fig)` | REFRESHLAMINATE  analyse the model on the figure and redraw step 1 and Results > Laminate ("updates as you type"). |
 | `resultsPages` | private | `resultsPages(fig,pg)` | RESULTSPAGES  the controls of the six Results > Laminate pages pg (tables, axes, view choices; all found by Tag). |
 | `resultsShow` | private | `resultsShow(fig)` | RESULTSSHOW  show the Results > Laminate page chosen in the page list; the free-edge page computes on opening. |
@@ -355,7 +355,6 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `shearLaws` | private | `ro = shearLaws(m,M)` | SHEARLAWS  Ramberg-Osgood [K n] per material when nonlinear in-plane shear (option 7) is on ([] when off); K = 0: linear (NaN row) |
 | `shearPoints` | public | `dt = shearPoints(unit,data)` | SHEARPOINTS  pasted shear curve of the Fit shear law dialog: gamma tau, or sx ex ey of a +-45 test; strains in % are converted. |
 | `shellMenus` | private | `shellMenus(fig)` | SHELLMENUS  File (Open model, Save model, Load example, Materials, Export materials, Export report, Batch run, Close), View (Text |
-| `shellNote` | private | `shellNote(parent,title,text)` | SHELLNOTE  a step page that holds only a heading and one explaining paragraph (steps not yet rebuilt). |
 | `shellWorkflow` | private | `shellWorkflow(fig,root)` | SHELLWORKFLOW  left column of the workflow GUI: the four step buttons and the laminate summary box. |
 | `studyBars` | private | `studyBars(ax,v,lab)` | STUDYBARS  horizontal bars v with the labels lab, first bar on top (sensitivity tornado, FORM / SORM importance factors). |
 | `studyBasis` | private | `r = studyBasis(m,~,~,~)` | STUDYBASIS  basis values from one sample of test data (CMH-17 single sample, basisValues; old GUI stBasis): the four models, the |
@@ -699,6 +698,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `quadNLopt` | private | `o = quadNLopt(PQ,T,edof,useT)` | options of the large-deflection solve on a general mesh: PQ.nlin plus the secant law of nonlinear in-plane shear (sec, X44) and, with |
 | `quadPointLoads` | private | `[F,snap] = quadPointLoads(F,pts,m)` | point loads [x y Fx Fy Fz Mbx Mby] snapped to the nearest node (snap = distance [mm]); a point not on the material (in a hole or |
 | `quadPoints` | private | `[N,Gx,Gy,w] = quadPoints(xy)` | integration points of one element of a general mesh for the mass and geometric matrices: N shape functions (points x nodes), |
+| `quadRailRefuse` | private | `quadRailRefuse(cons)` | the rigid rail (roadmap X98) needs the grid's multi-point constraints: refused on the general meshes (ROADMAP X101) |
 | `quadReactions` | private | `rea = quadReactions(Rp,owner,frame,nc)` | reactions per constraint [Rx Ry Rz Mbx Mby] in global components from the residual Rp in the edge frames |
 | `quadResultNL` | private | `Res = quadResultNL(Res,PQ,nlOn,nlinfo,sec)` | nonlinear fields of a general-mesh result: Res.nl and Res.e6c (centre strains with the von Karman term) after large deflection, and |
 | `quadRound` | private | `[Res,eta,etaG,nx,ny] = quadRound(P)` | one adaptive round on a general mesh: linear static solve (the solver of the convergence study, factor 1) and the patch-recovery |
@@ -759,7 +759,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `triPre` | private | `pre = triPre(m,PQ)` | nonlinear-assembly data of a triangle mesh (roadmap X63): w is linear on a 3-node triangle, so the von Karman strain and the |
 | `triSizeFun` | private | `[f,hmin,hmx] = triSizeFun(hf,hmax)` | element size function of a size field hf (k x 3 rows [x y h]): linear interpolation, nearest value outside the points, capped at |
 | `triSmooth` | private | `[X,T] = triSmooth(P,Xi,Cn,nf)` | constrained Delaunay triangulation of the fixed points P (first nf nodes, boundary and required points) and the interior nodes Xi, |
-| `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point |
+| `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point (any other value: as a point); |
 | `vkTotal` | private | `[tx,ty,vk] = vkTotal(tx,ty,d0,G1,G2)` | von Karman terms with an initial imperfection w0 (roadmap X79, stress free at d = 0): tx, ty in = slopes w,x, w,y of the displacement, |
 
 ## report
