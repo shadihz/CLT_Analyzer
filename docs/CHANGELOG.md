@@ -7,7 +7,9 @@ Everything since version 2.1.0 (sprint 7 F1), in short; the entries below give e
   unchanged, so files saved with 2.x still open.
 - Plate solver: MITC9 and MITC3+ elements, triangle meshes and free outlines, natural frequencies and buckling on all meshes,
   patch recovery and error-target meshes, large deflection on every mesh (with imperfection, inclined-edge constraints, finite
-  membrane strain), transient and large-deflection transient response, nonlinear in-plane shear, rigid edges and rails.
+  membrane strain, arc-length path control past load maxima, X91), transient and large-deflection transient response (also
+  with inclined-edge constraints, X87), nonlinear in-plane shear, rigid edges and rails, transverse-shear factors matched to
+  3-D cylindrical bending (X92), corner split of in-plane reactions (X88).
 - Failure: Puck with in-situ strengths, transverse shear stresses in the first-ply criteria, edge delamination onset.
 - Studies: Monte Carlo of laminate and plate, FORM / SORM, design of experiments and response surfaces, pooled CMH-17 basis
   values, Hanson-Koopmans with ties; layup optimisation with manufacturing rules and shear buckling.
@@ -17,21 +19,32 @@ Everything since version 2.1.0 (sprint 7 F1), in short; the entries below give e
   CITATION.cff, utils/appVersion 3.0.0 (written into model files and reports; Help > About shows it); docs/README.md is now the
   developer guide (v2 toolbar and cutout-table sections removed); ROADMAP parked.
 - Proved: see the W3 outcome in docs/plans/WRAPUP.md (final runAll(true) on main before the tag v3.0.0).
+
 ## sprint 8: ROADMAP X97 GUI test callback coverage
 - runGuiTest GV162: an edited constraint coordinate sets the region (off the edge -> Segment / point, back -> the edge), rectangle and four-sided plate (reaches plateMatchEdge); GV163: real thickness coloured by field, a ply field through the plies and w the same at every depth (reaches plvSolidField)
 - gui/private/shellNote deleted (the S1 placeholder pages are gone; nothing called it); docs/MODULES.md regenerated
 - Proved: both rows fail with a mutated plateMatchEdge / plvSolidField (14 of 16 in their groups) and pass with the code (16 of 16); full runGuiTest 163 of 163 (profiled: every gui function reached except matBasisRow, whose row GV111 skips without the NCAMP PDF that is not in git); complexity consRegionEdits 5, solidFieldView 5 (plateViewChecks 25 as before); dryer no pairs; pkgtool ALL CHECKS PASSED
+
 ## sprint 8: ROADMAP X87 large-deflection transient with inclined constraints, X88 corner split of reactions
 - X87: the large-deflection transient on the general meshes works with constraints on inclined edges (the Newmark Newton steps use the X80 edge-frame assembler: nlFree takes it from nlAssembler); plateSolveQ:nlInclined removed; GUI row GV138 (G152) now checks that the case solves
 - X88: at a corner node where two support rows hold one in-plane direction (or rotation) each, the reaction is split along the held directions (plate/private/cornerSplit); before, the global x / y components went to the rows (up to 0.7 % per edge on inclined corners); axis-parallel corners and rows holding both directions unchanged
 - Fix found by GV138: a large-deflection transient on a general mesh carried an empty load history (Res.nl = []), which stopped plateFailureLoad and so the GUI; now no Res.nl, as on the grid (failure load by the strength ratio at the peak), row EC6
 - New group EC (EC1-EC7; EC7 and the corner check in EC4 added after the mutation lever); DT5 keeps only the hygrothermal refusal
 - Proved: RED first (EC1-EC3 refused, EC4 4.7 %, EC5 0.68 %, EC6 error in resultHistory), then EC 7 of 7, DT 4 of 4; runValidation 876 of 876, smoke 36 of 36, benchmarks 39 of 39, runGuiTest 161 of 161
+
 ## sprint 8: ROADMAP X92 transverse-shear factors matched to 3-D cylindrical bending
 - shearStiffness(R,L,'3d',[a b]) (plate/private shear3D, layerC6, namedShear, scaledK, stripD): the ABAQUS-rule matrix scaled so that FSDT gives the exact 3-D cylindrical-bending deflection in x at a / h and in y at b / h; unsymmetric laminates through the condensed strip stiffness. cylBend3D and cylBendFSDT moved from validation/private to plate (public; cylBendFSDT also takes a 6 x 6 ABD); plate/plateSpan gives the plate extents (rectangle, four-sided plate, free outline)
 - GUI: list "transverse shear" item '3-D matched (cylindrical bending)' (value '3d'), the plate text names it, the tooltip mentions it; the Monte Carlo and reliability pass the plate extents. Default (5/6), accuracy report and golden texts unchanged
 - Group EE (EE1-EE7): Pagano rectangular cross-ply plates within 1.9 % (side / h = 4) and 0.28 % (>= 10), Savoia and Reddy 1992 Table 1 (FSDT column reproduced; 3-D two-layer angle ply within 1.9 %); EE6 restated before the commit (isotropic limit with nu = 0; with nu = 0.3 the matched factor is 0.939, the 3-D normal stress); runGuiTest GV170
 - Proved: EE RED first (shearStiffness had no 4th input); complexity <= 9; dryer 0 pairs; mutation 23 of 25 killed (2 equivalent: the convergence test); pkgtool ALL CHECKS PASSED
+
+## sprint 8: ROADMAP X91 stages A and B, arc-length path control of the large-deflection solve
+- Stage B (GUI): check box 'arc-length path (passes load maxima and snap-through)' in the large-deflection block (plate.nlin.arc, not kept in the model file, like the other large-deflection settings); the status line and the plate text name the path, the maximum load factor and its step and say when the full load was NOT reached; the linear comparison uses the load of the last step; Play runs over the steps of an arc path; the finite-strain tooltip points to the path. Proved: ED11 (the Hu Fig. 4 plate as a GUI model, maximum within 0.03 % of ED10), GV164, GV165 (RED first; numbered GV162, GV163 on the X91 branch, renumbered at the merge after X97); golden texts of load control unchanged
+- P.nlin.path = 'arc': Crisfield 1981 cylindrical arc length (predictor sign by the previous increment, root closest to the current increment, step from the iteration count, predicted load increment at most 1 / steps); passes load maxima and snap-through; ends at the full load (Newton at lambda = 1 from the interpolated state), at lambda <= 0 or after P.nlin.maxSteps (default 10 x steps; Res.nl.full false). Grid and general meshes share it (plateNLSolve now dispatches to nlLoadPath / nlArcPath; load control unchanged bit for bit). Res.nl.path, .full, .limit (first maximum)
+- P.nlin.w0: initial stress-free shape (one value per node; shallow arches and panels without a buckling mode); refused together with P.nlin.imp
+- Readers: plateAtStep looks a load factor up on the first rising part, plateAtStep(Res,k,'step') takes a step; the failure-load crossing interpolates linearly where the load falls; reactions of a path that ends below the full load use the load of its last step
+- Refused: arc length with a prescribed displacement (plateSolve:arcPrescribed) and with the transient analysis (plateSolve:arcTransient)
+- Proved: group ED (ED1-ED10, RED first: options unknown): shallow sinusoidal arch through both limit points within 0.55 % of the exact sine-series path (closed form within 0.07 % of Fung and Kaplan 1952), nine-node mesh as well; Hu 1995 Fig. 4 with finite strain passes its maximum at 0.8736 and matches load control before it within 0.12 %; the 312 rows of the large-deflection groups unchanged against main (BH8 differs only by the local sources folder)
 
 ## sprint 8: ROADMAP X100 rigid edge normal only, X98 rigid rail, Nemeth Table 8 (case-study flaws)
 - Nemeth 1990 (NASA TP-3007) plates without a hole: the case model was 10 in long with one loaded end fixed in u, v; the paper's analysis (Table 8) is the 9.5 in square with free Poisson expansion and no D16 / D26 (its P / end shortening / t equals E1). New group EB (EB1, EB2): the tool reproduces Table 8 within 0.6 %. The 21 Nemeth case files rebuilt (square, Poisson-free loaded ends): tests without a hole 7.7 % -> 4.9 % mean |error|; case_studies/README.md tables, two wrong measured loads fixed (B, D at d/W 0.42)

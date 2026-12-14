@@ -1,0 +1,27 @@
+ROADMAP X91: arc-length path control of the large-deflection solve (group ED, plan docs/plans/X91.md), 2026-12-12
+
+Sources (validation/benchmarks/sources/, local):
+- E. Riks 1979, Int. J. Solids Struct. 15, 529-551 (1-s2.0-0020768379900817-main.pdf): the method.
+- M.A. Crisfield 1981, Computers & Structures 13, 55-62 (Crisfield1983.pdf; the paper is 1981): cylindrical arc length, root choice.
+- Y.C. Fung and A. Kaplan 1952, NACA TN 2840 (19930083579.pdf): low sinusoidal arch. lambda_1 = half the ratio of the rise to the
+  radius of gyration (e / 2r). Snap-through needs lambda_1 > 1; under uniform pressure an antisymmetric mode is possible only for
+  lambda_1 >= sqrt 5.5. One-term symmetric critical load: R = (pi/4) R_sine, R_sine = lambda_1 + 2 ((lambda_1^2 - 1)/3)^(3/2), with
+  R = q0 L^4 / (2 pi^4 E I r) (the B3 term changes it by less than 1 %).
+
+Arch of ED1-ED3 (own closed form, validation/private/edArch.m): aluminium E 70 GPa, nu 0.3, h 2 mm, plane strain strip, span 200 mm,
+pinned immovable ends, rise e = 3.5 r = 2.0207 mm (lambda_1 = 1.75), uniform pressure.
+- upper limit 0.0081775 MPa at midspan deflection 1.046 mm (0.518 e); Fung-Kaplan one-term 0.0081831 (+0.07 %)
+- lower limit 0.0017272 MPa at 2.974 mm (1.472 e); full load 0.012 MPa on the inverted branch at 4.1346 mm (2.046 e)
+- along the whole path N > N_bif (min N / N_bif = 0.77): the symmetric path is the real one
+- grid 40 x 2 with arc length (steps 20): all path points within 0.55 % of the upper limit load; final midspan 4.134 mm
+- load control (same steps) jumps from the upper to the inverted branch without a point on the unstable branch (ED4; restated: the plan
+  expected it to stop at the upper limit)
+
+Hu 1995 Fig. 4 [90/0]2s with finite membrane strain (as DY6, 16 x 16 grid, steps 40, power 1, imperfection 0.00816 cm):
+- arc length passes the load maximum at lambda = 0.8736 (load control stops at 0.877, X86 / X90), step 39
+- before the maximum N(u) at u = -0.08 / -0.12 / -0.16 / -0.20 cm: 48.56 / 69.65 / 77.42 / 82.37 kN/cm, load control 48.56 / 69.63 /
+  77.42 / 82.47 (within 0.12 %)
+- after the maximum (maxSteps 120): the load falls to 0.866, 0.846, 0.772 with a snap-back of the end shortening (-0.235 -> -0.214 cm),
+  then the path turns several times (0.394, 0.516, 0.113, 0.352 ...) and returns towards lambda = 0. These turns are where the
+  equilibrium path meets other branches (mode changes); the arc-length path does not detect or switch branches. Not compared with
+  Hu (his curve has no maximum there, plan X90). Open: ROADMAP X91 (branch switching, stage B GUI).

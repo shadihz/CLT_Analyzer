@@ -57,7 +57,8 @@ supports, loads and outline vertices with the mouse.
     displacement);
   - **Convergence study** (mesh x1, x2, x4 with Richardson extrapolation);
   - **Transient response** (step, pulses, ramp, sine; Newmark average acceleration);
-  - **Advanced**: large deflection (von Karman, with an initial imperfection w0), finite strain, transverse-shear options.
+  - **Advanced**: large deflection (von Karman, with an initial imperfection w0, arc-length path past load maxima), finite
+    strain, transverse-shear factors (including 3-D matched).
 
   Every solve writes a report with an accuracy estimate. Results outside the validated range are marked NOT VALIDATED, or NOT
   VALID (for example a linear solve with a deflection near or above the thickness).

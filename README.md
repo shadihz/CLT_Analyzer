@@ -18,7 +18,7 @@ Version 3.0.0. MIT license.
 - Plate FE (first-order shear deformation, MITC4 / MITC9 / MITC3+ elements): rectangular plates, four-sided plates, free
   outlines on triangle meshes, holes and V-notches with exact meshes, cutouts; clamped / simply supported / free / elastic /
   point supports, rigid edges and rails; pressure, point, patch and line loads. Static solve with failure check, natural
-  frequencies, buckling load factors, large deflection, transient response, convergence study and error-controlled meshes.
+  frequencies, buckling load factors, large deflection (with an arc-length path past load maxima), transient response, convergence study and error-controlled meshes.
 - Studies: parameter sweep, sensitivity, design of experiments, Monte Carlo (laminate and plate), reliability (FORM / SORM),
   basis values from test data (CMH-17, single and pooled batches).
 - Layup optimisation: maximum buckling load, maximum first-ply failure load, the smaller of both, stiffest layup, fewest plies.
@@ -60,7 +60,7 @@ or NOT VALID (for example a linear solve with deflections larger than about the 
 
 Known limits (details in [docs/ROADMAP.md](docs/ROADMAP.md)):
 - Adams 2003 V-notched rail shear: the apparent gauge modulus is 9-13 % above the test (ROADMAP X98).
-- Large-deflection path control stops at a load maximum (no arc-length method yet, X91).
+- The arc-length path passes load maxima but does not switch branches at bifurcation points (X91).
 - Ultimate laminate failure and the Puck results for external-pressure tubes are less accurate than first-ply failure (WWFE
   comparisons in the CHANGELOG).
 - Nonlinear in-plane shear cannot be combined with a rigid edge (X99).
