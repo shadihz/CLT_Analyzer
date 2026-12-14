@@ -7,7 +7,7 @@ N = size(X,1); s = ones(N,1); if any(isLd), s = X(:,isLd); end
 y0 = pmcOne(P,M,L,H,F,rv([]),[],setfield(o,'out',setdiff(o.out,{'fpf','fi'}))); %#ok<SFLD>
 Y = [y0(1)*abs(s) NaN(N,2) y0(4)./s repmat(y0(5),N,1)];
 if ~any(ismember({'fpf','fi'},o.out)), return; end
-P0 = P; P0.ABD = R0.ABD; P0.As = shearStiffness(R0,L,o.kappa); P0.analysis = 'static'; Res = o.solve(P0);
+P0 = P; P0.ABD = R0.ABD; P0.As = shearStiffness(R0,L,o.kappa,plateSpan(P)); P0.analysis = 'static'; Res = o.solve(P0);
 Rec = plateRecover(Res,R0,L,F,P0.NM); E = size(Rec.sg1,1);
 sM = [Rec.sg1(:) Rec.sg2(:) Rec.st12(:)]; eM = [Rec.ep1(:) Rec.ep2(:) Rec.gp12(:)]; ok = all(isfinite(sM),2);   % rows: element, ply surface
 mr = kron(R0.mrow(:),ones(E,1)); sM = sM(ok,:); eM = eM(ok,:); mr = mr(ok); nR = numel(mr);

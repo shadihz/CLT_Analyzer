@@ -14,8 +14,8 @@ r = m.res; c = struct('R',r.R,'L',r.L,'M',r.M,'F',r.F,'p',m.plate,'P',pr.P,'mi',
 if ~isempty(cvLast) && isequaln(cvLast.P,pr.P), c.cv = cvLast.cv; end      % a convergence study counts only for the model it was run on
 Res = pr.Res; Rec = pr.Rec;
 if isfield(Res,'quad') && Res.quad, o = ptQuadHeader(c,Res,Rec); else, o = ptGridHeader(c,Res); end
-T = {'5/6 (sandwich cores: equilibrium)','equilibrium (cylindrical bending)','ABAQUS rule (Theory Guide 3.6.8)'};
-o{end+1} = sprintf('Transverse shear stiffness: %s, K11 %.5g, K22 %.5g, K12 %.4g N/mm',T{strcmp({'k','equilibrium','abaqus'},c.p.eqShear)},c.P.As(1,1),c.P.As(2,2),c.P.As(1,2));
+T = {'5/6 (sandwich cores: equilibrium)','equilibrium (cylindrical bending)','ABAQUS rule (Theory Guide 3.6.8)','3-D matched (exact in cylindrical bending at the plate''s side / h)'};
+o{end+1} = sprintf('Transverse shear stiffness: %s, K11 %.5g, K22 %.5g, K12 %.4g N/mm',T{strcmp({'k','equilibrium','abaqus','3d'},c.p.eqShear)},c.P.As(1,1),c.P.As(2,2),c.P.As(1,2));
 o = [o ptResponse(c,Res) ptSecant(Res)];
 [oF,fm,ie,sm,is] = ptFailMax(c,Rec); o = [o oF ptFirstPly(c,Res,Rec,sm,is) ptFailWarn(c,fm)];
 [oW,id] = ptWorst(c,Res,Rec,ie); o = [o oW {''} ptAccuracy(c,Res,Rec,ie,id) ptReactions(Res) ptSandwich(c,Rec)];

@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV163). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV163, GV170). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -178,6 +178,8 @@ rows(end+1,:) = check('GV119 (G125b) the plate failure check runs with Puck and 
 setEd(tg('v3PlShear'),'equilibrium'); push1(tg('v3PlSolve')); okQ = contains(strjoin(cellstr(tg('v3PlReport').Value),newline),'Transverse shear stiffness: equilibrium');
 setEd(tg('v3PlShear'),'abaqus'); push1(tg('v3PlSolve')); okQ = okQ && startsWith(st.Text,'Solved') && contains(strjoin(cellstr(tg('v3PlReport').Value),newline),'Transverse shear stiffness: ABAQUS rule'); setEd(tg('v3PlShear'),'k');
 rows(end+1,:) = check('GV120 (G146) transverse-shear rule list: equilibrium and ABAQUS rule (Theory Guide 3.6.8) solve and the plate text names the rule',okQ,st.Text);
+setEd(tg('v3PlShear'),'3d'); push1(tg('v3PlSolve')); okD = startsWith(st.Text,'Solved') && contains(strjoin(cellstr(tg('v3PlReport').Value),newline),'Transverse shear stiffness: 3-D matched'); setEd(tg('v3PlShear'),'k');
+rows(end+1,:) = check('GV170 transverse-shear list: 3-D matched (roadmap X92) solves and the plate text names the rule',okD,st.Text);
 rows(end+1,:) = check('GV121 (G148) the transverse-shear list says which rule to choose for thick laminates (tooltip; 3-D check of X89)',contains(tg('v3PlShear').Tooltip,'pure +-theta'),'tooltip');
 rows(end+1,:) = check('GV122 (G154) the finite-strain check box says where it is validated and that a load maximum may stop the solve after buckling (tooltip)',contains(tg('v3PlGreen').Tooltip,'load maximum'),'tooltip');
 end
