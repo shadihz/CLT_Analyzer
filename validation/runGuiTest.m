@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170, GV171). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -357,7 +357,7 @@ rows(end+1,:) = check('GV138 (G152) the large-deflection transient with constrai
 end
 
 function rows = plateViewChecks()
-% GV46-GV55, GV163: Results > Plate: field maps (plan W2b S4b) with the fixes V1-V5 and the H1 rule; GV47 against the old GUI
+% GV46-GV55, GV163, GV171: Results > Plate: field maps (plan W2b S4b) with the fixes V1-V5 and the H1 rule; GV47 against the old GUI
 rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,c2] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
 if isempty(tg('v3PlFieldMap')), rows(end+1,:) = check('GV46 (G34, G138) Results > Plate: field maps',false,'no field-map page'); return; end
@@ -391,6 +391,11 @@ rows(end+1,:) = check('GV51 (G109, G112) H1: a field that picks the critical ply
 push1(tg('v3PlModal')); pickList(tg('v3ResPages'),12); setEd(tg('v3PlField'),22); setEd(tg('v3PlView3'),3); t2 = tg('v3PlAx3').Title.String; e = getappdata(fig,'model').res.plate.eig;
 rows(end+1,:) = check('GV52 (G110) V4 / M1: mode shapes: the title names the mode and that mode shapes have one 3-D view; the exact hole mesh gives no spring modes (mode 1 bending)', ...
     contains(char(t2),'Mode 1') && contains(char(t2),'one 3-D view') && endsWith(e.titles{1},'(bending)'),char(t2));
+% GV171: an eigen solve shows mode 1 in the field maps (old GUI afterEigen: field 22, mode 1); a static solve goes back to w
+setEd(tg('v3PlView3'),1); setEd(tg('v3PlField'),1); push1(tg('v3PlModal')); fM = tg('v3PlField').Value; tM = char(tg('v3PlFieldMap').Title.String);
+push1(tg('v3PlSolve')); fS = tg('v3PlField').Value;
+rows(end+1,:) = check('GV171 after Natural frequencies the field maps show mode 1 (field 22, as the old GUI); a static solve goes back to w (field 1)', ...
+    fM == 22 && startsWith(tM,'Mode 1') && fS == 1,sprintf('field %g after the modal solve (%s), %g after the static solve',fM,tM,fS));
 setEd(tg('v3PlField'),1); push1(tg('v3PlSolve')); pickList(tg('v3ResPages'),12); old = findall(0,'Type','figure');
 push1(tg('v3PlPath')); fp = setdiff(findall(0,'Type','figure','Name','Field along path'),old); okP = isscalar(fp) && any(isfinite(fp.UserData.v)); delete(fp);
 setEd(tg('v3PlQx'),150); setEd(tg('v3PlQy'),60); push1(tg('v3PlQuery')); q = tg('v3PlReport').Value;

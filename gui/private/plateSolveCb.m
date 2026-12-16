@@ -13,6 +13,9 @@ catch ME
 end
 m.res.plate = pr; if strcmp(kind,'convergence'), m.res.plateCv = pr; end
 setappdata(fig,'model',m);
+s = plvState(fig); eg = any(strcmp(kind,{'modal','buckle'}));   % an eigen result shows mode 1, others leave the mode field (old GUI afterEigen / clearEigen)
+if eg, s.field = 22; s.eig = 1; elseif s.field == 22, s.field = 1; end
+setappdata(fig,'plView',s);
 nBad = plateResultsView(fig);
 [t,k] = plateStatus(pr,nBad); setStatus(fig,t,k);
 pg = struct('static',8,'transient',10,'modal',9,'buckle',9,'convergence',11);

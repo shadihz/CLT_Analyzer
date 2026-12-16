@@ -6,8 +6,8 @@ type: software
 authors:
   - family-names: "Hojati Zolpirani"
     given-names: "Seyed Hadi"
-version: "3.0.0"
-date-released: "2026-12-12"
+version: "3.0.1"
+date-released: "2026-12-16"
 license: MIT
 repository-code: "https://github.com/shadihz/CLT_Analyzer"
 keywords:

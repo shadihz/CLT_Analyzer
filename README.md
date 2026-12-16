@@ -4,7 +4,7 @@ A MATLAB tool for the design of fibre-reinforced composite laminates: classical 
 effects, and a finite-element solver for laminated plates (statics, natural frequencies, buckling, large deflection, transient
 response). Every calculation is checked against closed-form solutions, 3-D elasticity and published tables and tests.
 
-Version 3.0.0. MIT license.
+Version 3.0.1. MIT license.
 
 ![Step 1 Material & layup](docs/images/step1_layup.png)
 
@@ -79,7 +79,7 @@ themselves stay local.
 ## How to cite
 See [CITATION.cff](CITATION.cff) (GitHub shows "Cite this repository"):
 
-> Hojati Zolpirani, S. H. (2026). CLT Laminate Analyzer (version 3.0.0) [Computer software]. https://github.com/shadihz/CLT_Analyzer
+> Hojati Zolpirani, S. H. (2026). CLT Laminate Analyzer (version 3.0.1) [Computer software]. https://github.com/shadihz/CLT_Analyzer
 
 ## License
 MIT, see [LICENSE](LICENSE). The papers used for validation are not part of the repository.

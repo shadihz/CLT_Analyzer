@@ -1,5 +1,11 @@
 # Change log (validation-relevant)
 
+## version 3.0.1 (2026-12-16): the field maps show the mode shape after Natural frequencies / Buckling (port regression)
+- Found in the W3 screenshots: after Buckling load factor the field maps kept field 1 (w of the prebuckling state, about 1e-17) and after Natural frequencies they said "Solve the plate"; the mode shape was there only by picking "eigen mode shape" by hand. The old GUI's afterEigen set the field to 22 and mode 1; the workflow GUI's plateSolveCb never did
+- gui/private/plateSolveCb: an eigen solve sets the field-map view to field 22, mode 1; any other solve moves field 22 back to 1 (old clearEigen)
+- runGuiTest GV171 (group plateViewChecks)
+- Proved: GV171 RED first ("field 1 after the modal solve (Solve the plate ...)"), then GREEN ("field 22 after the modal solve (Mode 1: f = 92.83 Hz (bending))"); plateViewChecks 12 of 12; full runGuiTest 167 of 167; pkgtool ALL CHECKS PASSED; appVersion, CITATION.cff and README say 3.0.1
+
 ## version 3.0.0 (2026-12-12): release (WRAPUP W3)
 Everything since version 2.1.0 (sprint 7 F1), in short; the entries below give each change with its proof.
 - Workflow GUI (WRAPUP W2b): four steps (Material & layup, Loads & environment, Analysis, Results), material library window,
