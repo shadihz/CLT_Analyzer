@@ -28,7 +28,7 @@ rows(end+1,:) = rec('EA4 transient with a rigid edge (ramp, grid and 4-node mesh
     max(et),1e-8,sprintf('roadmap X96: %s',mat2str(et,2)));
 % EA5 disp = 0 leaves the solution unchanged, bit for bit; a node held by two rows with different values warns
 [dz,cw] = eaZero(a,b,ABD,As,d);
-rows(end+1,:) = rec('EA5 zero prescribed displacement changes nothing (grid and 4-node mesh, max |dU|) and a node held by two rows with different values warns (both solvers)',0, ...
+rows(end+1,:) = rec('EA5 zero prescribed displacement changes nothing (grid and 4-node mesh, max |dU|) and a node a rigid edge moves that a plain support also holds warns (both solvers)',0, ...
     max(dz) + ~cw,0,sprintf('roadmap X96: max |dU| %g, warning %d',max(dz),cw));
 % EA6 X99: a prescribed displacement with nonlinear in-plane shear solves; a zero law (K = 0) gives the linear X96 solution
 rows(end+1,:) = rec('EA6 a prescribed displacement with nonlinear in-plane shear (law K = 0) equals the linear rigid-edge solution (grid and 4-node mesh, max |dU| / max |U|; Inf = refused)',0, ...
@@ -81,6 +81,12 @@ rows(end+1,:) = rec('EA20 the EA18 plate moved by a smooth ramp over 20 periods:
     max(e20),5e-3,sprintf('roadmap X99: %s',mat2str(e20,2)));
 rows(end+1,:) = rec('EA21 EA19 with large deflection and W / h = 1e-3 (von Karman terms negligible) against the linear fixed-support inertia pressure (grid, max |difference| / max relative motion)',0, ...
     eaBase(1,'nlrel',12),2e-3,'roadmap X99: the coupling reaches the large-deflection branch');
+% EA22 / EA23 X99: order-free rule at a node held by two rows: a nonzero prescribed value wins over a plain support (0); two
+% different nonzero values are refused
+rows(end+1,:) = rec('EA22 rigid edge u = d and a bottom edge holding u = 0 share the corner: the same solution with the rows in either order, corner u = d (grid and 4-node mesh, max |dU| + |u_corner - d|)',0, ...
+    eaOrder(a,b,ABD,As,d),1e-12,'roadmap X99 (X96: the first row won)');
+rows(end+1,:) = rec('EA23 two rigid edges that move a shared corner to different values are refused with a message naming both rows (plateSolve:prescribedConflict), with the same value they solve without a warning (grid and 4-node mesh: count of the four)',4, ...
+    eaClash(a,b,ABD,As,d),0,'roadmap X99 (X96: warning, the first row won)');
 end
 
 
@@ -295,4 +301,25 @@ switch mode
         Pf.press(1) = -R.trans.ray(1)*rho*h*W*Om; Pf.trans.table = [t sin(Om*t)]; if strcmp(mode,'reld'), q = q + eaRun(Pf,s).trans.wp(:); end
 end
 e = max(abs(wr - q))/max(abs(q));
+end
+
+function e = eaOrder(a,b,ABD,As,d)
+% EA22: rows 1-4 of eaStrip (right edge moves u = d) with the bottom edge holding u as well, solved in the order 1 2 3 4 and 3 1 2 4
+e = 0;
+for s = 1:2
+    P = eaStrip(a,b,ABD,As,d,true); P.cons(3).dof(1) = true; R1 = eaRun(P,s); P.cons = P.cons([3 1 2 4]); R2 = eaRun(P,s);
+    ic = 5*(find(abs(R1.X(:) - a) < 1e-9 & abs(R1.Y(:)) < 1e-9) - 1) + 1;
+    e = max(e,max(abs(R1.U - R2.U)) + abs(R1.U(ic) - d));
+end
+end
+
+function n = eaClash(a,b,ABD,As,d)
+% EA23: the bottom edge moves u = 2 d and holds the corner the right edge moves by d: refusals with the identifier and both rows
+% named; with u = d at both: no warning for the shared corner (row 2)
+n = 0;
+for s = 1:2
+    P = eaStrip(a,b,ABD,As,d,true); P.cons(3).dof(1) = true; P.cons(3).disp = [2*d 0 0 0 0];
+    try, eaRun(P,s); catch err, n = n + (strcmp(err.identifier,'plateSolve:prescribedConflict') && contains(err.message,'C2') && contains(err.message,'C3')); end
+    P.cons(3).disp = [d 0 0 0 0]; n = n + ~any(startsWith(eaRun(P,s).warn,'C2:'));   % C3 warns at (0,0), where the left edge holds u = 0
+end
 end

@@ -800,7 +800,7 @@ EA1,closed form,0,uniform strip A* d b / a and A11 d b / a (X96)
 EA2,closed form,0,the EA1 strip with large deflection (X96)
 EA3,internal consistency,0,end shortening against the uniform edge load (X96)
 EA4,internal consistency,0,transient: prescribed edge follows the load history; large deflection equals linear without w (X96)
-EA5,internal consistency,0,zero prescribed displacement unchanged; conflict warning (X96)
+EA5,internal consistency,0,zero prescribed displacement unchanged; warning when a plain support holds a moved node (X96; X99)
 EA6,internal consistency,0,nonlinear in-plane shear with law K = 0 equals the linear rigid-edge solution (X99; X96 refused)
 EA7,internal consistency,0,GUI rigid edge row -> prescribed displacement (X96)
 EA8,internal consistency,0,refusal message of an outline-edge notch without the free outline (X95)
@@ -817,6 +817,8 @@ EA18,closed form,1,support excitation of a SS plate (24 x 24): Kirchhoff modal s
 EA19,internal consistency,0,support motion = rigid translation + fixed plate under the inertia pressure (X99)
 EA20,internal consistency,0,smooth slow support ramp ends at the quasi-static state (X99)
 EA21,internal consistency,0,EA19 with large deflection and small W (X99)
+EA22,internal consistency,0,order-free value at a node held by a rigid edge and a plain support (X99)
+EA23,internal consistency,0,refusal of two different nonzero prescribed values at one node (X99)
 EB1,published analytic,0,Nemeth 1990 NASA TP-3007 Table 8 square plates without a cutout
 EB2,published analytic,0,Nemeth 1990 NASA TP-3007 Table 8 aluminium plate (E 10.0e6 psi)
 EE1,closed form,0,3-D cylindrical bending (own strip solution cylBend3D = Pagano 1970) matched by construction
