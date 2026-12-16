@@ -69,7 +69,20 @@ rows(end+1,:) = rec('EA16 EA14 with large deflection (no w: von Karman equals th
     max(eNl),1e-6,sprintf('roadmap X99: %s',mat2str(eNl,2)));
 rows(end+1,:) = rec('EA17 grid against 4-node mesh with the rigid edge and nonlinear shear, on a plate with a pressure (bending and membrane), linear geometry and large deflection (max |dU| / max |U|)',0, ...
     eaSecGridQuad(),1e-8,'roadmap X99 (as DR1 for loads)');
+% EA18-EA21 X99: the transient takes the mass coupling M_fc U0 f'' of the moving supports (support excitation of a SS plate)
+e18 = [eaBase(1,'cf',24) eaBase(2,'cf',24)];
+rows(end+1,:) = rec('EA18 SS square plate 24 x 24, all edges move with w = W (1 - cos Omega t), Omega = w11 / 2.5: centre w against the Kirchhoff modal closed form (m, n odd to 15; grid and 4-node mesh, max error / max relative motion)',0, ...
+    max(e18),0.01,sprintf('roadmap X99: %s; restated: planned 12 x 12 at 2 %%, where the mesh frequency error (0.7 %%) dominates the phase (12 x 12: 6.0 %% with the coupling, 5.3 %% without); the coupling is a mesh-size effect, EA19 tests it',mat2str(e18,2)));
+e19 = [eaBase(1,'rel',12) eaBase(2,'rel',12) eaBase(1,'reld',12)];
+rows(end+1,:) = rec('EA19 the EA18 plate 12 x 12: support motion W f(t) = rigid translation + the plate on fixed supports under the uniform inertia pressure -rho h W f''''(t) (same mesh; grid and 4-node mesh, and the grid with 2 %% Rayleigh damping: then also -a0 rho h W f''(t); max |difference| / max relative motion)',0, ...
+    max(e19),2e-3,sprintf('roadmap X99: %s (M r = consistent pressure load: exact up to the Newmark acceleration of f)',mat2str(e19,2)));
+e20 = [eaBase(1,'slow',12) eaBase(2,'slow',12)];
+rows(end+1,:) = rec('EA20 the EA18 plate moved by a smooth ramp over 20 periods: the centre ends at W (quasi-static limit; grid and 4-node mesh, max |relative error|)',0, ...
+    max(e20),5e-3,sprintf('roadmap X99: %s',mat2str(e20,2)));
+rows(end+1,:) = rec('EA21 EA19 with large deflection and W / h = 1e-3 (von Karman terms negligible) against the linear fixed-support inertia pressure (grid, max |difference| / max relative motion)',0, ...
+    eaBase(1,'nlrel',12),2e-3,'roadmap X99: the coupling reaches the large-deflection branch');
 end
+
 
 function [ML,LA,RA,roI,HI] = eaSecMat()
 % the Hahn-law laminate of group BI: T300/5208 [45 -45 -45 45], K = 100 MPa, n = 5
@@ -251,4 +264,35 @@ for s = 1:2
     P = eaStrip(a,b,ABD,As,d,true); P.cons(3).dof(1) = true;   % the bottom edge holds u = 0 at the moved corner (a,0)
     R = eaRun(P,s); cw = cw && any(contains(R.warn,'prescribed'));
 end
+end
+
+function e = eaBase(s,mode,n)
+% EA18-EA21: SS square plate a = 200, h = 2 (isotropic aluminium), n x n, all edges hold u, v, w and move in w as W f(t) (table);
+% f = 1 - cos(Omega t), Omega = w11 / 2.5 (zero start). 'cf': centre w against W f + sum q_mn, q_mn = -G W Omega^2 / (w^2 - Omega^2)
+% (cos Omega t - cos w t), G = 16 / (pi^2 m n); 'rel': against W f + the fixed plate under the pressure -rho h W f''(t); 'nlrel':
+% 'rel' with large deflection on the moving plate (W / h = 1e-3); 'reld': 'rel' with zeta = 0.02 (reference: plus the pressure
+% -a0 rho h W f'(t) of the Rayleigh term a0 M); 'slow': smooth ramp over 20 T1, error of the end state.
+% Solver s = 1 grid, 2 = 4-node mesh
+a = 200; h = 2; E = 70e3; nu = 0.3; rho = 2.7e-9; W = 0.1; if strcmp(mode,'nlrel'), W = 2e-3; end
+Q = E/(1 - nu^2)*[1 nu 0; nu 1 0; 0 0 (1 - nu)/2]; D = E*h^3/12/(1 - nu^2); wmn = @(m,k) pi^2*(m^2 + k^2)/a^2*sqrt(D/(rho*h));
+T1 = 2*pi/wmn(1,1); td = 2.5*T1; Om = 2*pi/td; dt = T1/80; t = (0:dt:td + 2*dt)'; f = 1 - cos(Om*t);
+if strcmp(mode,'slow'), td = 20*T1; t = (0:dt:td + 2*dt)'; f = (1 - cos(pi*min(t,td)/td))/2; end
+fu = logical([1 1 1 0 0]); dW = [0 0 W 0 0];
+P = struct('a',a,'b',a,'nx',n,'ny',n,'xs',[],'ys',[],'ABD',[Q*h zeros(3); zeros(3) Q*h^3/12],'As',5/6*E/2/(1 + nu)*h*eye(2),'press',zeros(0,5), ...
+    'pts',zeros(0,7),'NM',zeros(6,1),'lines',zeros(0,6),'ipatch',zeros(0,6),'stab',false,'analysis','transient','nmodes',2,'I',[rho*h 0 rho*h^3/12]);
+P.cons = struct('x1',{0,a,0,0},'y1',{0,0,0,a},'x2',{0,a,a,a},'y2',{a,a,0,a},'dof',{fu,fu,fu,fu},'row',{1,2,3,4},'disp',{dW,dW,dW,dW});
+P.trans = struct('hist','table','table',[t f],'td',td,'T',td,'dt',dt,'zeta',0.02*strcmp(mode,'reld')); Pf = P;
+if strcmp(mode,'nlrel'), P.nlin = struct('on',true,'tol',1e-8,'maxit',30); end
+R = eaRun(P,s); wp = R.trans.wp(:); tt = R.trans.t(:); wr = wp - W*(1 - cos(Om*tt));
+switch mode
+    case 'slow', e = abs(wp(end)/W - 1); return
+    case 'cf'
+        q = 0*tt;
+        for m = 1:2:15, for k = 1:2:15, w = wmn(m,k); q = q - 16/(pi^2*m*k)*W*Om^2/(w^2 - Om^2)*(cos(Om*tt) - cos(w*tt))*sin(m*pi/2)*sin(k*pi/2); end, end
+    otherwise
+        for c = 1:4, Pf.cons(c).disp = []; end
+        Pf.press = [-rho*h*W*Om^2 0 0 a a]; Pf.trans.table = [t cos(Om*t)]; q = eaRun(Pf,s).trans.wp(:);
+        Pf.press(1) = -R.trans.ray(1)*rho*h*W*Om; Pf.trans.table = [t sin(Om*t)]; if strcmp(mode,'reld'), q = q + eaRun(Pf,s).trans.wp(:); end
+end
+e = max(abs(wr - q))/max(abs(q));
 end

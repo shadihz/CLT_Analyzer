@@ -813,6 +813,10 @@ EA14,closed form,0,rigid edge stretch of a [+-45]s plate with nonlinear shear: H
 EA15,internal consistency,0,holed plate: rigid-edge nodal reactions replayed as point loads (X99)
 EA16,closed form,0,EA14 with large deflection (X99)
 EA17,internal consistency,0,grid against 4-node mesh with rigid edge and nonlinear shear (linear and large deflection) (X99)
+EA18,closed form,1,support excitation of a SS plate (24 x 24): Kirchhoff modal series of the relative motion (X99; restated mesh and tolerance)
+EA19,internal consistency,0,support motion = rigid translation + fixed plate under the inertia pressure (X99)
+EA20,internal consistency,0,smooth slow support ramp ends at the quasi-static state (X99)
+EA21,internal consistency,0,EA19 with large deflection and small W (X99)
 EB1,published analytic,0,Nemeth 1990 NASA TP-3007 Table 8 square plates without a cutout
 EB2,published analytic,0,Nemeth 1990 NASA TP-3007 Table 8 aluminium plate (E 10.0e6 psi)
 EE1,closed form,0,3-D cylindrical bending (own strip solution cylBend3D = Pagano 1970) matched by construction
