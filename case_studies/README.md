@@ -14,7 +14,7 @@ All files were written by the program's own File > Save model and hold a solved 
 | sixhole_shear_plain.mat, sixhole_shear_6holes.mat | capability demo, no published reference | Solve, Buckling load factor | (closed form for the plain panel without D16 / D26: 6.05 N/mm) | plain 5.01 N/mm (bend-twist coupling); six holes 3.67 N/mm (-27 %), peak shear flow 2.6 x, first-ply load factor 20.3 -> 6.3 |
 
 Ply data come from each paper (Crawley App. B; Nemeth p. 2; Adams Table 2). Not given and assumed: G23 = E2 / 2.8 (Crawley, Nemeth);
-Nemeth aluminium E = 11.0e6 psi as in the paper's text (its Table 8 analysis used 10.0e6: the tool's no-hole aluminium load is then 1782 lb, Table 8 1773);
+Nemeth aluminium E = 11.0e6 psi as in the paper's text, kept by user decision on 2026-12-16 because it fits the tests with holes better (its Table 8 analysis used 10.0e6: the tool's no-hole aluminium load is then 1782 lb, Table 8 1773);
 Adams ply strengths from the library row AS4/3501-6 (WWFE-I, Soden et al. 1998). Adams test section modelled 28 mm wide instead of
 25.4 mm (the solver needs room beside the 90 deg notch mouth).
 
