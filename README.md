@@ -49,11 +49,11 @@ The calculation modules can also be used without the window: see [docs/README.md
 
 ## Validation
 `runAll` (folder validation/) runs every check; all pass in this release:
-- `runValidation`: 869 rows against closed-form solutions (Navier, Levy, Timoshenko), 3-D elasticity (Pagano), published tables
+- `runValidation`: 894 rows against closed-form solutions (Navier, Levy, Timoshenko), 3-D elasticity (Pagano), published tables
   (Leissa, Reddy, Nemeth, Zienkiewicz-Zhu, WWFE, ...) and measured data; validation/traceability.csv names the source of each
   row.
 - `runSmokeTest`: 36 golden-value checks; `runBenchmarks`: 39 literature benchmarks with tolerances (validation/benchmarks).
-- `runGuiTest`: 161 rows that drive the window; a dependency check of the module layering.
+- `runGuiTest`: 166 rows that drive the window; a dependency check of the module layering.
 
 The plate report states an accuracy estimate for every result and marks results outside the validated range as NOT VALIDATED
 or NOT VALID (for example a linear solve with deflections larger than about the thickness).

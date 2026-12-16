@@ -113,3 +113,7 @@ None needed for this plan.
 - Left for the user: the GitHub release and any push; the Claude Docs user guide (docs/USER_GUIDE.md is the guide now).
 - Before the tag (on main, after X97, X87/X88, X92, X91): runAll(true); write the counts into README.md "Validation" and here;
   update the README "Known limits" if X91 (arc-length) has landed; then git tag -a v3.0.0.
+- Merged 2026-12-16 into the release branch: X97, X87/X88, X92, X91 (X91's GUI rows renumbered GV162/GV163 -> GV164/GV165 after
+  X97's). Final run on the merge c0bf229: runValidation 894 of 894, runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency
+  check 1052 files, runGuiTest 166 of 166. The first GUI run stopped: its 47 golden model files were ignored by *.mat and missing in
+  a fresh worktree; they are now in git (user decision 2026-12-16). Main fast-forwarded and tagged v3.0.0 locally; no push.

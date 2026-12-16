@@ -13,12 +13,14 @@ Everything since version 2.1.0 (sprint 7 F1), in short; the entries below give e
 - Failure: Puck with in-situ strengths, transverse shear stresses in the first-ply criteria, edge delamination onset.
 - Studies: Monte Carlo of laminate and plate, FORM / SORM, design of experiments and response surfaces, pooled CMH-17 basis
   values, Hanson-Koopmans with ties; layup optimisation with manufacturing rules and shear buckling.
-- Validation: 869 runValidation rows with the source of each (validation/traceability.csv), case studies against Crawley 1979,
+- Validation: 894 runValidation rows with the source of each (validation/traceability.csv), case studies against Crawley 1979,
   Nemeth 1990 and Adams 2003 (case_studies/README.md).
 - Release files: README.md (with screenshots in docs/images, the one exception to *.png in .gitignore), docs/USER_GUIDE.md,
   CITATION.cff, utils/appVersion 3.0.0 (written into model files and reports; Help > About shows it); docs/README.md is now the
   developer guide (v2 toolbar and cutout-table sections removed); ROADMAP parked.
-- Proved: see the W3 outcome in docs/plans/WRAPUP.md (final runAll(true) on main before the tag v3.0.0).
+- Proved: final runAll on the merged release (c0bf229 plus docs): runValidation 894 of 894, runSmokeTest 36 of 36, runBenchmarks 39 of
+  39, dependency check 1052 files, runGuiTest 166 of 166; pkgtool ALL CHECKS PASSED (1048 files). The golden GUI model files
+  (validation/golden/gui/*.mat, 47 files, 179 kB) are now in git (.gitignore exception), so a fresh clone can run runGuiTest.
 
 ## sprint 8: ROADMAP X97 GUI test callback coverage
 - runGuiTest GV162: an edited constraint coordinate sets the region (off the edge -> Segment / point, back -> the edge), rectangle and four-sided plate (reaches plateMatchEdge); GV163: real thickness coloured by field, a ply field through the plies and w the same at every depth (reaches plvSolidField)
