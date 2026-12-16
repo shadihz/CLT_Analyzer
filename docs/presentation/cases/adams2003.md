@@ -26,3 +26,9 @@ Citation: Adams D.O., Moriarty J.M., Gallegos A.M., Adams D.F., "Development and
 - Lamina strengths absent; failure-criterion checks need Table 5/other AS4/3501-6 data from outside this report. Exact Fig 76 notch-tip radius/sharpness is not stated in text (sharp baseline implied).
 - Rail steel modulus not printed in this report (Hussain & Adams 2004 Table 2 uses 208 GPa). Strain-gage position for 0.2-0.6% fit not tabulated.
 - Stress/strain fields exist only as normalized contour figures (Figs 49-72), no numeric table.
+
+## Tool against independent models (ROADMAP X98, 2026-12-16)
+- Gauge ratio G_app / G12, 6.4 mm gauge: tool 1.184 ([0]16) and 1.062 ([0/90]4S); CalculiX plane stress 1.189 / 1.068 (same section),
+  1.183 / 1.071 (real 25.4 mm section), 1.185 / 1.070 (full specimen bonded to steel rails); CalculiX 3-D with rails 1.181 / 1.065.
+- The paper's FE (1.07-1.11, about 1.007) is not reproduced by any of these; its coarse SOLID45 mesh and nodal-strain averaging are the
+  remaining difference. Numbers: validation/benchmarks/adams2003_x98.source.txt, rows EF1, EF2, EF5.

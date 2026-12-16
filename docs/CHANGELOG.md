@@ -1,5 +1,10 @@
 # Change log (validation-relevant)
 
+## unreleased: ROADMAP X98 closed (Adams 2003 V-notched rail shear, outcome C)
+- Independent CalculiX 2.24 models (plane stress of the case-study section and of the real 25.4 mm section; full 76.2 mm specimen bonded to elastic steel rails with the paper's load points, in plane stress and in 3-D with C3D15 wedges) agree with the tool's gauge ratios within 0.6 %; the paper's FE values (1.07-1.11 for [0]16, about 1.007 for [0/90]4S) are not reproduced by any model of the specimen as described. No product change (plan X98, outcome C)
+- Group EF: EF1 full notch-to-notch gauge against equilibrium, EF2 against CalculiX plane stress, EF5 against CalculiX 3-D with rails; validation/benchmarks/adams2003_x98.source.txt; three traceability lines
+- Proved: EF rows RED first by mutation (section thickness 2.08 mm: 3.6 / 4.3 / 4.3 % against 2 / 1 / 1.5 %), then GREEN (1.5 / 0.52 / 0.43 %); groups EF, EA and DC 20 of 20
+
 ## version 3.0.1 (2026-12-16): the field maps show the mode shape after Natural frequencies / Buckling (port regression)
 - Found in the W3 screenshots: after Buckling load factor the field maps kept field 1 (w of the prebuckling state, about 1e-17) and after Natural frequencies they said "Solve the plate"; the mode shape was there only by picking "eigen mode shape" by hand. The old GUI's afterEigen set the field to 22 and mode 1; the workflow GUI's plateSolveCb never did
 - gui/private/plateSolveCb: an eigen solve sets the field-map view to field 22, mode 1; any other solve moves field 22 back to 1 (old clearEigen)
