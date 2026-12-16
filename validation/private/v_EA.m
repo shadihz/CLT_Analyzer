@@ -30,11 +30,9 @@ rows(end+1,:) = rec('EA4 transient with a rigid edge (ramp, grid and 4-node mesh
 [dz,cw] = eaZero(a,b,ABD,As,d);
 rows(end+1,:) = rec('EA5 zero prescribed displacement changes nothing (grid and 4-node mesh, max |dU|) and a node held by two rows with different values warns (both solvers)',0, ...
     max(dz) + ~cw,0,sprintf('roadmap X96: max |dU| %g, warning %d',max(dz),cw));
-% EA6 refused: nonlinear in-plane shear (secant path) with a nonzero prescribed displacement
-P = eaStrip(a,b,ABD,As,d,false); P.sec = struct('R',[],'L',[],'ro',[],'steps',2); msg = '';
-try, plateSolve(P); catch err, msg = err.identifier; end
-rows(end+1,:) = rec('EA6 a prescribed displacement with nonlinear in-plane shear is refused with a message (plateSolve:prescribedSecant)',1, ...
-    double(strcmp(msg,'plateSolve:prescribedSecant')),0,sprintf('roadmap X96: %s',msg));
+% EA6 X99: a prescribed displacement with nonlinear in-plane shear solves; a zero law (K = 0) gives the linear X96 solution
+rows(end+1,:) = rec('EA6 a prescribed displacement with nonlinear in-plane shear (law K = 0) equals the linear rigid-edge solution (grid and 4-node mesh, max |dU| / max |U|; Inf = refused)',0, ...
+    eaSecLinear(),1e-10,'roadmap X99 (X96: refused with plateSolve:prescribedSecant)');
 % EA7 GUI: a 'Rigid edge (prescribed u, v)' row takes u, v flags and moves by plate.rigidDisp; other rows carry no displacement
 m = modelNew(); [m.res.R,m.res.L,m.res.M,m.res.H,m.res.F] = modelLaminate(m); m.plate.rigidDisp = [-0.2 0.1]; T = 'Rigid edge (prescribed u, v)';
 m.plate.constraints(2,2) = {T}; m.plate.constraints(2,8:12) = num2cell(logical(typeFlags(T,'v')));
@@ -61,6 +59,78 @@ rows(end+1,:) = rec('EA12 a rail off the grid lines (plateSolve:railSegment) and
     eaRailRefuse(),0,'roadmap X98');
 rows(end+1,:) = rec('EA13 GUI rigid rail rows: reference point from plate.railArm [e h] (outward normal, counter-clockwise tangent), point-symmetric motion from plate.rigidDisp, railArm kept by save and open',1, ...
     eaRailGui(),0,'roadmap X98');
+% EA14-EA17 X99: rigid edge (prescribed u = d) with nonlinear in-plane shear (Hahn law of group BI) on a [+-45]s plate
+[e14,r14,eNl] = eaSecUniform();
+rows(end+1,:) = rec(sprintf('EA14 [+-45]s plate stretched by a rigid edge u = d = a eps_x(cltSecant, Nx = 60 N/mm), free contraction: edge reaction / b = 60 (Hahn 1973 law through cltSecant; grid and 4-node mesh, max |relative error|; smallest secant ratio %.2f)',r14),0, ...
+    max(e14),1e-6,sprintf('roadmap X99: %s',mat2str(e14,2)));
+rows(end+1,:) = rec('EA15 the EA14 plate with a central hole r = 20 (grid): the nodal reactions of the rigid edge, applied as point loads (load control), give the same displacements (max |dU| / max |U|)',0, ...
+    eaSecReplay(),1e-6,'roadmap X99: deformation theory, the final state does not depend on the path');
+rows(end+1,:) = rec('EA16 EA14 with large deflection (no w: von Karman equals the linear solve): edge reaction / b = 60 (grid and 4-node mesh, max |relative error|)',0, ...
+    max(eNl),1e-6,sprintf('roadmap X99: %s',mat2str(eNl,2)));
+rows(end+1,:) = rec('EA17 grid against 4-node mesh with the rigid edge and nonlinear shear, on a plate with a pressure (bending and membrane), linear geometry and large deflection (max |dU| / max |U|)',0, ...
+    eaSecGridQuad(),1e-8,'roadmap X99 (as DR1 for loads)');
+end
+
+function [ML,LA,RA,roI,HI] = eaSecMat()
+% the Hahn-law laminate of group BI: T300/5208 [45 -45 -45 45], K = 100 MPa, n = 5
+ML = libraryMaterial('T300/5208 carbon/epoxy'); HI = defaultEnv(); roI = [100 5];
+LA = makeLaminate(ML,ML.name{1},[45 -45 -45 45],0.25); RA = cltAnalyze(ML,LA,zeros(6,1),0,HI);
+end
+
+function P = eaSecPlate(d,ro)
+% 200 x 100 plate, grid 8 x 4: left edge u = 0, right edge u = d (rigid edge, normal only), w at three corners, v at (0,0)
+[~,LA,RA] = eaSecMat(); a = 200; b = 100; P = biPlate(RA,LA,a,b,8,4,ro); fu = logical([1 0 0 0 0]);
+P.cons = struct('x1',{0,a,0,a,0},'y1',{0,0,0,0,b},'x2',{0,a,0,a,0},'y2',{b,b,0,0,b},'dof',{fu,fu,logical([0 1 1 0 0]),logical([0 0 1 0 0]),logical([0 0 1 0 0])}, ...
+    'row',{1,2,3,4,5},'disp',{[],[d 0 0 0 0],[],[],[]});
+end
+
+function d = eaSecD()
+% end displacement of the uniform state Nx = 60 N/mm on a = 200 (cltSecant, Hahn law)
+[ML,LA,~,roI,HI] = eaSecMat(); C = cltSecant(ML,LA,[60;0;0;0;0;0],HI,roI); d = 200*C.eps0(1);
+end
+
+function e = eaSecLinear()
+% EA6: max |dU| / max |U| of law K = 0 against no law, rigid edge d, grid and 4-node mesh; Inf when refused
+e = Inf; P = eaSecPlate(eaSecD(),[0 0]); P0 = rmfield(P,'sec'); r = zeros(1,2);
+try
+    for s = 1:2, U = eaRun(P,s).U; U0 = eaRun(P0,s).U; r(s) = max(abs(U - U0))/max(abs(U0)); end
+    e = max(r);
+catch
+end
+end
+
+function [e,rmin,eNl] = eaSecUniform()
+% EA14 / EA16: relative errors of the edge reaction / b against 60 (linear geometry, large deflection), grid and 4-node mesh; Inf when refused
+e = Inf(1,2); eNl = e; rmin = NaN; [~,~,~,roI] = eaSecMat(); P = eaSecPlate(eaSecD(),roI); b = P.b;
+for s = 1:2
+    try, R = eaRun(P,s); e(s) = abs(R.react(2,1)/b/60 - 1); rmin = min(R.secant.ratio,[],'all'); catch, end
+    Pn = P; Pn.nlin = struct('on',true,'steps',4,'tol',1e-11,'maxit',30);
+    try, R = eaRun(Pn,s); eNl(s) = abs(R.react(2,1)/b/60 - 1); catch, end
+end
+end
+
+function e = eaSecReplay()
+% EA15: rigid edge u = d as one point row per right-edge node (their reactions = nodal forces), then the same plate under those
+% forces as point loads with the right edge free (load control); max |dU| / max |U|. Inf when refused
+e = Inf; [~,~,~,roI] = eaSecMat(); P = eaSecPlate(eaSecD(),roI); P.nx = 16; P.ny = 8; P.cut = [2 100 50 20 0];
+y = linspace(0,P.b,P.ny + 1); Pd = P; c2 = P.cons(2); Pd.cons(2) = [];
+for j = 1:numel(y), c2.y1 = y(j); c2.y2 = y(j); c2.row = 5 + j; Pd.cons(end+1) = c2; end
+try, Rd = plateSolve(Pd); catch, return; end
+Pl = P; Pl.cons(2) = []; Fx = Rd.react(end - numel(y) + 1:end,1);
+Pl.pts = [P.a*ones(numel(y),1) y(:) Fx(:) zeros(numel(y),4)]; Rl = plateSolve(Pl);
+e = max(abs(Rl.U - Rd.U))/max(abs(Rd.U));
+end
+
+function e = eaSecGridQuad()
+% EA17: rigid edge d plus a pressure (bending with the membrane state), linear geometry and large deflection: grid against the
+% 4-node mesh of the same grid; max |dU| / max |U|. Inf when refused
+e = Inf; [~,~,~,roI] = eaSecMat(); P = eaSecPlate(eaSecD(),roI); P.press = [1e-5 0 0 P.a P.b]; r = zeros(1,2);
+Pn = P; Pn.nlin = struct('on',true,'steps',4,'tol',1e-11,'maxit',30); Ps = {P,Pn};
+try
+    for k = 1:2, Ug = eaRun(Ps{k},1).U; Uq = eaRun(Ps{k},2).U; r(k) = max(abs(Ug - Uq))/max(abs(Ug)); end
+    e = max(r);
+catch
+end
 end
 
 function P = eaBeam(e,dy)
