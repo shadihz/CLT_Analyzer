@@ -11,6 +11,9 @@
 - LamSearch DD reproduced: [+-0/+-51] 0.6238, 50/40/10 0.6263, thinnest DD with buckling [+-40/+-65] 24 plies; plate FE of the
   homogenized laminate = galerkinBuckling within 0.4 %
 - case_studies/README.md section and seven local model files (File > Save path); ROADMAP X103 (what was left)
+- Proved: runAll on the branch: runValidation 911 of 911 (894 + EG1-EG17), runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency
+  check 1057 files, runGuiTest 167 of 167; pkgtool ALL CHECKS PASSED; new functions CRAP <= 6; mutation lamR 13/13, ddGrid 3/3, ddEquiv 6/9
+  (3 equivalent tolerance mutants)
 
 ## version 3.0.1 (2026-12-16): the field maps show the mode shape after Natural frequencies / Buckling (port regression)
 - Found in the W3 screenshots: after Buckling load factor the field maps kept field 1 (w of the prebuckling state, about 1e-17) and after Natural frequencies they said "Solve the plate"; the mode shape was there only by picking "eigen mode shape" by hand. The old GUI's afterEigen set the field to 22 and mode 1; the workflow GUI's plateSolveCb never did
