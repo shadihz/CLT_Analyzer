@@ -1,5 +1,13 @@
 # Change log (validation-relevant)
 
+## Final check of X33, X32b and X34 (2026-12-17, user decision: one check after the three steps)
+- runAll on the branch: runValidation 943 of 943, runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency check 1105 files,
+  runGuiTest 178 of 179: GV100 found that saved model files had lost matStats, trans and view (a comment appended mid-line in
+  modelExportOld, from the X32b and X33 edits); fixed in 75c66bd, fileChecks 9 of 9 afterwards.
+- Levers: CRAP of every new function <= 9 after splitting ddOptions, solveMode, stackOptions, modelLayupOpt, plateZones; mutation
+  of 11 new helpers: every non-equivalent mutant killed (new rows EH8, EH9, EI7, EJ6; the genetic algorithm's two-gene and swap
+  moves removed, no measurable gain); dryer: one look-alike pair of struct literals (defaultEnv, loDefault), left; pkgtool passes.
+
 ## unreleased (2026-12-17): X34 moments, unsymmetric stacks, genetic algorithm, the real DD stack (plan X34)
 - Stage A: ddSearch opt.real (the [0_k/+-Phi/+-Psi]_nT stack itself: B, moments, buckling with D* = D - B A^-1 B; 'auto' blocks).
 - Stage B: study/stackSearch (symmetric 2-ply stacks or single plies, balanced option, moments; objectives failure, buckling, both):
