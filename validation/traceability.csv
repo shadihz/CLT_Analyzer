@@ -831,6 +831,8 @@ EG10,closed form,0,sign of the laminate CTE (Minak slide 49 qualitative)
 EG11,published analytic,0,Minak DD slide 32
 EG12,published analytic,1,Minak DD slide 33 (combined loads read as slide 30 L5 and L6)
 EG13,published analytic,0,LamSearch DD v1.0 user manual section 8
+EG14,published analytic,0,Minak DD slide 37 (DD and QI columns)
+EG15,published analytic,0,LamSearch DD v1.0 user manual section 8 (buckling); FE against galerkinBuckling
 ED1,published analytic,0,shallow sinusoidal arch sine series against Fung and Kaplan 1952 NACA TN 2840 one-term snap (X91)
 ED2,closed form,0,arch on the grid with arc length against the exact sine-series path (X91)
 ED3,closed form,0,arch on a nine-node mesh with arc length against the exact sine-series path (X91)

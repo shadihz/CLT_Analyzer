@@ -100,6 +100,43 @@ end
 ok = isequal(G(i,1:2),[0 51]) && max(abs(100*best(2:4) - [50 40 10])) < 1e-6;
 rows(end+1,:) = rec('EG13 LamSearch DD worked example (T300/5208, 49 load cases, field quad step 2 %): strongest DD [+-0/+-51] R4 0.624, best field quad 50/40/10 R4 0.626 (manual section 8; printed digits, 4 = laminates differ)',0, ...
     egDig([rd best(1)],[0.624 0.626],1e-3) + 4*~ok,1,sprintf('LamSearch DD v1.0; ours [+-%g/+-%g] %.4f, quad %.0f/%.0f/%.0f %.4f',G(i,1:2),rd,100*best(2:4),best(1)));
+rows = eg14(rows,M,F); rows = eg15(rows,M,F,N);
+end
+
+function rows = eg14(rows,M,F)
+% EG14 lighter than quad (slide 37): Ny = Nx/2, SF 1.5; DD in 4-ply steps (2.5 deg grid), QI in 8-ply steps; quad by layupOptimise
+Nx = [100 250 500 1000 2000]; t = zeros(5,3); opt = struct('objective','minplies','plies',[4 120],'min10',true,'sf',1.5,'t',0.125);
+for k = 1:5
+    N = [Nx(k) Nx(k)/2 0]; G = ddGrid(M,N,F,2.5,0.5); rq = lamR(M,[0 45 -45 90],[1 1 1 1]/4,N,F,0.5);
+    O = layupOptimise(M,1,struct('a',500,'b',500),[N 0 0 0]',defaultEnv(),F,opt);
+    t(k,:) = 0.125*[4*ceil(1.5/max(G(:,3))) 8*ceil(0.75/rq - 1e-9) O.plies];
+end
+rows(end+1,:) = rec('EG14 DD lighter than QI (slide 37, Ny = Nx/2, SF 1.5): DD 0.50 / 1.00 / 2.00 / 3.50 / 7.00 mm, QI 1 / 2 / 3 / 5 / 10 mm at Nx 100-2000 N/mm (printed digits)',0, ...
+    egDig(t(:,1:2),[0.5 1; 1 2; 2 3; 3.5 5; 7 10],0.01),1,sprintf('Minak DD slide 37; tailored quad (layupOptimise, 4-ply steps, 10 %% rule) %s mm, Minak''s 1.00 1.25 2.00 4.00 7.75',sprintf('%.2f ',t(:,3))));
+end
+
+function rows = eg15(rows,M,F,N)
+% EG15 LamSearch with buckling (500 x 150 mm, simply supported, the five main cases, SF 1.5, 5 deg grid): thinnest DD [+-40/+-65],
+% 24 plies; buckling of the homogenized laminate (D = A* h^3/12) by galerkinBuckling, checked by the plate FE (FSDT, shear stiff)
+v = 0:5:90; best = [Inf 0 0];
+for p = v
+    for q = v(v >= p)
+        r = min(lamR(M,[p -p q -q],[1 1 1 1]/4,N,F,0.5)); n = max(4*1.5/r,4*(1.5/egBuck(M,[p q],N(1:5,:)))^(1/3));
+        if n < best(1), best = [n p q]; end
+    end
+end
+A = egAstar(M,[40 -40 65 -65],[1 1 1 1]/4)*1e3*3; D = A*9/12; lg = galerkinBuckling([D(1,1) D(1,2)+2*D(3,3) D(2,2)],500,150,[-1 0 0],8);
+lr = modelPlateSolve(ddPlate(repmat([40 -40 65 -65],1,6),0.125,{}),'buckle').eig.val(1);
+lh = modelPlateSolve(ddPlate(repmat([40 -40 65 -65],1,96),0.125/16,{}),'buckle').eig.val(1);
+ok = isequal(best(2:3),[40 65]) && 4*ceil(best(1)/4) == 24;
+rows(end+1,:) = rec('EG15 LamSearch with buckling: thinnest DD [+-40/+-65], 24 plies; plate FE of the homogenized 3 mm laminate under Nx = Galerkin (|relative difference|, 4 = laminate or plies differ)',0, ...
+    abs(lh/lg - 1) + 4*~ok,0.01,sprintf('LamSearch DD v1.0 section 8; ours [+-%g/+-%g] %.2f plies; Nx: real [+-40/+-65]6T stack / homogenized %.4f (B, D16, D26)',best(2:3),best(1),lr/lh));
+end
+
+function lam = egBuck(M,ang,N)
+% worst buckling factor at 4 plies (h 0.5 mm) of the homogenized DD [+-ang(1)/+-ang(2)], 500 x 150 mm (LamSearch DD section 7.6)
+A = egAstar(M,[ang(1) -ang(1) ang(2) -ang(2)],[1 1 1 1]/4)*1e3*0.5; D = A*0.5^2/12; lam = Inf;
+for k = 1:size(N,1), lam = min(lam,galerkinBuckling([D(1,1) D(1,2)+2*D(3,3) D(2,2)],500,150,N(k,:),6)); end
 end
 
 % ---- helpers of this group ----
