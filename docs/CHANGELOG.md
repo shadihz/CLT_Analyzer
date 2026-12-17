@@ -1,5 +1,20 @@
 # Change log (validation-relevant)
 
+## unreleased (2026-12-17): X33 double-double design and laminate zones (plan X33)
+- Stage A: study/ddSearch (map of [0_k/+-Phi/+-Psi], strength at one block, Galerkin buckling, plies, Pareto front, refinement by
+  nested local grids), study/ddEquivalent (extended family), study/firstPlyRatio, failure/resultantRatio; Analysis > Layup
+  optimisation objectives "Double-double: strongest" and "Double-double: fewest plies" with the Phi-Psi map and Use this layup
+  (block repeated, not mirrored). Group EH (EH1-EH7), runGuiTest GV172-GV174. Group EG now runs on the product functions.
+- Stage B: laminate zones on the rectangular grid plate (P.zones: ply drops / thickness steps), static and buckling; first-ply
+  factor per element with its zone's laminate (plate/plateZoneFailure); table Laminate zones on Analysis > Plate. Group EI
+  (EI1-EI6), runGuiTest GV175-GV177.
+- Findings: Minak slide 12's "[0_2/+-0/+-60]" is the exact extended-family equivalent of [0_5/+-45/90]; the refined LamSearch DD
+  [+-0/+-50.19] (0.62706) beats the best field quad (0.6263); Xiang and Wang 2002 Table 2 places the step at b times the plate
+  length (Figure 2 says bL).
+- Proved: groups EG + EH + EI 34 of 34; Xiang and Wang 2002 Table 2 all 18 within 0.6 %; stepped strip 0.05 % of the closed form;
+  layupOptChecks 11 of 11, zoneChecks 3 of 3; groups AT, C, BM 26 of 26; pkgtool ALL CHECKS PASSED. The full runAll, mutation,
+  CRAP and dryer run once after X32 rest and X34 (user decision 2026-12-17).
+
 ## unreleased (2026-12-17): double-double case study, Minak's checks of Tsai's claims (plan DD)
 - docs/presentation/cases/minak_dd.md (every claim and number of Minak's deck with its slide; LamSearch DD worked example), docs/plans/DD.md
 - Validation group EG (EG1-EG16) with helpers validation/private/ddEquiv (DD from lamination parameters), lamR (homogenized first-ply
