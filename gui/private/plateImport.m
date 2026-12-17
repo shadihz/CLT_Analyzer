@@ -11,5 +11,6 @@ if isfield(q,'eqShear'), p.eqShear = q.eqShear; if ~ischar(p.eqShear), p.eqShear
 p.map = double(p.map); p.quad = double(p.quad); p.tri = double(p.tri);
 p.constraints = in.constraints; p.pointLoads = in.pointLoads; p.distLoads = in.distLoads; p.cutouts = cell(0,6);
 if isfield(in,'cutouts'), p.cutouts = in.cutouts; end
+p.zones = cell(0,7); if isfield(in,'zones'), p.zones = in.zones; end   % laminate zones (X33)
 if isfield(in,'trans'), p.trans = in.trans; end
 end

@@ -14,5 +14,5 @@ f = {'a','b','nx','ny','p','notched','contact','eqShear','hygro','stab','gx','gy
 for k = 1:numel(f), in.plate.(f{k}) = p.(f{k}); end
 if any(p.rigidDisp), in.plate.rigidDisp = p.rigidDisp; end   % rigid edge motion (X96): only when used, older files stay as they were
 if any(p.railArm), in.plate.railArm = p.railArm; end         % rigid rail pin (X98), likewise
-in.constraints = p.constraints; in.pointLoads = p.pointLoads; in.distLoads = p.distLoads; in.cutouts = p.cutouts; in.view = m.view;
+in.constraints = p.constraints; in.pointLoads = p.pointLoads; in.distLoads = p.distLoads; in.cutouts = p.cutouts; if ~isempty(p.zones), in.zones = p.zones; end   % laminate zones (X33) only when used: the old inputs and their hash stay in.view = m.view;
 end

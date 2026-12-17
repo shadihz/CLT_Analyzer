@@ -10,6 +10,8 @@ switch act
     case {'addRect','addHole','delCut','cutPreset'}
         m.plate.cutouts = plateActCut(m.plate,act,get(findall(fig,'Tag','v3PlCutPreset'),'Value'),sel('v3PlCuts')); tag = 'v3PlCuts';
         set(findall(fig,'Tag','v3PlCutPreset'),'Value',0);
+    case {'addZone','delZone'}
+        m.plate.zones = plateActZone(m.plate,act,sel('v3PlZones')); tag = 'v3PlZones';
     case {'addVertex','delVertex'}
         m.plate.outline = plateActVertex(m.plate.outline,act); tag = 'v3PlOutline';
     otherwise

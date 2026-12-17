@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV174). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV177). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -88,6 +88,7 @@ rows = [rows; plateClickChecks()];
 rows = [rows; studyChecks()];
 rows = [rows; scatterChecks()];
 rows = [rows; layupOptChecks()];
+rows = [rows; zoneChecks()];
 rows = [rows; fileChecks()];
 rows = [rows; menuChecks()];
 rows = [rows; portLamChecks()];
@@ -757,6 +758,27 @@ okP = all(mod(n,4) == 0) && strcmp(t.Data{1,6},'buckling') && startsWith(st.Text
 push1(tg('v3Step2')); setEd(tg('v3Load4'),10); push1(tg('v3Step3')); pickList(tg('v3AnaList'),4); push1(tg('v3OpRun'));
 okR = startsWith(st.Text,'Layup optimisation failed: Bending moments'); setEd(tg('v3Load4'),0); setEd(tg('v3Load1'),v0); setEd(tg('v3OpObj'),'both');
 rows(end+1,:) = check('GV174 Double-double: fewest plies under compression: plies in blocks of 4, buckling governs; bending moments refused (X34)',okP && okR,sprintf('plies %s, refusal %d',mat2str(n'),okR));
+end
+
+function rows = zoneChecks()
+% GV175-GV177: laminate zones on Analysis > Plate (roadmap X33 stage B, ply drops)
+rows = cell(0,3); [d,cS] = guiStubs(); [fig,c2,tg,st] = plateWin(); rp = @() plRep(fig); %#ok<ASGLU>
+push1(tg('v3PlAddZone')); m = getappdata(fig,'model'); z = m.plate.zones; push1(tg('v3PlSolve')); r = rp(); pr = getappdata(fig,'model').res.plate;
+w = modelPlateSolve(getappdata(fig,'model'),'static').Res.w; okW = abs(max(abs(pr.Res.w(:)))/max(abs(w(:))) - 1) < 1e-12;
+rows(end+1,:) = check('GV175 Add zone writes a row (right third, DD block x 2); Solve reports the plate with laminate zones and a first-ply factor per zone, the field map says there are no ply maps; same deflection as modelPlateSolve', ...
+    size(z,1) == 1 && isequal(z(1,6:7),{'20 -20 66 -66',2}) && startsWith(st.Text,'Solved') && contains(r,'Plate with laminate zones') && contains(r,'zone 1 [') && okW ...
+    && contains(tg('v3PlFieldMap').Title.String,'No ply field maps'),st.Text);
+editCell(tg('v3PlCons'),1,2,'Fixed (all DOF)'); push1(tg('v3PlAddEdgeLoad')); n = size(getappdata(fig,'model').plate.distLoads,1); editCell(tg('v3PlDist'),n,8,-10); push1(tg('v3PlBuckle'));
+l1 = getappdata(fig,'model').res.plate.eig.val(1); okB = startsWith(st.Text,'buckle analysis done');
+P = modelPlateInput(getappdata(fig,'model')); P.analysis = 'buckle'; P.nmodes = 1; lS = plateSolve(P).buck.lambda(1);
+editCell(tg('v3PlZones'),1,1,false); push1(tg('v3PlBuckle')); l0 = getappdata(fig,'model').res.plate.eig.val(1); editCell(tg('v3PlZones'),1,1,true);
+rows(end+1,:) = check('GV176 Buckling with a laminate zone: the factor equals the solver''s (modelPlateInput, plateSolve) and differs from the plate without the zone', ...
+    okB && abs(l1/lS - 1) < 1e-10 && abs(l1/l0 - 1) > 1e-3,sprintf('with zone %.5g, solver %.5g, without %.5g',l1,lS,l0));
+fz = fullfile(d,'zones.mat'); setappdata(0,'cltGuiTestFile',fz); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow;
+push1(tg('v3PlDelZone')); mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow; okF = isequal(getappdata(fig,'model').plate.zones,z) || isequal(getappdata(fig,'model').plate.zones(:,2:7),z(:,2:7));
+m = getappdata(fig,'model'); m.plate.map(1) = 1; m.plate.cutouts = {true,'Circle',150,100,30,0}; setappdata(fig,'model',m); push1(tg('v3PlSolve'));
+okR = contains(st.Text,'Laminate zones work on the rectangular grid mesh only');
+rows(end+1,:) = check('GV177 laminate zones are saved with the model file and read back; the exact hole mesh refuses them',okF && okR,sprintf('file %d, refusal %d (%s)',okF,okR,st.Text));
 end
 
 function rows = fileChecks()

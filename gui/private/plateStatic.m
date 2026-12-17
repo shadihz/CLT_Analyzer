@@ -7,6 +7,7 @@ if strcmp(pr.kind,'transient')
     P.analysis = 'transient'; t = p.trans; P.trans = struct('hist',t.hist,'td',t.td,'T',t.T,'dt',t.dt,'zeta',t.zeta/100,'probe',[]);
 end
 tic; Res = plateRunMesh(P); Res.tt = toc; Res.sig = plateSig(m,P);
+if ~isempty(P.zones), pr = plateZoneDone(pr,m,P,Res); return; end   % laminate zones (X33): no ply recovery
 Rec = plateRecover(Res,r.R,r.L,r.F,P.NM); restr = any(arrayfun(@(c) c.dof(1) || c.dof(2),P.cons));
 if P.nlin.on && strcmp(pr.kind,'static')                % large deflection: the linear solution shows how wrong it would be
     Pl = P; Pl.nlin.on = false; Pl.nlin.imp = 0; pr.resLin = plateRunMesh(Pl);

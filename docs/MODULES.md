@@ -232,6 +232,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateActCut` | private | `dcu = plateActCut(p,act,k,sel)` | PLATEACTCUT  cutout table after a cutout button: add a rectangle or a circular hole, delete the selected rows, or cutout preset k |
 | `plateActLoad` | private | `p = plateActLoad(p,act,selP,selQ)` | PLATEACTLOAD  load tables after a loads button: add a point load (centre, Fz = 100 N), a pressure patch, an edge line load (right |
 | `plateActVertex` | private | `d = plateActVertex(d,act)` | PLATEACTVERTEX  free-outline vertices: add one midway on the closing edge (no zero-length edge) or delete the last (at least |
+| `plateActZone` | private | `z = plateActZone(p,act,sel)` | PLATEACTZONE  buttons of the laminate zones table (roadmap X33): add a zone (the right third of the plate, a DD block repeated |
 | `plateAction` | private | `plateAction(fig,act)` | PLATEACTION  the buttons of the plate tabs: supports (preset, clear, add edge / point, duplicate, delete), cutouts and outline |
 | `plateAdvBlock` | private | `plateAdvBlock(fig,g)` | PLATEADVBLOCK  the folded block of tab Solve (row 8 of g, height 0 until unfolded): transverse-shear rule, plate theory, |
 | `plateCRow` | private | `row = plateCRow(p,type,region,xy,ori)` | PLATECROW  one constraint table row {on, type, region, x1 y1 x2 y2, u v w bx by} with the DOF flags of the type on an edge of |
@@ -294,6 +295,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateTables` | private | `f = plateTables(tag)` | PLATETABLES  the m.plate field of a plate table (Tag); with no argument the list {tag, field}. |
 | `plateTypes` | private | `T = plateTypes()` | PLATETYPES  the fixed lists of the plate inputs (as in the old GUI): constraint types and regions, support presets, cutout |
 | `plateView` | private | `plateView(fig)` | PLATEVIEW  Analysis > Plate from the model: controls, tables, preview, mesh summary (with the old GUI's enable rules), and |
+| `plateZoneDone` | private | `pr = plateZoneDone(pr,m,P,Res)` | PLATEZONEDONE  a static result of a plate with laminate zones (roadmap X33 stage B): first-ply load factor of every element with |
+| `plateZoneText` | private | `o = plateZoneText(m,pr)` | PLATEZONETEXT  report of a static plate result with laminate zones (roadmap X33 stage B): deflection and, per zone, the laminate |
+| `plateZones` | private | `Z = plateZones(m,P)` | PLATEZONES  laminate zones of the plate (roadmap X33 stage B, ply drops): the enabled rows of m.plate.zones {on, x1, y1, x2, y2, |
 | `plv3D` | private | `plv3D(fig)` | PLV3D  the 3-D view: a mode shape, or the static result as true deformed shape, height map or real thickness; then the camera |
 | `plvAnim` | private | `frames = plvAnim(fig,record)` | PLVANIM  animation in the 3-D view: a vibration mode oscillates, a buckling mode grows, a static result is ramped up (large |
 | `plvAnimLoop` | private | `[frames,k,note] = plvAnimLoop(fig,pr,vals,nl,lim,hf,fps,note)` | PLVANIMLOOP  draws the animation frames (the axis limits of the full result kept, so the view does not jump); hf = recording |

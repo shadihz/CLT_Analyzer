@@ -15,6 +15,7 @@ mi = struct('why',{{}},'adapt',[]);
 if ~P.mapOn && ~strcmp(p.mesh,'manual'), [P,mi] = plateGridMesh(P,p,mi); end      % mesh advisor (roadmap B6)
 ro = shearLaws(m,r.M);
 if ~isempty(ro) && any(ro(:,1) > 0), P.sec = struct('R',r.R,'L',r.L,'ro',ro,'steps',10); end   % option 7 in the plate (roadmap E9)
+P.zones = plateZones(m,P);                              % laminate zones (roadmap X33 stage B)
 P.order = p.order;                                      % element order of the quadrilateral meshes (roadmap B5)
 [P,mi] = plateGeneralMesh(P,p,mi);
 end

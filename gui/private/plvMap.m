@@ -7,7 +7,7 @@ cla(ax); colorbar(ax,'off'); hold(ax,'on');
 if s.field == 22 && ~isempty(pr) && ~isempty(pr.eig)
     plvEigDraw(ax,pr.eig,s.eig,1,true); colormap(ax,jet(256)); colorbar(ax); title(ax,pr.eig.titles{s.eig},'Interpreter','none');
 elseif isempty(pr) || isempty(pr.Res) || isempty(pr.Rec)
-    title(ax,'Solve the plate (Analysis > Plate) to see the field map');
+    title(ax,ternary(~isempty(pr) && isfield(pr,'zone') && ~isempty(pr.zone),'No ply field maps with laminate zones (X33): see the report','Solve the plate (Analysis > Plate) to see the field map'));
 else
     plvMapField(ax,m,pr,s);
 end
