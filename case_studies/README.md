@@ -56,3 +56,45 @@ No hole: mean |error| 4.9 % (was 7.7 % with the uniform load, 11.8 % with the ri
 uniform 27.6 %, rigid platen 6.7 %; within 10 %: 2 / 10 of 14. Not matched by the model: C1 buckled in two axial half-waves; the F loads
 were estimated from displacements (Table 7, footnote b). The table of 2026-12-10 had two wrong measured loads (B and D at d/W 0.42 are
 B5 6842 and D5 6510 lb, not B4 / D4). Files with _rigid need the support type Rigid edge (normal only) (ROADMAP X100).
+
+## Double-double laminates: Minak's checks of Tsai's claims (plan docs/plans/DD.md, validation group EG)
+
+Source: G. Minak, "Double-Double (DD) study edition" (slides; no published paper found), and LamSearch DD v1.0 (browser tool and
+user manual); every input and printed number with its slide: docs/presentation/cases/minak_dd.md. Material T300/5208 (library row =
+slide 7), Tsai-Wu F12* = -0.5, ply 0.125 mm. DD strength on the homogenized laminate (ply strains = mid-plane strains), as Minak and
+LamSearch do, unless "real stack" is said. Helpers: validation/private/ddEquiv, lamR, ddGrid, ddPlate.
+
+| Claim (slide) | Minak's verdict | This tool | Row |
+|---|---|---|---|
+| Universal invariants, Trace 206.5 GPa (21) | confirmed | same to the printed digits | EG1 |
+| Trace the same for every layup (22) | confirmed | 19 of 20 values to the digit; [+-0/+-60] 2A66* printed 44.0 is a slip (43.9 from his own row sum and slide 24); the hard quad is [0_5/+-45/90] | EG2 |
+| One test gives all stiffnesses (24) | confirmed | same; Tsai's T700 percentages within 0.44 points | EG3 |
+| A DD for any quad stiffness (12) | with conditions | same angles; no plain DD for 50/40/10 and [0_5/+-45/90]; zone 1 is 3/8/4 plies (printed 20/53/27 %) | EG4 |
+| Tsai's fuselage zones, one DD per quad (42) | not checked by Minak | Tsai's printed DD has the quad's A* within 1 % of Trace in 3 of 10 zones; 2.8-6.0 % in the others (zone 2 = QI: exact [+-22.5/+-67.5], printed +-22/+-63) | EG5 |
+| Stacking order irrelevant after repeats (16) | with conditions | same to the digit | EG6 |
+| Homogenized without symmetry (35) | with conditions | same to the digit (metric max abs(D*-A*)/A11*, max abs(B*)/A11*, found by reproduction); the D* error is all D16*, D26*: D11* = A11* | EG7, EG8 |
+| Thin DD warps after cure (35) | qualitative | cool-down 177 -> 22 C: abs(kappa) 8.7 / 1.27 / 0.31 / 0.076 / 0.019 1/m at 4-64 plies (mostly kappa_x, kappa_y from B11, B22), as 1/n^2; a 300 mm panel bows about 3.5 mm at 16 plies, 0.9 mm at 32 | EG9 |
+| Negative CTE for shrink-fit (49) | not checked | hoop CTE [+-60] -2.6, [+-30] +12.3 1e-6/K | EG10 |
+| Stronger than quad, seven loads (32) | with conditions, +1.6 % | [+-27.5/+-60] 2.074, quad 3/10/3 2.041, QI 1.798 (same) | EG11 |
+| Where the advantage comes from (33) | DD wins on combined loads | 1.014 0.877 1.000 1.063 1.250 1.118 (same) | EG12 |
+| The real DD stack is as strong (new) | - | no: the free 32-ply [+-27.5/+-60]8T stack reaches first-ply failure at 1.80, 13 % below the homogenized 2.074 and below the symmetric quad; the deficit falls only as 1/n (6.7 % at 64, 3.4 % at 128 plies) | EG16 |
+| Lighter than quad (37) | 30-50 % lighter than QI | DD and QI thicknesses the same; our tailored quad (4-ply steps, all angles present) 1.50/1.50/2.00/4.00/8.00 mm against his 1.00/1.25/2.00/4.00/7.75 | EG14 |
+| LamSearch worked example, strength | - | [+-0/+-51] 0.6238, field quad 50/40/10 0.6263 (LamSearch 0.624, 0.626) | EG13 |
+| LamSearch with buckling | - | thinnest DD [+-40/+-65], 23.89 -> 24 plies (same); FE of the homogenized laminate = Galerkin within 0.4 %; the real 24-ply stack buckles 0.9 % lower | EG15 |
+
+Hole (plate FE, LamSearch panel 500 x 150 mm, simply supported, Nx, central hole d = 50 mm, mapped mesh x4, converged to 0.4 %):
+DD [+-40/+-65]6T 335.6 -> 327.8 N/mm (-2.3 %); quad [45/0/-45/0/90/0/-45/45]2s (32 plies) 694.5 -> 671.5 (-3.3 %). Per mass the
+24-ply DD carries 3.0 mm, the quad 4.0 mm: scaled by h^3 the DD buckles 15 % higher than the quad.
+Monte Carlo (study/monteCarlo, 2000 samples, seed 1; every ply angle sd 1 deg, ply thickness CoV 3 %), 32-ply real stacks under L5:
+DD [+-27.5/+-60]8T mean 1.805, CoV 3.35 %, B-basis 1.722; quad [45/-45/0/90/45/-45/0/90/45/-45/0/90/45/-45/45/-45]s mean 2.141,
+CoV 3.05 %, B 2.053 (the 0 deg plies of the quad cannot scatter: the tool takes angle scatter as a CoV of the angle, ROADMAP X103).
+Not testable by calculation or not in the tool today: ply drops and tapering, continuous angles in the optimiser (ROADMAP X33),
+unsymmetric stacks and moments in the optimiser (X34), optimisation on the FE plate (X32 open part), Tsai's omni envelopes and his
+rating tables (inputs not given), fatigue, layup speed, test counts.
+
+| File | Press | Shows |
+|---|---|---|
+| dd_minak_cooldown_n1/n4/n8.mat | (laminate results on open) | [+-20/+-66]nT at 22 C after a 177 C cure: curvatures in the laminate report |
+| dd_minak_27p5_60_32ply_L5.mat | (laminate results on open) | the real 32-ply best DD under L5: Tsai-Wu ratio 1.80 (homogenized 2.07) |
+| dd_lamsearch_24ply.mat, dd_lamsearch_24ply_hole.mat | Buckling load factor | 336.9 / 333.4 N/mm on the file's mesh |
+| quad_lamsearch_32ply_hole.mat | Buckling load factor | 695.3 N/mm on the file's mesh |

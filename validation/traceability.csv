@@ -826,13 +826,15 @@ EG5,regression,0,Tsai's fuselage DDs (Minak slide 42) against the exact laminati
 EG6,published analytic,0,Minak DD slide 16
 EG7,published analytic,1,Minak DD slide 35 (laminates and metric not printed; identified by reproduction)
 EG8,closed form,0,D11* = A11* of a balanced repeated DD block
-EG9,closed form,0,1/n^2 law of the cool-down twist (Minak slide 35 qualitative)
+EG9,closed form,0,1/n^2 law of the cool-down curvature (Minak slide 35 qualitative)
 EG10,closed form,0,sign of the laminate CTE (Minak slide 49 qualitative)
 EG11,published analytic,0,Minak DD slide 32
 EG12,published analytic,1,Minak DD slide 33 (combined loads read as slide 30 L5 and L6)
 EG13,published analytic,0,LamSearch DD v1.0 user manual section 8
 EG14,published analytic,0,Minak DD slide 37 (DD and QI columns)
 EG15,published analytic,0,LamSearch DD v1.0 user manual section 8 (buckling); FE against galerkinBuckling
+EG16,closed form,0,real unsymmetric DD stack tends to the homogenized first-ply ratio as 1/n
+EG17,internal consistency,0,lamR against failAll
 ED1,published analytic,0,shallow sinusoidal arch sine series against Fung and Kaplan 1952 NACA TN 2840 one-term snap (X91)
 ED2,closed form,0,arch on the grid with arc length against the exact sine-series path (X91)
 ED3,closed form,0,arch on a nine-node mesh with arc length against the exact sine-series path (X91)

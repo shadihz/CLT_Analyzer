@@ -78,3 +78,11 @@ Case-study results without a published reference (reported, no row beyond the mo
   8, 100244, 2022 (open, elib.dlr.de/185945; DOI to confirm).
 - Zhao et al., AIAA Journal 2023, DOI 10.2514/1.J062639 (open copy orca.cardiff.ac.uk/157840).
 - S. W. Tsai et al., DOUBLE-DOUBLE (e-book, 2nd ed., Stanford 2023, free): Tsai's own tables behind slides 27, 31, 42.
+
+## Outcome (2026-12-17)
+Built as planned (D1: helpers in validation/private; D2: 177 -> 22 C). Final row numbers differ from the table above: EG1-EG3
+invariants / Trace / percentages, EG4 equivalent DD, EG5 Tsai's fuselage zones (finding), EG6 stacking order, EG7 homogenization,
+EG8 D11* = A11*, EG9 cool-down warp (|kappa|, not only kappa_xy), EG10 CTE sign, EG11 seven loads, EG12 single loads, EG13 LamSearch
+strength, EG14 slide 37, EG15 LamSearch buckling + FE, EG16 real stack vs homogenized strength (new). The free-plate FE warp check of
+the old EG7 was replaced by the CLT 1/n^2 law (the curvature is already exact in CLT; the plate adds nothing for a free laminate).
+Results and findings: case_studies/README.md; leftovers: ROADMAP X103.

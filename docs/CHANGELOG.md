@@ -1,5 +1,17 @@
 # Change log (validation-relevant)
 
+## unreleased (2026-12-17): double-double case study, Minak's checks of Tsai's claims (plan DD)
+- docs/presentation/cases/minak_dd.md (every claim and number of Minak's deck with its slide; LamSearch DD worked example), docs/plans/DD.md
+- Validation group EG (EG1-EG16) with helpers validation/private/ddEquiv (DD from lamination parameters), lamR (homogenized first-ply
+  ratio per load case), ddGrid (DD map), ddPlate (GUI model of the LamSearch panel); no product code changed
+- Findings: Minak's numbers reproduce to the printed digits (slides 16, 21, 22, 24, 32, 33, 35, 37) except one slip (slide 22
+  [+-0/+-60] 2A66* 44.0, his own data give 43.9); the D* error of slide 35 is all D16*, D26*; the cool-down warp is mostly kappa_x,
+  kappa_y and falls as 1/n^2; Tsai's slide-42 DDs match the quad's A* within 1 % of Trace in 3 of 10 zones; the real (free,
+  unsymmetric) 32-ply DD stack reaches first-ply failure 13 % below the homogenized value both sources use, the deficit falling as 1/n
+- LamSearch DD reproduced: [+-0/+-51] 0.6238, 50/40/10 0.6263, thinnest DD with buckling [+-40/+-65] 24 plies; plate FE of the
+  homogenized laminate = galerkinBuckling within 0.4 %
+- case_studies/README.md section and seven local model files (File > Save path); ROADMAP X103 (what was left)
+
 ## version 3.0.1 (2026-12-16): the field maps show the mode shape after Natural frequencies / Buckling (port regression)
 - Found in the W3 screenshots: after Buckling load factor the field maps kept field 1 (w of the prebuckling state, about 1e-17) and after Natural frequencies they said "Solve the plate"; the mode shape was there only by picking "eigen mode shape" by hand. The old GUI's afterEigen set the field to 22 and mode 1; the workflow GUI's plateSolveCb never did
 - gui/private/plateSolveCb: an eigen solve sets the field-map view to field 22, mode 1; any other solve moves field 22 back to 1 (old clearEigen)

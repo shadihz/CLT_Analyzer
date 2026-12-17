@@ -65,11 +65,11 @@ end
 function rows = eg7(rows,M)
 % EG9 cure cool-down warp (slide 35: "can warp after cure until about 32 plies"), EG10 sign of the hoop CTE (slide 49)
 H = defaultEnv(); H.on = true; H.Tsf = 177; H.T = 22; k = zeros(5,1);
-for j = 1:5, R = cltAnalyze(M,makeLaminate(M,1,repmat([20 -20 66 -66],1,2^(j-1)),0.125),zeros(6,1),0,H); k(j) = R.kap(3); end
+for j = 1:5, R = cltAnalyze(M,makeLaminate(M,1,repmat([20 -20 66 -66],1,2^(j-1)),0.125),zeros(6,1),0,H); k(j) = norm(R.kap); end
 q = [0 45 -45 90]; R = cltAnalyze(M,makeLaminate(M,1,[q fliplr(q)],0.125),zeros(6,1),0,H);
 r = k(1:4)./k(2:5)/4 - 1;                                                % 1/n^2 holds asymptotically (B A^-1 B correction ~ 1/n^2)
-rows(end+1,:) = rec('EG9 DD cool-down 177 -> 22 C: [+-20/+-66]_n twists (kappa_xy) falling as 1/n^2: |kappa(8)/kappa(16)/4 - 1| (32 to 64 plies); symmetric QI stays flat',0, ...
-    max(abs(r(4)),max(abs(R.kap))*1e6),0.01,sprintf('Minak DD slide 35 (qualitative); kappa_xy 1/m at 4-64 plies: %s; kappa(n)/kappa(2n)/4 - 1: %s',sprintf('%.3g ',1e3*k),sprintf('%.3f ',r)));
+rows(end+1,:) = rec('EG9 DD cool-down 177 -> 22 C: [+-20/+-66]_n warps (|kappa|: kappa_x, kappa_y from B11, B22, and kappa_xy) falling as 1/n^2: |kappa(8)/kappa(16)/4 - 1| (32 to 64 plies); symmetric QI stays flat',0, ...
+    max(abs(r(4)),max(abs(R.kap))*1e6),0.01,sprintf('Minak DD slide 35 (qualitative); |kappa| 1/m at 4-64 plies: %s; kappa(n)/kappa(2n)/4 - 1: %s',sprintf('%.3g ',1e3*k),sprintf('%.3f ',r)));
 a60 = egCte(M,60); a30 = egCte(M,30);
 rows(end+1,:) = rec('EG10 DD shrink-fit skins (slide 49): hoop (y) CTE of [+-60] negative, of [+-30] positive (1 = both)',1,double(a60(2) < 0 && a30(2) > 0),0, ...
     sprintf('Minak DD slide 49; alpha_y [+-60] %.2f, [+-30] %.2f 1e-6/K',1e6*a60(2),1e6*a30(2)));
@@ -86,6 +86,7 @@ ratio = zeros(1,6);
 for j = 1:6, Gj = ddGrid(M,S(j,:),F,2.5,0.5); ratio(j) = max(Gj(:,3))/egQuads(M,S(j,:),F); end
 rows(end+1,:) = rec('EG12 DD / best 16-ply quad, one load at a time: tension 1.01, compression 0.88, shear 1.00, biaxial 1.06, tension + shear 1.25, biaxial + shear 1.12 (Minak slide 33; printed digits)',0, ...
     egDig(ratio,[1.01 0.88 1.00 1.06 1.25 1.12],0.01),1,sprintf('Minak DD slide 33 (combined loads read as L5, L6); ours %s',sprintf('%.3f ',ratio)));
+rows = eg16(rows,M,F,S,rd);
 end
 
 function rows = eg11(rows,M,F)
@@ -100,7 +101,18 @@ end
 ok = isequal(G(i,1:2),[0 51]) && max(abs(100*best(2:4) - [50 40 10])) < 1e-6;
 rows(end+1,:) = rec('EG13 LamSearch DD worked example (T300/5208, 49 load cases, field quad step 2 %): strongest DD [+-0/+-51] R4 0.624, best field quad 50/40/10 R4 0.626 (manual section 8; printed digits, 4 = laminates differ)',0, ...
     egDig([rd best(1)],[0.624 0.626],1e-3) + 4*~ok,1,sprintf('LamSearch DD v1.0; ours [+-%g/+-%g] %.4f, quad %.0f/%.0f/%.0f %.4f',G(i,1:2),rd,100*best(2:4),best(1)));
-rows = eg14(rows,M,F); rows = eg15(rows,M,F,N);
+rows = eg14(rows,M,F); rows = eg15(rows,M,F,N); rows = eg17(rows,M);
+end
+
+function rows = eg17(rows,M)
+% EG17 lamR (superposed unit loads, one stacked failCalc) = failAll on the laminate itself, criteria 1-5, a combined load per case
+ang = [0 45 -45 90 30 -60]; fr = [3 2 2 1 1 1]/10; N = [120 -40 35; -60 80 -25]; e = 0;
+L = makeLaminate(M,1,[ang fliplr(ang)],[fr fliplr(fr)]*1.5);
+for c = 1:5
+    F = defaultFail(c); r = lamR(M,ang,fr,N,F,3);
+    for k = 1:2, Fa = failAll(cltAnalyze(M,L,[N(k,:) 0 0 0]',0,defaultEnv()),F); e = max(e,abs(r(k)/min(Fa.SR(:,c)) - 1)); end
+end
+rows(end+1,:) = rec('EG17 helper lamR (unit loads superposed, one stacked failCalc) equals failAll on the symmetric laminate, criteria 1-5, two combined loads (max |relative difference|)',0,e,1e-10,'internal check of plan DD helper (mutation lever)');
 end
 
 function rows = eg14(rows,M,F)
@@ -131,6 +143,19 @@ lh = modelPlateSolve(ddPlate(repmat([40 -40 65 -65],1,96),0.125/16,{}),'buckle')
 ok = isequal(best(2:3),[40 65]) && 4*ceil(best(1)/4) == 24;
 rows(end+1,:) = rec('EG15 LamSearch with buckling: thinnest DD [+-40/+-65], 24 plies; plate FE of the homogenized 3 mm laminate under Nx = Galerkin (|relative difference|, 4 = laminate or plies differ)',0, ...
     abs(lh/lg - 1) + 4*~ok,0.01,sprintf('LamSearch DD v1.0 section 8; ours [+-%g/+-%g] %.2f plies; Nx: real [+-40/+-65]6T stack / homogenized %.4f (B, D16, D26)',best(2:3),best(1),lr/lh));
+end
+
+function rows = eg16(rows,M,F,S,rh)
+% EG16 the real (unsymmetric) stack [+-27.5/+-60]_n under the seven loads of slide 30, free laminate (M = 0): first-ply ratio below the
+% homogenized one (which slides 32 and LamSearch use), the deficit falling as 1/n like B*
+n = [8 16 32 64]; d = zeros(size(n));
+for k = 1:numel(n)
+    L = makeLaminate(M,1,repmat([27.5 -27.5 60 -60],1,n(k)),0.125); r = Inf;
+    for j = 1:size(S,1), Fa = failAll(cltAnalyze(M,L,[S(j,:)*n(k) 0 0 0]',0,defaultEnv()),F); r = min(r,min(Fa.SR(:,F.crit))); end
+    d(k) = 1 - r/rh;
+end
+rows(end+1,:) = rec('EG16 DD real stack [+-27.5/+-60]_n (free, M = 0), seven loads of slide 30: first-ply ratio below the homogenized 2.074, deficit x n constant (|d(32) 32 / (d(64) 64) - 1|)',0, ...
+    abs(d(3)*32/(d(4)*64) - 1),0.02,sprintf('finding of plan DD: deficit at 32 / 64 / 128 / 256 plies %s %% (the symmetric 32-ply quad keeps its homogenized 2.041)',sprintf('%.1f ',100*d)));
 end
 
 function lam = egBuck(M,ang,N)
