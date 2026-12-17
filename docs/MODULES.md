@@ -189,6 +189,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `loResults` | private | `loResults(fig)` | LORESULTS  Results > Layup optimisation from m.res.lo: the best stack and the designs table (empty without a valid optimisation). |
 | `loRun` | private | `loRun(fig)` | LORUN  Run optimisation: modelLayupOpt, the result into m.res.lo, Results > Layup optimisation drawn and shown; status as the old |
 | `loSig` | private | `g = loSig(m)` | LOSIG  the inputs a layup optimisation depends on (materials, loads, environment, failure settings, plate a and b; not the layers |
+| `loSpecial` | private | `r = loSpecial(m,F)` | LOSPECIAL  the layup optimisations outside the exact quad search: double-double objectives (X33), moments or single plies |
 | `loStack` | private | `r = loStack(m,F)` | LOSTACK  layup optimisation with bending moments or single plies (roadmap X34): study/stackSearch on the laminate loads (moments |
 | `loTable` | private | `[d,msg] = loTable(Ol,crit,minPlies)` | LOTABLE  the designs table of a layup optimisation (columns of Results > Layup optimisation: layup bottom to top, objective, buckling and failure factors, |
 | `loUse` | private | `loUse(fig)` | LOUSE  Use this layup: the selected (or first) design into the layer table with the optimised material and ply t, the laminate |
@@ -303,6 +304,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateTypes` | private | `T = plateTypes()` | PLATETYPES  the fixed lists of the plate inputs (as in the old GUI): constraint types and regions, support presets, cutout |
 | `plateView` | private | `plateView(fig)` | PLATEVIEW  Analysis > Plate from the model: controls, tables, preview, mesh summary (with the old GUI's enable rules), and |
 | `plateZoneDone` | private | `pr = plateZoneDone(pr,m,P,Res)` | PLATEZONEDONE  a static result of a plate with laminate zones (roadmap X33 stage B): first-ply load factor of every element with |
+| `plateZoneRow` | private | `z = plateZoneRow(m,P,row,k)` | PLATEZONEROW  one laminate zone of the plate table (roadmap X33): rect, ABD, As and laminate L of row k {on, x1, y1, x2, y2, |
 | `plateZoneText` | private | `o = plateZoneText(m,pr)` | PLATEZONETEXT  report of a static plate result with laminate zones (roadmap X33 stage B): deflection and, per zone, the laminate |
 | `plateZones` | private | `Z = plateZones(m,P)` | PLATEZONES  laminate zones of the plate (roadmap X33 stage B, ply drops): the enabled rows of m.plate.zones {on, x1, y1, x2, y2, |
 | `plv3D` | private | `plv3D(fig)` | PLV3D  the 3-D view: a mode shape, or the static result as true deformed shape, height map or real thickness; then the camera |
@@ -799,6 +801,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point (any other value: as a point); |
 | `vkTotal` | private | `[tx,ty,vk] = vkTotal(tx,ty,d0,G1,G2)` | von Karman terms with an initial imperfection w0 (roadmap X79, stress free at d = 0): tx, ty in = slopes w,x, w,y of the displacement, |
 | `zoneABD` | private | `[ABDe,Ase,zid] = zoneABD(P,g)` | per-element ABD (E x 36) and As (E x 4) of the laminate zones P.zones (roadmap X33 stage B, ply drops): an element whose centroid |
+| `zoneRefuse` | private | `zoneRefuse(P,amode,other)` | laminate zones (roadmap X33) only in the linear static and buckling analyses of the grid, without hygrothermal resultants; |
 | `zoneResult` | private | `z = zoneResult(P,g,U)` | laminate zones of a solved plate (roadmap X33 stage B): zone id and resultants [Nx Ny Nxy Mx My Mxy] of every element |
 
 ## report
@@ -841,11 +844,12 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `compositions` | private | `c = compositions(n,k)` | all k-tuples of non-negative integers summing to n (number of stacks of each kind in the half laminate) |
 | `ddEquivalent` | public | `a = ddEquivalent(V1,V2,k)` | DDEQUIVALENT  double-double [0_k/+-Phi/+-Psi] with the in-plane lamination parameters V1 = mean cos 2theta, V2 = mean cos 4theta |
 | `ddOptions` | private | `opt = ddOptions(opt,loads,H)` | defaults and refusals of ddSearch |
-| `ddPareto` | private | `f = ddPareto(R,L)` | rows not dominated in (R, L) (both larger is better; L NaN counts as -Inf) |
 | `ddPoint` | private | `row = ddPoint(M,mat,ang,plate,loads,F,opt)` | one DD [0_k/+-ang(1)/+-ang(2)] at one block: [Phi Psi R lambda n case] (see ddSearch); the real stack with opt.real (X34) |
 | `ddReal` | private | `row = ddReal(M,mat,ang,plate,loads,F,opt)` | one DD as the real stack [0_k/+-Phi/+-Psi]_nT (roadmap X34): full ABD (B included), the loads with their moments, buckling with |
 | `ddRealAt` | private | `[R,lam,c] = ddRealAt(M,mat,blk,n,plate,loads,F,opt)` | worst first-ply ratio R (load case c) and buckling factor lam (D* = D - B A^-1 B; NaN without a plate) of the real stack: the |
+| `ddRealOk` | private | `ok = ddRealOk(r)` | opt.real of ddSearch is 'auto' or a whole number of blocks 0 to 64 (0 = homogenized) |
 | `ddRefine` | private | `best = ddRefine(M,mat,best,loads,F,opt)` | continuous Phi, Psi from the grid optimum best: two nested local grids (step/10, step/100) over +-one coarser step around the |
+| `ddRefuse` | private | `ddRefuse(opt,loads,H)` | refusals of ddSearch: opt.real, moments without the real stack, grid step, zeros per block, environment |
 | `ddSearch` | public | `D = ddSearch(M,mat,plate,loads,H,F,opt)` | DDSEARCH  double-double design (roadmap X33, as LamSearch DD): every [0_k/+-Phi/+-Psi] on a grid Phi <= Psi in 0..90 deg, |
 | `doeCheck` | private | `doeCheck(fac,M,n,x)` | refuse factors that do not fit the model (studyParCheck), a factor given twice, lo >= hi, and design points (x, physical) that turn a |
 | `doeDesign` | public | `D = doeDesign(k,type,opt)` | DOEDESIGN  coded design matrix of a designed experiment (roadmap X29): rows = runs, columns = factors, levels -1 0 +1 or +-alpha. |
@@ -860,8 +864,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `fsSearch` | private | `S = fsSearch(g,n,o)` | improved HL-RF search of the design point from the origin: S.u, S.dg (gradient there), S.gu (g there), S.g0 (g at the origin), |
 | `fsStep` | private | `[un,gn,nE] = fsStep(g,u,gu,dg)` | one improved HL-RF step: the HL-RF point, halved (at most 10 times) until the merit 0.5 |u|^2 + c |g| falls |
 | `fullGrid` | private | `D = fullGrid(k,v)` | every combination of the levels v for k factors, the first factor changing fastest (Yates order for v = [-1 1]) |
-| `gaLocal` | private | `[g,f,n] = gaLocal(fit,g,f,A)` | local search after a genetic run (roadmap X34): every change of one gene, of two genes (all value pairs) and every swap of two |
-| `gaNeighbours` | private | `C = gaNeighbours(g,A)` | neighbours of genome g (values 1..A): one gene changed, two genes changed (every pair of new values), two genes swapped |
+| `gaLocal` | private | `[g,f,n] = gaLocal(fit,g,f,A)` | local search after a genetic run (roadmap X34): every change of one gene of g (gaNeighbours); the best taken while it improves (steepest ascent); n = fitness evaluations |
+| `gaNeighbours` | private | `C = gaNeighbours(g,A)` | neighbours of genome g (values 1..A): every genome with one gene changed (two-gene changes and swaps were tried in X34: no |
 | `gaPick` | private | `i = gaPick(rs,f)` | tournament of two: the fitter of two random members |
 | `gaRun` | private | `[best,fb,nev] = gaRun(fit,G,A,o,seed)` | one genetic-algorithm run (roadmap X34; operators as Le Riche and Haftka 1993): integer genomes of G genes in 1..A, fitness |
 | `galerkinBuckling` | public | `lam = galerkinBuckling(Dv,a,b,N,mn)` | buckling factor of the simply supported a x b plate under in-plane loads N = [Nx Ny Nxy] (tension positive) by the Galerkin method: |
@@ -909,6 +913,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `monteCarlo` | public | `R = monteCarlo(M,L,loads,H,F,rv,N,opt)` | MONTECARLO  first-ply (and optionally ultimate) load factor of the laminate with random inputs (roadmap F2 stage B). |
 | `normalK` | private | `[kB,kA] = normalK(n)` | one-sided normal tolerance factors as STAT17 / NCAMP: table below n = 16, the CMH-17 approximations (Eqs. 8.5.10, 8.5.11) above |
 | `paramStudy` | public | `T = paramStudy(M,L,loads,H,F,par,values,opt)` | PARAMSTUDY  vary one input over a list of values (roadmap F2 stage A); everything else as given. |
+| `paretoFront` | public | `f = paretoFront(R,L)` | PARETOFRONT  indices of the points not dominated in (R, L), both larger is better (roadmap X33): a point is dominated by another |
 | `plateMonteCarlo` | public | `R = plateMonteCarlo(P,M,L,H,F,rv,N,opt)` | PLATEMONTECARLO  Monte Carlo of the plate (roadmap X25): random material properties, ply thicknesses and angles, and one random |
 | `pmcCheck` | private | `pmcCheck(o,P,M,N)` | refuses an unknown output, N < 1, and (pmcCheckModel) buckling without an in-plane load and frequencies without mass |
 | `pmcCheckModel` | private | `pmcCheckModel(o,P,M)` | buckling needs an in-plane load (edge line load or in-plane patch), natural frequencies the density of every material |
@@ -940,6 +945,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `stackMirror` | private | `P = stackMirror(ix,G)` | symmetric laminates from stack genomes (roadmap X34): half = the stacks of G (rows) in order, bottom first, then mirrored |
 | `stackOptions` | private | `opt = stackOptions(opt,plate,loads)` | defaults and refusals of stackSearch (roadmap X34) |
 | `stackPrep` | private | `p = stackPrep(M,mat,ang,t)` | per allowed ply angle of material row mat (roadmap X34): Qbar (3 x 3 x A, MPa), strain transform Te (eps_12 = Te eps_xy, as |
+| `stackRefuse` | private | `stackRefuse(opt,plate,loads)` | refusals of stackSearch (roadmap X34): plies, objective, plate for buckling, load rows |
 | `stackSearch` | public | `O = stackSearch(M,mat,plate,loads,F,opt)` | STACKSEARCH  stacking sequence search with bending moments and unsymmetric stacks (roadmap X34, plan docs/plans/X34.md). |
 | `studyApply` | private | `[Mk,Lk,ldk,Hk] = studyApply(M,L,loads,H,par,v)` | the model with the study parameter set to v: ply angles (each keeping its sign), thicknesses, a material property, a load |
 | `studyCase` | private | `row = studyCase(M,L,loads,H,F,opt)` | one analysis: [Ex Ey Gxy nuxy fpf ult firstPly]; fpf, ult = load factors of the progressive damage (NaN if it cannot run, e.g. no load) |

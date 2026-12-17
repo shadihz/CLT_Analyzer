@@ -13,7 +13,19 @@ rows(end+1,:) = rec('EH2 ddSearch, LamSearch DD worked example (49 load cases, 1
 pl = struct('a',500,'b',150); B = ddSearch(M,1,pl,ehLoads(N),defaultEnv(),F,struct('step',5,'sf',1.5,'buckleCases',1:5,'refine',false));
 rows(end+1,:) = rec('EH3 ddSearch with buckling (500 x 150 mm, the five main cases, SF 1.5, 5 deg grid): thinnest DD [+-40/+-65], 24 plies (1 = both)',1, ...
     double(isequal(B.thin.ang,[40 65]) && B.thin.plies == 24),0,sprintf('LamSearch DD v1.0 section 8; ours [+-%g/+-%g] %d plies (%.2f)',B.thin.ang,B.thin.plies,B.thin.n));
-rows = eh4(rows,M,F,N,Ls); rows = eh5(rows,B); rows = eh6(rows,M); rows = eh7(rows,M,F,S);
+rows = eh4(rows,M,F,N,Ls); rows = eh5(rows,B); rows = eh6(rows,M); rows = eh7(rows,M,F,S); rows = eh8(rows,M,F);
+end
+
+function rows = eh8(rows,M,F)
+% EH8 paretoFront with ties, one comparison at a time. EH9 refinement on the Phi = Psi diagonal
+% (tension Nx: the best DD is an angle ply [+-Phi/+-Phi]) and to step/100 (no neighbour 0.05 or 0.1 deg away is better)
+f1 = paretoFront([1 1]',[2 1]'); f2 = paretoFront([2 1]',[1 1]'); f3 = paretoFront([2 2]',[1 1]');
+rows(end+1,:) = rec('EH8 paretoFront with ties: (1,2) dominates (1,1) (equal R), (2,1) dominates (1,1) (equal L), equal points (2,1) (2,1) both stay (1 = all)',1, ...
+    double(isequal(f1',1) && isequal(f2',1) && isequal(f3',[1 2])),0,'roadmap X33 (mutation lever)');
+D = ddSearch(M,1,[],[100 0 0 0 0 0]',defaultEnv(),F,struct('step',5)); a = D.refined.ang; r = -Inf;
+for dp = -0.1:0.05:0.1, for dq = -0.1:0.05:0.1, b = sort(max(a + [dp dq],0)); r = max(r,min(firstPlyRatio(M,1,[b(1) -b(1) b(2) -b(2)],[1 1 1 1]/4,[100 0 0 0 0 0]',F,0.5))); end, end
+rows(end+1,:) = rec('EH9 ddSearch refinement, tension Nx (5 deg grid): the refined DD lies on the Phi = Psi diagonal and no neighbour at step/100 (0.05 deg) beats it (relative excess of the best neighbour, + 1 if off the diagonal)',0, ...
+    max(0,r/D.refined.R - 1) + (abs(a(1) - a(2)) > 1e-9),1e-12,sprintf('refined [+-%.2f/+-%.2f] %.5f; grid best [+-%g/+-%g] %.5f',a,D.refined.R,D.best.ang,D.best.R));
 end
 
 function rows = eh4(rows,M,F,N,Ls)

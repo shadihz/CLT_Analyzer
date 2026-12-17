@@ -842,17 +842,21 @@ EH4,internal consistency,0,continuous refinement against a fine grid
 EH5,internal consistency,0,Pareto front non-dominated
 EH6,published analytic,0,Minak DD slide 12 (extended family [0_2/+-0/+-60])
 EH7,internal consistency,0,refusals
+EH8,internal consistency,0,paretoFront with ties
+EH9,internal consistency,0,refinement on the diagonal and to step/100
 EI1,internal consistency,0,one zone = no zones
 EI2,internal consistency,0,two zones of the same laminate = no zones
 EI3,closed form,0,stepped beam in cylindrical bending (virtual work)
 EI4,published analytic,0,Xiang and Wang 2002 J. Sound Vib. 250(3) Table 2
 EI5,internal consistency,0,zone first-ply factor = laminate ratio under uniform Nx
 EI6,internal consistency,0,refusals
+EI7,internal consistency,0,zone edge through centroids (inclusive)
 EJ1,internal consistency,0,FE below the closed form (D16, D26; X32a measurement)
 EJ2,internal consistency,0,two-stage = brute force over 81 designs
 EJ3,internal consistency,0,FE value reproduced and bound flags
 EJ4,internal consistency,0,FE first-ply below the closed form with a hole
 EJ5,internal consistency,0,refusals
+EJ6,internal consistency,0,feRerank unit checks
 EK1,internal consistency,0,real DD stack = free-stack ratio of EG16
 EK2,internal consistency,0,real stack with moments = cltAnalyze + failAll
 EK3,internal consistency,0,auto plies of the real stack against homogenized

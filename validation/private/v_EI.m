@@ -3,7 +3,15 @@ function [rows,ws] = v_EI(rows)
 %   in plateSolve (static, buckling), plateZoneFailure. References: one laminate (identity), the stepped beam in cylindrical bending
 %   (virtual work, closed form), Xiang and Wang 2002 (J. Sound Vib. 250(3), 503-517) Table 2, exact buckling of stepped SS plates.
 ws = struct(); M = libraryMaterial('T300/5208 carbon/epoxy');
-rows = ei1(rows,M); rows = ei3(rows,M); rows = ei4(rows); rows = ei5(rows,M); rows = ei6(rows,M);
+rows = ei1(rows,M); rows = ei3(rows,M); rows = ei4(rows); rows = ei5(rows,M); rows = ei6(rows,M); rows = ei7(rows,M);
+end
+
+function rows = ei7(rows,M)
+% EI7 an element whose centroid lies on a zone edge belongs to the zone (inclusive): 200 x 100 plate, 20 x 10 elements (centroids at
+% x = 5, 15, ..., y = 5, 15, ...), zone [15 15 45 35] holds the centroids x = 15, 25, 35, 45 and y = 15, 25, 35: 12 elements
+[R,L] = eiLam(M,[0 90 90 0],0.125); P = ssPlateInput(R,L,200,100,20,10); P.press = [1e-3 0 0 200 100];
+P.zones = struct('rect',[15 15 45 35],'ABD',R.ABD,'As',P.As); n = nnz(plateSolve(P).zone.id == 1);
+rows(end+1,:) = rec('EI7 laminate zones: an element whose centroid lies on the zone edge belongs to the zone (12 elements of a 20 x 10 grid)',12,n,0,'roadmap X33 stage B (mutation lever)');
 end
 
 function rows = ei1(rows,M)

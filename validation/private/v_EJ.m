@@ -3,7 +3,21 @@ function [rows,ws] = v_EJ(rows)
 %   designs, the best K are solved on the plate of Analysis > Plate (its supports, cutouts, laminate zones and mesh) with the
 %   laminate loads as uniform edge loads (gui/modelLayupFE), and re-ranked (study/feRerank); r.fe of modelLayupOpt.
 ws = struct();
-rows = ej1(rows); rows = ej2(rows); rows = ej3(rows); rows = ej4(rows); rows = ej5(rows);
+rows = ej1(rows); rows = ej2(rows); rows = ej3(rows); rows = ej4(rows); rows = ej5(rows); rows = ej6(rows);
+end
+
+function rows = ej6(rows)
+% EJ6 feRerank with a stand-in evaluator: order and rank, the next closed-form value and the bound (also when the FE best equals it),
+% the objective chosen, K larger than the candidates, refusals
+s = {1,2,3,4}; v = [1 5; 3 2; 2 2; 4 4]; f = @(x) v(x,:);
+R1 = feRerank(s,3,f,'buckling',[9 8 7 6]); R2 = feRerank(s,4,f,'failure',[5 4 3 2]); R3 = feRerank(s,2,f,'both',[3 2 1.5]);
+R4 = feRerank(s,9,f,'both',[1 1 1 1]); R5 = feRerank(s,2,f,'both',[3 2 2]);
+ok = isequal(R1.order(:)',[2 3 1]) && isequal(R1.rank(:)',[3 1 2]) && R1.cfNext == 6 && ~R1.bounded && R2.order(1) == 1 && isnan(R2.cfNext) ...
+    && ~R2.bounded && isequal(R3.obj(:)',[1 2]) && R3.bounded && isequal(R3.fe,v(1:2,:)) && numel(R4.obj) == 4 && R5.bounded;
+e = 0; try, feRerank(s,0,f,'both',1); catch x, e = e + strcmp(x.identifier,'feRerank:K'); end
+try, feRerank(s,1.5,f,'both',1); catch x, e = e + strcmp(x.identifier,'feRerank:K'); end
+try, feRerank(s,1,f,'stiffness',1); catch x, e = e + strcmp(x.identifier,'feRerank:objective'); end
+rows(end+1,:) = rec('EJ6 feRerank: order, rank, next closed-form value and bound (also at equality), objectives, K above the candidates, three refusals (1 = all)',1,double(ok && e == 3),0,'roadmap X32b (mutation lever)');
 end
 
 function rows = ej1(rows)
