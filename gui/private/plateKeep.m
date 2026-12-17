@@ -4,7 +4,7 @@ function m = plateKeep(m,old)
 % unchanged too (old GUI plateAfterAnalysis). The last convergence study is kept (it counts only for an equal plate input).
 % Module: gui (private)  |  used by: refreshLaminate
 m.res.plateCv = old.plateCv; pr = old.plate; m.res.plate = [];
-if isempty(pr) || strcmp(pr.kind,'convergence'), return; end
+if isempty(pr) || strcmp(pr.kind,'convergence') || (isfield(pr.P,'zones') && ~isempty(pr.P.zones)), return; end   % zones (X33): solve again
 r = m.res; p = m.plate; NM = plateHygroNM(p,r.R);
 sg = plateSig(m,struct('ABD',r.R.ABD,'NM',NM,'As',shearStiffness(r.R,r.L,plateShearK(p),plateSpan(plateGeometry(p)))));
 if strcmp(pr.kind,'modal')

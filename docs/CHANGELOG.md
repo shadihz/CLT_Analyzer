@@ -1,5 +1,69 @@
 # Change log (validation-relevant)
 
+## Final check of X33, X32b and X34 (2026-12-17, user decision: one check after the three steps)
+- runAll on the branch: runValidation 943 of 943, runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency check 1105 files,
+  runGuiTest 178 of 179: GV100 found that saved model files had lost matStats, trans and view (a comment appended mid-line in
+  modelExportOld, from the X32b and X33 edits); fixed in 75c66bd, fileChecks 9 of 9 afterwards.
+- Levers: CRAP of every new function <= 9 after splitting ddOptions, solveMode, stackOptions, modelLayupOpt, plateZones; mutation
+  of 11 new helpers: every non-equivalent mutant killed (new rows EH8, EH9, EI7, EJ6; the genetic algorithm's two-gene and swap
+  moves removed, no measurable gain); dryer: one look-alike pair of struct literals (defaultEnv, loDefault), left; pkgtool passes.
+
+## unreleased (2026-12-17): X34 moments, unsymmetric stacks, genetic algorithm, the real DD stack (plan X34)
+- Stage A: ddSearch opt.real (the [0_k/+-Phi/+-Psi]_nT stack itself: B, moments, buckling with D* = D - B A^-1 B; 'auto' blocks).
+- Stage B: study/stackSearch (symmetric 2-ply stacks or single plies, balanced option, moments; objectives failure, buckling, both):
+  exhaustive up to 1e5 designs (proven optimum), above it a genetic algorithm (tournament, crossover, mutation, swap, elites, local
+  search over one- and two-gene changes, restarts until 3 agree, at most 10; the spread of the runs is reported, no proof).
+- GUI: Analysis > Layup optimisation: moments accepted (moment-aware search), "single plies (unsymmetric)", "balanced",
+  "double-double: real stack"; saved only when used (old inputs and their hash unchanged).
+- Findings: the strongest real 32-ply DD under Minak's seven loads is [+-22.5/+-62.5] (1.938), not the homogenized optimum
+  [+-27.5/+-60] (1.805 as a real stack); with moments a 12-ply unsymmetric stack carries 5.96 against 3.57 for the best symmetric one;
+  on 16 single plies (4.3e9 stacks) the genetic runs end at 7.81-8.14 (best once in 10 runs): beyond exhaustive search the result is
+  a good design, not a proven optimum.
+- Group EK (EK1-EK10), runGuiTest GV183-GV185. Proved: EK 10 of 10 (evaluator = cltAnalyze + failAll 1e-15; exhaustive = brute force;
+  GA = proven optimum in every restart on 8 single plies and symmetric 24 plies; D* within 0.2 % of the coupled FE for antisymmetric
+  squares); stackChecks 3 of 3 (two bugs found by them and fixed: -90 duplicated 90 in the angle list; the real DD result was
+  labelled with the homogenized row); pkgtool ALL CHECKS PASSED.
+
+## unreleased (2026-12-17): X32b layup optimisation re-ranked on the FE plate model (plan X32b)
+- study/feRerank (second stage: K candidates solved by a handle, re-ranked, bound flag), gui/modelLayupFE (one layup on the plate
+  of Analysis > Plate with the laminate loads as edge loads), Analysis > Layup optimisation "re-rank on the plate model" and K;
+  Results table with FE buckling, FE failure and closed-form rank; Use this layup follows the FE order. Settings saved only when on.
+- Findings: the symmetric [(+-45)4]s square in shear buckles 12.7 % below the closed form (D16, D26; converged, 64 x 64: 13 %),
+  the antisymmetric stack X32a measured only 0.4-1.1 % below: the closed-form search overrates exactly its own +-45-rich designs.
+  With a central hole the FE optimum of all 81 16-ply designs is closed-form rank 9 (K = 10 just finds it). A real 4-ply DD
+  [+-20/+-27] with a hole reaches 6 % of its homogenized first-ply factor (B coupling and the hole).
+- Group EJ (EJ1-EJ5), runGuiTest GV180-GV182. Proved: EJ RED first (no r.fe), then 5 of 5; feRerankChecks 3 of 3; pkgtool ALL CHECKS
+  PASSED. Full runAll and levers after X34.
+
+## unreleased (2026-12-17): X33 double-double design and laminate zones (plan X33)
+- Stage A: study/ddSearch (map of [0_k/+-Phi/+-Psi], strength at one block, Galerkin buckling, plies, Pareto front, refinement by
+  nested local grids), study/ddEquivalent (extended family), study/firstPlyRatio, failure/resultantRatio; Analysis > Layup
+  optimisation objectives "Double-double: strongest" and "Double-double: fewest plies" with the Phi-Psi map and Use this layup
+  (block repeated, not mirrored). Group EH (EH1-EH7), runGuiTest GV174-GV176. Group EG now runs on the product functions.
+- Stage B: laminate zones on the rectangular grid plate (P.zones: ply drops / thickness steps), static and buckling; first-ply
+  factor per element with its zone's laminate (plate/plateZoneFailure); table Laminate zones on Analysis > Plate. Group EI
+  (EI1-EI6), runGuiTest GV177-GV179.
+- Findings: Minak slide 12's "[0_2/+-0/+-60]" is the exact extended-family equivalent of [0_5/+-45/90]; the refined LamSearch DD
+  [+-0/+-50.19] (0.62706) beats the best field quad (0.6263); Xiang and Wang 2002 Table 2 places the step at b times the plate
+  length (Figure 2 says bL).
+- Proved: groups EG + EH + EI 34 of 34; Xiang and Wang 2002 Table 2 all 18 within 0.6 %; stepped strip 0.05 % of the closed form;
+  layupOptChecks 11 of 11, zoneChecks 3 of 3; groups AT, C, BM 26 of 26; pkgtool ALL CHECKS PASSED. The full runAll, mutation,
+  CRAP and dryer run once after X32 rest and X34 (user decision 2026-12-17).
+
+## unreleased (2026-12-17): double-double case study, Minak's checks of Tsai's claims (plan DD)
+- docs/presentation/cases/minak_dd.md (every claim and number of Minak's deck with its slide; LamSearch DD worked example), docs/plans/DD.md
+- Validation group EG (EG1-EG16) with helpers validation/private/ddEquiv (DD from lamination parameters), lamR (homogenized first-ply
+  ratio per load case), ddGrid (DD map), ddPlate (GUI model of the LamSearch panel); no product code changed
+- Findings: Minak's numbers reproduce to the printed digits (slides 16, 21, 22, 24, 32, 33, 35, 37) except one slip (slide 22
+  [+-0/+-60] 2A66* 44.0, his own data give 43.9); the D* error of slide 35 is all D16*, D26*; the cool-down warp is mostly kappa_x,
+  kappa_y and falls as 1/n^2; Tsai's slide-42 DDs match the quad's A* within 1 % of Trace in 3 of 10 zones; the real (free,
+  unsymmetric) 32-ply DD stack reaches first-ply failure 13 % below the homogenized value both sources use, the deficit falling as 1/n
+- LamSearch DD reproduced: [+-0/+-51] 0.6238, 50/40/10 0.6263, thinnest DD with buckling [+-40/+-65] 24 plies; plate FE of the
+  homogenized laminate = galerkinBuckling within 0.4 %
+- case_studies/README.md section and seven local model files (File > Save path); ROADMAP X104 (what was left)
+- Proved: runAll on the branch: runValidation 911 of 911 (894 + EG1-EG17), runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency
+  check 1057 files, runGuiTest 167 of 167; pkgtool ALL CHECKS PASSED; new functions CRAP <= 6; mutation lamR 13/13, ddGrid 3/3, ddEquiv 6/9
+  (3 equivalent tolerance mutants)
 ## sprint 8: ROADMAP X102 stages A and B, bifurcation detection and branch switching on the large-deflection path
 - Stage B (GUI): list 'bifurcations' (ignore / detect (report them) / switch branch (arc-length path)) in the large-deflection block (plate.nlin.branch, not kept in the model file, like the other large-deflection settings); the status line and the plate report name the critical points: 'branch switched at load factor x (step k)', 'bifurcation at load factor x (step k)', under load control 'bifurcation passed at load factor x (step k; unstable beyond)', and one report line per critical point; without the option the texts are unchanged. Proved: EF9 (the Hu perfect plate as a GUI model: switch at 68.96 kN/cm against 68.92), GV172, GV173 (RED first); nlCritText mutation 8 of 8; runValidation 903 of 903, runSmokeTest 36 of 36, runBenchmarks 39 of 39, runGuiTest 169 of 169 (after the test's own nlin structs got the field 'branch'), dependency check 1068 files
 - P.nlin.branch = 'detect': after every converged step the negative pivots of the tangent (sparse LDL, nlInertia) are compared with the previous step; a change is bracketed by 10 bisections of the step and located by interpolating the lowest eigenvalue (eigs); the eigenvector decides limit point / bifurcation (|phi' F| / (|phi| |F|) < 1e-2). Res.nl.crit = [load factor, step, type, eigenvalue, ratio], Res.nl.phi = eigenvector of the first bifurcation; under load control a warning plateSolve:passedBifurcation (the states beyond it are unstable)
@@ -13,11 +77,11 @@
 - Group EL (EF on the X98 branch, renamed at the merge because X102 took EF): EL1 full notch-to-notch gauge against equilibrium, EL2 against CalculiX plane stress, EL5 against CalculiX 3-D with rails; validation/benchmarks/adams2003_x98.source.txt; three traceability lines
 - Proved: EL rows RED first by mutation (section thickness 2.08 mm: 3.6 / 4.3 / 4.3 % against 2 / 1 / 1.5 %), then GREEN (1.5 / 0.52 / 0.43 %); groups EF, EA and DC 20 of 20
 ## sprint 8: ROADMAP X99 rigid edge with nonlinear in-plane shear, transient support inertia, order-free prescribed values (plan docs/plans/X99.md)
-- Note at the merge (2026-12-17): the GUI row of X99 was numbered GV172 on its branch; renumbered GV174 because X102 took GV172 / GV173
+- Note at the merge (2026-12-17): the GUI row of X99 was numbered GV172 on its branch; renumbered GV186 because X102 took GV172 / GV173 and the DD work GV174-GV185
 - Final run (runAll(true), 2026-12-16): runValidation 904 of 904, runSmokeTest 36 of 36, runBenchmarks 39 of 39, runGuiTest 168 of 168, ALL CHECKS PASSED
 - Stage A: a prescribed displacement (rigid edge, X96) works together with nonlinear in-plane shear (option 7) on the grid and the general meshes, linear geometry and large deflection; plateSolve:prescribedSecant is gone. Each secant pass takes the load factor: load lam F and prescribed displacement lam U0 (grid: with the multi-point penalty loads of that pass, mpcPrescribed after plateMpc); secantPath / secantStep pass lam instead of the load; prescribedU loses its secOn argument. The grid already took the large-deflection case (plateNLSolve gets o.U0 and o.sec); the general mesh refused it
-- Rows EA6 (reworded: law K = 0 equals the linear rigid-edge solution, bit for bit), EA14 ([+-45]s plate stretched by a rigid edge to the cltSecant strain of Nx = 60 N/mm: edge reaction / b = 60, Hahn law; smallest secant ratio 0.63), EA15 (holed plate: the nodal reactions of the rigid edge, applied as point loads, give the same displacements), EA16 (EA14 with large deflection), EA17 (grid against 4-node mesh with a pressure, linear and large deflection); GUI row GV174. Numbering differs from the plan: EA16 / EA17 swapped
-- Proved: RED first (EA6 and EA14-EA17 Inf = refused, EA16 / EA17 only on the 4-node mesh; GV174 without the secant line); GREEN EA14 8.6e-11, EA15 7.6e-11, EA16 1.3e-10, EA17 3.6e-11, EA6 0; groups EA, BI, DR, DP 52 of 52; runGuiTest plateViewChecks 13 of 13; complexity plateSolve 9, plateSolveQ 9, the rest 1-6; mutation gridSecantPass 6 of 6, quadSecantPass 4 of 4, secantStep 3 of 5 (the two survivors on the unchanged convergence test: < vs <= equivalent, - -> + only drops the converged flag, which DR checks); dryer 0 pairs; pkgtool ALL CHECKS PASSED. Pin replay replaced by the group runs (weekly usage)
+- Rows EA6 (reworded: law K = 0 equals the linear rigid-edge solution, bit for bit), EA14 ([+-45]s plate stretched by a rigid edge to the cltSecant strain of Nx = 60 N/mm: edge reaction / b = 60, Hahn law; smallest secant ratio 0.63), EA15 (holed plate: the nodal reactions of the rigid edge, applied as point loads, give the same displacements), EA16 (EA14 with large deflection), EA17 (grid against 4-node mesh with a pressure, linear and large deflection); GUI row GV186. Numbering differs from the plan: EA16 / EA17 swapped
+- Proved: RED first (EA6 and EA14-EA17 Inf = refused, EA16 / EA17 only on the 4-node mesh; GV186 without the secant line); GREEN EA14 8.6e-11, EA15 7.6e-11, EA16 1.3e-10, EA17 3.6e-11, EA6 0; groups EA, BI, DR, DP 52 of 52; runGuiTest plateViewChecks 13 of 13; complexity plateSolve 9, plateSolveQ 9, the rest 1-6; mutation gridSecantPass 6 of 6, quadSecantPass 4 of 4, secantStep 3 of 5 (the two survivors on the unchanged convergence test: < vs <= equivalent, - -> + only drops the converged flag, which DR checks); dryer 0 pairs; pkgtool ALL CHECKS PASSED. Pin replay replaced by the group runs (weekly usage)
 - Stage B: the transient takes the inertia and Rayleigh damping coupling of a prescribed support motion U0 f(t): the free DOF load gains - M_fc U0 a_s - (a0 M_fc U0 + a1 K_fc U0) v_s, with a_s, v_s the Newmark acceleration and velocity of f from rest (new private nmLoad; plateNewmark gets it through o.pc, built by plateTransient and quadTransient), linear and large deflection. Before, the free DOF had their own inertia but not the coupling to the moving supports (consistent mass): an error that shrinks with the mesh (support excitation of a SS plate: 9.5 / 5.3 / 2.9 / 0.65 % at 8 / 12 / 16 / 24 elements)
 - Rows EA18 (support excitation of a SS plate, 24 x 24, against the Kirchhoff modal series: 0.52 %; restated from the planned 12 x 12 at 2 %, where the mesh frequency error dominates the phase and the old code looked better, 5.3 against 6.0 %), EA19 (support motion = rigid translation + the plate on fixed supports under the uniform inertia pressure -rho h W f'', same mesh, exact up to the Newmark acceleration of f: 1.7e-4; also with Rayleigh damping), EA20 (smooth slow ramp ends at the quasi-static state), EA21 (EA19 with large deflection). Planned EA20 (large deflection against linear) passed on the old code too and was replaced by EA21
 - Proved: RED first (EA19 / EA21 2.3e-2 on the old code), GREEN 1.7e-4 / 1.6e-4; EA19 with 2 % Rayleigh damping (reference plus -a0 rho h W f') 1.6e-4; groups EA, AX, BQ, BU, BI, DR 79 of 79; complexity plateStaticSolve 9, plateNewmark 8, quadSolve 7, plateTransient 6, quadTransient 6, nmLoad 4; mutation nmLoad 19 of 20 (survivor: size of the preallocated array, equivalent; the damped EA19 case was added after the first mutation run left the damping coupling unchecked); dryer 0 pairs; pkgtool ALL CHECKS PASSED

@@ -828,6 +828,55 @@ EE4,published analytic,0,Savoia and Reddy 1992 Table 1 FSDT column (printed valu
 EE5,published analytic,0,not blind: Savoia and Reddy 1992 Table 1 3-D column; prototype run before the row (tolerance from the plan)
 EE6,internal consistency,1,limits of the 3-D matched rule (isotropic limit restated to nu = 0 before the commit)
 EE7,internal consistency,0,plate extents passed to the 3-D matched rule
+EG1,published analytic,0,Minak DD slide 21 (his recalculation of Tsai's invariants for T300/5208)
+EG2,published analytic,0,Minak DD slide 22
+EG3,published analytic,0,Minak DD slide 24
+EG4,published analytic,0,Minak DD slide 12
+EG5,regression,0,Tsai's fuselage DDs (Minak slide 42) against the exact lamination-parameter equivalent: count pinned
+EG6,published analytic,0,Minak DD slide 16
+EG7,published analytic,1,Minak DD slide 35 (laminates and metric not printed; identified by reproduction)
+EG8,closed form,0,D11* = A11* of a balanced repeated DD block
+EG9,closed form,0,1/n^2 law of the cool-down curvature (Minak slide 35 qualitative)
+EG10,closed form,0,sign of the laminate CTE (Minak slide 49 qualitative)
+EG11,published analytic,0,Minak DD slide 32
+EG12,published analytic,1,Minak DD slide 33 (combined loads read as slide 30 L5 and L6)
+EG13,published analytic,0,LamSearch DD v1.0 user manual section 8
+EG14,published analytic,0,Minak DD slide 37 (DD and QI columns)
+EG15,published analytic,0,LamSearch DD v1.0 user manual section 8 (buckling); FE against galerkinBuckling
+EG16,closed form,0,real unsymmetric DD stack tends to the homogenized first-ply ratio as 1/n
+EG17,internal consistency,0,lamR against failAll
+EH1,published analytic,0,Minak DD slide 32 through study/ddSearch
+EH2,published analytic,0,LamSearch DD v1.0 section 8 through study/ddSearch
+EH3,published analytic,0,LamSearch DD v1.0 section 8 (buckling) through study/ddSearch
+EH4,internal consistency,0,continuous refinement against a fine grid
+EH5,internal consistency,0,Pareto front non-dominated
+EH6,published analytic,0,Minak DD slide 12 (extended family [0_2/+-0/+-60])
+EH7,internal consistency,0,refusals
+EH8,internal consistency,0,paretoFront with ties
+EH9,internal consistency,0,refinement on the diagonal and to step/100
+EI1,internal consistency,0,one zone = no zones
+EI2,internal consistency,0,two zones of the same laminate = no zones
+EI3,closed form,0,stepped beam in cylindrical bending (virtual work)
+EI4,published analytic,0,Xiang and Wang 2002 J. Sound Vib. 250(3) Table 2
+EI5,internal consistency,0,zone first-ply factor = laminate ratio under uniform Nx
+EI6,internal consistency,0,refusals
+EI7,internal consistency,0,zone edge through centroids (inclusive)
+EJ1,internal consistency,0,FE below the closed form (D16, D26; X32a measurement)
+EJ2,internal consistency,0,two-stage = brute force over 81 designs
+EJ3,internal consistency,0,FE value reproduced and bound flags
+EJ4,internal consistency,0,FE first-ply below the closed form with a hole
+EJ5,internal consistency,0,refusals
+EJ6,internal consistency,0,feRerank unit checks
+EK1,internal consistency,0,real DD stack = free-stack ratio of EG16
+EK2,internal consistency,0,real stack with moments = cltAnalyze + failAll
+EK3,internal consistency,0,auto plies of the real stack against homogenized
+EK4,internal consistency,0,stackSearch evaluator = cltAnalyze + failAll
+EK5,internal consistency,0,exhaustive symmetric search with moments = brute force
+EK6,internal consistency,0,exhaustive single-ply search = brute force; balanced flag
+EK7,internal consistency,0,genetic algorithm = proven optimum
+EK8,internal consistency,0,genetic algorithm on 16.8 million stacks against the symmetric subset
+EK9,closed form,0,reduced bending stiffness D* (Whitney 1987) against the coupled FE plate
+EK10,internal consistency,0,refusals
 ED1,published analytic,0,shallow sinusoidal arch sine series against Fung and Kaplan 1952 NACA TN 2840 one-term snap (X91)
 ED2,closed form,0,arch on the grid with arc length against the exact sine-series path (X91)
 ED3,closed form,0,arch on a nine-node mesh with arc length against the exact sine-series path (X91)

@@ -12,4 +12,5 @@ if isR && (~strcmp(amode,'static') || nlin)
 end
 nlOn = strcmp(amode,'static') && nlin; trOn = strcmp(amode,'transient');
 secOn = secantMode(P,amode,isR); nlSec = secOn && nlOn; secOn = secOn && ~nlOn;
+zoneRefuse(P,amode,any([isR, nlin, secOn, nlSec]));                  % laminate zones (X33)
 end

@@ -10,7 +10,7 @@ if strcmp(pr.kind,'modal')
     ti = arrayfun(@(k) sprintf('Mode %d: f = %.2f Hz (%s)',k,Mo.f(k),Mo.type{k}),1:numel(Mo.f),'UniformOutput',false);
     pr.eig = struct('kind','modal','X',Res.X,'Y',Res.Y,'W',Mo.W,'titles',{ti},'val',Mo.f,'nrigid',Mo.nrigid,'ref',[],'F',F);
 else
-    Res.tt = pr.tt; Res.sig = plateSig(m,P); pr.Res = Res; pr.Rec = plateRecover(Res,r.R,r.L,r.F,P.NM); Bk = Res.buck;
+    Res.tt = pr.tt; Res.sig = plateSig(m,P); pr.Res = Res; pr.Rec = []; if isempty(P.zones), pr.Rec = plateRecover(Res,r.R,r.L,r.F,P.NM); end; Bk = Res.buck;
     if isempty(Bk.lambda)
         error(['No buckling mode for this reference load: the in-plane prestress is tensile everywhere ' ...
             '(or zero). Apply compression / shear, or reverse the load direction.']);

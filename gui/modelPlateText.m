@@ -10,6 +10,7 @@ switch pr.kind
     case {'modal','buckle'}, o = plateEigenText(m,pr); return
     case 'convergence',      o = plateConvText(pr.cv); return
 end
+if isfield(pr,'zone') && ~isempty(pr.zone), o = plateZoneText(m,pr); return; end   % laminate zones (X33)
 r = m.res; c = struct('R',r.R,'L',r.L,'M',r.M,'F',r.F,'p',m.plate,'P',pr.P,'mi',pr.mi,'lin',pr.lin,'resLin',pr.resLin,'ff',pr.ff,'view',view,'cv',[]);
 if ~isempty(cvLast) && isequaln(cvLast.P,pr.P), c.cv = cvLast.cv; end      % a convergence study counts only for the model it was run on
 Res = pr.Res; Rec = pr.Rec;
