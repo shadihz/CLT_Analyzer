@@ -85,4 +85,4 @@ invariants / Trace / percentages, EG4 equivalent DD, EG5 Tsai's fuselage zones (
 EG8 D11* = A11*, EG9 cool-down warp (|kappa|, not only kappa_xy), EG10 CTE sign, EG11 seven loads, EG12 single loads, EG13 LamSearch
 strength, EG14 slide 37, EG15 LamSearch buckling + FE, EG16 real stack vs homogenized strength (new). The free-plate FE warp check of
 the old EG7 was replaced by the CLT 1/n^2 law (the curvature is already exact in CLT; the plate adds nothing for a free laminate).
-Results and findings: case_studies/README.md; leftovers: ROADMAP X103.
+Results and findings: case_studies/README.md; leftovers: ROADMAP X104.

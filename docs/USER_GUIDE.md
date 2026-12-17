@@ -58,7 +58,9 @@ supports, loads and outline vertices with the mouse.
   - **Convergence study** (mesh x1, x2, x4 with Richardson extrapolation);
   - **Transient response** (step, pulses, ramp, sine; Newmark average acceleration);
   - **Advanced**: large deflection (von Karman, with an initial imperfection w0, arc-length path past load maxima), finite
-    strain, transverse-shear factors (including 3-D matched).
+    strain, transverse-shear factors (including 3-D matched). The list **bifurcations** reports the load factor of every limit
+    point and bifurcation the solve passes ('detect'), or, with the arc-length path, follows the buckled branch of a perfect plate
+    without an imperfection ('switch branch'); the status line and the plate report name the points and the switches.
 
   Every solve writes a report with an accuracy estimate. Results outside the validated range are marked NOT VALIDATED, or NOT
   VALID (for example a linear solve with a deflection near or above the thickness).

@@ -19,7 +19,7 @@
   [+-27.5/+-60] (1.805 as a real stack); with moments a 12-ply unsymmetric stack carries 5.96 against 3.57 for the best symmetric one;
   on 16 single plies (4.3e9 stacks) the genetic runs end at 7.81-8.14 (best once in 10 runs): beyond exhaustive search the result is
   a good design, not a proven optimum.
-- Group EK (EK1-EK10), runGuiTest GV181-GV183. Proved: EK 10 of 10 (evaluator = cltAnalyze + failAll 1e-15; exhaustive = brute force;
+- Group EK (EK1-EK10), runGuiTest GV183-GV185. Proved: EK 10 of 10 (evaluator = cltAnalyze + failAll 1e-15; exhaustive = brute force;
   GA = proven optimum in every restart on 8 single plies and symmetric 24 plies; D* within 0.2 % of the coupled FE for antisymmetric
   squares); stackChecks 3 of 3 (two bugs found by them and fixed: -90 duplicated 90 in the angle list; the real DD result was
   labelled with the homogenized row); pkgtool ALL CHECKS PASSED.
@@ -32,17 +32,17 @@
   the antisymmetric stack X32a measured only 0.4-1.1 % below: the closed-form search overrates exactly its own +-45-rich designs.
   With a central hole the FE optimum of all 81 16-ply designs is closed-form rank 9 (K = 10 just finds it). A real 4-ply DD
   [+-20/+-27] with a hole reaches 6 % of its homogenized first-ply factor (B coupling and the hole).
-- Group EJ (EJ1-EJ5), runGuiTest GV178-GV180. Proved: EJ RED first (no r.fe), then 5 of 5; feRerankChecks 3 of 3; pkgtool ALL CHECKS
+- Group EJ (EJ1-EJ5), runGuiTest GV180-GV182. Proved: EJ RED first (no r.fe), then 5 of 5; feRerankChecks 3 of 3; pkgtool ALL CHECKS
   PASSED. Full runAll and levers after X34.
 
 ## unreleased (2026-12-17): X33 double-double design and laminate zones (plan X33)
 - Stage A: study/ddSearch (map of [0_k/+-Phi/+-Psi], strength at one block, Galerkin buckling, plies, Pareto front, refinement by
   nested local grids), study/ddEquivalent (extended family), study/firstPlyRatio, failure/resultantRatio; Analysis > Layup
   optimisation objectives "Double-double: strongest" and "Double-double: fewest plies" with the Phi-Psi map and Use this layup
-  (block repeated, not mirrored). Group EH (EH1-EH7), runGuiTest GV172-GV174. Group EG now runs on the product functions.
+  (block repeated, not mirrored). Group EH (EH1-EH7), runGuiTest GV174-GV176. Group EG now runs on the product functions.
 - Stage B: laminate zones on the rectangular grid plate (P.zones: ply drops / thickness steps), static and buckling; first-ply
   factor per element with its zone's laminate (plate/plateZoneFailure); table Laminate zones on Analysis > Plate. Group EI
-  (EI1-EI6), runGuiTest GV175-GV177.
+  (EI1-EI6), runGuiTest GV177-GV179.
 - Findings: Minak slide 12's "[0_2/+-0/+-60]" is the exact extended-family equivalent of [0_5/+-45/90]; the refined LamSearch DD
   [+-0/+-50.19] (0.62706) beats the best field quad (0.6263); Xiang and Wang 2002 Table 2 places the step at b times the plate
   length (Figure 2 says bL).
@@ -60,10 +60,18 @@
   unsymmetric) 32-ply DD stack reaches first-ply failure 13 % below the homogenized value both sources use, the deficit falling as 1/n
 - LamSearch DD reproduced: [+-0/+-51] 0.6238, 50/40/10 0.6263, thinnest DD with buckling [+-40/+-65] 24 plies; plate FE of the
   homogenized laminate = galerkinBuckling within 0.4 %
-- case_studies/README.md section and seven local model files (File > Save path); ROADMAP X103 (what was left)
+- case_studies/README.md section and seven local model files (File > Save path); ROADMAP X104 (what was left)
 - Proved: runAll on the branch: runValidation 911 of 911 (894 + EG1-EG17), runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency
   check 1057 files, runGuiTest 167 of 167; pkgtool ALL CHECKS PASSED; new functions CRAP <= 6; mutation lamR 13/13, ddGrid 3/3, ddEquiv 6/9
   (3 equivalent tolerance mutants)
+## sprint 8: ROADMAP X102 stages A and B, bifurcation detection and branch switching on the large-deflection path
+- Stage B (GUI): list 'bifurcations' (ignore / detect (report them) / switch branch (arc-length path)) in the large-deflection block (plate.nlin.branch, not kept in the model file, like the other large-deflection settings); the status line and the plate report name the critical points: 'branch switched at load factor x (step k)', 'bifurcation at load factor x (step k)', under load control 'bifurcation passed at load factor x (step k; unstable beyond)', and one report line per critical point; without the option the texts are unchanged. Proved: EF9 (the Hu perfect plate as a GUI model: switch at 68.96 kN/cm against 68.92), GV172, GV173 (RED first); nlCritText mutation 8 of 8; runValidation 903 of 903, runSmokeTest 36 of 36, runBenchmarks 39 of 39, runGuiTest 169 of 169 (after the test's own nlin structs got the field 'branch'), dependency check 1068 files
+- P.nlin.branch = 'detect': after every converged step the negative pivots of the tangent (sparse LDL, nlInertia) are compared with the previous step; a change is bracketed by 10 bisections of the step and located by interpolating the lowest eigenvalue (eigs); the eigenvector decides limit point / bifurcation (|phi' F| / (|phi| |F|) < 1e-2). Res.nl.crit = [load factor, step, type, eigenvalue, ratio], Res.nl.phi = eigenvector of the first bifurcation; under load control a warning plateSolve:passedBifurcation (the states beyond it are unstable)
+- P.nlin.branch = 'switch' (arc-length path only, refused with load control: plateSolve:branchLoad): at a bifurcation reached on the primary branch the path leaves along the eigenvector (P.nlin.branchSign = -1 for the other side), at one reached along a buckled branch along the primary tangent with a rising load; Res.nl.switched; a switched path runs through negative load factors and ends at the full load or after maxSteps
+- Option absent or 'off': results bit for bit as before (EF7 and groups ED, DS, DY, BT, BY, EA, EB, BU unchanged)
+- Group EF (EF1-EF8): sine arch of rise 6 r bifurcates within 0.19 % of the exact sine series (Fung and Kaplan 1952 -0.18 %), follows the exact antisymmetric loop and reaches the full load on the inverted branch (grid and nine-node); circular arch 0.8246 against Pi, Bradford, Uy 2002 Eq. (50) 0.8208; Hu 1995 Fig. 4 perfect plate: bifurcation = linear buckling load 68.92 kN/cm, postbuckling within 3.2 % of Hu and 0.15 % of the imperfect plate; Hu finite strain maximum located at 0.8771 (load control brackets it). Restated after the first run (disclosed in the rows): EF3 / EF4 |a2| as distance to the exact curve, EF8 reference; EF4 tolerance 1e-6 (round-off floor, ROADMAP X103)
+- plateNLSolve's arc step split into nlArcStep (predictor) and nlArcCorrect (corrector), shared with the branch-start step; edPath / edMidW moved out of v_ED for v_EF
+- Proved: group EF RED first (unknown option), then 8 of 8; runAll(true) after the change: runValidation 902 of 902, runSmokeTest 36 of 36, runBenchmarks 39 of 39, runGuiTest 167 of 167, dependency check 1066 files; complexity <= 9, dryer no new pair, pkgtool ALL CHECKS PASSED, mutation 63 of 76 killed (survivors listed in plan X102)
 
 ## version 3.0.1 (2026-12-16): the field maps show the mode shape after Natural frequencies / Buckling (port regression)
 - Found in the W3 screenshots: after Buckling load factor the field maps kept field 1 (w of the prebuckling state, about 1e-17) and after Natural frequencies they said "Solve the plate"; the mode shape was there only by picking "eigen mode shape" by hand. The old GUI's afterEigen set the field to 22 and mode 1; the workflow GUI's plateSolveCb never did

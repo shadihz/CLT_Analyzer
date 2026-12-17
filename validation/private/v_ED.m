@@ -86,22 +86,6 @@ rows(end+1,:) = rec('ED11 stage B: Hu 1995 Fig. 4 plate as a GUI model with the 
     max(e11(1),0) + sum(e11(2:end)),1,sprintf('maximum %.4f at step %d; checks %s',lm(1),lm(2),mat2str(e11,3)));
 end
 
-function m = edHuModel(arc)
-% GUI model of the Hu 1995 plate (as dsHu): [90/0]2s, 101.6 mm square, w held on the edges, u, v at (0,0), v at (a,0), edge load
-% 95 kN/cm on both x edges, 16 x 16 grid, large deflection with finite strain, imperfection 0.00816 mm, 40 steps; arc = the path
-m = modelNew(); S = materialSchema(); j = @(p) find(strcmp({S.prop},p)) + 1; r = m.mats(1,:); r{1} = 'Hu 1995 graphite/epoxy (ED11)';
-r{j('E1')} = 138; r{j('E2')} = 14.5; r{j('G12')} = 5.86; r{j('G13')} = 5.86; r{j('G23')} = 3.52; r{j('nu12')} = 0.21;
-ang = [90 0 90 0 0 90 0 90]; m.mats = r; m.layers = [repmat(r(1),8,1) num2cell(ang(:)) repmat({1.02},8,1)];
-[m.res.R,m.res.L,m.res.M,m.res.H,m.res.F] = modelLaminate(m);
-a = 101.6; m.plate.a = a; m.plate.b = a; m.plate.nx = 16; m.plate.ny = 16; m.plate.p = 0;
-C = @(ty,rg,xy,f) [{true,ty,rg} num2cell(xy) num2cell(logical(f))]; w = [0 0 1 0 0];
-m.plate.constraints = [C('Pinned / soft SS (w only)','Left edge (x=0)',[0 0 0 a],w); C('Pinned / soft SS (w only)','Right edge (x=a)',[a 0 a a],w); ...
-    C('Pinned / soft SS (w only)','Bottom edge (y=0)',[0 0 a 0],w); C('Pinned / soft SS (w only)','Top edge (y=b)',[0 a a a],w); ...
-    C('Custom (use DOF flags)','Segment / point',[0 0 0 0],[1 1 0 0 0]); C('Custom (use DOF flags)','Segment / point',[a 0 a 0],[0 1 0 0 0])];
-m.plate.distLoads = {true,'Edge line load (q [N/mm])','Left',0,0,0,0,9500,0,0; true,'Edge line load (q [N/mm])','Right',0,0,0,0,-9500,0,0};
-m.plate.nlin = struct('on',true,'steps',40,'imp',0.00816,'green',true,'arc',arc);
-end
-
 function [err,s] = edCompare(R,L,pf,dc,pc,lim)
 % path of an arc-length arch result against the exact one: largest error / allowance (path 1 % of the upper limit, upper limit 0.5 %,
 % lower limit 1 %, final midspan 1 %) plus 1 when the full load was not reached
@@ -113,18 +97,6 @@ k2 = find(dc > lim(2,2),1); dF = interp1(pc(k2:end),dc(k2:end),pf);
 e = [ePath/0.01, abs(pu/lim(1,1) - 1)/0.005, abs(pl/lim(2,1) - 1)/0.01, abs(dk(end)/dF - 1)/0.01];
 err = max(e) + ~R.nl.full;
 s = sprintf('path %.2f %%, limits %.4g / %.4g MPa (exact %.4g / %.4g), final d %.4f mm (exact %.4f), %d steps',100*ePath,pu,pl,lim(1,1),lim(2,1),dk(end),dF,numel(lam) - 1);
-end
-
-function [lam,dk] = edPath(R,L)
-% load factors and midspan deflections (towards the chord) of every stored step, starting at 0
-lam = R.nl.lambda(:)'; x = R.X(:); if size(R.X,2) == 2 && size(R.X,1) == numel(R.w), x = R.X(:,1); end
-im = abs(x - L/2) < 1e-9; dk = [0 cellfun(@(U) mean(U(find(im)*5 - 2)),R.nl.Uhist)];
-end
-
-function w = edMidW(R,L)
-% midspan deflection of a result
-x = R.X(:); if size(R.X,2) == 2 && size(R.X,1) == numel(R.w), x = R.X(:,1); end
-w = mean(R.w(abs(x - L/2) < 1e-9));
 end
 
 function pv = edVertex(d,p)

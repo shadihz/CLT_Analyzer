@@ -87,7 +87,7 @@ DD [+-40/+-65]6T 335.6 -> 327.8 N/mm (-2.3 %); quad [45/0/-45/0/90/0/-45/45]2s (
 24-ply DD carries 3.0 mm, the quad 4.0 mm: scaled by h^3 the DD buckles 15 % higher than the quad.
 Monte Carlo (study/monteCarlo, 2000 samples, seed 1; every ply angle sd 1 deg, ply thickness CoV 3 %), 32-ply real stacks under L5:
 DD [+-27.5/+-60]8T mean 1.805, CoV 3.35 %, B-basis 1.722; quad [45/-45/0/90/45/-45/0/90/45/-45/0/90/45/-45/45/-45]s mean 2.141,
-CoV 3.05 %, B 2.053 (the 0 deg plies of the quad cannot scatter: the tool takes angle scatter as a CoV of the angle, ROADMAP X103).
+CoV 3.05 %, B 2.053 (the 0 deg plies of the quad cannot scatter: the tool takes angle scatter as a CoV of the angle, ROADMAP X104).
 Not testable by calculation or not in the tool today: ply drops and tapering, continuous angles in the optimiser (ROADMAP X33),
 unsymmetric stacks and moments in the optimiser (X34), optimisation on the FE plate (X32 open part), Tsai's omni envelopes and his
 rating tables (inputs not given), fatigue, layup speed, test counts.

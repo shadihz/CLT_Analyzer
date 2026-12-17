@@ -222,6 +222,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `modelStudy` | public | `r = modelStudy(m,o)` | MODELSTUDY  the study of m.study on the analysed model (pure; plan W2b S5, old GUI runStudy / studyDispatch): r.kind, r.T (table for |
 | `modelView` | private | `modelView(fig)` | MODELVIEW  the input controls of steps 2 and 3 from the model (e.g. after Load example or a refused edit); the environment |
 | `newAxes` | private | `ax = newAxes(parent,tag,row,col)` | NEWAXES  uiaxes with a Tag, placed in a grid cell, title left-aligned and not larger than the labels (the axes toolbar |
+| `nlCritText` | private | `[label,lines] = nlCritText(nl,arc)` | NLCRITTEXT  critical points of a large-deflection result Res.nl (roadmap X102 stage B) for nlPathText; arc = arc-length path. |
 | `nlPathText` | private | `[label,lines] = nlPathText(nl)` | NLPATHTEXT  path of a large-deflection result Res.nl for the status line and the plate text (roadmap X91 stage B): label = |
 | `notchEdge` | private | `ed = notchEdge(shape)` | NOTCHEDGE  edge code of plateNotchOutline for a cutout shape name: 1 bottom, 2 right, 3 top, 4 left, 0 nearest, -k outline edge k |
 | `numList` | public | `v = numList(s,what)` | NUMLIST  positive numbers separated by commas, spaces or semicolons ('' = none); parsed, not evaluated |
@@ -583,17 +584,25 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `namedShear` | private | `K = namedShear(R,L,kappa,ab)` | transverse shear stiffness of the named rules: 'abaqus' (abqShear, roadmap X85) or '3d' (shear3D, needs the plate sides ab, roadmap X92) |
 | `nearDist` | private | `d = nearDist(A,B)` | distance of every point of A (n x 2) to the nearest point of B (k x 2): a distance matrix when small, else the Delaunay |
 | `newmarkSteps` | private | `[T,dt,N] = newmarkSteps(o,td,T1)` | end time T (0 = td + 3 T1) and N equal steps dt (0 = T1/40) of the transient run |
+| `nlArcCorrect` | private | `[Ut,lt,ok,it,U] = nlArcCorrect(c,Uf,lam,DU,Dl,dl)` | corrector of an arc-length step (Crisfield 1981, cylindrical: |DU| = dl, no load term) from the converged state (Uf, lam) and the |
 | `nlArcPath` | private | `[Uf,info] = nlArcPath(c,info)` | arc-length path control of the large-deflection solve (roadmap X91; Crisfield 1981 cylindrical arc length, Riks 1979): each step |
 | `nlArcRoot` | private | `[d,good] = nlArcRoot(DU,dr,q,dl)` | load-factor correction d of an arc-length iteration (Crisfield 1981): |DU + dr + d q| = dl, a quadratic in d; of the two roots the |
 | `nlArcStep` | private | `[Ut,lt,ok,it,U,dl] = nlArcStep(c,Uf,lam,dl,prev)` | one arc-length step from the converged state (Uf, lam) (Crisfield 1981, cylindrical: |DU| = dl, no load term). Predictor along the |
 | `nlArcTransient` | private | `[fi,KT] = nlArcTransient(~,~) %#ok<STOUT>` | internal force of a large-deflection transient that asked for the arc-length path (roadmap X91): refused at the first time step |
 | `nlAssembler` | private | `[asmF,strF] = nlAssembler(mesh,opt)` | internal force / tangent and centroid strain functions of the large-deflection solve: 4-node rectangles (plateNLAssemble), the |
+| `nlBracket` | private | `Sa = nlBracket(c,step,n0,Sa,Sb)` | 10 bisections of the step fraction s (step(s) = [state, load factor, ok]) between the states Sa = {U, lambda} at s = 0 (n0 negative |
+| `nlBranch` | private | `[info,bs,Uf,lam,prev] = nlBranch(c,info,bs,step,Uf,lam,Ut,lt)` | after a converged step from (Uf, lam) to (Ut, lt) (roadmap X102): without the bifurcation option the new state and the increment |
+| `nlBranchInit` | private | `[bs,info] = nlBranchInit(opt,arc,info)` | state of the bifurcation check of the large-deflection solve (roadmap X102): opt.branch 'off' (default, nothing changes), 'detect' |
+| `nlCritical` | private | `[info,bs,Ut,lt,prev,n] = nlCritical(c,info,bs,step,Uf,lam,Ut,lt,prev,n)` | a critical point between the converged states (Uf, lam) and (Ut, lt), where the inertia of K changed (roadmap X102; Wriggers, Wagner, |
 | `nlDefaults` | private | `opt = nlDefaults(opt)` | defaults of the large-deflection solve options: steps 10, tol 1e-6, maxit 30, power 2; maxSteps (arc-length path, X91) 10 x steps |
 | `nlFrame` | private | `[asmF,strF] = nlFrame(a0,s0,T,TE)` | large deflection with constraints in edge frames (roadmap X80): plateNLSolve iterates on the frame DOF; the assembler a0 is wrapped |
 | `nlFree` | private | `[fi,KT] = nlFree(uf,free,nd,mesh,ABD,As,act,edof,Kc,U0t,opt)` | von Karman internal force and tangent on the free DOF (roadmap X60: large-deflection transient), as plateNLSolve assembles them: |
 | `nlImperfection` | private | `mesh = nlImperfection(P,mesh,edof,modeFn)` | initial geometric imperfection of a large-deflection solve (roadmap X79): P.nlin.imp = max |w0| [mm] of the lowest linear buckling |
+| `nlInertia` | private | `n = nlInertia(c,U,lam)` | number of negative eigenvalues of the tangent K of the large-deflection solve at the state (U, lam) (roadmap X102): Sylvester's law |
 | `nlLoadPath` | private | `[Uf,info] = nlLoadPath(c,info)` | load control of the large-deflection solve (as before X91): lambda_k = (k/steps)^power up to 1, Newton at each target; a step |
+| `nlLowest` | private | `[mu,phi,K] = nlLowest(c,U,lam)` | eigenvalue mu of the tangent K closest to zero at the state (U, lam), its eigenvector phi (free DOF) and K (roadmap X102) |
 | `nlNewton` | private | `[Ut,ok,it,U] = nlNewton(c,Ut,lam)` | Newton-Raphson iterations of the large-deflection solve at the fixed load factor lam from the start Ut (free DOF); c from |
+| `nlNewtonAt` | private | `[Ut,lt,ok] = nlNewtonAt(c,Uf,lt)` | Newton at the load factor lt from Uf, with the outputs of an arc-length step (state, load factor, ok) for nlCritical (roadmap X102) |
 | `nlPrepQ` | private | `m = nlPrepQ(PQ,m)` | large deflection on a general mesh (static and transient): refusals (hygrothermal loads, nonlinear in-plane shear on MITC3+ triangles; |
 | `nlPrescribed` | private | `[U0,fr] = nlPrescribed(opt,nd,free,fint)` | prescribed displacement opt.U0 of the large-deflection solve (roadmap X96; zeros without it) and its residual scale fr = |fint(U0)| |
 | `nlRecord` | private | `info = nlRecord(info,c,U,lam,iter)` | stores a converged step of the large-deflection solve: centroid strains, full displacement vector, load factor, iterations, max |w| |
@@ -603,7 +612,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `nlShearTangent` | private | `Kc = nlShearTangent(d,d0,gp,c0,T,dr,gl)` | consistent-tangent part of nonlinear in-plane shear with large deflection (roadmap X43; any element since X44): the element force |
 | `nlStop` | private | `nlStop(lam)` | the large-deflection solve gives up at load factor lam (step or arc length below its limit) |
 | `nlStrainWarn` | private | `warn = nlStrainWarn(warn,e6c,green)` | range check of a large-deflection result (roadmap X83): the von Karman model keeps the in-plane strains linear, so it adds a warning |
+| `nlSwitch` | private | `[info,bs,Ut,lt,prev,n] = nlSwitch(c,info,bs,cp,Ut,lt,prev,n)` | branch switching at the bifurcation cp = {Uc, lc, phi, q} (roadmap X102; Wagner and Wriggers 1988, eigenvector injection): one |
 | `nlTransient` | private | `nl = nlTransient(opt,f)` | options of the large-deflection transient (roadmap X60): f(u) = [fint, KT] on the free DOF; tolerance and iterations from P.nlin |
+| `nlWarnPassed` | private | `nlWarnPassed(info)` | one warning at the end of load control when it passed a bifurcation (roadmap X102): the states beyond it lie on an unstable branch |
 | `nlinRequested` | private | `on = nlinRequested(P)` | true when the input asks for the large-deflection (von Karman) analysis: P.nlin.on |
 | `nmNewton` | private | `[un,fin] = nmNewton(nl,u,v,a,Ft,M,C,dt,ft)` | one Newmark step (average acceleration) with large deflection: Newton iterations on R = Ft - fint(un) - M an - C vn, tangent |
 | `notchIntoOutline` | private | `out = notchIntoOutline(out,c)` | the outline with a V-notch cut into it (roadmap X59): plateNotchOutline on the bounding box [0 a] x [0 b] of the outline (cutout row |

@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV183). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV185). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -98,6 +98,7 @@ rows = [rows; portPlateChecks()];
 rows = [rows; portQuadChecks()];
 rows = [rows; portTriChecks()];
 rows = [rows; portHoleChecks()];
+rows = [rows; branchChecks()];
 rows(end+1,:) = traceRow(rows);
 results = finish(rows,verbose);
 end
@@ -192,6 +193,21 @@ pickList(tg('v3ResPages'),12); setEd(tg('v3PlFrames'),6); push1(tg('v3PlPlay'));
 rows(end+1,:) = check('GV164 (X91) arc-length check box: sets plate.nlin.arc, its tooltip says it passes load maxima, a pressure plate solves to the full load with the status naming the path, the transient analysis is refused, the finite-strain tooltip points to it', ...
     ok162 && startsWith(s162,'Solved (large deflection, arc length') && contains(tg('v3PlArc').Tooltip,'load maxima') && contains(s162t,'arc-length path is for the static') && contains(tg('v3PlGreen').Tooltip,'arc-length'),[s162 ' | ' s162t]);
 rows(end+1,:) = check('GV165 (X91) animation of an arc-length result runs over the solved steps',contains(s163,'6 frames') && contains(s163,'arc-length path'),s163);
+end
+
+function rows = branchChecks()
+% GV172, GV173 (X102 stage B): the bifurcation list, its refusal under load control, and the status of a perfect compressed plate
+rows = cell(0,3); [fig,c,tg,st] = plateWin(); %#ok<ASGLU>
+b = tg('v3PlBranch'); ok = isscalar(b) && contains(b.Tooltip,'arc-length');
+if ok, setEd(b,'switch'); box(tg('v3PlNL'),true); push1(tg('v3PlSolve')); sR = st.Text; ok = strcmp(getappdata(fig,'model').plate.nlin.branch,'switch') && contains(sR,'needs the arc-length path'); else, sR = 'no list'; end
+if ok, setEd(b,'detect'); box(tg('v3PlArc'),true); push1(tg('v3PlSolve')); sD = st.Text; ok = startsWith(sD,'Solved (large deflection, arc length') && ~contains(sD,'bifurcation'); else, sD = ''; end
+box(tg('v3PlArc'),false); box(tg('v3PlNL'),false);
+rows(end+1,:) = check('GV172 (X102) bifurcation list: tooltip names the arc-length path, sets plate.nlin.branch, ''switch branch'' with load control shows the refusal, ''detect'' on the arc path solves a pressure plate with the status unchanged (no critical point)',ok,[sR ' | ' sD]);
+m = edHuModel(false); m.plate.nlin.imp = 0; m.plate.nlin.green = false; m.plate.nlin.branch = 'detect'; setappdata(fig,'model',m); setLayers(fig,m.layers);
+push1(tg('v3PlSolve')); sL = st.Text; m = getappdata(fig,'model'); m.plate.nlin.arc = true; m.plate.nlin.branch = 'switch'; setappdata(fig,'model',m);
+push1(tg('v3PlSolve')); sS = st.Text;
+rows(end+1,:) = check('GV173 (X102) perfect compressed plate (Hu 1995 Fig. 4 model, no imperfection): load control with ''detect'' says the bifurcation was passed, the arc path with ''switch'' says where the branch was switched', ...
+    contains(sL,'bifurcation passed at load factor') && contains(sS,'branch switched at load factor'),[sL ' | ' sS]);
 end
 
 function [fig,c,tg,st] = plateWin()
@@ -467,7 +483,7 @@ function rows = plateIdentityChecks()
 rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,c2] = newV3(); %#ok<ASGLU>
 if isempty(findall(fig,'Tag','v3PlSolve')), rows(end+1,:) = check('GV34 (G2, G2b, G3, G6) plate text identity',false,'no plate solve button'); return; end
-P = @(varargin) struct(varargin{:}); nl0 = P('on',false,'steps',10,'imp',0,'green',false,'arc',false);
+P = @(varargin) struct(varargin{:}); nl0 = P('on',false,'steps',10,'imp',0,'green',false,'arc',false,'branch','off');
 hole = {true,'Circle',150,100,30,0}; notch = {true,'V-notch left',60,100,60,3}; ssw = @(xy) {true,'Pinned / soft SS (w only)','Segment / point',xy(1),xy(2),xy(3),xy(4),false,false,true,false,false};
 quadC = [ssw([0 0 300 0]); ssw([300 0 360 200]); ssw([360 200 60 200]); ssw([60 200 0 0])];
 triC = [ssw([0 0 300 0]); ssw([300 0 300 120]); ssw([300 120 180 200]); ssw([180 200 0 200]); ssw([0 200 0 0])];
@@ -494,7 +510,7 @@ b = plateSame(fig,d,B,'buckling',@(in) setfield(setfield(setPl(in,'p',0),'constr
 rows(end+1,:) = check('GV38 (G107) text identity: natural frequencies (free outline) and buckling (cantilever under edge compression)',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,d,B,'transient',@(in) setfield(in,'trans',P('hist','halfsine','td',0.005,'T',0,'dt',0,'zeta',2)),nl0,'v3PlTransient',{}); %#ok<SFLD>
 rows(end+1,:) = check('GV39 (G57) plate text identity: transient response (half-sine pulse, 2 % damping)',isempty(b),strjoin(b,'; '));
-b = plateSame(fig,d,B,'large deflection',@(in) setPl(in,'p',0.002),P('on',true,'steps',10,'imp',0,'green',true,'arc',false),'v3PlSolve',{});
+b = plateSame(fig,d,B,'large deflection',@(in) setPl(in,'p',0.002),P('on',true,'steps',10,'imp',0,'green',true,'arc',false,'branch','off'),'v3PlSolve',{});
 rows(end+1,:) = check('GV40 (G147) plate text identity: large deflection with finite membrane strain (10 load steps)',isempty(b),strjoin(b,'; '));
 m = getappdata(fig,'model'); sch = materialSchema(); j = @(p) find(strcmp({sch.prop},p)) + 1; m.mats(1,[j('K12') j('n12')]) = {100,5}; setappdata(fig,'model',m);
 setBox(findall(fig,'Tag','v3NlShear'),true); B = saveBase(fig,d,'GV41 nonlinear shear',B0);
@@ -502,9 +518,9 @@ b = plateSame(fig,d,B,'option 7',@(in) in,nl0,'v3PlSolve',{});
 rows(end+1,:) = check('GV41 plate text identity: nonlinear in-plane shear (option 7)',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,d,B,'option 7 transient',@(in) in,nl0,'v3PlTransient',{});
 setBox(findall(fig,'Tag','v3NlShear'),false); B = saveBase(fig,d,'GV43 after option 7',B0);
-b = plateSame(fig,d,B,'imperfection without compression',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false),'v3PlSolve',b);
+b = plateSame(fig,d,B,'imperfection without compression',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false,'branch','off'),'v3PlSolve',b);
 b = plateSame(fig,d,B,'buckling without in-plane loads',@(in) in,nl0,'v3PlBuckle',b);
-b = plateSame(fig,d,B,'imperfection with transient',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false),'v3PlTransient',b);
+b = plateSame(fig,d,B,'imperfection with transient',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false,'branch','off'),'v3PlTransient',b);
 rows(end+1,:) = check('GV43 (G149, G150, G151, G153) refusals (W1 rows G149-G151, G153) reach the one status line in red with the old GUI''s text',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,d,B,'convergence',@(in) in,nl0,'v3PlConv',{});
 delete(findall(0,'Type','figure','Name','Mesh convergence'));
@@ -538,7 +554,7 @@ mc.Value = 'query'; clickAt(am,150,60); q1 = tg('v3PlReport').Value; okF = tg('v
 setEd(tg('v3PlQx'),150); setEd(tg('v3PlQy'),60); push1(tg('v3PlQuery')); q2 = tg('v3PlReport').Value;
 rows(end+1,:) = check('GV57 query by click equals the query by the x / y fields (fields follow the click); a click outside the plate changes nothing', ...
     isequal(q1,q2) && startsWith(q1{1},'QUERY at (150, 60)') && okF && okO,q1{1});
-nl0 = struct('on',false,'steps',10,'imp',0,'green',false,'arc',false); hole = {true,'Circle',150,100,30,0};
+nl0 = struct('on',false,'steps',10,'imp',0,'green',false,'arc',false,'branch','off'); hole = {true,'Circle',150,100,30,0};
 bad = plateSame(fig,d,B,'hole exact for the probe',@(in) setPl(setfield(in,'cutouts',hole),'map',[1 24 16 12 1.5]),nl0,'v3PlSolve',{}); %#ok<SFLD>
 pickList(tg('v3ResPages'),12); b = [probeBoth(fig,1,[40 40],'hole') probeBoth(fig,6,[40 40],'hole')];
 setEd(tg('v3PlField'),15); setEd(tg('v3PlPly'),0); mc.Value = 'probe'; clickAt(am,40,40); okH = contains(st.Text,'value of element');
@@ -746,74 +762,74 @@ okE = height(to) == size(t.Data,1) && width(to) == numel(t.ColumnName); push1(tg
 rows(end+1,:) = check('GV93 Export CSV writes the designs table (G75); without a shown optimisation the status says so',okE && okN,sprintf('CSV %d x %d, table %d x %d, refusal %d',size(to),size(t.Data,1),numel(t.ColumnName),okN));
 m = getappdata(fig,'model'); r1 = modelLayupOpt(m); r2 = modelLayupOpt(m); B = saveBase(fig,d,'GV94 after the optimisations'); in = B.inputs; in.lo.plies = '24'; in.lo.obj = 'stiffness'; mi = modelImportOld(m,in);
 rows(end+1,:) = check('GV94 modelLayupOpt is pure (twice the same result); modelImportOld reads the lo part of an old model file (G73)',isequaln(r1,r2) && strcmp(mi.lo.plies,'24') && strcmp(mi.lo.obj,'stiffness'),'model struct');
-% GV172-GV174: double-double objectives (roadmap X33 stage A)
+% GV174-GV176: double-double objectives (roadmap X33 stage A)
 setEd(tg('v3OpObj'),'ddStrength'); push1(tg('v3OpRun')); t = tg('v3OpTab'); r = getappdata(fig,'model').res.lo;
 sc = findall(tg('v3OpAx'),'Type','scatter'); cb = findall(fig,'Type','colorbar');
-rows(end+1,:) = check('GV172 Double-double: strongest: the Phi-Psi map drawn with a colour bar, the designs table lists [+-Phi/+-Psi]_nT, the status names the homogenized model', ...
+rows(end+1,:) = check('GV174 Double-double: strongest: the Phi-Psi map drawn with a colour bar, the designs table lists [+-Phi/+-Psi]_nT, the status names the homogenized model', ...
     numel(sc) == 1 && ~isempty(cb) && startsWith(t.Data{1,2},'[+-') && startsWith(st.Text,'Layup optimisation (double-double):') && size(r.map,1) == 4186,sprintf('%s; %s',t.Data{1,2},st.Text(1:min(60,end))));
 push1(tg('v3OpUse')); m = getappdata(fig,'model'); a = cell2mat(m.layers(:,2))';
-rows(end+1,:) = check('GV173 Use this layup with a DD: the block repeated, not mirrored ([+Phi -Phi +Psi -Psi] n times), material and ply t of the optimisation', ...
+rows(end+1,:) = check('GV175 Use this layup with a DD: the block repeated, not mirrored ([+Phi -Phi +Psi -Psi] n times), material and ply t of the optimisation', ...
     isequal(a,r.full(1,1:r.np(1))) && isequal(a(1:4),[r.full(1,1) -r.full(1,1) r.full(1,3) -r.full(1,3)]) && all(strcmp(m.layers(:,1),m.mats{m.lo.mat,1})),mat2str(a,4));
 push1(tg('v3Step2')); v0 = tg('v3Load1').Value; setEd(tg('v3Load1'),-300); push1(tg('v3Step3')); pickList(tg('v3AnaList'),4);
 setEd(tg('v3OpObj'),'ddPlies'); push1(tg('v3OpRun')); t = tg('v3OpTab'); n = cellfun(@(c) sscanf(c(strfind(c,'(')+1:end),'%d'),t.Data(:,2));
 okP = all(mod(n,4) == 0) && strcmp(t.Data{1,6},'buckling') && startsWith(st.Text,'Layup optimisation (double-double):');
 push1(tg('v3Step2')); setEd(tg('v3Load4'),10); push1(tg('v3Step3')); pickList(tg('v3AnaList'),4); push1(tg('v3OpRun'));
 okR = startsWith(st.Text,'Layup optimisation failed: Bending moments'); setEd(tg('v3Load4'),0); setEd(tg('v3Load1'),v0); setEd(tg('v3OpObj'),'both');
-rows(end+1,:) = check('GV174 Double-double: fewest plies under compression: plies in blocks of 4, buckling governs; bending moments refused (X34)',okP && okR,sprintf('plies %s, refusal %d',mat2str(n'),okR));
+rows(end+1,:) = check('GV176 Double-double: fewest plies under compression: plies in blocks of 4, buckling governs; bending moments refused (X34)',okP && okR,sprintf('plies %s, refusal %d',mat2str(n'),okR));
 end
 
 function rows = zoneChecks()
-% GV175-GV177: laminate zones on Analysis > Plate (roadmap X33 stage B, ply drops)
+% GV177-GV179: laminate zones on Analysis > Plate (roadmap X33 stage B, ply drops)
 rows = cell(0,3); [d,cS] = guiStubs(); [fig,c2,tg,st] = plateWin(); rp = @() plRep(fig); %#ok<ASGLU>
 push1(tg('v3PlAddZone')); m = getappdata(fig,'model'); z = m.plate.zones; push1(tg('v3PlSolve')); r = rp(); pr = getappdata(fig,'model').res.plate;
 w = modelPlateSolve(getappdata(fig,'model'),'static').Res.w; okW = abs(max(abs(pr.Res.w(:)))/max(abs(w(:))) - 1) < 1e-12;
-rows(end+1,:) = check('GV175 Add zone writes a row (right third, DD block x 2); Solve reports the plate with laminate zones and a first-ply factor per zone, the field map says there are no ply maps; same deflection as modelPlateSolve', ...
+rows(end+1,:) = check('GV177 Add zone writes a row (right third, DD block x 2); Solve reports the plate with laminate zones and a first-ply factor per zone, the field map says there are no ply maps; same deflection as modelPlateSolve', ...
     size(z,1) == 1 && isequal(z(1,6:7),{'20 -20 66 -66',2}) && startsWith(st.Text,'Solved') && contains(r,'Plate with laminate zones') && contains(r,'zone 1 [') && okW ...
     && contains(tg('v3PlFieldMap').Title.String,'No ply field maps'),st.Text);
 editCell(tg('v3PlCons'),1,2,'Fixed (all DOF)'); push1(tg('v3PlAddEdgeLoad')); n = size(getappdata(fig,'model').plate.distLoads,1); editCell(tg('v3PlDist'),n,8,-10); push1(tg('v3PlBuckle'));
 l1 = getappdata(fig,'model').res.plate.eig.val(1); okB = startsWith(st.Text,'buckle analysis done');
 P = modelPlateInput(getappdata(fig,'model')); P.analysis = 'buckle'; P.nmodes = 1; lS = plateSolve(P).buck.lambda(1);
 editCell(tg('v3PlZones'),1,1,false); push1(tg('v3PlBuckle')); l0 = getappdata(fig,'model').res.plate.eig.val(1); editCell(tg('v3PlZones'),1,1,true);
-rows(end+1,:) = check('GV176 Buckling with a laminate zone: the factor equals the solver''s (modelPlateInput, plateSolve) and differs from the plate without the zone', ...
+rows(end+1,:) = check('GV178 Buckling with a laminate zone: the factor equals the solver''s (modelPlateInput, plateSolve) and differs from the plate without the zone', ...
     okB && abs(l1/lS - 1) < 1e-10 && abs(l1/l0 - 1) > 1e-3,sprintf('with zone %.5g, solver %.5g, without %.5g',l1,lS,l0));
 fz = fullfile(d,'zones.mat'); setappdata(0,'cltGuiTestFile',fz); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow;
 push1(tg('v3PlDelZone')); mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow; okF = isequal(getappdata(fig,'model').plate.zones,z) || isequal(getappdata(fig,'model').plate.zones(:,2:7),z(:,2:7));
 m = getappdata(fig,'model'); m.plate.map(1) = 1; m.plate.cutouts = {true,'Circle',150,100,30,0}; setappdata(fig,'model',m); push1(tg('v3PlSolve'));
 okR = contains(st.Text,'Laminate zones work on the rectangular grid mesh only');
-rows(end+1,:) = check('GV177 laminate zones are saved with the model file and read back; the exact hole mesh refuses them',okF && okR,sprintf('file %d, refusal %d (%s)',okF,okR,st.Text));
+rows(end+1,:) = check('GV179 laminate zones are saved with the model file and read back; the exact hole mesh refuses them',okF && okR,sprintf('file %d, refusal %d (%s)',okF,okR,st.Text));
 end
 
 function rows = feRerankChecks()
-% GV178-GV180: layup optimisation re-ranked on the plate model (roadmap X32b)
+% GV180-GV182: layup optimisation re-ranked on the plate model (roadmap X32b)
 rows = cell(0,3); [d,cS] = guiStubs(); [fig,c2] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
 push1(tg('v3Step2')); setEd(tg('v3Load1'),-100); push1(tg('v3Step3')); pickList(tg('v3AnaList'),4);
 setEd(tg('v3OpObj'),'buckling'); setEd(tg('v3OpPlies'),'16'); setBox(tg('v3OpFE'),true); setEd(tg('v3OpFEK'),5); push1(tg('v3OpRun'));
 t = tg('v3OpTab'); r = getappdata(fig,'model').res.lo; rk = cell2mat(t.Data(:,end));
-rows(end+1,:) = check('GV178 re-rank on the plate model: K designs in FE order with FE buckling, FE failure and closed-form rank columns; the status names the re-ranking', ...
+rows(end+1,:) = check('GV180 re-rank on the plate model: K designs in FE order with FE buckling, FE failure and closed-form rank columns; the status names the re-ranking', ...
     size(t.Data,1) == 5 && numel(t.ColumnName) == 17 && isequal(sort(rk)',1:5) && contains(st.Text,'Re-ranked on the plate model') && issorted(-cell2mat(t.Data(:,15))),st.Text(max(1,end-150):end));
 push1(tg('v3OpUse')); m = getappdata(fig,'model'); a = cell2mat(m.layers(:,2))';
-rows(end+1,:) = check('GV179 Use this layup on a re-ranked table: the first row is the FE best (its closed-form candidate), not the closed-form first',isequal(a,r.full(r.row2cand(1),1:r.np(r.row2cand(1)))),mat2str(a));
+rows(end+1,:) = check('GV181 Use this layup on a re-ranked table: the first row is the FE best (its closed-form candidate), not the closed-form first',isequal(a,r.full(r.row2cand(1),1:r.np(r.row2cand(1)))),mat2str(a));
 push1(tg('v3Step3')); pickList(tg('v3AnaList'),4); push1(tg('v3OpRun')); push1(tg('v3Step3')); pickList(tg('v3AnaList'),2); setEd(tg('v3PlNx'),20);
 okD = isempty(getappdata(fig,'model').res.lo); fz = fullfile(d,'fe.mat'); setappdata(0,'cltGuiTestFile',fz); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow;
 lo = loadModel(fz).inputs.lo; pickList(tg('v3AnaList'),4); setBox(tg('v3OpFE'),false); push1(tg('v3OpRun'));
-rows(end+1,:) = check('GV180 a mesh change drops a re-ranked optimisation (it depends on the plate); the model file keeps the re-rank setting; re-ranking off gives the 14 columns back', ...
+rows(end+1,:) = check('GV182 a mesh change drops a re-ranked optimisation (it depends on the plate); the model file keeps the re-rank setting; re-ranking off gives the 14 columns back', ...
     okD && lo.feOn && lo.feK == 5 && numel(tg('v3OpTab').ColumnName) == 14,sprintf('dropped %d, file %d / %d, columns %d',okD,lo.feOn,lo.feK,numel(tg('v3OpTab').ColumnName)));
 end
 
 function rows = stackChecks()
-% GV181-GV183: layup optimisation with moments, single plies and the real double-double stack (roadmap X34)
+% GV183-GV185: layup optimisation with moments, single plies and the real double-double stack (roadmap X34)
 rows = cell(0,3); [fig,c2] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
 push1(tg('v3Step2')); setEd(tg('v3Load4'),20); push1(tg('v3Step3')); pickList(tg('v3AnaList'),4);
 setEd(tg('v3OpObj'),'failure'); setEd(tg('v3OpPlies'),'16'); push1(tg('v3OpRun')); s1 = st.Text; t = tg('v3OpTab');
-rows(end+1,:) = check('GV181 a bending moment in the loads: the layup optimisation runs the moment-aware search (symmetric stacks, all 81 evaluated, proven) and tabulates the designs', ...
+rows(end+1,:) = check('GV183 a bending moment in the loads: the layup optimisation runs the moment-aware search (symmetric stacks, all 81 evaluated, proven) and tabulates the designs', ...
     contains(s1,'moments and coupling included') && contains(s1,'proven optimum') && size(t.Data,1) >= 1,s1);
 push1(tg('v3OpRulesLink')); setBox(tg('v3OpSingle'),true); setBox(tg('v3OpBal'),true); setEd(tg('v3OpPlies'),'8'); push1(tg('v3OpRun')); s2 = st.Text;
 lay = str2num(tg('v3OpTab').Data{1,2}); push1(tg('v3OpUse')); a = cell2mat(getappdata(fig,'model').layers(:,2))'; %#ok<ST2NM>
-rows(end+1,:) = check('GV182 single plies, balanced: all 65 536 stacks of 0, +-45, 90 evaluated; the best 8-ply stack has as many -45 as +45 plies; Use this layup writes it as it is (unsymmetric allowed)', ...
+rows(end+1,:) = check('GV184 single plies, balanced: all 65 536 stacks of 0, +-45, 90 evaluated; the best 8-ply stack has as many -45 as +45 plies; Use this layup writes it as it is (unsymmetric allowed)', ...
     contains(s2,'single plies') && contains(s2,'proven optimum (all 65536') && sum(lay == 45) == sum(lay == -45) && isequal(a,lay),sprintf('%s; %s',mat2str(lay),s2));
 push1(tg('v3Step3')); pickList(tg('v3AnaList'),4); setBox(tg('v3OpSingle'),false); setEd(tg('v3OpObj'),'ddStrength'); setBox(tg('v3OpDDReal'),true); setEd(tg('v3OpPlies'),'16');
 push1(tg('v3OpRun')); r = getappdata(fig,'model').res.lo;
-rows(end+1,:) = check('GV183 Double-double, real stack: the map of [+-Phi/+-Psi]_4T stacks with the moment (16 plies each), the status names the double-double result', ...
+rows(end+1,:) = check('GV185 Double-double, real stack: the map of [+-Phi/+-Psi]_4T stacks with the moment (16 plies each), the status names the double-double result', ...
     startsWith(st.Text,'Layup optimisation (double-double)') && contains(st.Text,'_4T (16 plies)') && contains(st.Text,'Real stack') && all(r.map(:,5) == 16),st.Text(1:min(80,end)));
 end
 
