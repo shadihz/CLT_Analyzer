@@ -2,8 +2,10 @@ function D = ddSearch(M,mat,plate,loads,H,F,opt)
 % DDSEARCH  double-double design (roadmap X33, as LamSearch DD): every [0_k/+-Phi/+-Psi] on a grid Phi <= Psi in 0..90 deg,
 %   homogenized (ply strains = mid-plane strains, D = A h^2/12), one block of 4 + k plies of thickness opt.t.
 %   D = ddSearch(M,mat,plate,loads,H,F,opt)  material row mat; plate.a x plate.b [mm] simply supported for buckling ([] = none);
-%   loads 6 x K in-plane load cases (N/mm; moments refused: X34); H must be off (no hygrothermal state); F failure settings.
-%   opt: step (deg, default 1), zeros k (0), t (0.125), sf (1), buckleCases (default all), mn (Galerkin terms, 6), refine (true).
+%   loads 6 x K load cases (N/mm, N mm/mm; moments only with opt.real, X34); H must be off (no hygrothermal state); F failure settings.
+%   opt: step (deg, default 1), zeros k (0), t (0.125), sf (1), buckleCases (default all), mn (Galerkin terms, 6), refine (true),
+%   real (0 = homogenized; n = the real stack of n blocks, B included, moments allowed, buckling with D* = D - B A^-1 B; 'auto' =
+%   the fewest blocks from the homogenized estimate up whose real stack holds; then the map's n column is the plies of that stack).
 %   D.map rows [Phi Psi R lambda n case]: worst first-ply ratio R and buckling factor lambda at one block (Inf / NaN without loads
 %   or plate), plies needed n = max(b sf/R, b (sf/lambda)^(1/3)) (b = 4 + k, continuous), control case of R.
 %   D.best (ang, R, case), D.thin (ang, n, plies rounded up to blocks), D.pareto (map rows not dominated in R and lambda),
