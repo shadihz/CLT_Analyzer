@@ -54,7 +54,7 @@ u0 = -1 mm, the edge free to slide; P [lb] = buckling factor x platen force.
 
 No hole: mean |error| 4.9 % (was 7.7 % with the uniform load, 11.8 % with the rigid platen holding v). d/W >= 0.42 (14 plates):
 uniform 27.6 %, rigid platen 6.7 %; within 10 %: 2 / 10 of 14. Not matched by the model: C1 buckled in two axial half-waves; the F loads
-were estimated from displacements (Table 7, footnote b). The table of 2026-12-10 had two wrong measured loads (B and D at d/W 0.42 are
+were estimated from displacements (Table 7, footnote b). The tool's loads are linear (eigenvalue) buckling loads of a perfectly flat plate, as in classical theory; the tests read their loads off the load-deflection curves of real, slightly curved plates, which accounts for much of the remaining spread (a large-deflection run with a measured imperfection would remove it; the paper gives no imperfection amplitudes). The table of 2026-12-10 had two wrong measured loads (B and D at d/W 0.42 are
 B5 6842 and D5 6510 lb, not B4 / D4). Files with _rigid need the support type Rigid edge (normal only) (ROADMAP X100).
 
 ## Double-double laminates: Minak's checks of Tsai's claims (plan docs/plans/DD.md, validation group EG)

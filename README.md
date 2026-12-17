@@ -26,8 +26,9 @@ Six graphite/epoxy cantilever plates, 30 measured modes. The program is closer t
 
 Fourteen compressed plates with a central hole of 42-66 % of the width. Loaded the way the test machine loads them, through a
 rigid platen, the mean error falls from 27.6 % to 6.7 %. Without a hole the program reproduces the paper's own analysis
-(Table 8) within 0.6 %. The remaining spread is that of an ideal bifurcation against tests read off load-deflection curves of
-real, imperfect plates.
+(Table 8) within 0.6 %. The remaining spread comes from the theory used, not from the solver: these loads are linear
+(eigenvalue) buckling loads, which classical plate theory computes for a perfectly flat plate, while the test loads were read
+off the load-deflection curves of real plates that bend from the start.
 
 ![Nemeth 1990: error of two load models against the measured buckling loads](docs/images/chart_nemeth.svg)
 
@@ -102,7 +103,7 @@ modules also work from scripts: see [docs/README.md](docs/README.md) and [docs/M
 ## Known limits
 
 - Ultimate (last-ply) failure is less accurate than first-ply failure (WWFE comparisons in the change log).
-- Buckling loads are ideal bifurcations; imperfect real plates are followed only with a given imperfection (large deflection).
+- Buckling loads come from linear (eigenvalue) theory for a perfectly flat plate; an imperfect real plate is followed only by a large-deflection run with a given imperfection.
 - Branch switching under a prescribed edge displacement is not available yet (ROADMAP X103).
 - The GUI sets one displacement for all rigid-edge rows (ROADMAP X99).
 - Beyond 100 000 designs the layup search is a genetic algorithm: a good design, not a proven optimum.
