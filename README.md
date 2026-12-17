@@ -49,7 +49,7 @@ The calculation modules can also be used without the window: see [docs/README.md
 
 ## Validation
 `runAll` (folder validation/) runs every check; all pass in this release:
-- `runValidation`: 894 rows against closed-form solutions (Navier, Levy, Timoshenko), 3-D elasticity (Pagano), published tables
+- `runValidation`: 897 rows against closed-form solutions (Navier, Levy, Timoshenko), 3-D elasticity (Pagano), published tables
   (Leissa, Reddy, Nemeth, Zienkiewicz-Zhu, WWFE, ...) and measured data; validation/traceability.csv names the source of each
   row.
 - `runSmokeTest`: 36 golden-value checks; `runBenchmarks`: 39 literature benchmarks with tolerances (validation/benchmarks).
@@ -59,7 +59,7 @@ The plate report states an accuracy estimate for every result and marks results 
 or NOT VALID (for example a linear solve with deflections larger than about the thickness).
 
 Known limits (details in [docs/ROADMAP.md](docs/ROADMAP.md)):
-- Adams 2003 V-notched rail shear: the apparent gauge modulus is 9-13 % above the test (ROADMAP X98).
+- Adams 2003 V-notched rail shear: the apparent gauge modulus is 9-13 % above the test and 6-8 % above the paper's own FE; independent CalculiX models (2-D and 3-D with steel rails) agree with the tool within 0.6 % (ROADMAP X98, rows EF1, EF2, EF5).
 - The arc-length path passes load maxima but does not switch branches at bifurcation points (X91).
 - Ultimate laminate failure and the Puck results for external-pressure tubes are less accurate than first-ply failure (WWFE
   comparisons in the CHANGELOG).
