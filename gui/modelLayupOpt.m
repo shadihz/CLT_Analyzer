@@ -8,6 +8,7 @@ s = m.lo; e = m.res;
 if isempty(e.R), error('run the laminate analysis first (step 1).'); end
 F = e.F; if F.crit == 6, F.crit = 4; end
 if startsWith(s.obj,'dd'), r = loDD(m,F); if s.feOn, r = loRerank(m,r); end, return; end   % double-double (X33); FE re-ranking (X32b)
+if s.single || any(m.loads(4:6)), r = loStack(m,F); if s.feOn, r = loRerank(m,r); end, return; end   % moments, single plies (X34)
 ol = struct('objective',s.obj,'plies',str2double(strsplit(strtrim(s.plies))),'t',s.t,'sf',s.sf,'contig',s.contig,'min10',s.min10, ...
     'outer45',s.outer,'no090',s.n090,'maxShare',s.share/100,'mn',s.mn,'top',max(10,s.feOn*(s.feK + 1)),'angles',str2double(strsplit(strtrim(s.ang))));
 if any(isnan(ol.plies)), error('Plies: one number (or min and max), multiples of 4.'); end

@@ -1,5 +1,21 @@
 # Change log (validation-relevant)
 
+## unreleased (2026-12-17): X34 moments, unsymmetric stacks, genetic algorithm, the real DD stack (plan X34)
+- Stage A: ddSearch opt.real (the [0_k/+-Phi/+-Psi]_nT stack itself: B, moments, buckling with D* = D - B A^-1 B; 'auto' blocks).
+- Stage B: study/stackSearch (symmetric 2-ply stacks or single plies, balanced option, moments; objectives failure, buckling, both):
+  exhaustive up to 1e5 designs (proven optimum), above it a genetic algorithm (tournament, crossover, mutation, swap, elites, local
+  search over one- and two-gene changes, restarts until 3 agree, at most 10; the spread of the runs is reported, no proof).
+- GUI: Analysis > Layup optimisation: moments accepted (moment-aware search), "single plies (unsymmetric)", "balanced",
+  "double-double: real stack"; saved only when used (old inputs and their hash unchanged).
+- Findings: the strongest real 32-ply DD under Minak's seven loads is [+-22.5/+-62.5] (1.938), not the homogenized optimum
+  [+-27.5/+-60] (1.805 as a real stack); with moments a 12-ply unsymmetric stack carries 5.96 against 3.57 for the best symmetric one;
+  on 16 single plies (4.3e9 stacks) the genetic runs end at 7.81-8.14 (best once in 10 runs): beyond exhaustive search the result is
+  a good design, not a proven optimum.
+- Group EK (EK1-EK10), runGuiTest GV181-GV183. Proved: EK 10 of 10 (evaluator = cltAnalyze + failAll 1e-15; exhaustive = brute force;
+  GA = proven optimum in every restart on 8 single plies and symmetric 24 plies; D* within 0.2 % of the coupled FE for antisymmetric
+  squares); stackChecks 3 of 3 (two bugs found by them and fixed: -90 duplicated 90 in the angle list; the real DD result was
+  labelled with the homogenized row); pkgtool ALL CHECKS PASSED.
+
 ## unreleased (2026-12-17): X32b layup optimisation re-ranked on the FE plate model (plan X32b)
 - study/feRerank (second stage: K candidates solved by a handle, re-ranked, bound flag), gui/modelLayupFE (one layup on the plate
   of Analysis > Plate with the laminate loads as edge loads), Analysis > Layup optimisation "re-rank on the plate model" and K;

@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV180). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV183). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -90,6 +90,7 @@ rows = [rows; scatterChecks()];
 rows = [rows; layupOptChecks()];
 rows = [rows; zoneChecks()];
 rows = [rows; feRerankChecks()];
+rows = [rows; stackChecks()];
 rows = [rows; fileChecks()];
 rows = [rows; menuChecks()];
 rows = [rows; portLamChecks()];
@@ -797,6 +798,23 @@ okD = isempty(getappdata(fig,'model').res.lo); fz = fullfile(d,'fe.mat'); setapp
 lo = loadModel(fz).inputs.lo; pickList(tg('v3AnaList'),4); setBox(tg('v3OpFE'),false); push1(tg('v3OpRun'));
 rows(end+1,:) = check('GV180 a mesh change drops a re-ranked optimisation (it depends on the plate); the model file keeps the re-rank setting; re-ranking off gives the 14 columns back', ...
     okD && lo.feOn && lo.feK == 5 && numel(tg('v3OpTab').ColumnName) == 14,sprintf('dropped %d, file %d / %d, columns %d',okD,lo.feOn,lo.feK,numel(tg('v3OpTab').ColumnName)));
+end
+
+function rows = stackChecks()
+% GV181-GV183: layup optimisation with moments, single plies and the real double-double stack (roadmap X34)
+rows = cell(0,3); [fig,c2] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+push1(tg('v3Step2')); setEd(tg('v3Load4'),20); push1(tg('v3Step3')); pickList(tg('v3AnaList'),4);
+setEd(tg('v3OpObj'),'failure'); setEd(tg('v3OpPlies'),'16'); push1(tg('v3OpRun')); s1 = st.Text; t = tg('v3OpTab');
+rows(end+1,:) = check('GV181 a bending moment in the loads: the layup optimisation runs the moment-aware search (symmetric stacks, all 81 evaluated, proven) and tabulates the designs', ...
+    contains(s1,'moments and coupling included') && contains(s1,'proven optimum') && size(t.Data,1) >= 1,s1);
+push1(tg('v3OpRulesLink')); setBox(tg('v3OpSingle'),true); setBox(tg('v3OpBal'),true); setEd(tg('v3OpPlies'),'8'); push1(tg('v3OpRun')); s2 = st.Text;
+lay = str2num(tg('v3OpTab').Data{1,2}); push1(tg('v3OpUse')); a = cell2mat(getappdata(fig,'model').layers(:,2))'; %#ok<ST2NM>
+rows(end+1,:) = check('GV182 single plies, balanced: all 65 536 stacks of 0, +-45, 90 evaluated; the best 8-ply stack has as many -45 as +45 plies; Use this layup writes it as it is (unsymmetric allowed)', ...
+    contains(s2,'single plies') && contains(s2,'proven optimum (all 65536') && sum(lay == 45) == sum(lay == -45) && isequal(a,lay),sprintf('%s; %s',mat2str(lay),s2));
+push1(tg('v3Step3')); pickList(tg('v3AnaList'),4); setBox(tg('v3OpSingle'),false); setEd(tg('v3OpObj'),'ddStrength'); setBox(tg('v3OpDDReal'),true); setEd(tg('v3OpPlies'),'16');
+push1(tg('v3OpRun')); r = getappdata(fig,'model').res.lo;
+rows(end+1,:) = check('GV183 Double-double, real stack: the map of [+-Phi/+-Psi]_4T stacks with the moment (16 plies each), the status names the double-double result', ...
+    startsWith(st.Text,'Layup optimisation (double-double)') && contains(st.Text,'_4T (16 plies)') && contains(st.Text,'Real stack') && all(r.map(:,5) == 16),st.Text(1:min(80,end)));
 end
 
 function rows = fileChecks()

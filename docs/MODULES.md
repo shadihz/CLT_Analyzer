@@ -181,6 +181,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `loDrawMap` | private | `loDrawMap(ax,r)` | LODRAWMAP  the Phi-Psi map of a double-double layup optimisation (roadmap X33): every DD of the grid coloured by its worst |
 | `loEdgeLoads` | private | `d = loEdgeLoads(N)` | LOEDGELOADS  the laminate loads N (6 x 1, Nx Ny Nxy used) as edge line load rows of the plate table (roadmap X32b): tractions |
 | `loExport` | private | `loExport(fig)` | LOEXPORT  the designs table of the shown layup optimisation as CSV (old GUI exportLayup). |
+| `loExportNew` | private | `lo = loExportNew(lo)` | LOEXPORTNEW  the layup optimisation settings for the model file: the fields added after release 3.0 (FE re-ranking X32b, single |
 | `loFEBuck` | private | `lam = loFEBuck(m)` | LOFEBUCK  buckling factor of the plate model m (roadmap X32b); Inf when its loads put no part of it in compression or shear. |
 | `loKeep` | private | `m = loKeep(m,old)` | LOKEEP  the layup optimisation of the results old into m.res.lo while its inputs are unchanged (loSig), otherwise none. |
 | `loMats` | private | `loMats(fig)` | LOMATS  the material list of Analysis > Layup optimisation follows the project's materials (by name; m.lo.mat keeps the row, back to |
@@ -188,6 +189,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `loResults` | private | `loResults(fig)` | LORESULTS  Results > Layup optimisation from m.res.lo: the best stack and the designs table (empty without a valid optimisation). |
 | `loRun` | private | `loRun(fig)` | LORUN  Run optimisation: modelLayupOpt, the result into m.res.lo, Results > Layup optimisation drawn and shown; status as the old |
 | `loSig` | private | `g = loSig(m)` | LOSIG  the inputs a layup optimisation depends on (materials, loads, environment, failure settings, plate a and b; not the layers |
+| `loStack` | private | `r = loStack(m,F)` | LOSTACK  layup optimisation with bending moments or single plies (roadmap X34): study/stackSearch on the laminate loads (moments |
 | `loTable` | private | `[d,msg] = loTable(Ol,crit,minPlies)` | LOTABLE  the designs table of a layup optimisation (columns of Results > Layup optimisation: layup bottom to top, objective, buckling and failure factors, |
 | `loUse` | private | `loUse(fig)` | LOUSE  Use this layup: the selected (or first) design into the layer table with the optimised material and ply t, the laminate |
 | `loadExample` | private | `loadExample(fig,k)` | LOADEXAMPLE  File > Load example k: the preset into the model, then analyse (the old GUI's loadExample). |
