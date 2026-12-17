@@ -1,5 +1,16 @@
 # Change log (validation-relevant)
 
+## unreleased (2026-12-17): X32b layup optimisation re-ranked on the FE plate model (plan X32b)
+- study/feRerank (second stage: K candidates solved by a handle, re-ranked, bound flag), gui/modelLayupFE (one layup on the plate
+  of Analysis > Plate with the laminate loads as edge loads), Analysis > Layup optimisation "re-rank on the plate model" and K;
+  Results table with FE buckling, FE failure and closed-form rank; Use this layup follows the FE order. Settings saved only when on.
+- Findings: the symmetric [(+-45)4]s square in shear buckles 12.7 % below the closed form (D16, D26; converged, 64 x 64: 13 %),
+  the antisymmetric stack X32a measured only 0.4-1.1 % below: the closed-form search overrates exactly its own +-45-rich designs.
+  With a central hole the FE optimum of all 81 16-ply designs is closed-form rank 9 (K = 10 just finds it). A real 4-ply DD
+  [+-20/+-27] with a hole reaches 6 % of its homogenized first-ply factor (B coupling and the hole).
+- Group EJ (EJ1-EJ5), runGuiTest GV178-GV180. Proved: EJ RED first (no r.fe), then 5 of 5; feRerankChecks 3 of 3; pkgtool ALL CHECKS
+  PASSED. Full runAll and levers after X34.
+
 ## unreleased (2026-12-17): X33 double-double design and laminate zones (plan X33)
 - Stage A: study/ddSearch (map of [0_k/+-Phi/+-Psi], strength at one block, Galerkin buckling, plies, Pareto front, refinement by
   nested local grids), study/ddEquivalent (extended family), study/firstPlyRatio, failure/resultantRatio; Analysis > Layup

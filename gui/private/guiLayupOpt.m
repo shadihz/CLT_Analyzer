@@ -4,13 +4,15 @@ function guiLayupOpt(fig,parent)
 % Module: gui (private)  |  used by: guiStepAnalysis
 g = uigridlayout(parent,[6 1]); g.RowHeight = {'fit','fit','fit',0,'fit','fit'}; g.Scrollable = 'on'; m = getappdata(fig,'model');
 uilabel(g,'Text','Layup optimisation','FontSize',18,'FontWeight','bold');
-b = uigridlayout(g,[3 4]); b.ColumnWidth = {'fit','1x','fit','1x'}; b.Padding = [0 0 0 0];
+b = uigridlayout(g,[4 4]); b.ColumnWidth = {'fit','1x','fit','1x'}; b.Padding = [0 0 0 0];
 plCtl(fig,b,'objective','v3OpObj','drop',{{'Maximum buckling load','Maximum first-ply failure load','Maximum of the smaller (buckling, failure)', ...
     'Fewest plies (both >= 1)','Stiffest (minimum strain energy, no failure, no buckling)', ...
     'Double-double: strongest [+-Phi/+-Psi]','Double-double: fewest plies (strength and buckling)'},{'buckling','failure','both','minplies','stiffness','ddStrength','ddPlies'}});
 h = plCtl(fig,b,'plies (min max)','v3OpPlies','text'); h.Tooltip = 'Total plies, a multiple of 4; for the fewest plies: the range, e.g. 16 64.';
 plCtl(fig,b,'material','v3OpMat','drop',{m.mats(:,1),1:size(m.mats,1)});
 plCtl(fig,b,'ply t [mm]','v3OpT','num',[1e-3 10]); plCtl(fig,b,'safety factor','v3OpSF','num',[0.1 10]);
+h = plCtl(fig,b,'re-rank on the plate model','v3OpFE','box'); h.Tooltip = 'The best K designs solved on the plate of Analysis > Plate (its supports, cutouts, zones, mesh) with the laminate loads as edge loads, then re-ranked (X32b).';
+h = plCtl(fig,b,'designs re-ranked (K)','v3OpFEK','num',[1 200]); h.RoundFractionalValues = 'on';
 uibutton(g,'Text',[char(9656) ' Design rules (allowed angles, contiguous plies, 10 % rule, ...)'],'Tag','v3OpRulesLink','HorizontalAlignment','left', ...
     'FontWeight','bold','FontColor',[0.12 0.37 0.75],'BackgroundColor',[1 1 1],'ButtonPushedFcn',guarded(fig,@() foldBlock(fig,'v3OpRules','v3OpRulesLink')));
 b = uigridlayout(g,[3 4],'Tag','v3OpRules'); b.ColumnWidth = {'fit','1x','fit','1x'}; b.Padding = [0 0 0 0];

@@ -7,7 +7,7 @@ e = m.env; F = m.fail; p = m.plate; h = @(k) hygList(m.matHyg,m.mats(:,1),k);
 in.materials = m.mats; in.layers = m.layers; in.loads = m.loads(:)';
 in.env = struct('on',logical(e.on),'T',e.T,'Tsf',e.Tsf,'Mc',e.Mc,'degrade',logical(e.degrade),'insitu',logical(e.insitu),'dTz',e.dTz,'k3',h('k3'), ...
     'moist',e.moist,'RH',e.RH,'days',e.days,'faces',e.faces,'D3',h('D3'),'Mm',h('Mm'));
-in.fe = m.fe; in.study = m.study; in.lo = m.lo; in.matStats = table2struct(m.matStats); in.trans = p.trans;
+in.fe = m.fe; in.study = m.study; in.lo = m.lo; if ~m.lo.feOn, in.lo = rmfield(m.lo,{'feOn','feK'}); end   % FE re-ranking (X32b) only when used: old inputs and their hash stay in.matStats = table2struct(m.matStats); in.trans = p.trans;
 in.fail = struct('crit',F.crit,'f12',F.f12,'mechOn',F.mech.on,'mechCrit',F.mech.crit,'phi0',F.mech.phi0,'d',F.mech.d,'ifss',F.mech.ifss, ...
     'vf',F.mech.vf,'le',F.mech.le,'geo',F.mech.geo,'zl',F.mech.zl,'eta',F.mech.eta,'nlShear',logical(m.nlShear));
 f = {'a','b','nx','ny','p','notched','contact','eqShear','hygro','stab','gx','gy','gr','map','quad','tri','outline','mesh','target','theory','order'};

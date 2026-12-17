@@ -174,13 +174,17 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `libRows` | private | `[names,rows,src] = libRows(m,scope)` | LIBROWS  materials of a library scope: names, value rows (table units, materialSchema order after the name) and source notes. |
 | `libScope` | private | `libScope(fig,lib,scope)` | LIBSCOPE  switch the library list to 'project', 'library' or 'mine' (the scope button is shown bold). |
 | `libShearFit` | private | `libShearFit(fig,lib)` | LIBSHEARFIT  Fit shear law... of the library window: Ramberg-Osgood K, n of the selected project material from a pasted shear |
+| `loBoundable` | private | `ok = loBoundable(p)` | LOBOUNDABLE  the closed-form buckling and first-ply factors bound the FE values of plate p from above (roadmap X32b): a rectangle |
 | `loDD` | private | `r = loDD(m,F)` | LODD  the double-double objectives of Analysis > Layup optimisation (roadmap X33): 'ddStrength' the strongest [+-Phi/+-Psi] |
 | `loDefault` | private | `s = loDefault()` | LODEFAULT  the layup optimisation settings of a new model = the old GUI's start-up Layup optimisation tab; fields = the old model |
 | `loDraw` | private | `loDraw(ax,P)` | LODRAW  the best design as a ply stack (0 red, 45 green, -45 blue, 90 dark blue, other angles grey) with the critical ply of the |
 | `loDrawMap` | private | `loDrawMap(ax,r)` | LODRAWMAP  the Phi-Psi map of a double-double layup optimisation (roadmap X33): every DD of the grid coloured by its worst |
+| `loEdgeLoads` | private | `d = loEdgeLoads(N)` | LOEDGELOADS  the laminate loads N (6 x 1, Nx Ny Nxy used) as edge line load rows of the plate table (roadmap X32b): tractions |
 | `loExport` | private | `loExport(fig)` | LOEXPORT  the designs table of the shown layup optimisation as CSV (old GUI exportLayup). |
+| `loFEBuck` | private | `lam = loFEBuck(m)` | LOFEBUCK  buckling factor of the plate model m (roadmap X32b); Inf when its loads put no part of it in compression or shear. |
 | `loKeep` | private | `m = loKeep(m,old)` | LOKEEP  the layup optimisation of the results old into m.res.lo while its inputs are unchanged (loSig), otherwise none. |
 | `loMats` | private | `loMats(fig)` | LOMATS  the material list of Analysis > Layup optimisation follows the project's materials (by name; m.lo.mat keeps the row, back to |
+| `loRerank` | private | `r = loRerank(m,r)` | LORERANK  re-rank the designs of a layup optimisation on the plate model (roadmap X32b, m.lo.feOn, K = m.lo.feK): the first K |
 | `loResults` | private | `loResults(fig)` | LORESULTS  Results > Layup optimisation from m.res.lo: the best stack and the designs table (empty without a valid optimisation). |
 | `loRun` | private | `loRun(fig)` | LORUN  Run optimisation: modelLayupOpt, the result into m.res.lo, Results > Layup optimisation drawn and shown; status as the old |
 | `loSig` | private | `g = loSig(m)` | LOSIG  the inputs a layup optimisation depends on (materials, loads, environment, failure settings, plate a and b; not the layers |
@@ -204,6 +208,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `modelField` | private | `out = modelField(m,path,v)` | MODELFIELD  read (two arguments) or write (three: returns the model) a model field by a guiFields path: dotted names, '#k' = |
 | `modelImportOld` | public | `m = modelImportOld(m,in)` | MODELIMPORTOLD  an old-GUI model file's inputs (m.inputs = in) into a workflow-GUI model: material table (older layouts padded, |
 | `modelLaminate` | public | `[R,L,M,H,F] = modelLaminate(m)` | MODELLAMINATE  laminate analysis of a GUI model; reads only the model (plan W2b: replaces the old GUI's readInputs / readEnv / |
+| `modelLayupFE` | public | `v = modelLayupFE(m,full)` | MODELLAYUPFE  one layup on the plate model of Analysis > Plate (roadmap X32b): plies full (bottom to top) of the optimisation's |
 | `modelLayupOpt` | public | `r = modelLayupOpt(m)` | MODELLAYUPOPT  the layup optimisation of m.lo for the analysed model (pure; plan W2b S6, old GUI runLayupOpt): plate a x b of |
 | `modelNew` | public | `m = modelNew()` | MODELNEW  default model of the workflow GUI (plan W2b): the start-up state of the old GUI (T300 and E-glass, example 1, |
 | `modelPlateInput` | public | `[P,mi] = modelPlateInput(m)` | MODELPLATEINPUT  plate-solver input of a GUI model; reads only the model and its current laminate results m.res (plan W2b S4a: |
@@ -843,6 +848,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `doeDesignCheck` | private | `doeDesignCheck(k,type)` | refuse a factor count the design cannot take: fewer than two; more than 6 for full3 and ccd (run count); Box-Behnken pairs only k = 3..5 |
 | `doeOptions` | private | `[j,mdl,lg] = doeOptions(opt,type)` | the output fitted (column j of studyCase: Ex Ey Gxy nuxy fpf ult; default fpf), the rsFit model (default 'interaction' for 'full2', |
 | `doeStudy` | public | `R = doeStudy(M,L,loads,H,F,factors,type,opt)` | DOESTUDY  designed experiment on the laminate (roadmap X29): several inputs varied together, their effects and interactions, and a |
+| `feRerank` | public | `R = feRerank(stacks,K,fcn,obj,cf)` | FERERANK  second stage of a layup optimisation (roadmap X32b): the first K candidate layups (cell of ply stacks, best closed form |
 | `firstPlyRatio` | public | `[r,A] = firstPlyRatio(M,mat,ang,frac,loads,F,h)` | FIRSTPLYRATIO  first-ply strength ratio of a homogenized laminate under in-plane loads (roadmap X33; Minak DD slide 6, LamSearch DD |
 | `formSorm` | public | `R = formSorm(g,n,opt)` | FORMSORM  first- and second-order reliability of a limit state in standard normal space (roadmap X28). |
 | `fsCurv` | private | `[kap,nE] = fsCurv(g,u,dg,h)` | main curvatures of the limit state at the design point u: central finite-difference Hessian, projected on the tangent plane |

@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV177). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV180). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -89,6 +89,7 @@ rows = [rows; studyChecks()];
 rows = [rows; scatterChecks()];
 rows = [rows; layupOptChecks()];
 rows = [rows; zoneChecks()];
+rows = [rows; feRerankChecks()];
 rows = [rows; fileChecks()];
 rows = [rows; menuChecks()];
 rows = [rows; portLamChecks()];
@@ -779,6 +780,23 @@ push1(tg('v3PlDelZone')); mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); draw
 m = getappdata(fig,'model'); m.plate.map(1) = 1; m.plate.cutouts = {true,'Circle',150,100,30,0}; setappdata(fig,'model',m); push1(tg('v3PlSolve'));
 okR = contains(st.Text,'Laminate zones work on the rectangular grid mesh only');
 rows(end+1,:) = check('GV177 laminate zones are saved with the model file and read back; the exact hole mesh refuses them',okF && okR,sprintf('file %d, refusal %d (%s)',okF,okR,st.Text));
+end
+
+function rows = feRerankChecks()
+% GV178-GV180: layup optimisation re-ranked on the plate model (roadmap X32b)
+rows = cell(0,3); [d,cS] = guiStubs(); [fig,c2] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
+push1(tg('v3Step2')); setEd(tg('v3Load1'),-100); push1(tg('v3Step3')); pickList(tg('v3AnaList'),4);
+setEd(tg('v3OpObj'),'buckling'); setEd(tg('v3OpPlies'),'16'); setBox(tg('v3OpFE'),true); setEd(tg('v3OpFEK'),5); push1(tg('v3OpRun'));
+t = tg('v3OpTab'); r = getappdata(fig,'model').res.lo; rk = cell2mat(t.Data(:,end));
+rows(end+1,:) = check('GV178 re-rank on the plate model: K designs in FE order with FE buckling, FE failure and closed-form rank columns; the status names the re-ranking', ...
+    size(t.Data,1) == 5 && numel(t.ColumnName) == 17 && isequal(sort(rk)',1:5) && contains(st.Text,'Re-ranked on the plate model') && issorted(-cell2mat(t.Data(:,15))),st.Text(max(1,end-150):end));
+push1(tg('v3OpUse')); m = getappdata(fig,'model'); a = cell2mat(m.layers(:,2))';
+rows(end+1,:) = check('GV179 Use this layup on a re-ranked table: the first row is the FE best (its closed-form candidate), not the closed-form first',isequal(a,r.full(r.row2cand(1),1:r.np(r.row2cand(1)))),mat2str(a));
+push1(tg('v3Step3')); pickList(tg('v3AnaList'),4); push1(tg('v3OpRun')); push1(tg('v3Step3')); pickList(tg('v3AnaList'),2); setEd(tg('v3PlNx'),20);
+okD = isempty(getappdata(fig,'model').res.lo); fz = fullfile(d,'fe.mat'); setappdata(0,'cltGuiTestFile',fz); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow;
+lo = loadModel(fz).inputs.lo; pickList(tg('v3AnaList'),4); setBox(tg('v3OpFE'),false); push1(tg('v3OpRun'));
+rows(end+1,:) = check('GV180 a mesh change drops a re-ranked optimisation (it depends on the plate); the model file keeps the re-rank setting; re-ranking off gives the 14 columns back', ...
+    okD && lo.feOn && lo.feK == 5 && numel(tg('v3OpTab').ColumnName) == 14,sprintf('dropped %d, file %d / %d, columns %d',okD,lo.feOn,lo.feK,numel(tg('v3OpTab').ColumnName)));
 end
 
 function rows = fileChecks()
