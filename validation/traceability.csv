@@ -837,3 +837,4 @@ EF5,published analytic,0,shallow circular arch antisymmetric bifurcation against
 EF6,published analytic,0,Hu 1995 Fig. 4 perfect plate with branch switching against Hu (digitised) and the linear buckling load (X102)
 EF7,internal consistency,0,bifurcation detection under load control; refusals; option off bit for bit (X102)
 EF8,internal consistency,1,Hu 1995 Fig. 4 finite strain load maximum listed as a limit point; restated after the first run: reference = load control bracketing the located maximum (0.999 converges, 1.001 stops) instead of the highest step 0.8736 (X102)
+EF9,internal consistency,0,Hu 1995 Fig. 4 perfect plate as a GUI model: branch switch and bifurcation texts; option off unchanged (X102 stage B)

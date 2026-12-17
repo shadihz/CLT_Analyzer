@@ -1,6 +1,6 @@
 function plateAdvBlock(fig,g)
 % PLATEADVBLOCK  the folded block of tab Solve (row 8 of g, height 0 until unfolded): transverse-shear rule, plate theory,
-% stabilisation, large deflection (steps, imperfection, finite strain, arc-length path X91), notched strength (s0, d0, a0).
+% stabilisation, large deflection (steps, imperfection, finite strain, arc-length path X91, bifurcations X102), notched strength (s0, d0, a0).
 % Module: gui (private)  |  used by: plateTabSolve
 b = uigridlayout(g,[8 4],'Tag','v3PlAdvBlock'); b.Layout.Row = 8; b.RowHeight = repmat({'fit'},1,8); b.ColumnWidth = {'fit','1x','fit','1x'};
 b.BackgroundColor = [0.97 0.98 0.99];
@@ -18,6 +18,9 @@ h.Tooltip = ['Validated before buckling (Hu 1995 Fig. 5 within 0.3 %); after buc
 h = plCtl(fig,b,'arc-length path (passes load maxima and snap-through)','v3PlArc','box'); h.Layout.Column = [1 4];
 h.Tooltip = ['Follows the equilibrium path past load maxima (Crisfield arc length, roadmap X91); load steps set the resolution and ' ...
     'the path stops after 10 x load steps. Not with a rigid edge (prescribed displacement) or the transient analysis.'];
+h = plCtl(fig,b,'bifurcations','v3PlBranch','drop',{{'ignore','detect (report them)','switch branch (arc-length path)'},{'off','detect','switch'}});
+h.Tooltip = ['Bifurcations (buckling of a perfect plate or arch, roadmap X102): detect reports the load factor of every limit point and ' ...
+    'bifurcation; switch branch follows the buckled branch without an imperfection and needs the arc-length path.'];
 plCtl(fig,b,'notched strength s0 [MPa] (0 = off)','v3PlNs0','num',[0 Inf]); plCtl(fig,b,'d0 [mm]','v3PlNd0','num',[1e-3 Inf]);
 plCtl(fig,b,'a0 [mm]','v3PlNa0','num',[1e-3 Inf]);
 end

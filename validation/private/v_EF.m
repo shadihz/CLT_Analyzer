@@ -66,11 +66,27 @@ lc = c8(i8,1); ok8 = [true false]; f8 = [0.999 1.001]; Q.nlin = rmfield(Q.nlin,{
 for j = 1:2, Q.lines = ln(f8(j)*lc*Nf); try, plateSolve(Q); catch, ok8(j) = ~ok8(j); end, end
 rows(end+1,:) = rec('EF8 Hu 1995 Fig. 4 with finite membrane strain (ED10), ''detect'': the first limit point in the list is the load maximum: load control converges to 0.999 of it and stops below 1.001 of it (failed brackets); the other critical points are recorded (x102.source.txt) (restated after the first run: the reference was the highest step 0.8736)',0, ...
     nnz(~ok8),0,sprintf('maximum %.5f (highest step %.5f); critical points [load factor step type mu |phi''F|] %s',lc,max(R8.nl.lambda),mat2str(c8,4)));
+% EF9 stage B: the Hu plate as a GUI model without imperfection (modelPlateSolve / modelPlateText; the GUI's shear factor 5/6, hence
+% 0.5 % on the bifurcation, stated before the first run): the plate text names the switch, the passed bifurcation, nothing new when off
+m = edHuModel(true); m.plate.nlin.imp = 0; m.plate.nlin.green = false; m.plate.nlin.branch = 'switch'; pr = modelPlateSolve(m,'static');
+t = strjoin(modelPlateText(m,pr,[]),newline); sw = efSwitched(pr.Res);
+m.plate.nlin.arc = false; m.plate.nlin.branch = 'detect'; prL = modelPlateSolve(m,'static'); tL = strjoin(modelPlateText(m,prL,[]),newline);
+m.plate.nlin.branch = 'off'; m.plate.distLoads{1,8} = 10; m.plate.distLoads{2,8} = -10; t0 = strjoin(modelPlateText(m,modelPlateSolve(m,'static'),[]),newline);
+m.plate.nlin = rmfield(m.plate.nlin,'branch'); t1 = strjoin(modelPlateText(m,modelPlateSolve(m,'static'),[]),newline); tm = @(x) regexprep(x,'\d+\.\d+ s','# s');
+e9 = [abs(sw(1)*Nf/Ncr - 1)/0.005, ~pr.Res.nl.full, ~contains(t,sprintf('branch switched at load factor %.3f',sw(1))), ...
+    ~contains(tL,'bifurcation passed at load factor'), ~strcmp(tm(t0),tm(t1))];
+rows(end+1,:) = rec('EF9 stage B: Hu 1995 Fig. 4 plate without imperfection as a GUI model: ''switch'' on the arc path switches at the linear buckling load of EF6 (0.5 %, GUI shear factor 5/6), reaches the full load and the plate text names the switch and its load factor; under load control ''detect'' the text says the bifurcation was passed; ''off'' gives the text of the model without the field (largest error / allowance; +1 per failed check)',0, ...
+    max(e9(1),0) + sum(e9(2:end)),1,sprintf('switch at %.4f (%.2f kN/cm, linear buckling %.2f); checks %s',sw(1),sw(1)*Nf/100,Ncr/100,mat2str(e9,3)));
 end
 
 function c = efCrit(R)
 % critical points of a result, [load factor, step, type (1 limit, 2 bifurcation), lowest eigenvalue, |phi' F| / (|phi| |F|)]; NaN without any
 c = nan(1,5); if isfield(R.nl,'crit') && ~isempty(R.nl.crit), c = R.nl.crit; end
+end
+
+function sw = efSwitched(R)
+% first branch switch [load factor step] of a result; NaN without one
+sw = [NaN NaN]; if isfield(R.nl,'switched') && ~isempty(R.nl.switched), sw = R.nl.switched(1,:); end
 end
 
 function k = efFirstSwitch(R)

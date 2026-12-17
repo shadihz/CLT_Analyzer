@@ -1,13 +1,13 @@
 function p = plateDefault()
 % PLATEDEFAULT  the plate of a new model = the old GUI's start-up plate (300 x 200 mm, 24 x 16 elements, 0.001 MPa, all edges
 % simply supported). Fields = the old model file's plate part (in.plate, constraints, pointLoads, distLoads, cutouts, trans) plus
-% the settings the old file does not keep (nlin: large deflection, arc = arc-length path X91; nmodes). rigidDisp = [u0 v0] [mm] of the rigid edge supports (X96);
+% the settings the old file does not keep (nlin: large deflection, arc = arc-length path X91, branch = bifurcations X102; nmodes). rigidDisp = [u0 v0] [mm] of the rigid edge supports (X96);
 % railArm = [e h] [mm]: pin of a rigid rail row, e along the outward normal and h along the tangent from the edge middle (X98).
 % Module: gui (private)  |  used by: modelNew, modelImportOld
 p = struct('a',300,'b',200,'nx',24,'ny',16,'p',0.001,'notched',[0 1 4],'contact',0,'eqShear','k','hygro',false,'stab',true, ...
     'gx','uniform','gy','uniform','gr',3,'map',[0 24 16 12 1.5],'quad',[0 300 0 360 200 60 200],'tri',[0 12 1], ...
     'outline',{{0 0; 300 0; 300 120; 180 200; 0 200}},'mesh','manual','target',5,'theory','fsdt','order',4, ...
     'rigidDisp',[0 0],'railArm',[0 0],'constraints',{cell(0,12)},'pointLoads',{cell(0,7)},'distLoads',{cell(0,10)},'cutouts',{cell(0,6)}, ...
-    'trans',struct('hist','step','td',0.01,'T',0,'dt',0,'zeta',0),'nlin',struct('on',false,'steps',10,'imp',0,'green',false,'arc',false),'nmodes',6);
+    'trans',struct('hist','step','td',0.01,'T',0,'dt',0,'zeta',0),'nlin',struct('on',false,'steps',10,'imp',0,'green',false,'arc',false,'branch','off'),'nmodes',6);
 p.constraints = platePreset(p,1);
 end

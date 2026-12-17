@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170, GV171). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV173). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -95,6 +95,7 @@ rows = [rows; portPlateChecks()];
 rows = [rows; portQuadChecks()];
 rows = [rows; portTriChecks()];
 rows = [rows; portHoleChecks()];
+rows = [rows; branchChecks()];
 rows(end+1,:) = traceRow(rows);
 results = finish(rows,verbose);
 end
@@ -189,6 +190,21 @@ pickList(tg('v3ResPages'),12); setEd(tg('v3PlFrames'),6); push1(tg('v3PlPlay'));
 rows(end+1,:) = check('GV164 (X91) arc-length check box: sets plate.nlin.arc, its tooltip says it passes load maxima, a pressure plate solves to the full load with the status naming the path, the transient analysis is refused, the finite-strain tooltip points to it', ...
     ok162 && startsWith(s162,'Solved (large deflection, arc length') && contains(tg('v3PlArc').Tooltip,'load maxima') && contains(s162t,'arc-length path is for the static') && contains(tg('v3PlGreen').Tooltip,'arc-length'),[s162 ' | ' s162t]);
 rows(end+1,:) = check('GV165 (X91) animation of an arc-length result runs over the solved steps',contains(s163,'6 frames') && contains(s163,'arc-length path'),s163);
+end
+
+function rows = branchChecks()
+% GV172, GV173 (X102 stage B): the bifurcation list, its refusal under load control, and the status of a perfect compressed plate
+rows = cell(0,3); [fig,c,tg,st] = plateWin(); %#ok<ASGLU>
+b = tg('v3PlBranch'); ok = isscalar(b) && contains(b.Tooltip,'arc-length');
+if ok, setEd(b,'switch'); box(tg('v3PlNL'),true); push1(tg('v3PlSolve')); sR = st.Text; ok = strcmp(getappdata(fig,'model').plate.nlin.branch,'switch') && contains(sR,'needs the arc-length path'); else, sR = 'no list'; end
+if ok, setEd(b,'detect'); box(tg('v3PlArc'),true); push1(tg('v3PlSolve')); sD = st.Text; ok = startsWith(sD,'Solved (large deflection, arc length') && ~contains(sD,'bifurcation'); else, sD = ''; end
+box(tg('v3PlArc'),false); box(tg('v3PlNL'),false);
+rows(end+1,:) = check('GV172 (X102) bifurcation list: tooltip names the arc-length path, sets plate.nlin.branch, ''switch branch'' with load control shows the refusal, ''detect'' on the arc path solves a pressure plate with the status unchanged (no critical point)',ok,[sR ' | ' sD]);
+m = edHuModel(false); m.plate.nlin.imp = 0; m.plate.nlin.green = false; m.plate.nlin.branch = 'detect'; setappdata(fig,'model',m); setLayers(fig,m.layers);
+push1(tg('v3PlSolve')); sL = st.Text; m = getappdata(fig,'model'); m.plate.nlin.arc = true; m.plate.nlin.branch = 'switch'; setappdata(fig,'model',m);
+push1(tg('v3PlSolve')); sS = st.Text;
+rows(end+1,:) = check('GV173 (X102) perfect compressed plate (Hu 1995 Fig. 4 model, no imperfection): load control with ''detect'' says the bifurcation was passed, the arc path with ''switch'' says where the branch was switched', ...
+    contains(sL,'bifurcation passed at load factor') && contains(sS,'branch switched at load factor'),[sL ' | ' sS]);
 end
 
 function [fig,c,tg,st] = plateWin()
@@ -464,7 +480,7 @@ function rows = plateIdentityChecks()
 rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,c2] = newV3(); %#ok<ASGLU>
 if isempty(findall(fig,'Tag','v3PlSolve')), rows(end+1,:) = check('GV34 (G2, G2b, G3, G6) plate text identity',false,'no plate solve button'); return; end
-P = @(varargin) struct(varargin{:}); nl0 = P('on',false,'steps',10,'imp',0,'green',false,'arc',false);
+P = @(varargin) struct(varargin{:}); nl0 = P('on',false,'steps',10,'imp',0,'green',false,'arc',false,'branch','off');
 hole = {true,'Circle',150,100,30,0}; notch = {true,'V-notch left',60,100,60,3}; ssw = @(xy) {true,'Pinned / soft SS (w only)','Segment / point',xy(1),xy(2),xy(3),xy(4),false,false,true,false,false};
 quadC = [ssw([0 0 300 0]); ssw([300 0 360 200]); ssw([360 200 60 200]); ssw([60 200 0 0])];
 triC = [ssw([0 0 300 0]); ssw([300 0 300 120]); ssw([300 120 180 200]); ssw([180 200 0 200]); ssw([0 200 0 0])];
@@ -491,7 +507,7 @@ b = plateSame(fig,d,B,'buckling',@(in) setfield(setfield(setPl(in,'p',0),'constr
 rows(end+1,:) = check('GV38 (G107) text identity: natural frequencies (free outline) and buckling (cantilever under edge compression)',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,d,B,'transient',@(in) setfield(in,'trans',P('hist','halfsine','td',0.005,'T',0,'dt',0,'zeta',2)),nl0,'v3PlTransient',{}); %#ok<SFLD>
 rows(end+1,:) = check('GV39 (G57) plate text identity: transient response (half-sine pulse, 2 % damping)',isempty(b),strjoin(b,'; '));
-b = plateSame(fig,d,B,'large deflection',@(in) setPl(in,'p',0.002),P('on',true,'steps',10,'imp',0,'green',true,'arc',false),'v3PlSolve',{});
+b = plateSame(fig,d,B,'large deflection',@(in) setPl(in,'p',0.002),P('on',true,'steps',10,'imp',0,'green',true,'arc',false,'branch','off'),'v3PlSolve',{});
 rows(end+1,:) = check('GV40 (G147) plate text identity: large deflection with finite membrane strain (10 load steps)',isempty(b),strjoin(b,'; '));
 m = getappdata(fig,'model'); sch = materialSchema(); j = @(p) find(strcmp({sch.prop},p)) + 1; m.mats(1,[j('K12') j('n12')]) = {100,5}; setappdata(fig,'model',m);
 setBox(findall(fig,'Tag','v3NlShear'),true); B = saveBase(fig,d,'GV41 nonlinear shear',B0);
@@ -499,9 +515,9 @@ b = plateSame(fig,d,B,'option 7',@(in) in,nl0,'v3PlSolve',{});
 rows(end+1,:) = check('GV41 plate text identity: nonlinear in-plane shear (option 7)',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,d,B,'option 7 transient',@(in) in,nl0,'v3PlTransient',{});
 setBox(findall(fig,'Tag','v3NlShear'),false); B = saveBase(fig,d,'GV43 after option 7',B0);
-b = plateSame(fig,d,B,'imperfection without compression',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false),'v3PlSolve',b);
+b = plateSame(fig,d,B,'imperfection without compression',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false,'branch','off'),'v3PlSolve',b);
 b = plateSame(fig,d,B,'buckling without in-plane loads',@(in) in,nl0,'v3PlBuckle',b);
-b = plateSame(fig,d,B,'imperfection with transient',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false),'v3PlTransient',b);
+b = plateSame(fig,d,B,'imperfection with transient',@(in) in,P('on',true,'steps',5,'imp',1,'green',false,'arc',false,'branch','off'),'v3PlTransient',b);
 rows(end+1,:) = check('GV43 (G149, G150, G151, G153) refusals (W1 rows G149-G151, G153) reach the one status line in red with the old GUI''s text',isempty(b),strjoin(b,'; '));
 b = plateSame(fig,d,B,'convergence',@(in) in,nl0,'v3PlConv',{});
 delete(findall(0,'Type','figure','Name','Mesh convergence'));
@@ -535,7 +551,7 @@ mc.Value = 'query'; clickAt(am,150,60); q1 = tg('v3PlReport').Value; okF = tg('v
 setEd(tg('v3PlQx'),150); setEd(tg('v3PlQy'),60); push1(tg('v3PlQuery')); q2 = tg('v3PlReport').Value;
 rows(end+1,:) = check('GV57 query by click equals the query by the x / y fields (fields follow the click); a click outside the plate changes nothing', ...
     isequal(q1,q2) && startsWith(q1{1},'QUERY at (150, 60)') && okF && okO,q1{1});
-nl0 = struct('on',false,'steps',10,'imp',0,'green',false,'arc',false); hole = {true,'Circle',150,100,30,0};
+nl0 = struct('on',false,'steps',10,'imp',0,'green',false,'arc',false,'branch','off'); hole = {true,'Circle',150,100,30,0};
 bad = plateSame(fig,d,B,'hole exact for the probe',@(in) setPl(setfield(in,'cutouts',hole),'map',[1 24 16 12 1.5]),nl0,'v3PlSolve',{}); %#ok<SFLD>
 pickList(tg('v3ResPages'),12); b = [probeBoth(fig,1,[40 40],'hole') probeBoth(fig,6,[40 40],'hole')];
 setEd(tg('v3PlField'),15); setEd(tg('v3PlPly'),0); mc.Value = 'probe'; clickAt(am,40,40); okH = contains(st.Text,'value of element');
