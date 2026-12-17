@@ -1,0 +1,55 @@
+ROADMAP X102: bifurcation detection and branch switching on the large-deflection path (group EF, plan docs/plans/X102.md), 2026-12-16
+
+Sources (validation/benchmarks/sources/, local):
+- Y.C. Fung and A. Kaplan 1952, NACA TN 2840 (19930083579.pdf, scanned; read from the page images). Sinusoidal arch under uniform
+  pressure, eqs. (29), (54), (55): antisymmetric (second-mode) buckling for l1 = e / 2r >= sqrt 5.5; R_cr = (pi / 4) (R_cr)_sine,
+  times 0.995 for the full series in the coefficient of R^2 (eq. (55)). For sine loading the bifurcation has B1^2 = l1^2 - 4; their
+  eq. (29) prints R = l1 - 3 sqrt(l1^2 - 4) with their sign of B1 (eq. (27): B1 = (R - l1) / 3); in the sign convention of row ED1
+  (the load pushes the arch towards the chord) R_sine = l1 + 3 sqrt(l1^2 - 4). R = q L^4 / (2 pi^4 E I r).
+- Y.-L. Pi, M.A. Bradford, B. Uy 2002, In-plane stability of arches, Int. J. Solids Struct. 39, 105-125, DOI
+  10.1016/S0020-7683(01)00209-8 (1-s2.0-S0020768301002098-main.pdf, supplied 2026-12-16; Eq. (49) / (50) read from the page images of
+  pp. 113-114). Pin-ended shallow circular arch under uniform radial load: N_sb = q_sb R = [9 + sqrt((2 pi^2 + 6)^2 - 12 (2 pi^2 + 15)
+  pi^4 / lambda_s^2)] / (2 pi^2 + 15) N_P, N_P = pi^2 EI / (S/2)^2, lambda_s = S^2 / (4 r R); for lambda_s >= 9.38 the arch buckles
+  antisymmetrically first and the load falls after it (their type 4). Eq. (51): 0.26 + 0.74 sqrt(1 - 0.63 pi^4 / lambda_s^2).
+- H.-T. Hu 1995, Finite Elem. Anal. Des. 19 (x79.source.txt): Fig. 4 [90/0]2s readings 48.0, 69.0, 80.6, 92.0 kN/cm at u_x (loaded
+  corner) = -0.08 ... -0.20 cm; Hu used 0.001 h of the buckling mode.
+- Not found by the user (not needed): Wagner and Wriggers 1988 (Eng. Comput. 5), Wriggers, Wagner and Miehe 1988 (CMAME 70), Kouhia
+  and Mikkola 1989 (IJNME 28).
+
+Arch of EF1-EF5 (the ED arch with a higher rise): aluminium E 70 GPa, nu 0.3, h 2 mm, plane strain strip, span 200 mm, pinned immovable
+ends, rise e = 6 r = 3.4641 mm (l1 = 3), uniform pressure, full load 0.04 MPa.
+- Exact sine series (validation/private/efArch.m, own derivation): the symmetric path reaches N = -D (2 pi / L)^2 at p_b = 0.0273993
+  MPa (a1 = 0.745 e); its own upper limit 0.0322733 MPa lies 15 % higher. On the antisymmetric branch N stays there, the odd amplitudes
+  are linear in p and a2^2 follows from compatibility; the load falls to -0.0104865 MPa (a1 = -0.745 e), where the branch meets the
+  symmetric path again (largest |a2| 1.290 mm). The branch is a closed loop in (a1, a2): followed without a second switch it returns to
+  p_b. Symmetric lower limit -0.0159236 MPa; midspan at 0.04 MPa on the inverted branch 7.2949 mm.
+- Fung and Kaplan eq. (55): 0.0273506 MPa (-0.18 %, EF1).
+- Grid 40 x 2, steps 20, 'detect' (EF2): bifurcation located at p = 0.027450 MPa (+0.19 %), |phi' F| / (|phi| |F|) = 2e-11; the path
+  stays symmetric (|a2| 6e-15 mm) and passes the symmetric limit at 0.032304 MPa (parabola through three steps; +0.10 %), located as a
+  limit point at load factor 0.8074 (ratio 0.89).
+- 'switch' (EF3): switch at 0.027450 MPa, 21 steps on the antisymmetric branch (pressure within 0.29 % of p_b; points (d, |a2|) within
+  0.08 % of the exact curve), second switch at -0.010525 MPa (+0.36 %; ratio 7e-4), back onto the symmetric path with a rising load,
+  full load reached, midspan 7.2951 mm (exact 7.2949), 61 steps.
+- Nine-node four-sided plate 16 x 2, tolerance 1e-6 (EF4): switches at 0.027379 / -0.010473 MPa, branch within 0.10 % of p_b and 0.04 %
+  of the exact curve, final midspan 7.2949 mm. The ratio at the second point is 1.6e-3 (2.2e-3 with the final location): the first threshold 1e-3 called it a limit point and the path looped; the threshold is now 1e-2 (limit
+  points in group EF: 0.16 and 0.89). With tolerance 1e-8 this arch stops at load factor 0.0097 on this mesh with or without the option
+  (residual round-off above 1e-8 of the small applied load; ROADMAP left-over). |a2| compared at the same d was 2.20 / 2.26 / 2.27 % off
+  on 16 / 24 / 32 x 2 elements (not a mesh error): the square-root ends of the branch magnify d errors, so EF3 / EF4 take the distance
+  to the exact curve (restated after the first run).
+- Circular arch with the same span and rise (EF5): R = 1445.1 mm, 2 Theta = 7.93 deg, S = 200.03 mm, lambda_s = 12.00; Pi Eq. (50)
+  0.8208; ours q R / N_P = 0.8246 (+0.46 %); load factors after the switch 0.7209, 0.7196, 0.7116, 0.6902, 0.647 (falling).
+
+Hu 1995 Fig. 4 [90/0]2s without imperfection (EF6, EF7; DS8 model, 16 x 16 grid, 40 steps, power 1, linear shear):
+- linear buckling of the grid 68.92 kN/cm; 'switch' on the arc path: bifurcation 68.92 kN/cm (ratio 7e-15); N at u = -0.08 ... -0.20
+  cm 49.14 / 70.88 / 80.41 / 89.06 kN/cm (Hu 48.0 / 69.0 / 80.6 / 92.0; imperfect plate 0.001 h 49.14 / 70.77 / 80.37 / 89.02).
+- load control 'detect': bifurcation at load factor 0.7255 (68.92 kN/cm), a second one at 0.9458; warning plateSolve:passedBifurcation.
+
+Hu 1995 Fig. 4 with finite strain (EF8, ED10 model, maxSteps 60): the load maximum is located at load factor 0.87711 (ratio 0.159,
+limit point; the highest stored step is 0.87359, ED10's 0.8736); load control converges to 0.999 of it and stops below 1.001 of it
+(X86: 0.877). The next critical point is a bifurcation at 0.392 (step 58; ratio 2e-4): one of the turns after the maximum seen in
+X91 is a branch crossing. Not compared with Hu (his curve has no maximum there, plan X90).
+
+ED arch (rise 3.5 r, 0.012 MPa) with 'detect' (part of EF2): two limit points, at load factors 0.6814 (0.008177 MPa, exact upper limit
+0.0081775) and 0.1446 (0.001735 MPa, exact lower 0.0017272), ratios 0.86; no bifurcation, no eigenvector stored.
+The critical state is the end of the final bisection bracket before the inertia change (1 / 1024 of a step): an interpolation of the
+lowest eigenvalue was planned and deleted after mutation testing showed it changed nothing the rows can see.

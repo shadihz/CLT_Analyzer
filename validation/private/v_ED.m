@@ -115,18 +115,6 @@ err = max(e) + ~R.nl.full;
 s = sprintf('path %.2f %%, limits %.4g / %.4g MPa (exact %.4g / %.4g), final d %.4f mm (exact %.4f), %d steps',100*ePath,pu,pl,lim(1,1),lim(2,1),dk(end),dF,numel(lam) - 1);
 end
 
-function [lam,dk] = edPath(R,L)
-% load factors and midspan deflections (towards the chord) of every stored step, starting at 0
-lam = R.nl.lambda(:)'; x = R.X(:); if size(R.X,2) == 2 && size(R.X,1) == numel(R.w), x = R.X(:,1); end
-im = abs(x - L/2) < 1e-9; dk = [0 cellfun(@(U) mean(U(find(im)*5 - 2)),R.nl.Uhist)];
-end
-
-function w = edMidW(R,L)
-% midspan deflection of a result
-x = R.X(:); if size(R.X,2) == 2 && size(R.X,1) == numel(R.w), x = R.X(:,1); end
-w = mean(R.w(abs(x - L/2) < 1e-9));
-end
-
 function pv = edVertex(d,p)
 % extreme value of the parabola through three points
 c = polyfit(d,p,2); pv = polyval(c,-c(2)/(2*c(1)));
