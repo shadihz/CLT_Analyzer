@@ -1,84 +1,127 @@
 # CLT Laminate Analyzer
 
-A MATLAB tool for the design of fibre-reinforced composite laminates: classical laminate theory (CLT), ply failure, hygrothermal
-effects, and a finite-element solver for laminated plates (statics, natural frequencies, buckling, large deflection, transient
-response). Every calculation is checked against closed-form solutions, 3-D elasticity and published tables and tests.
+A MATLAB program for designing fibre-reinforced composite laminates and laminated plates, checked against the published
+experiments and analyses it sets out to reproduce.
 
-Version 3.0.1. MIT license.
+Version 3.1.0 · MIT license · MATLAB R2019b or newer, no toolbox needed
 
-![Step 1 Material & layup](docs/images/step1_layup.png)
+![Results > Plate: ply stress around a central hole, 2-D map and deformed 3-D view](docs/images/plate_fieldmap.png)
+
+| __VAL__ | __GUI__ | 4 | 167 |
+|:---:|:---:|:---:|:---:|
+| validation rows, each with its reference | rows that drive the window | published case studies | papers and reports read |
+
+## Checked against published results
+
+Four studies the program was not built around were modelled in it and compared number by number. The model files stay local;
+[case_studies/README.md](case_studies/README.md) lists every input and every result.
+
+### Natural frequencies: Crawley 1979
+
+Six graphite/epoxy cantilever plates, 30 measured modes. The program is closer to the test than the paper's own finite elements.
+
+![Crawley 1979: computed against measured frequency](docs/images/chart_crawley.svg)
+
+### Buckling with a hole: Nemeth 1990 (NASA TP-3007)
+
+Fourteen compressed plates with a central hole of 42-66 % of the width. Loaded the way the test machine loads them, through a
+rigid platen, the mean error falls from 27.6 % to 6.7 %. Without a hole the program reproduces the paper's own analysis
+(Table 8) within 0.6 %. The remaining spread is that of an ideal bifurcation against tests read off load-deflection curves of
+real, imperfect plates.
+
+![Nemeth 1990: error of two load models against the measured buckling loads](docs/images/chart_nemeth.svg)
+
+### Double-double laminates: Tsai's claims, as checked by Minak
+
+Tsai's double-double laminates repeat a four-ply block [±Φ/±Ψ] instead of mirroring a quad layup. G. Minak's study tested his
+claims on slides; this program repeats every check and adds the ones a homogenized calculation cannot make.
+
+![Double-double: first-ply failure ratio under seven load cases](docs/images/chart_dd_strength.svg)
+
+- Minak's checks reproduce to the printed digits: invariants, Trace, stacking order, homogenization, the strength ranking
+  (2.074 against 2.041 for the quad and 1.798 for quasi-isotropic) and the LamSearch DD worked example. One printed value
+  (slide 22) is a slip in the slides.
+- The real stack is weaker than its homogenized model: the 32-ply [±27.5/±60] reaches 1.805, 13 % below 2.074, and the gap
+  shrinks only as 1/n with the number of repeats. The best stack that can actually be laid up is [±22.5/±62.5] at 1.938.
+- Unsymmetric DD warps after cure: about 3.5 mm on a 300 mm panel of 16 plies, 0.9 mm at 32 plies.
+- With a central hole, a 24-ply DD buckles 15 % higher than a quad of the same mass.
+
+### Rail shear test: Adams et al. 2003 (FAA)
+
+The laminate shear moduli equal the report's own CLT values. The apparent modulus at the strain gauge is 9-13 % above the test;
+independent CalculiX models (2-D, and 3-D with steel rails) agree with this program within 0.6 %, so the gap is not a solver
+error.
+
+### Every calculation has a reference
+
+![Validation rows by kind of reference](docs/images/chart_validation.svg)
+
+`runAll` in the folder `validation` runs everything: the validation rows, 39 literature benchmarks with tolerances, 36 smoke
+checks with golden values, the __GUI__ rows that drive the window, and a check of the module layering. All pass in this release.
+The plate report gives an accuracy estimate for every result and marks results outside the validated range as NOT VALIDATED.
 
 ## What it does
-- Laminate: ABD matrices, engineering constants, ply strains and stresses, laminate recognition (symmetric, balanced,
-  quasi-isotropic, ...), stiffness against direction, free-edge stresses.
-- Failure: maximum stress, maximum strain, Tsai-Hill, Tsai-Wu, Hashin, Puck (with in-situ strengths) and a mechanism-based
-  criterion; failure indices, strength ratios, first-ply and ultimate failure, failure envelopes; nonlinear in-plane shear.
-- Environment: temperature and moisture (residual stresses, warpage, through-thickness gradients, moisture uptake, property
-  degradation).
-- Plate FE (first-order shear deformation, MITC4 / MITC9 / MITC3+ elements): rectangular plates, four-sided plates, free
-  outlines on triangle meshes, holes and V-notches with exact meshes, cutouts; clamped / simply supported / free / elastic /
-  point supports, rigid edges and rails; pressure, point, patch and line loads. Static solve with failure check, natural
-  frequencies, buckling load factors, large deflection (with an arc-length path past load maxima), transient response, convergence study and error-controlled meshes.
-- Studies: parameter sweep, sensitivity, design of experiments, Monte Carlo (laminate and plate), reliability (FORM / SORM),
-  basis values from test data (CMH-17, single and pooled batches).
-- Layup optimisation: maximum buckling load, maximum first-ply failure load, the smaller of both, stiffest layup, fewest plies.
-- Material library with import (CSV, NCAMP / CMH-17 PDF tables) and export; model files with a fingerprint of the inputs so that
-  a saved result can be reproduced; reports; batch runs of model files.
 
-## Requirements
-MATLAB R2019b or newer (developed and tested on R2025b). No toolbox is needed. Optional: MATLAB Report Generator for Word / PDF
-reports (without it the report is written as text); poppler's `pdftotext` for the PDF material import.
+| Area | Functions |
+|---|---|
+| Laminate | ABD matrices, engineering constants, ply strains and stresses, laminate recognition, stiffness against direction, free-edge stresses and delamination onset |
+| Failure | maximum stress, maximum strain, Tsai-Hill, Tsai-Wu, Hashin, Puck with in-situ strengths, a mechanism-based criterion; first-ply and ultimate failure, envelopes, nonlinear in-plane shear |
+| Environment | thermal and moisture strains, residual stresses, warpage, gradients through the thickness, moisture uptake over time, hot/wet degradation |
+| Plate FE | MITC4, MITC9 and MITC3+ elements on rectangles, four-sided plates, free outlines, exact hole and notch meshes; laminate zones with ply drops; rigid edges and rails; static solve with failure check, natural frequencies, buckling, large deflection with an arc-length path and branch switching, transient response, error-controlled meshes |
+| Studies | parameter sweep, sensitivity, design of experiments, Monte Carlo of laminate and plate, FORM / SORM reliability, CMH-17 basis values |
+| Layup design | symmetric and unsymmetric stacks, moments in the loads, double-double design maps, a genetic algorithm beyond exhaustive search, re-ranking on the plate FE model |
+| Data | 37 library materials with CSV and NCAMP / CMH-17 PDF import, 32 examples, model files with an input fingerprint, reports, batch runs |
 
 ## Start
+
 ```matlab
 cd CLT_Analyzer
 CLT_Laminate_Analyzer
 ```
-The window has four workflow steps on the left: 1 Material & layup, 2 Loads & environment, 3 Analysis, 4 Results. The
-laminate is analysed while you type; the plate is solved with its Solve buttons. **File > Load example** gives ready models.
-The [user guide](docs/USER_GUIDE.md) explains every step and menu.
 
-| 3 Analysis: plate with a central hole | 4 Results: field map of the plate |
+The window works in four steps: Material & layup, Loads & environment, Analysis, Results. The laminate updates as you type;
+plates, studies and optimisation run on their own buttons. **File > Load example** opens ready models. The
+[user guide](docs/USER_GUIDE.md) explains every step and menu.
+
+| Material & layup | Analysis: plate with a hole | Results |
+|---|---|---|
+| ![Step 1](docs/images/step1_layup.png) | ![Step 3](docs/images/step3_plate.png) | ![Step 4](docs/images/step4_results.png) |
+
+Optional: MATLAB Report Generator for Word / PDF reports, poppler's `pdftotext` for the PDF material import. The calculation
+modules also work from scripts: see [docs/README.md](docs/README.md) and [docs/MODULES.md](docs/MODULES.md).
+
+## Size of the work
+
+| | |
 |---|---|
-| ![Plate setup](docs/images/step3_plate.png) | ![Field map](docs/images/plate_fieldmap.png) |
+| Development | since October 2026; git history from 1 November 2026, 367 commits |
+| Code | 1124 MATLAB files: 13 691 lines of program, 8 112 lines of tests |
+| Literature | 167 papers, reports and standards read for the checks; 46 benchmark source files quote the numbers used |
+| Method | 48 written plans, each approved before building, tests written first; 149 change-log entries, each with its proof |
 
-![Step 4 Results](docs/images/step4_results.png)
+## Known limits
 
-The calculation modules can also be used without the window: see [docs/README.md](docs/README.md) and
-[docs/MODULES.md](docs/MODULES.md).
+- Ultimate (last-ply) failure is less accurate than first-ply failure (WWFE comparisons in the change log).
+- Buckling loads are ideal bifurcations; imperfect real plates are followed only with a given imperfection (large deflection).
+- Branch switching under a prescribed edge displacement is not available yet (ROADMAP X103).
+- The GUI sets one displacement for all rigid-edge rows (ROADMAP X99).
+- Beyond 100 000 designs the layup search is a genetic algorithm: a good design, not a proven optimum.
 
-## Validation
-`runAll` (folder validation/) runs every check; all pass in this release:
-- `runValidation`: 897 rows against closed-form solutions (Navier, Levy, Timoshenko), 3-D elasticity (Pagano), published tables
-  (Leissa, Reddy, Nemeth, Zienkiewicz-Zhu, WWFE, ...) and measured data; validation/traceability.csv names the source of each
-  row.
-- `runSmokeTest`: 36 golden-value checks; `runBenchmarks`: 39 literature benchmarks with tolerances (validation/benchmarks).
-- `runGuiTest`: 166 rows that drive the window; a dependency check of the module layering.
-
-The plate report states an accuracy estimate for every result and marks results outside the validated range as NOT VALIDATED
-or NOT VALID (for example a linear solve with deflections larger than about the thickness).
-
-Known limits (details in [docs/ROADMAP.md](docs/ROADMAP.md)):
-- Adams 2003 V-notched rail shear: the apparent gauge modulus is 9-13 % above the test and 6-8 % above the paper's own FE; independent CalculiX models (2-D and 3-D with steel rails) agree with the tool within 0.6 % (ROADMAP X98, rows EF1, EF2, EF5).
-- The arc-length path passes load maxima but does not switch branches at bifurcation points (X91).
-- Ultimate laminate failure and the Puck results for external-pressure tubes are less accurate than first-ply failure (WWFE
-  comparisons in the CHANGELOG).
-
-## Case studies
-[case_studies/README.md](case_studies/README.md) compares the tool with three papers chosen as independent tests:
-Crawley 1979 (30 measured natural frequencies, mean error 7.3 %), Nemeth 1990 (buckling of plates with holes: the paper's own
-analysis within 0.6 %, tests 4.9 % mean error without a hole) and Adams et al. 2003 (rail shear test). The model files
-themselves stay local.
+Everything left for later is listed in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Documentation
-- [docs/USER_GUIDE.md](docs/USER_GUIDE.md): how to use the window.
-- [docs/CHANGELOG.md](docs/CHANGELOG.md): every change with its proof; [docs/ROADMAP.md](docs/ROADMAP.md): future possibilities.
-- [docs/README.md](docs/README.md) and [docs/MODULES.md](docs/MODULES.md): module layout and function table.
+
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md): the window, step by step
+- [case_studies/README.md](case_studies/README.md): the four case studies with every input and result
+- [docs/CHANGELOG.md](docs/CHANGELOG.md): every change with its proof
+- [docs/README.md](docs/README.md), [docs/MODULES.md](docs/MODULES.md): module layout and function table
 
 ## How to cite
-See [CITATION.cff](CITATION.cff) (GitHub shows "Cite this repository"):
 
-> Hojati Zolpirani, S. H. (2026). CLT Laminate Analyzer (version 3.0.1) [Computer software]. https://github.com/shadihz/CLT_Analyzer
+See [CITATION.cff](CITATION.cff) (GitHub: "Cite this repository").
+
+> Hojati Zolpirani, S. H. (2026). CLT Laminate Analyzer (version 3.1.0) [Computer software]. https://github.com/shadihz/CLT_Analyzer
 
 ## License
+
 MIT, see [LICENSE](LICENSE). The papers used for validation are not part of the repository.

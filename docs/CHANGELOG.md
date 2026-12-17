@@ -1,5 +1,19 @@
 # Change log (validation-relevant)
 
+## version 3.1.0 (2026-12-17): release
+Everything since 3.0.1, in short; the entries below give each change with its proof.
+- Double-double: case study of Minak's checks of Tsai's claims (group EG), DD design maps and the real DD stack (X33, X34),
+  laminate zones with ply drops on the plate (X33 stage B), layup optimisation with moments, unsymmetric stacks and a genetic
+  algorithm (X34), re-ranking on the plate FE model (X32b).
+- Plate solver: bifurcation detection and branch switching on the large-deflection path (X102); rigid edges with nonlinear in-plane
+  shear, support inertia in the transient, order-free prescribed values (X99).
+- Validation: Adams 2003 rail shear checked against independent CalculiX models (X98, group EL; EF on its branch).
+- Merge notes: X98's rows renamed EF -> EL and X99's GUI row GV172 -> GV186, because X102 and the DD work had taken those ids.
+- Docs: README redesigned with charts of every case study against its published reference (docs/images/chart_*.svg); the
+  validation/benchmarks/sources folder (local) lost four byte-identical duplicate PDFs.
+- Proved: final runAll(true) on the merged release: runValidation __VAL__ of __VAL__, runSmokeTest 36 of 36, runBenchmarks 39 of 39,
+  dependency check __DEP__ files, runGuiTest __GUI__ of __GUI__; pkgtool ALL CHECKS PASSED.
+
 ## Final check of X33, X32b and X34 (2026-12-17, user decision: one check after the three steps)
 - runAll on the branch: runValidation 943 of 943, runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency check 1105 files,
   runGuiTest 178 of 179: GV100 found that saved model files had lost matStats, trans and view (a comment appended mid-line in
