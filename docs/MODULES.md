@@ -84,6 +84,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `puckPly` | private | `[FI,SR,md] = puckPly(sm,sh,st,Me,i)` | Puck's criterion for one ply surface (criterion 7, roadmap X56): fibre fracture effort s1 / Xt or -s1 / Xc and the inter-fibre |
 | `qformV` | private | `q = qformV(Pd,u,v)` | u' P v for every row; P = [P11 P12 0; P12 P22 0; 0 0 P66] given per row as Pd = [P11 P12 P22 P66] (rows x 4 or 1 x 4); with the |
 | `resultEvidence` | public | `ev = resultEvidence(R,L,ctx)` | RESULTEVIDENCE  how far each kind of result is backed by data, so that the reports can say when not to trust it. |
+| `resultantRatio` | public | `r = resultantRatio(M,L,N6,F)` | RESULTANTRATIO  first-ply strength ratio of laminate L under resultants N6 (one row [Nx Ny Nxy Mx My Mxy] per case, N/mm and N): |
 | `sandwichBeamCollapse` | public | `[P,names,im] = sandwichBeamCollapse(b,tf,c,L,Ef,sf,Ec,Gc,sc,tc)` | SANDWICHBEAMCOLLAPSE  collapse loads of a sandwich beam in three-point bending (Steeves and Fleck, Int. J. Mech. Sci. 46 (2004) 585-608, eqs 4-7). |
 | `shearTest45` | public | `lines = shearTest45(R,M,ro)` | SHEARTEST45  report lines of the +-45 tension test (ASTM D3518) predicted by the nonlinear shear law of each material (roadmap E3). |
 
@@ -547,6 +548,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `gridRound` | private | `[Res,eta,etaG,nx,ny] = gridRound(P)` | one adaptive round on the rectangular grid: linear static solve and the nodal-averaging error estimate (plateErrorIndicator) |
 | `gridSecantPass` | private | `st = gridSecantPass(c,ABDe,Fs)` | one linear pass of nonlinear in-plane shear on the rectangular grid (roadmap E9): stiffness of the element ABD, springs, |
 | `gridStep` | private | `[P,grew] = gridStep(P,eta,etaG,target,o)` | next grid of an adaptive round: element counts from the global error, every column / row of elements an equal share of the error |
+| `hasZones` | private | `z = hasZones(P)` | the plate input has laminate zones (roadmap X33 stage B) |
 | `historyCrossing` | private | `[lambda,exact] = historyCrossing(lam,FI)` | load factor where the maximum failure index of a load history reaches 1: power law FI ~ lambda^p between the neighbouring steps, |
 | `holeCutCheck` | private | `holeCutCheck(P)` | exactly one circular hole or V-notch; a hole inside the plate with a clear margin to every edge |
 | `holeMesh` | private | `m = holeMesh(P,c)` | mapped mesh around the hole (plateHoleMesh) or the V-notch (plateNotchMesh) of cut row c, P.map = [n1 n2 nr grade] |
@@ -678,7 +680,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateStaticResult` | private | `Res = plateStaticResult(P,g,s)` | result of a static (or transient) solve; s holds U, F, rea, fixed, free, nmpc, warn, springF, isR, nlOn, nlSec, trOn, nlinfo, tr. |
 | `plateStaticSolve` | private | `[Uf,F,tr,nlinfo,fintNL,Ufix] = plateStaticSolve(P,g,md,K,Kf,F,free,map,U0,Fm)` | solution on the free DOF: transient (F scaled to the load at the peak, for the reactions), large deflection, or linear; |
 | `plateStiffness` | private | `K = plateStiffness(P,g,isR)` | global stiffness (FSDT, or RZT with psix, psiy per node after the 5*nn DOF); removed elements carry none |
-| `plateStiffnessE` | private | `K = plateStiffnessE(P,g,ABDe)` | global stiffness with one ABD per element (E x 36); elements of one size and (within 1e-12) one ABD share their element matrix, |
+| `plateStiffnessE` | private | `K = plateStiffnessE(P,g,ABDe,Ase)` | global stiffness with one ABD per element (E x 36) and, optionally, one As per element (E x 4, laminate zones X33; default P.As); elements of one size and (within 1e-12) one ABD share their element matrix, |
 | `plateStrainReport` | public | `lines = plateStrainReport(Rec,R,L)` | PLATESTRAINREPORT  largest ply strains of a plate result against the material strain limits (text lines for the report). |
 | `plateT3B` | private | `[B,Bs,A,N] = plateT3B(xy,r,s)` | strain-displacement matrices of the 3-node MITC3 plate element at the natural point (r,s), xy = 3 x 2 corner coordinates: B (6 x 15) |
 | `plateT3Strain` | public | `e6 = plateT3Strain(m,e,ue)` | PLATET3STRAIN  generalised strains [eps0; kappa] (6 x 1, constant) of element e of a triangle mesh (roadmap B4); ue = its 15 DOF. |
@@ -687,6 +689,7 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `plateTriMesh` | public | `m = plateTriMesh(outline,holes,hmax,pts,hf)` | PLATETRIMESH  triangle mesh of a polygon outline with polygon holes (roadmap B4), for the 3-node MITC3 element of plateSolveQ. |
 | `plateTriOutlineMesh` | public | `m = plateTriOutlineMesh(outline,cut,tri,varargin)` | PLATETRIOUTLINEMESH  triangle mesh of a free polygon outline with the holes of the GUI cutout table (roadmap X51). |
 | `plateWorst` | public | `[idx,val] = plateWorst(v,kind,N)` | PLATEWORST  the N worst elements of an element field (roadmap C5). |
+| `plateZoneFailure` | public | `ff = plateZoneFailure(Res,M,Ls,F)` | PLATEZONEFAILURE  first-ply load factor of every element of a plate with laminate zones (roadmap X33 stage B, ply drops): |
 | `plyTShear` | private | `[s5,e5] = plyTShear(s12,e12,gs,Me,mr,c,s)` | ply stresses / strains in ply axes with the transverse shear of the first-order theory appended (roadmap X77, Reddy and Reddy 1992 |
 | `pointForces` | private | `F = pointForces(F,pts,g)` | point loads [x y Fx Fy Fz Mbx Mby] through the shape functions of the active element that holds the point |
 | `prescribedU` | private | `[U0,warn] = prescribedU(cons,fixed,owner,consFn,secOn)` | prescribed displacement (roadmap X96) on the fixed DOF: the value disp(component) of the owning row (the owner rule decides at a |
@@ -784,6 +787,8 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `triSmooth` | private | `[X,T] = triSmooth(P,Xi,Cn,nf)` | constrained Delaunay triangulation of the fixed points P (first nf nodes, boundary and required points) and the interior nodes Xi, |
 | `typeFlags` | public | `f = typeFlags(type,orient)` | DOF flags [u v w bx by] of a constraint type; orient: 'h' edge along x, 'v' along y, 'p' point (any other value: as a point); |
 | `vkTotal` | private | `[tx,ty,vk] = vkTotal(tx,ty,d0,G1,G2)` | von Karman terms with an initial imperfection w0 (roadmap X79, stress free at d = 0): tx, ty in = slopes w,x, w,y of the displacement, |
+| `zoneABD` | private | `[ABDe,Ase,zid] = zoneABD(P,g)` | per-element ABD (E x 36) and As (E x 4) of the laminate zones P.zones (roadmap X33 stage B, ply drops): an element whose centroid |
+| `zoneResult` | private | `z = zoneResult(P,g,U)` | laminate zones of a solved plate (roadmap X33 stage B): zone id and resultants [Nx Ny Nxy Mx My Mxy] of every element |
 
 ## report
 

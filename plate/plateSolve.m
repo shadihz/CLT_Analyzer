@@ -39,5 +39,6 @@ rea = plateReactions(Rf,U,numel(P.cons),fixed,owner,mpc);
 Res = plateStaticResult(P,g,struct('U',U,'F',F,'rea',rea,'fixed',fixed,'free',free,'nmpc',numel(mpc.act),'warn',{warn}, ...
     'springF',springF,'isR',isR,'nlOn',md.nlOn,'nlSec',md.nlSec,'trOn',md.trOn,'nlinfo',nlinfo,'tr',tr));
 if md.secOn, Res.secant = sec; end
+if hasZones(P), Res.zone = zoneResult(P,g,U); end   % laminate zones (X33): zone and resultants per element
 if strcmp(amode,'buckle'), Res.buck = plateBuckling(P,g,U,Kf,free); end   % linear buckling (reference = the static load case just solved)
 end

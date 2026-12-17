@@ -12,4 +12,7 @@ if isR && (~strcmp(amode,'static') || nlin)
 end
 nlOn = strcmp(amode,'static') && nlin; trOn = strcmp(amode,'transient');
 secOn = secantMode(P,amode,isR); nlSec = secOn && nlOn; secOn = secOn && ~nlOn;
+if hasZones(P) && (isR || nlin || secOn || nlSec || ~any(strcmp(amode,{'static','buckle'})) || (isfield(P,'NM') && any(P.NM(:))))
+    error('plateSolve:zones','Laminate zones (X33) work with the linear static and buckling analyses of the rectangular grid, without hygrothermal loads, nonlinear shear or RZT.');
+end
 end
