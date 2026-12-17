@@ -856,6 +856,13 @@ EJ5,internal consistency,0,refusals
 EK1,internal consistency,0,real DD stack = free-stack ratio of EG16
 EK2,internal consistency,0,real stack with moments = cltAnalyze + failAll
 EK3,internal consistency,0,auto plies of the real stack against homogenized
+EK4,internal consistency,0,stackSearch evaluator = cltAnalyze + failAll
+EK5,internal consistency,0,exhaustive symmetric search with moments = brute force
+EK6,internal consistency,0,exhaustive single-ply search = brute force; balanced flag
+EK7,internal consistency,0,genetic algorithm = proven optimum
+EK8,internal consistency,0,genetic algorithm on 16.8 million stacks against the symmetric subset
+EK9,closed form,0,reduced bending stiffness D* (Whitney 1987) against the coupled FE plate
+EK10,internal consistency,0,refusals
 ED1,published analytic,0,shallow sinusoidal arch sine series against Fung and Kaplan 1952 NACA TN 2840 one-term snap (X91)
 ED2,closed form,0,arch on the grid with arc length against the exact sine-series path (X91)
 ED3,closed form,0,arch on a nine-node mesh with arc length against the exact sine-series path (X91)

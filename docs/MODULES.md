@@ -840,7 +840,9 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `ddEquivalent` | public | `a = ddEquivalent(V1,V2,k)` | DDEQUIVALENT  double-double [0_k/+-Phi/+-Psi] with the in-plane lamination parameters V1 = mean cos 2theta, V2 = mean cos 4theta |
 | `ddOptions` | private | `opt = ddOptions(opt,loads,H)` | defaults and refusals of ddSearch |
 | `ddPareto` | private | `f = ddPareto(R,L)` | rows not dominated in (R, L) (both larger is better; L NaN counts as -Inf) |
-| `ddPoint` | private | `row = ddPoint(M,mat,ang,plate,loads,F,opt)` | one DD [0_k/+-ang(1)/+-ang(2)] at one block: [Phi Psi R lambda n case] (see ddSearch) |
+| `ddPoint` | private | `row = ddPoint(M,mat,ang,plate,loads,F,opt)` | one DD [0_k/+-ang(1)/+-ang(2)] at one block: [Phi Psi R lambda n case] (see ddSearch); the real stack with opt.real (X34) |
+| `ddReal` | private | `row = ddReal(M,mat,ang,plate,loads,F,opt)` | one DD as the real stack [0_k/+-Phi/+-Psi]_nT (roadmap X34): full ABD (B included), the loads with their moments, buckling with |
+| `ddRealAt` | private | `[R,lam,c] = ddRealAt(M,mat,blk,n,plate,loads,F,opt)` | worst first-ply ratio R (load case c) and buckling factor lam (D* = D - B A^-1 B; NaN without a plate) of the real stack: the |
 | `ddRefine` | private | `best = ddRefine(M,mat,best,loads,F,opt)` | continuous Phi, Psi from the grid optimum best: two nested local grids (step/10, step/100) over +-one coarser step around the |
 | `ddSearch` | public | `D = ddSearch(M,mat,plate,loads,H,F,opt)` | DDSEARCH  double-double design (roadmap X33, as LamSearch DD): every [0_k/+-Phi/+-Psi] on a grid Phi <= Psi in 0..90 deg, |
 | `doeCheck` | private | `doeCheck(fac,M,n,x)` | refuse factors that do not fit the model (studyParCheck), a factor given twice, lo >= hi, and design points (x, physical) that turn a |
@@ -856,6 +858,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `fsSearch` | private | `S = fsSearch(g,n,o)` | improved HL-RF search of the design point from the origin: S.u, S.dg (gradient there), S.gu (g there), S.g0 (g at the origin), |
 | `fsStep` | private | `[un,gn,nE] = fsStep(g,u,gu,dg)` | one improved HL-RF step: the HL-RF point, halved (at most 10 times) until the merit 0.5 |u|^2 + c |g| falls |
 | `fullGrid` | private | `D = fullGrid(k,v)` | every combination of the levels v for k factors, the first factor changing fastest (Yates order for v = [-1 1]) |
+| `gaLocal` | private | `[g,f,n] = gaLocal(fit,g,f,A)` | local search after a genetic run (roadmap X34): every change of one gene, of two genes (all value pairs) and every swap of two |
+| `gaNeighbours` | private | `C = gaNeighbours(g,A)` | neighbours of genome g (values 1..A): one gene changed, two genes changed (every pair of new values), two genes swapped |
+| `gaPick` | private | `i = gaPick(rs,f)` | tournament of two: the fitter of two random members |
+| `gaRun` | private | `[best,fb,nev] = gaRun(fit,G,A,o,seed)` | one genetic-algorithm run (roadmap X34; operators as Le Riche and Haftka 1993): integer genomes of G genes in 1..A, fitness |
 | `galerkinBuckling` | public | `lam = galerkinBuckling(Dv,a,b,N,mn)` | buckling factor of the simply supported a x b plate under in-plane loads N = [Nx Ny Nxy] (tension positive) by the Galerkin method: |
 | `hasField` | private | `tf = hasField(r,f)` | true when struct r has a non-empty field f |
 | `kFactor` | public | `k = kFactor(n,p,conf,nu)` | KFACTOR  one-sided tolerance factor of the normal distribution: mean - k sd lies below the p-quantile with confidence conf |
@@ -925,6 +931,14 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `rsTerms` | private | `[A,names] = rsTerms(X,model)` | model matrix and term names: intercept, linear terms, products of distinct factors (pairs; all orders for 'full'), then squares |
 | `rvFromStats` | public | `rv = rvFromStats(stats,names)` | RVFROMSTATS  Monte Carlo random inputs from imported material statistics (roadmap F4 -> F2 stage B). |
 | `sensitivity` | public | `T = sensitivity(M,L,loads,H,F,delta,opt)` | SENSITIVITY  one-at-a-time sensitivity of the laminate results (roadmap F2 stage A). |
+| `stackBuck` | private | `lam = stackBuck(A,B,D,plate,loads,mn)` | buckling factor of one stack (roadmap X34): galerkinBuckling (simply supported, D16 = D26 left out) with the reduced bending |
+| `stackEval` | private | `[R,lam] = stackEval(p,G,loads,F,plate,mn)` | worst first-ply ratio R and buckling factor lam (NaN without a plate) of every design (rows of G: angle indices into p.ang, ply 1 |
+| `stackFit` | private | `f = stackFit(p,P,loads,F,plate,opt)` | objective of stackSearch for ply-index rows P (roadmap X34): failure R, buckling lambda or the smaller, over opt.sf; -Inf for |
+| `stackGenes` | private | `[p,A,Gn,toPly] = stackGenes(M,mat,opt)` | the genome of stackSearch (roadmap X34): single plies (one gene per ply, A = number of angles) or symmetric 2-ply stacks (one |
+| `stackMirror` | private | `P = stackMirror(ix,G)` | symmetric laminates from stack genomes (roadmap X34): half = the stacks of G (rows) in order, bottom first, then mirrored |
+| `stackOptions` | private | `opt = stackOptions(opt,plate,loads)` | defaults and refusals of stackSearch (roadmap X34) |
+| `stackPrep` | private | `p = stackPrep(M,mat,ang,t)` | per allowed ply angle of material row mat (roadmap X34): Qbar (3 x 3 x A, MPa), strain transform Te (eps_12 = Te eps_xy, as |
+| `stackSearch` | public | `O = stackSearch(M,mat,plate,loads,F,opt)` | STACKSEARCH  stacking sequence search with bending moments and unsymmetric stacks (roadmap X34, plan docs/plans/X34.md). |
 | `studyApply` | private | `[Mk,Lk,ldk,Hk] = studyApply(M,L,loads,H,par,v)` | the model with the study parameter set to v: ply angles (each keeping its sign), thicknesses, a material property, a load |
 | `studyCase` | private | `row = studyCase(M,L,loads,H,F,opt)` | one analysis: [Ex Ey Gxy nuxy fpf ult firstPly]; fpf, ult = load factors of the progressive damage (NaN if it cannot run, e.g. no load) |
 | `studyMatCheck` | private | `studyMatCheck(par,M)` | material study: a row of the table and a numeric property with one value per material |
