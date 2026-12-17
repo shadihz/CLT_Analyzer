@@ -1,5 +1,12 @@
 # Change log (validation-relevant)
 
+## version 3.1.0 (2026-12-17): double-double design, laminate zones, FE re-ranking, moments and unsymmetric stacks
+Release of the entries below since 3.0.1: X102 (bifurcations on the large-deflection path), the double-double case study
+(Minak / Tsai, group EG), X33 (DD search and laminate zones), X32b (optimisation re-ranked on the FE plate), X34 (moments,
+unsymmetric stacks, genetic algorithm, the real DD stack), the model-file fix of 75c66bd. utils/appVersion, CITATION.cff, README 3.1.0.
+- Proved: runAll on the merged main (5ec1496): runValidation 952 of 952, runSmokeTest 36 of 36, runBenchmarks 39 of 39,
+  dependency check 1121 files, runGuiTest 181 of 181; runValidation group AY (appVersion) with 3.1.0 below.
+
 ## Final check of X33, X32b and X34 (2026-12-17, user decision: one check after the three steps)
 - runAll on the branch: runValidation 943 of 943, runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency check 1105 files,
   runGuiTest 178 of 179: GV100 found that saved model files had lost matStats, trans and view (a comment appended mid-line in
