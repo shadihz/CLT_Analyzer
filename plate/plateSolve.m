@@ -13,7 +13,7 @@ g.mesh = nlImperfection(P,g.mesh,g.edof,@(Pb) plateSolve(Pb).buck.W(:,:,1));   %
 K = plateStiffness(P,g,isR);
 F = plateLoads(P,g);
 [fixed,owner,mpc,warn] = plateConstraints(P,g);
-[U0,wP] = prescribedU(P.cons,fixed,owner,@(cs) plateConstraints(setfield(P,'cons',cs),g),md.secOn); warn = [warn wP];   % rigid edge motion (X96)
+[U0,wP] = prescribedU(P.cons,fixed,owner,@(cs) plateConstraints(setfield(P,'cons',cs),g)); warn = [warn wP];   % rigid edge motion (X96)
 for k = find(g.orph)', fixed(5*(k-1)+(1:5)) = true; end   % nodes of removed elements carry no stiffness
 if isR                                            % zigzag amplitudes follow the rotation flags of their node: psix with bx, psiy with by
     F = [F; zeros(2*g.nn,1)]; fz = [fixed(4:5:nd) | ~P.rzt.on(1), fixed(5:5:nd) | ~P.rzt.on(2)]';   % shortcut: off-node points of a support do not hold psi; supports along mesh lines are exact
@@ -23,7 +23,7 @@ U0(end+1:numel(fixed)) = 0;
 free = find(~fixed); map = zeros(numel(fixed),1); map(free) = 1:numel(free);
 if isempty(free), error('All DOFs are constrained.'); end
 if md.secOn                                       % nonlinear in-plane shear (roadmap E9): secant stiffness per element, load steps
-    [st,sec] = plateSecant(P,g,md,F,fixed,free,map,mpc,amode); K = st.K; Kf = st.Kf; uv = st.uv; ks = st.ks; mpc = st.mpc; Uf = st.Uf;
+    [st,sec] = plateSecant(P,g,md,F,fixed,free,map,mpc,amode,U0); K = st.K; Kf = st.Kf; uv = st.uv; ks = st.ks; mpc = st.mpc; Uf = st.Uf;
     tr = []; nlinfo = []; fintNL = []; warn = [warn sec.warn];
 else
     dK = full(diag(K));

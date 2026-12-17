@@ -49,7 +49,9 @@ supports, loads and outline vertices with the mouse.
   - simply supported (hard), pinned / soft SS (w only), clamped, fixed (all DOF);
   - symmetry plane, roller (in-plane normal), in-plane fixed (u, v);
   - rigid edge (prescribed u, v), rigid edge (normal only, the edge free to slide), rigid rail (free rotation, with its pin
-    position). The rigid edges take the displacements u0, v0.
+    position). The rigid edges take the displacements u0, v0 (also with nonlinear in-plane shear and in the transient analysis,
+    where the moving supports carry their inertia). Where a rigid edge and another support hold the same node, the moved value
+    is taken (a warning says so); two rigid edges cannot move one node to different places.
 - **Loads**: uniform pressure, point loads, patch loads and edge line loads; the in-plane loads of step 2 act on the plate edges.
 - **Solve**:
   - **Solve static: pressure and loads, with failure check**;

@@ -63,7 +63,6 @@ Known limits (details in [docs/ROADMAP.md](docs/ROADMAP.md)):
 - The arc-length path passes load maxima but does not switch branches at bifurcation points (X91).
 - Ultimate laminate failure and the Puck results for external-pressure tubes are less accurate than first-ply failure (WWFE
   comparisons in the CHANGELOG).
-- Nonlinear in-plane shear cannot be combined with a rigid edge (X99).
 
 ## Case studies
 [case_studies/README.md](case_studies/README.md) compares the tool with three papers chosen as independent tests:

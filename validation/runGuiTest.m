@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV173). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV174). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -373,7 +373,7 @@ rows(end+1,:) = check('GV138 (G152) the large-deflection transient with constrai
 end
 
 function rows = plateViewChecks()
-% GV46-GV55, GV163, GV171: Results > Plate: field maps (plan W2b S4b) with the fixes V1-V5 and the H1 rule; GV47 against the old GUI
+% GV46-GV55, GV163, GV171, GV174: Results > Plate: field maps (plan W2b S4b) with the fixes V1-V5 and the H1 rule; GV47 against the old GUI
 rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 [fig,c2] = newV3(); tg = @(t) findall(fig,'Tag',t); st = tg('v3Status'); %#ok<ASGLU>
 if isempty(tg('v3PlFieldMap')), rows(end+1,:) = check('GV46 (G34, G138) Results > Plate: field maps',false,'no field-map page'); return; end
@@ -424,6 +424,13 @@ C = reshape(cell2mat(m.plate.outline),[],2); ln = findall(tg('v3PlFieldMap'),'Ty
 for k = 1:numel(ln), xy = [xy; ln(k).XData(:) ln(k).YData(:)]; end %#ok<AGROW>
 xy = xy(all(isfinite(xy),2),:); dmin = arrayfun(@(i) min(arrayfun(@(e) ptSegDist(xy(i,:),[C(e,:) C(mod(e,size(C,1)) + 1,:)]),1:size(C,1))),1:size(xy,1));
 rows(end+1,:) = check('GV55 V5: on the free outline the supports are drawn only where the outline has an edge',~isempty(xy) && max(dmin) < 1e-6*300,sprintf('%d points, largest distance %.3g mm',size(xy,1),max([dmin 0])));
+% GV174 (X99): a rigid edge (normal only, u0 = 0.05 mm) together with option 7 solves and the plate text has the nonlinear-shear line
+mi = findall(fig,'Tag','v3Ex1'); mi.MenuSelectedFcn(mi,[]); m = getappdata(fig,'model'); sch = materialSchema(); j = @(p) find(strcmp({sch.prop},p)) + 1;
+m.mats(1,[j('K12') j('n12')]) = {100,5}; T = 'Rigid edge (normal only)'; a = m.plate.a; b = m.plate.b; m.plate.rigidDisp = [0.05 0];
+m.plate.constraints(end+1,:) = [{true,T,'Right edge (x=a)',a,0,a,b} num2cell(logical(typeFlags(T,'v')))]; setappdata(fig,'model',m);
+setBox(tg('v3NlShear'),true); push1(tg('v3PlSolve')); txt = strjoin(cellstr(tg('v3PlReport').Value),' '); setBox(tg('v3NlShear'),false);
+rows(end+1,:) = check('GV174 (X99) a rigid edge with nonlinear in-plane shear (option 7) solves: no refusal, the plate text has the smallest secant ratio line', ...
+    contains(txt,'smallest secant ratio') && ~contains(st.Text,'not available'),st.Text);
 end
 
 function [ok,txt] = solidFieldView(fig)

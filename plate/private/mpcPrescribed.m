@@ -1,5 +1,5 @@
 function [F,mpc] = mpcPrescribed(F,mpc,cons)
-% Module: plate (private)  |  used by: plateSolve
+% Module: plate (private)  |  used by: plateSolve, gridSecantPass
 % prescribed value (roadmap X96) of each acting multi-point constraint (a support point between nodes): the penalty al (w'u - val)
 % adds the load al val w on its free DOF; mpc.val (0 without a prescribed displacement) for plateReactions
 mpc.val = zeros(1,numel(mpc.dofs));

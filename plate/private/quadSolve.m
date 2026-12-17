@@ -10,7 +10,7 @@ trOn = isfield(PQ,'analysis') && strcmp(PQ.analysis,'transient');
 nl = {}; Fl = Fp - ~nlOn*(Kp*U0);
 if nlOn, m = nlPrepQ(PQ,m); o = quadNLopt(PQ,T,edof,useT); o.U0 = U0; nl = {nlTransient(PQ.nlin,@(u,ft) nlFree(u,free,nd,m,PQ.ABD,PQ.As,true(m.E,1),edof,Kf - Kp(free,free),ft*U0,o))}; end   % nonlinear in-plane shear (X44), edge frames (X80, transient X87)
 if trOn
-    [Up(free),tr] = quadTransient(PQ,m,Kf,Fl,free,T,U0,nl{:}); Up = Up + U0*tr.ftp;
+    [Up(free),tr] = quadTransient(PQ,m,Kf,Fl,free,T,U0,Kp*U0,nl{:}); Up = Up + U0*tr.ftp;
     if nlOn, fintNL = plateNLAssembleQ(T*Up,m,PQ.ABD,PQ.As,true(m.E,1),edof); end   % X64: reactions with the membrane force
 elseif nlOn
     [Uf,nlinfo,fintNL] = plateNLSolve(Kf - Kp(free,free),Fp(free),free,nd,m,PQ.ABD,PQ.As,true(m.E,1),edof,o); Up(free) = Uf; Up = Up + U0;

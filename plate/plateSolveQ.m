@@ -19,10 +19,10 @@ m = PQ.mesh; nn = m.nn; nd = 5*nn; tol = 1e-6*max(m.a,m.b);
 m = nlImperfection(PQ,m,edof,@(Pb) plateEigQ(Pb).buck.W(:,1));   % initial imperfection w0 (X79): the lowest buckling mode
 [owner,fixed,st,warnC] = quadConstraints(PQ,m,nd,tol);
 [T,useT] = quadFrameT(st,nd);
-[U0,wP] = prescribedU(PQ.cons,fixed,owner,@(cs) quadConstraints(setfield(PQ,'cons',cs),m,nd,tol),isfield(PQ,'sec')); warnC = [warnC wP];   % rigid edge motion (X96), edge frames
+[U0,wP] = prescribedU(PQ.cons,fixed,owner,@(cs) quadConstraints(setfield(PQ,'cons',cs),m,nd,tol)); warnC = [warnC wP];   % rigid edge motion (X96), edge frames
 if useT, Kp = T'*K*T; Fp = T'*F; else, Kp = K; Fp = F; end
 free = find(~fixed);
-[K,Kp,sec] = quadSecant(PQ,K,Kp,Fp,free,edof,T,useT);   % nonlinear in-plane shear without large deflection (X44): the secant stiffness
+[K,Kp,sec] = quadSecant(PQ,K,Kp,Fp,free,edof,T,useT,U0);   % nonlinear in-plane shear without large deflection (X44): the secant stiffness
 [Kf,ks,inpl] = quadStab(PQ,K,Kp(free,free),free,nn);
 [Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T,U0);
 U = T*Up; if ~isempty(tr), F = F*tr.ftp; Res.trans = rmfield(tr,'ftp'); end
