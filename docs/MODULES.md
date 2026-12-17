@@ -173,8 +173,10 @@ Layering rules (from validation/checkDependencies.m): core -> nothing; materials
 | `libRows` | private | `[names,rows,src] = libRows(m,scope)` | LIBROWS  materials of a library scope: names, value rows (table units, materialSchema order after the name) and source notes. |
 | `libScope` | private | `libScope(fig,lib,scope)` | LIBSCOPE  switch the library list to 'project', 'library' or 'mine' (the scope button is shown bold). |
 | `libShearFit` | private | `libShearFit(fig,lib)` | LIBSHEARFIT  Fit shear law... of the library window: Ramberg-Osgood K, n of the selected project material from a pasted shear |
+| `loDD` | private | `r = loDD(m,F)` | LODD  the double-double objectives of Analysis > Layup optimisation (roadmap X33): 'ddStrength' the strongest [+-Phi/+-Psi] |
 | `loDefault` | private | `s = loDefault()` | LODEFAULT  the layup optimisation settings of a new model = the old GUI's start-up Layup optimisation tab; fields = the old model |
 | `loDraw` | private | `loDraw(ax,P)` | LODRAW  the best design as a ply stack (0 red, 45 green, -45 blue, 90 dark blue, other angles grey) with the critical ply of the |
+| `loDrawMap` | private | `loDrawMap(ax,r)` | LODRAWMAP  the Phi-Psi map of a double-double layup optimisation (roadmap X33): every DD of the grid coloured by its worst |
 | `loExport` | private | `loExport(fig)` | LOEXPORT  the designs table of the shown layup optimisation as CSV (old GUI exportLayup). |
 | `loKeep` | private | `m = loKeep(m,old)` | LOKEEP  the layup optimisation of the results old into m.res.lo while its inputs are unchanged (loSig), otherwise none. |
 | `loMats` | private | `loMats(fig)` | LOMATS  the material list of Analysis > Layup optimisation follows the project's materials (by name; m.lo.mat keeps the row, back to |

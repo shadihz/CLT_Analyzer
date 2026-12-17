@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170, GV171). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV174). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -705,11 +705,11 @@ rows = cell(0,3); [d,cS] = guiStubs(); %#ok<ASGLU>
 if isempty(tg('v3OpObj')), rows(end+1,:) = check('GV87 Analysis > Layup optimisation',false,'no objective list'); return; end
 push1(tg('v3Step3')); pickList(tg('v3AnaList'),4); L0 = @() getappdata(fig,'model').lo; m = getappdata(fig,'model');
 okF = isequal(tg('v3OpRules').Parent.RowHeight{tg('v3OpRules').Layout.Row},0); push1(tg('v3OpRulesLink')); okF = okF && ~isequal(tg('v3OpRules').Parent.RowHeight{tg('v3OpRules').Layout.Row},0);
-okM = isequal(tg('v3OpMat').Items,m.mats(:,1)') && numel(tg('v3OpObj').Items) == 5; s0 = st.Text;
+okM = isequal(tg('v3OpMat').Items,m.mats(:,1)') && numel(tg('v3OpObj').Items) == 7; s0 = st.Text;
 setEd(tg('v3OpPlies'),'24'); setEd(tg('v3OpMat'),2); setBox(tg('v3OpMin10'),true); setEd(tg('v3OpAng'),'0 30 90'); lo = L0();
 okW = strcmp(lo.plies,'24') && lo.mat == 2 && lo.min10 && strcmp(lo.ang,'0 30 90') && strcmp(st.Text,s0);
 setEd(tg('v3OpPlies'),'16'); setEd(tg('v3OpMat'),1); setBox(tg('v3OpMin10'),false); setEd(tg('v3OpAng'),'0 45 90');
-rows(end+1,:) = check('GV87 Layup optimisation page: five objectives, the materials by name, the design rules folded at first; the controls write m.lo (the old model file''s lo part) without re-analysing', ...
+rows(end+1,:) = check('GV87 Layup optimisation page: seven objectives (two double-double, X33), the materials by name, the design rules folded at first; the controls write m.lo (the old model file''s lo part) without re-analysing', ...
     okF && okM && okW,sprintf('fold %d, lists %d, write %d',okF,okM,okW));
 P = @(varargin) struct(varargin{:});
 b = runBoth(fig,P('obj','both','plies','16'),'default',{},'lo');
@@ -743,6 +743,20 @@ okE = height(to) == size(t.Data,1) && width(to) == numel(t.ColumnName); push1(tg
 rows(end+1,:) = check('GV93 Export CSV writes the designs table (G75); without a shown optimisation the status says so',okE && okN,sprintf('CSV %d x %d, table %d x %d, refusal %d',size(to),size(t.Data,1),numel(t.ColumnName),okN));
 m = getappdata(fig,'model'); r1 = modelLayupOpt(m); r2 = modelLayupOpt(m); B = saveBase(fig,d,'GV94 after the optimisations'); in = B.inputs; in.lo.plies = '24'; in.lo.obj = 'stiffness'; mi = modelImportOld(m,in);
 rows(end+1,:) = check('GV94 modelLayupOpt is pure (twice the same result); modelImportOld reads the lo part of an old model file (G73)',isequaln(r1,r2) && strcmp(mi.lo.plies,'24') && strcmp(mi.lo.obj,'stiffness'),'model struct');
+% GV172-GV174: double-double objectives (roadmap X33 stage A)
+setEd(tg('v3OpObj'),'ddStrength'); push1(tg('v3OpRun')); t = tg('v3OpTab'); r = getappdata(fig,'model').res.lo;
+sc = findall(tg('v3OpAx'),'Type','scatter'); cb = findall(fig,'Type','colorbar');
+rows(end+1,:) = check('GV172 Double-double: strongest: the Phi-Psi map drawn with a colour bar, the designs table lists [+-Phi/+-Psi]_nT, the status names the homogenized model', ...
+    numel(sc) == 1 && ~isempty(cb) && startsWith(t.Data{1,2},'[+-') && startsWith(st.Text,'Layup optimisation (double-double):') && size(r.map,1) == 4186,sprintf('%s; %s',t.Data{1,2},st.Text(1:min(60,end))));
+push1(tg('v3OpUse')); m = getappdata(fig,'model'); a = cell2mat(m.layers(:,2))';
+rows(end+1,:) = check('GV173 Use this layup with a DD: the block repeated, not mirrored ([+Phi -Phi +Psi -Psi] n times), material and ply t of the optimisation', ...
+    isequal(a,r.full(1,1:r.np(1))) && isequal(a(1:4),[r.full(1,1) -r.full(1,1) r.full(1,3) -r.full(1,3)]) && all(strcmp(m.layers(:,1),m.mats{m.lo.mat,1})),mat2str(a,4));
+push1(tg('v3Step2')); v0 = tg('v3Load1').Value; setEd(tg('v3Load1'),-300); push1(tg('v3Step3')); pickList(tg('v3AnaList'),4);
+setEd(tg('v3OpObj'),'ddPlies'); push1(tg('v3OpRun')); t = tg('v3OpTab'); n = cellfun(@(c) sscanf(c(strfind(c,'(')+1:end),'%d'),t.Data(:,2));
+okP = all(mod(n,4) == 0) && strcmp(t.Data{1,6},'buckling') && startsWith(st.Text,'Layup optimisation (double-double):');
+push1(tg('v3Step2')); setEd(tg('v3Load4'),10); push1(tg('v3Step3')); pickList(tg('v3AnaList'),4); push1(tg('v3OpRun'));
+okR = startsWith(st.Text,'Layup optimisation failed: Bending moments'); setEd(tg('v3Load4'),0); setEd(tg('v3Load1'),v0); setEd(tg('v3OpObj'),'both');
+rows(end+1,:) = check('GV174 Double-double: fewest plies under compression: plies in blocks of 4, buckling governs; bending moments refused (X34)',okP && okR,sprintf('plies %s, refusal %d',mat2str(n'),okR));
 end
 
 function rows = fileChecks()

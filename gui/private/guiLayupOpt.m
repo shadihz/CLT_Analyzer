@@ -6,7 +6,8 @@ g = uigridlayout(parent,[6 1]); g.RowHeight = {'fit','fit','fit',0,'fit','fit'};
 uilabel(g,'Text','Layup optimisation','FontSize',18,'FontWeight','bold');
 b = uigridlayout(g,[3 4]); b.ColumnWidth = {'fit','1x','fit','1x'}; b.Padding = [0 0 0 0];
 plCtl(fig,b,'objective','v3OpObj','drop',{{'Maximum buckling load','Maximum first-ply failure load','Maximum of the smaller (buckling, failure)', ...
-    'Fewest plies (both >= 1)','Stiffest (minimum strain energy, no failure, no buckling)'},{'buckling','failure','both','minplies','stiffness'}});
+    'Fewest plies (both >= 1)','Stiffest (minimum strain energy, no failure, no buckling)', ...
+    'Double-double: strongest [+-Phi/+-Psi]','Double-double: fewest plies (strength and buckling)'},{'buckling','failure','both','minplies','stiffness','ddStrength','ddPlies'}});
 h = plCtl(fig,b,'plies (min max)','v3OpPlies','text'); h.Tooltip = 'Total plies, a multiple of 4; for the fewest plies: the range, e.g. 16 64.';
 plCtl(fig,b,'material','v3OpMat','drop',{m.mats(:,1),1:size(m.mats,1)});
 plCtl(fig,b,'ply t [mm]','v3OpT','num',[1e-3 10]); plCtl(fig,b,'safety factor','v3OpSF','num',[0.1 10]);
@@ -22,6 +23,7 @@ plCtl(fig,b,'no 0/90 contact','v3OpN090','box');
 set([findall(b,'Tag','v3OpContig') findall(b,'Tag','v3OpMN')],'RoundFractionalValues','on');
 uilabel(g,'WordWrap','on','FontColor',[0.35 0.38 0.44],'Text',['Exact branch and bound over symmetric stacks of 0_2, +-theta, 90_2 for the plate a x b of ' ...
     'Analysis > Plate, the laminate loads, the environment and the failure settings (a mechanism criterion searches with Tsai-Wu). ' ...
-    'Buckling: simply supported, closed form (with shear: Galerkin series), D16/D26 neglected.']);
+    'Buckling: simply supported, closed form (with shear: Galerkin series), D16/D26 neglected. Double-double: every [+-Phi/+-Psi] on a grid, ' ...
+    'homogenized (as LamSearch DD), plies in blocks of 4; material, ply t and safety factor apply, the design rules do not.']);
 uibutton(g,'Text','Run optimisation','Tag','v3OpRun','FontWeight','bold','ButtonPushedFcn',guarded(fig,@() loRun(fig)));
 end
