@@ -3,11 +3,11 @@
 A MATLAB program for designing fibre-reinforced composite laminates and laminated plates, checked against the published
 experiments and analyses it sets out to reproduce.
 
-Version 3.1.0 · MIT license · MATLAB R2019b or newer, no toolbox needed
+Version 3.1.1 · MIT license · MATLAB R2019b or newer, no toolbox needed
 
 ![Results > Plate: ply stress around a central hole, 2-D map and deformed 3-D view](docs/images/plate_fieldmap.png)
 
-| __VAL__ | __GUI__ | 4 | 167 |
+| 965 | 182 | 4 | 167 |
 |:---:|:---:|:---:|:---:|
 | validation rows, each with its reference | rows that drive the window | published case studies | papers and reports read |
 
@@ -58,7 +58,7 @@ error.
 ![Validation rows by kind of reference](docs/images/chart_validation.svg)
 
 `runAll` in the folder `validation` runs everything: the validation rows, 39 literature benchmarks with tolerances, 36 smoke
-checks with golden values, the __GUI__ rows that drive the window, and a check of the module layering. All pass in this release.
+checks with golden values, the 182 rows that drive the window, and a check of the module layering. All pass in this release.
 The plate report gives an accuracy estimate for every result and marks results outside the validated range as NOT VALIDATED.
 
 ## What it does
@@ -95,7 +95,7 @@ modules also work from scripts: see [docs/README.md](docs/README.md) and [docs/M
 
 | | |
 |---|---|
-| Development | since October 2026; git history from 1 November 2026, 367 commits |
+| Development | since October 2026; git history from 1 November 2026, about 370 commits |
 | Code | 1124 MATLAB files: 13 691 lines of program, 8 112 lines of tests |
 | Literature | 167 papers, reports and standards read for the checks; 46 benchmark source files quote the numbers used |
 | Method | 48 written plans, each approved before building, tests written first; 149 change-log entries, each with its proof |
@@ -121,7 +121,7 @@ Everything left for later is listed in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 See [CITATION.cff](CITATION.cff) (GitHub: "Cite this repository").
 
-> Hojati Zolpirani, S. H. (2026). CLT Laminate Analyzer (version 3.1.0) [Computer software]. https://github.com/shadihz/CLT_Analyzer
+> Hojati Zolpirani, S. H. (2026). CLT Laminate Analyzer (version 3.1.1) [Computer software]. https://github.com/shadihz/CLT_Analyzer
 
 ## License
 

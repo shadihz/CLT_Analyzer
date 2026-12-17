@@ -1,18 +1,23 @@
 # Change log (validation-relevant)
 
-## version 3.1.0 (2026-12-17): release
-Everything since 3.0.1, in short; the entries below give each change with its proof.
-- Double-double: case study of Minak's checks of Tsai's claims (group EG), DD design maps and the real DD stack (X33, X34),
-  laminate zones with ply drops on the plate (X33 stage B), layup optimisation with moments, unsymmetric stacks and a genetic
-  algorithm (X34), re-ranking on the plate FE model (X32b).
-- Plate solver: bifurcation detection and branch switching on the large-deflection path (X102); rigid edges with nonlinear in-plane
-  shear, support inertia in the transient, order-free prescribed values (X99).
-- Validation: Adams 2003 rail shear checked against independent CalculiX models (X98, group EL; EF on its branch).
-- Merge notes: X98's rows renamed EF -> EL and X99's GUI row GV172 -> GV186, because X102 and the DD work had taken those ids.
-- Docs: README redesigned with charts of every case study against its published reference (docs/images/chart_*.svg); the
-  validation/benchmarks/sources folder (local) lost four byte-identical duplicate PDFs.
-- Proved: final runAll(true) on the merged release: runValidation __VAL__ of __VAL__, runSmokeTest 36 of 36, runBenchmarks 39 of 39,
-  dependency check __DEP__ files, runGuiTest __GUI__ of __GUI__; pkgtool ALL CHECKS PASSED.
+## version 3.1.1 (2026-12-17): X98, X99 and the redesigned project page
+Added to 3.1.0 (tagged earlier the same day, the DD work and X102 below):
+- X99: rigid edges together with nonlinear in-plane shear, support inertia in the transient, order-free prescribed values.
+- X98: Adams 2003 rail shear checked against independent CalculiX models (group EL; EF on its branch).
+- Merge notes: X98's rows renamed EF -> EL and X99's GUI row GV172 -> GV186, because X102 and the DD work had taken those ids;
+  three duplicated traceability lines from the X98 merge removed.
+- Docs: README redesigned with charts of every case study against its published reference (docs/images/chart_*.svg), the size of
+  the work, and the statement that the remaining Nemeth spread comes from linear (eigenvalue) buckling theory; the local
+  validation/benchmarks/sources folder lost four byte-identical duplicate PDFs. utils/appVersion, CITATION.cff, README 3.1.1.
+- Proved: final runAll(true) on the complete release (51547bf, the same code): runValidation 965 of 965, runSmokeTest 36 of 36, runBenchmarks 39
+  of 39, dependency check 1124 files, runGuiTest 182 of 182; after the version bump runValidation group AY with 3.1.1 and pkgtool.
+
+## version 3.1.0 (2026-12-17): double-double design, laminate zones, FE re-ranking, moments and unsymmetric stacks
+Release of the entries below since 3.0.1: X102 (bifurcations on the large-deflection path), the double-double case study
+(Minak / Tsai, group EG), X33 (DD search and laminate zones), X32b (optimisation re-ranked on the FE plate), X34 (moments,
+unsymmetric stacks, genetic algorithm, the real DD stack), the model-file fix of 75c66bd. utils/appVersion, CITATION.cff, README 3.1.0.
+- Proved: runAll on the merged main (5ec1496): runValidation 952 of 952, runSmokeTest 36 of 36, runBenchmarks 39 of 39,
+  dependency check 1121 files, runGuiTest 181 of 181; runValidation group AY (appVersion) with 3.1.0 below.
 
 ## Final check of X33, X32b and X34 (2026-12-17, user decision: one check after the three steps)
 - runAll on the branch: runValidation 943 of 943, runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency check 1105 files,
