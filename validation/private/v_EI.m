@@ -72,11 +72,13 @@ function rows = ei6(rows,M)
 % EI6 refusals: zones with natural frequencies, transient, hygrothermal resultants, RZT
 [R,L] = eiLam(M,[0 90 90 0],0.125); P = ssPlateInput(R,L,100,100,4,4); P.press = [1e-3 0 0 100 100];
 P.zones = struct('rect',[0 0 50 100],'ABD',R.ABD,'As',P.As);
-bad = {setfield(P,'analysis','modal'),setfield(P,'analysis','transient'),setfield(P,'NM',[1;0;0;0;0;0]),setfield(P,'theory','rzt')}; ok = 0; %#ok<SFLD>
-for k = 1:4
+bad = {setfield(P,'NM',[1;0;0;0;0;0]),setfield(P,'theory','rzt')}; ok = 0; %#ok<SFLD>
+for k = 1:2
     try, plateSolve(bad{k}); catch e, ok = ok + strcmp(e.identifier,'plateSolve:zones'); end
 end
-rows(end+1,:) = rec('EI6 laminate zones refused with natural frequencies, transient, hygrothermal resultants and RZT (count refused with plateSolve:zones)',4,ok,0,'roadmap X33 stage B scope');
+P.I = [1.6e-9 0 1.6e-9/12]; P.trans = struct('hist','step','td',0,'T',0,'dt',0,'zeta',0);   % X105: zones carry mass, so these two run
+for an = {'modal','transient'}, try, plateSolve(setfield(P,'analysis',an{1})); ok = ok + 1; catch, end, end %#ok<SFLD>
+rows(end+1,:) = rec('EI6 laminate zones refused with hygrothermal resultants and RZT (plateSolve:zones); natural frequencies and transient run since X105 (count of the four outcomes)',4,ok,0,'roadmap X33 stage B scope, X105');
 end
 
 function [R,L] = eiLam(M,ang,t)

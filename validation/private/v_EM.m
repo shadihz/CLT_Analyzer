@@ -30,6 +30,29 @@ rows(end+1,:) = rec('EM4b in-plane gravity on an unsymmetric laminate (I1 ~= 0):
 % EM5 laminate zones with their own density: the reactions carry the weight of each zone
 rows(end+1,:) = rec('EM5 laminate zones of different density (grid): sum of the reactions against the weight of the plate and of each zone (relative error)',0, ...
     emZones(a,ABD,As,I,g0),1e-9,'roadmap X105 (X33 zones with I)');
+% EM6 an extra mass mu over the whole plate (mass patch): fundamental frequency against the Navier frequency with I0 + mu
+[ABDi,Asi] = blIso(7e4,0.3,2); Ii = 2.7e-9*[2 0 8/12]; mu = 3*Ii(1); omN = blNavierFreq(ABDi,Asi,a,[Ii(1) + mu 0 Ii(3)],1,1,[1 1 1]);
+Pm = emPlate(a,a,24,24,ABDi,Asi,blSS(a,a,'Simply supported (hard)'),Ii); Pm.analysis = 'modal'; Pm.mpatch = [mu 0 0 a a];
+e6 = 2*pi*plateSolve(Pm).modal.f(1)/omN - 1;
+PQ = drPQ(Pm,m9); PQ.I = Ii; PQ.mpatch = Pm.mpatch; PQ.analysis = 'modal'; e6(2) = 2*pi*plateEigQ(PQ).modal.f(1)/omN - 1;
+rows(end+1,:) = rec('EM6 SS square plate carrying an extra mass mu = 3 I0 over the whole plate (mass patch), grid 24 x 24 and 8 x 8 nine-node: fundamental frequency against the Navier frequency with I0 + mu (max |relative error|)',0, ...
+    max(abs(e6)),0.005,sprintf('roadmap X105: %s',mat2str(e6,2)));
+% EM7 / EM10 cantilever strip with a tip mass (point masses on the nodes of the free end): first frequency against the Euler-Bernoulli
+% tip-mass frequency equation; the transient free oscillation has the period 1 / f
+[e7,e10] = emTipMass(rho);
+rows(end+1,:) = rec('EM7 cantilever strip 200 x 20 x 1 mm with a tip mass (0.5 and 2 times the strip mass), grid 40 x 4 and MITC3+ triangles: first frequency against the tip-mass beam equation 1 + cos cosh + (M/mL) bL (cos sinh - sin cosh) = 0 (max |relative error|)',0, ...
+    max(abs(e7)),0.01,sprintf('roadmap X105: %s',mat2str(e7,2)));
+rows(end+1,:) = rec('EM10 transient (step tip force) of the EM7 strip with the tip mass 2 (grid): period of the tip oscillation against 1 / f1 of the modal analysis (relative error)',0, ...
+    abs(e10),0.005,sprintf('roadmap X105: %.3g',e10));
+% EM8 laminate zone over the whole plate with the plate's ABD and twice its inertias: frequencies / sqrt 2 (zones in the modal analysis)
+Pz = Pm; Pz = rmfield(Pz,'mpatch'); f0 = plateSolve(Pz).modal.f(1:3); Pz.zones = struct('rect',[0 0 a a],'ABD',ABDi,'As',Asi,'I',2*Ii);
+e8 = NaN; try, e8 = max(abs(plateSolve(Pz).modal.f(1:3)./f0*sqrt(2) - 1)); catch, end
+rows(end+1,:) = rec('EM8 laminate zone over the whole plate with the plate''s ABD and twice its inertias (grid, modal): the three lowest frequencies divided by sqrt 2 (max |relative error|; NaN = refused)',0, ...
+    e8,1e-6,'roadmap X105 (zones in the modal and transient analyses)');
+% EM9 transient: the plate starts in static equilibrium under its weight; the weight is a dead load, the history acts on the other loads
+e9 = [emDead(a,ABDi,Asi,Ii,g0,1) emDead(a,ABDi,Asi,Ii,g0,2)];
+rows(end+1,:) = rec('EM9 transient with self-weight (grid and 4-node mesh): history none keeps the probe at the static weight deflection; weight + step pressure equals the step response alone plus the weight deflection (max relative error)',0, ...
+    max(e9),1e-6,sprintf('roadmap X105: %s',mat2str(e9,2)));
 % EM15 refusals
 rows(end+1,:) = rec('EM15 refused with a message: gravity without mass per area (I0 = 0), a point mass in a cutout, a mass of zero or below (grid and general mesh: count of the six refusals)',6, ...
     emRefuse(a,ABD,As,I,g0),0,'roadmap X105');
@@ -90,4 +113,37 @@ for k = 1:3
 end
 Ph = P; Ph.cut = [2 50 50 15 0]; Ph.map = [8 8 4 1.5]; Ph.masses = [50 50 1e-3];
 try, plateSolveHole(Ph); catch err, n = n + strcmp(err.identifier,'plateQuadAssemble:pointMass'); end
+end
+
+function [e7,e10] = emTipMass(rho)
+% EM7 / EM10: cantilever strip, x = 0 clamped; tip mass ratio al = Mt / (m L) spread over the nodes of the end x = L
+L = 200; b = 20; [ABD,As] = blIso(7e4,0.3,1); I = rho*[1 0 1/12]; di = inv(ABD(4:6,4:6)); EI = b/di(1,1); mL = I(1)*b*L;
+cons = struct('x1',0,'y1',0,'x2',0,'y2',b,'dof',true(1,5),'row',1); e7 = zeros(0,1);
+for al = [0.5 2]
+    fr = @(l) 1 + cos(l)*cosh(l) + al*l*(cos(l)*sinh(l) - sin(l)*cosh(l)); lam = fzero(fr,[0.5 1.875]); fEx = lam^2*sqrt(EI/(mL/L*L^4))/(2*pi);
+    P = emPlate(L,b,40,4,ABD,As,cons,I); P.analysis = 'modal'; yt = (0:4)'*b/4; P.masses = [L + 0*yt yt al*mL/5 + 0*yt];
+    R = plateSolve(P); fb = R.modal.f(strcmp(R.modal.type,'bending')); fg = fb(1); e7(end+1,1) = fg/fEx - 1; %#ok<AGROW>
+    mT = drMesh(L,b,40,4,33,0); it = abs(mT.X(:,1) - L) < 1e-9; PQ = drPQ(P,mT); PQ.I = I; PQ.analysis = 'modal';
+    PQ.masses = [mT.X(it,:) al*mL/nnz(it) + zeros(nnz(it),1)]; RQ = plateEigQ(PQ); fb = RQ.modal.f(strcmp(RQ.modal.type,'bending')); e7(end+1,1) = fb(1)/fEx - 1; %#ok<AGROW>
+    if al == 2, f1 = fg; Pt = P; end
+end
+Pt.analysis = 'transient'; Pt.pts = [L b/2 0 0 1e-3 0 0]; T1 = 1/f1; Pt.trans = struct('hist','step','td',0,'T',2.5*T1,'dt',T1/400,'zeta',0,'probe',[L b/2]);
+tr = plateSolve(Pt).trans; d = tr.wp - tr.wst; c = find(d(1:end-1).*d(2:end) < 0); tc = tr.t(c) - d(c).*(tr.t(c + 1) - tr.t(c))./(d(c + 1) - d(c));
+e10 = (tc(3) - tc(1))*f1 - 1;
+end
+
+function e = emDead(a,ABD,As,I,g0,s)
+% EM9 on the grid (s = 1) or the 4-node mesh (s = 2): history none with the weight only; weight + step pressure against the step alone
+P = emPlate(a,a,12,12,ABD,As,blSS(a,a,'Simply supported (hard)'),I); P.stab = true; P.grav = [0 0 -g0];
+wW = emCentre(emRun(P,s),a,a); P.analysis = 'transient'; T1 = 2*pi/blNavierFreq(ABD,As,a,I,1,1,[1 1 1]);
+P.trans = struct('hist','none','td',0,'T',2*T1,'dt',T1/40,'zeta',0,'probe',[a/2 a/2]); tr = emRun(P,s).trans; e = max(abs(tr.wp/wW - 1));
+P.trans.hist = 'step'; P.press = [-1e-4 0 0 a a]; R = emRun(P,s); Pn = rmfield(P,'grav'); Rn = emRun(Pn,s);
+e(2) = max(abs(R.trans.wp - wW - Rn.trans.wp))/max(abs(Rn.trans.wp)); e = max(e);
+end
+
+function R = emRun(P,s)
+% plateSolve (s = 1) or plateSolveQ on the 4-node mesh of the same grid (s = 2)
+if s == 1, R = plateSolve(P); return; end
+PQ = drPQ(P,drMesh(P.a,P.b,P.nx,P.ny,4,0)); for f = {'grav','masses','mpatch'}, if isfield(P,f{1}), PQ.(f{1}) = P.(f{1}); end, end
+R = plateSolveQ(PQ);
 end

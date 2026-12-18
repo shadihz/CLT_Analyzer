@@ -11,13 +11,16 @@ function [tr,Up,fp] = plateNewmark(K,M,F,U0,ip,o,nl)
 % motion, roadmap X99), then the time steps. nl (optional, roadmap X60): large deflection,
 % nl.f(u,ft) = [fint, KT] on the free DOF at load factor ft (nlFree), nl.tol, nl.maxit; each step iterates (nmNewton); tr.E = kinetic energy + work of the
 % internal forces since the start, tr.Ek = kinetic energy (K stays the linear stiffness for the frequencies and the damping).
+% o.Fw (roadmap X105): the weight, a dead load on the free DOF: the run starts in static equilibrium under it (U0 + K\Fw) and it acts
+% at every step besides F f(t).
 sh = 1; [~,d] = eigPairs(K + sh*M,M,10,'smallest'); w = sqrt(max(d - sh,0)); w = w(w > max(2*pi*0.01,1e-4*max(w)));   % skip rigid modes (as the modal path: above 0.01 Hz), e.g. in-plane motion without supports
 w = w(1:min(2,end)); w1 = w(1); T1 = 2*pi/w1;
 td = 0; if isfield(o,'td'), td = o.td; end
 f = loadHistory(o,td);
 [~,dt,N] = newmarkSteps(o,td,T1);
-[C,ray,z] = rayleighC(o,w,M,K); g = nmLoad(F,f,dt,N,o,ray);
-u = U0; v = zeros(size(u)); isNL = nargin > 6; fo = K*u; if isNL, fo = nl.f(u,f(0)); end; a = M\(g(0) - fo); W = 0;
+[C,ray,z] = rayleighC(o,w,M,K); gv = nmLoad(F,f,dt,N,o,ray);
+[u,Fd] = nmDead(o,U0,K + 1e-8*w1^2*M); g = @(s) gv(s) + Fd;
+ v = zeros(size(u)); isNL = nargin > 6; fo = K*u; if isNL, fo = nl.f(u,f(0)); end; a = M\(g(0) - fo); W = 0;
 dK = decomposition(K + 4/dt^2*M + 2/dt*C);                % factorised once
 ns = 200; if isfield(o,'nsave'), ns = o.nsave; end; js = unique(round(linspace(0,N,min(ns,N + 1))));
 tr.t = (0:N)*dt; tr.wp = zeros(1,N + 1); tr.E = tr.wp; tr.Ek = tr.wp; tr.wp(1) = u(ip); tr.E(1) = ~isNL*(u'*K*u)/2;

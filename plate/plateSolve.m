@@ -11,7 +11,7 @@ function Res = plateSolve(P)
 g = plateGeom(P); nd = g.nd;
 g.mesh = nlImperfection(P,g.mesh,g.edof,@(Pb) plateSolve(Pb).buck.W(:,:,1));   % initial imperfection w0 (X79): the lowest buckling mode
 K = plateStiffness(P,g,isR);
-F = plateLoads(P,g);
+[F,Fw] = plateLoads(P,g); if md.trOn && any(Fw), P.trans.Fw = Fw; end   % the weight is a dead load in the transient (X105)
 [fixed,owner,mpc,warn] = plateConstraints(P,g);
 [U0,wP] = prescribedU(P.cons,fixed,owner,@(cs) plateConstraints(setfield(P,'cons',cs),g)); warn = [warn wP];   % rigid edge motion (X96)
 for k = find(g.orph)', fixed(5*(k-1)+(1:5)) = true; end   % nodes of removed elements carry no stiffness

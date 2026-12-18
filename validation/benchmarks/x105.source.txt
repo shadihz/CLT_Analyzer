@@ -20,3 +20,12 @@ Sources (validation/benchmarks/sources/, local):
   order x = 0, y = 0 (bottom), x = aH, y = H (top, free): a = 1: SCSF 102.22, SSSF 62.701, CSCF 101.51, CCCF 159.05, FCFF 7.6221;
   a = 0.5: SCSF 306.09, SSSF 213.72, CCCF 480.43; a = 1000: SCSF 7.8374 (the heavy column, Greenhill 7.8373). Table 1 Levy values
   (SSSF a = 1: 62.28; SCSF a = 1: 102.5) differ from the Ritz values by up to 0.7 %; the converged Ritz values are used.
+
+Closed forms (stage B):
+- EM6: the patch over the whole plate adds mu to I0 only: Navier frequency (blNavierFreq, all inertias) with [I0 + mu, 0, I2].
+- EM7: clamped-free Euler-Bernoulli beam with a tip mass M (no rotary inertia), al = M / (m L): 1 + cos(l) cosh(l) + al l (cos(l)
+  sinh(l) - sin(l) cosh(l)) = 0, omega = l^2 sqrt(EI / (m L^4)); strip with free sides: EI = b / d11, d11 = inv(D)(1,1) (Blevins,
+  Formulas for Natural Frequency and Mode Shape, the tip-mass table; Laura, Pombo, Susemihl 1974). EM6, EM7 and EM10 passed without
+  stage B code: stage A already put the patches and point masses into the mass matrix.
+- EM9: the weight is a dead load: the run starts at the static deflection under it, so with history none the probe stays there, and
+  with a step load the response is the step response plus the weight deflection (linearity).

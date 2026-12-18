@@ -21,11 +21,12 @@ m = nlImperfection(PQ,m,edof,@(Pb) plateEigQ(Pb).buck.W(:,1));   % initial imper
 [T,useT] = quadFrameT(st,nd);
 [U0,wP] = prescribedU(PQ.cons,fixed,owner,@(cs) quadConstraints(setfield(PQ,'cons',cs),m,nd,tol)); warnC = [warnC wP];   % rigid edge motion (X96), edge frames
 if useT, Kp = T'*K*T; Fp = T'*F; else, Kp = K; Fp = F; end
+if isfield(PQ,'trans') && any(info.Fw), PQ.trans.Fw = info.Fw; if useT, PQ.trans.Fw = T'*info.Fw; end, end   % the weight is a dead load in the transient (X105)
 free = find(~fixed);
 [K,Kp,sec] = quadSecant(PQ,K,Kp,Fp,free,edof,T,useT,U0);   % nonlinear in-plane shear without large deflection (X44): the secant stiffness
 [Kf,ks,inpl] = quadStab(PQ,K,Kp(free,free),free,nn);
 [Up,m,nlOn,nlinfo,fintNL,tr] = quadSolve(PQ,m,Kf,Kp,Fp,free,edof,useT,nd,T,U0);
-U = T*Up; if ~isempty(tr), F = F*tr.ftp; Res.trans = rmfield(tr,'ftp'); end
+U = T*Up; if ~isempty(tr), F = (F - info.Fw)*tr.ftp + info.Fw; Res.trans = rmfield(tr,'ftp'); end
 if ~isempty(nlinfo), F = F*nlinfo.lambda(end); end   % the load of the last step (an arc-length path may end below the full load, X91)   % transient: the load at the peak (reactions), saved states (playback)
 if any(~isfinite(U)) || max(abs(U)) > 1e9 || contains(lower(lastwarn),'singular'), error('plateSolveQ:singular','The model is singular or unstable (rigid-body motion): check the supports.'); end
 quadSprings(F,T,Up,free,inpl,ks,nd);
