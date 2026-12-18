@@ -1,0 +1,22 @@
+ROADMAP X105: weight and mass loads in every plate FE analysis (group EM, plan docs/plans/X105.md), 2026-12-18
+
+Model: the weight is the consistent mass matrix times the gravity field, F_w = M G (G = [gx gy gz] on u, v, w of every node, 0 on the
+rotations). M holds the plate (P.I = [I0 I1 I2] of plateInertia; a laminate zone's own I), the mass patches P.mpatch (I0 added on the
+share of the element's integration points inside the rectangle, as the patch loads) and the point masses P.masses (translational
+inertia m N'N: grid through the shape functions of the element holding the point; general meshes on the nearest node). Units mm, N,
+tonne, s: g = 9810 mm/s2, 1 kg = 1e-3 tonne, 1 kg/m2 = 1e-9 tonne/mm2.
+
+Closed forms (stage A):
+- EM1 / EM2: a uniform weight I0 g acts like the pressure q = I0 g: Navier series of blNavier (FSDT, SS1).
+- EM4: strip 0..b x 0..L hanging from its clamped top edge y = L, gravity -y, free sides: N_y(y) = I0 g y (Nx = 0), eps_y = a22 N_y
+  with a22 = inv(A)(2,2) (B = 0), bottom displacement v(0) = -a22 I0 g L^2 / 2. The clamped edge holds the Poisson contraction near
+  y = L: a local error, 1.2e-5 at L / b = 10.
+- EM4b: F_bx = I1 gx int N dA, F_by = I1 gy int N dA (the rows 4, 5 of the inertia block of plateElemMass): sums I1 g A.
+
+Sources (validation/benchmarks/sources/, local):
+- C.M. Wang, Y. Xiang, C.Y. Wang 2002, Buckling of standing vertical plates under body forces, Int. J. Struct. Stab. Dyn. 2(2)
+  151-161, DOI 10.1142/S0219455402000531 (wang2002_vertical_plates.pdf, supplied 2026-12-18). Classical thin plate, nu = 0.3,
+  N_y = -p h (H - y), Nx = Nxy = 0; beta = p h H^3 / D. Table 3 (Ritz, 16-degree polynomials, converged per Table 2), edges in the
+  order x = 0, y = 0 (bottom), x = aH, y = H (top, free): a = 1: SCSF 102.22, SSSF 62.701, CSCF 101.51, CCCF 159.05, FCFF 7.6221;
+  a = 0.5: SCSF 306.09, SSSF 213.72, CCCF 480.43; a = 1000: SCSF 7.8374 (the heavy column, Greenhill 7.8373). Table 1 Levy values
+  (SSSF a = 1: 62.28; SCSF a = 1: 102.5) differ from the Ritz values by up to 0.7 %; the converged Ritz values are used.

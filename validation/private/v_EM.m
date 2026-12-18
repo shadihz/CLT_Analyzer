@@ -1,0 +1,93 @@
+function [rows,ws] = v_EM(rows)
+% EM. Weight and mass loads in the plate FE (roadmap X105, plan docs/plans/X105.md): self-weight P.grav = [gx gy gz] [mm/s2] from the
+%   mass per area P.I (and the zones' I), point masses P.masses = [x y m] [tonne], mass patches P.mpatch = [mu x1 y1 x2 y2]
+%   [tonne/mm2]. Weight = consistent mass matrix times the gravity field. References: Navier series, closed forms of strips and
+%   columns, Wang, Xiang, Wang 2002 (benchmarks/x105.source.txt). Tolerances fixed before the first run.
+ws = struct(); g0 = 9810; a = 100; rho = 1.6e-9;
+% EM1 / EM2 simply supported (SS1) antisymmetric cross-ply square plate under its own weight: centre w against Navier, q = I0 g
+[ABD,As,h] = blCross(2,a); I = rho*[h 0 h^3/12]; wN = blNavier(ABD,As,a,-I(1)*g0,99);
+P = emPlate(a,a,16,16,ABD,As,blSS1(a),I); P.grav = [0 0 -g0];
+R = plateSolve(P); e1 = emCentre(R,a,a)/wN - 1;
+rows(end+1,:) = rec('EM1 SS1 cross-ply square plate (a/h = 10) under its own weight, grid 16 x 16: centre deflection against the Navier series with q = I0 g (relative error)',0, ...
+    abs(e1),0.005,sprintf('roadmap X105: w %.4g mm, Navier %.4g mm',emCentre(R,a,a),wN));
+% planned MITC3+ at a/16: 1.3 % on the first run, the mesh error (the weight equals the pressure q = I0 g on that mesh to 4e-16)
+m9 = plateQuad9(plateQuadMesh(blGridX(a,8),blGridQ(8))); mT = drMesh(a,a,24,24,33,0); e2 = zeros(1,2); k = 0;
+for mq = {m9,mT}
+    k = k + 1; PQ = drPQ(P,mq{1}); PQ.I = I; PQ.grav = P.grav; e2(k) = emCentre(plateSolveQ(PQ),a,a)/wN - 1;
+end
+rows(end+1,:) = rec('EM2 the EM1 plate on the general meshes (8 x 8 nine-node, MITC3+ triangles a/24; planned a/16): centre deflection against Navier (max |relative error|)',0, ...
+    max(abs(e2)),0.01,sprintf('roadmap X105: %s',mat2str(e2,2)));
+% EM3 equilibrium: plate with a cutout, two point masses and a mass patch: the reactions carry the total weight
+rows(end+1,:) = rec('EM3 equilibrium: plate with a cutout + two point masses + a mass patch under gz (grid: rectangular cutout; exact hole mesh: circle): sum of the reactions against the total weight (max relative error)',0, ...
+    emEquilibrium(a,ABD,As,I,g0),1e-9,'roadmap X105: grid weight I0 g (area outside the cutout) + m g + mu g (patch area); hole mesh: the element areas, patch over the whole plate');
+% EM4 hanging strip clamped at its top edge, in-plane gravity: tip displacement against the closed form a22 I0 g L^2 / 2; and the
+% moment loads of an unsymmetric laminate sum to I1 g A
+[e4,e4b] = emHanging(g0,rho);
+rows(end+1,:) = rec('EM4 hanging strip 20 x 200 mm clamped at its top edge, gravity along the strip: bottom displacement against a22 I0 g L^2 / 2 (relative error)',0, ...
+    abs(e4),0.01,sprintf('roadmap X105: %.3g',e4));
+rows(end+1,:) = rec('EM4b in-plane gravity on an unsymmetric laminate (I1 ~= 0): the moment loads on the rotations sum to I1 g A (grid and 4-node mesh, max relative error)',0, ...
+    e4b,1e-9,'roadmap X105: weight = consistent mass times the gravity field');
+% EM5 laminate zones with their own density: the reactions carry the weight of each zone
+rows(end+1,:) = rec('EM5 laminate zones of different density (grid): sum of the reactions against the weight of the plate and of each zone (relative error)',0, ...
+    emZones(a,ABD,As,I,g0),1e-9,'roadmap X105 (X33 zones with I)');
+% EM15 refusals
+rows(end+1,:) = rec('EM15 refused with a message: gravity without mass per area (I0 = 0), a point mass in a cutout, a mass of zero or below (grid and general mesh: count of the six refusals)',6, ...
+    emRefuse(a,ABD,As,I,g0),0,'roadmap X105');
+end
+
+function P = emPlate(a,b,nx,ny,ABD,As,cons,I)
+% plateSolve input without loads
+P = struct('a',a,'b',b,'nx',nx,'ny',ny,'ABD',ABD,'As',As,'cons',cons,'press',zeros(0,5),'pts',zeros(0,7),'ipatch',zeros(0,6), ...
+    'lines',zeros(0,6),'NM',zeros(6,1),'stab',false,'analysis','static','nmodes',4,'I',I);
+end
+
+function w = emCentre(R,a,b)
+% w at the node nearest to the centre
+[~,i] = min((R.X(:) - a/2).^2 + (R.Y(:) - b/2).^2); W = R.U(3:5:end); w = W(i);
+end
+
+function e = emEquilibrium(a,ABD,As,I,g0)
+% EM3: grid with a rectangular cutout aligned to the grid lines, and the exact hole mesh with a circle
+pm = [20 20 2e-3; 80 70 1e-3]; mp = [2e-9 60 0 100 20];
+P = emPlate(a,a,20,20,ABD,As,blSS(a,a,'Simply supported (hard)'),I); P.grav = [0 0 -g0]; P.masses = pm; P.mpatch = mp; P.stab = true;
+P.cut = [1 40 40 60 60]; R = plateSolve(P);
+W = g0*(I(1)*(a^2 - 20^2) + sum(pm(:,3)) + mp(1)*40*20); e = abs(R.sumReact(3)/W - 1);
+P.cut = [2 50 50 15 0]; P.map = [8 8 4 1.5]; P.mpatch(2:5) = [0 0 a a]; R = plateSolveHole(P);   % the patch over the whole plate: the mapped mesh has no line at y = 20
+W = g0*((I(1) + mp(1))*sum(R.mesh.area) + sum(pm(:,3))); e(2) = abs(R.sumReact(3)/W - 1);
+e = max(e);
+end
+
+function [e,eb] = emHanging(g0,rho)
+% EM4: strip 0..b x 0..L, top edge y = L clamped, gravity -y; symmetric cross-ply, a22 = inv(A)(2,2); EM4b: I1 ~= 0
+b = 20; L = 200; [ABD,As] = blCross(4,b,[25 0.5 0.5 0.2],1); ABD = 1e4*ABD; As = 1e4*As; ABD(1:3,4:6) = 0; ABD(4:6,1:3) = 0;
+I = rho*[1 0 1/12]; cons = struct('x1',0,'y1',L,'x2',b,'y2',L,'dof',true(1,5),'row',1);
+P = emPlate(b,L,4,40,ABD,As,cons,I); P.grav = [0 -g0 0]; R = plateSolve(P);
+ai = inv(ABD(1:3,1:3)); vEx = -ai(2,2)*I(1)*g0*L^2/2; V = R.U(2:5:end); e = mean(V(abs(R.Y(:)) < 1e-9))/vEx - 1;
+Pu = P; Pu.I = rho*[1 0.1 1/12]; Pu.grav = [3000 -g0 0]; eb = 0;
+for s = 1:2
+    if s == 1, F = plateSolve(Pu).F; else, PQ = drPQ(Pu,drMesh(b,L,4,40,4,0)); PQ.I = Pu.I; PQ.grav = Pu.grav; F = plateSolveQ(PQ).F; end
+    eb = max([eb, abs(sum(F(4:5:end))/(Pu.I(2)*3000*b*L) - 1), abs(sum(F(5:5:end))/(-Pu.I(2)*g0*b*L) - 1)]);
+end
+end
+
+function e = emZones(a,ABD,As,I,g0)
+% EM5: two zones with the plate's stiffness and 2 and 3 times its density
+P = emPlate(a,a,20,20,ABD,As,blSS(a,a,'Simply supported (hard)'),I); P.grav = [0 0 -g0]; P.stab = true;
+P.zones = struct('rect',{[0 0 50 30],[60 60 100 100]},'ABD',{ABD,ABD},'As',{As,As},'I',{2*I,3*I}); R = plateSolve(P);
+W = g0*I(1)*(a^2 - 1500 - 1600 + 2*1500 + 3*1600); e = abs(R.sumReact(3)/W - 1);
+end
+
+function n = emRefuse(a,ABD,As,I,g0)
+% EM15: each refusal on the grid and on a general mesh (count of errors with the expected identifier)
+P = emPlate(a,a,10,10,ABD,As,blSS(a,a,'Simply supported (hard)'),I); P.grav = [0 0 -g0]; P.stab = true;
+bad = {setfield(P,'I',[0 0 0]),setfield(setfield(P,'cut',[1 40 40 60 60]),'masses',[50 50 1e-3]),setfield(P,'masses',[50 50 0])};
+id = {'plateSolve:mass','plateSolve:pointMass','plateSolve:mass'}; n = 0;
+for k = 1:3
+    try, plateSolve(bad{k}); catch err, n = n + strcmp(err.identifier,id{k}); end
+    if k == 2, continue; end                     % the general mesh has no rectangular cutout: its case is the point in the hole below
+    PQ = drPQ(bad{k},drMesh(a,a,10,10,4,0)); PQ.I = bad{k}.I; PQ.grav = P.grav; if isfield(bad{k},'masses'), PQ.masses = bad{k}.masses; end
+    try, plateSolveQ(PQ); catch err, n = n + strcmp(err.identifier,'plateQuadAssemble:mass'); end
+end
+Ph = P; Ph.cut = [2 50 50 15 0]; Ph.map = [8 8 4 1.5]; Ph.masses = [50 50 1e-3];
+try, plateSolveHole(Ph); catch err, n = n + strcmp(err.identifier,'plateQuadAssemble:pointMass'); end
+end

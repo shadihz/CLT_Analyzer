@@ -4,10 +4,10 @@ function Res = quadRun(PQ,P)
 % on the rectangular grid), everything else to plateSolveQ; then the fields the GUI reads from a plateSolve result
 m = PQ.mesh;
 if isfield(P,'analysis') && any(strcmp(P.analysis,{'modal','buckle'}))
-    PQ.analysis = P.analysis; for f = {'I','nmodes'}, if isfield(P,f{1}), PQ.(f{1}) = P.(f{1}); end, end
+    PQ.analysis = P.analysis; for f = {'I','nmodes','grav','masses','mpatch','gravDead'}, if isfield(P,f{1}), PQ.(f{1}) = P.(f{1}); end, end
     Res = plateEigQ(PQ);
 else
-    for f = {'nlin','analysis','trans','I','sec'}, if isfield(P,f{1}), PQ.(f{1}) = P.(f{1}); end, end   % large deflection (P.nlin.on), transient response, nonlinear in-plane shear (X44)
+    for f = {'nlin','analysis','trans','I','sec','grav','masses','mpatch'}, if isfield(P,f{1}), PQ.(f{1}) = P.(f{1}); end, end   % large deflection (P.nlin.on), transient response, nonlinear in-plane shear (X44)
     Res = plateSolveQ(PQ);
 end
 if isfield(Res,'sumReact'), Res.sumReact = Res.sumReact(1:3); end   % force reactions only, like plateSolve (a modal result has none)
