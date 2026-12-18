@@ -9,7 +9,7 @@ for r = 1:size(P.mpatch,1)
     q = P.mpatch(r,:); massCheck(q(1),id,r,'mass patch');
     in = xg >= q(2) & xg <= q(4) & yg >= q(3) & yg <= q(5);
     sh = sum(wg.*in,2)./sum(wg,2); mu = q(1);
-    if numel(q) > 5 && q(6), Ain = Ae(:)'*sh; if ~(Ain > 0), error([id ':mass'],'Mass patch %d covers no material: move it onto the plate.',r); end, mu = mu/Ain; end
+    if numel(q) > 5 && q(6), Ain = sum(Ae(:).*sh); if ~(Ain > 0), error([id ':mass'],'Mass patch %d covers no material: move it onto the plate.',r); end, mu = mu/Ain; end
     Ie(:,1) = Ie(:,1) + mu*sh;
 end
 end

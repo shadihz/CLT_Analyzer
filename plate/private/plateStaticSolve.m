@@ -10,8 +10,7 @@ if md.nlin && any(P.NM(:) ~= 0), error('plateSolve:nlThermal','The nonlinear (la
 nl = {}; if md.trOn && md.nlin, nl = {nlTransient(P.nlin,@(u,ft) nlFree(u,free,g.nd,g.mesh,P.ABD,P.As,g.aE(:) > 0,g.edof,Kf - K(free,free),ft*U0))}; end   % X60
 if md.trOn
     [tr,Uf,ftp] = plateTransient(P,g,Kf,Ff,free,map,U0,K*U0,nl{:});
-    Fw = 0; if isfield(P.trans,'Fw'), Fw = P.trans.Fw; end
-    F = (F - Fw)*ftp + Fw; Ufix = U0*ftp; tr.U0 = U0;   % the load at the time of the peak (the weight constant, X105), for the reactions below
+    F = (F - P.trans.Fw)*ftp + P.trans.Fw; Ufix = U0*ftp; tr.U0 = U0;   % the load at the time of the peak (the weight constant, X105), for the reactions below
     if md.nlin, U = Ufix; U(free) = Uf; fintNL = plateNLAssemble(U,g.mesh,P.ABD,P.As,g.aE(:) > 0,g.edof); end   % X64: reactions with the membrane force
 elseif md.nlOn
     o = P.nlin; o.U0 = U0; if md.nlSec, o.sec = secantLaw(P.sec); end   % nonlinear shear (X43)

@@ -11,7 +11,7 @@ function Res = plateSolve(P)
 g = plateGeom(P); nd = g.nd;
 g.mesh = nlImperfection(P,g.mesh,g.edof,@(Pb) plateSolve(Pb).buck.W(:,:,1));   % initial imperfection w0 (X79): the lowest buckling mode
 K = plateStiffness(P,g,isR);
-[F,Fw] = plateLoads(P,g); if md.trOn && any(Fw), P.trans.Fw = Fw; end   % the weight is a dead load in the transient (X105)
+[F,Fw] = plateLoads(P,g); P = deadInTrans(P,Fw);   % the weight is a dead load in the transient (X105)
 [fixed,owner,mpc,warn] = plateConstraints(P,g);
 [U0,wP] = prescribedU(P.cons,fixed,owner,@(cs) plateConstraints(setfield(P,'cons',cs),g)); warn = [warn wP];   % rigid edge motion (X96)
 for k = find(g.orph)', fixed(5*(k-1)+(1:5)) = true; end   % nodes of removed elements carry no stiffness
@@ -39,7 +39,7 @@ rea = plateReactions(Rf,U,numel(P.cons),fixed,owner,mpc);
 Res = plateStaticResult(P,g,struct('U',U,'F',F,'rea',rea,'fixed',fixed,'free',free,'nmpc',numel(mpc.act),'warn',{warn}, ...
     'springF',springF,'isR',isR,'nlOn',md.nlOn,'nlSec',md.nlSec,'trOn',md.trOn,'nlinfo',nlinfo,'tr',tr));
 if md.secOn, Res.secant = sec; end
-if any(Fw), Res.weight = weightSum(Fw,Res.X,Res.Y,P.grav); end   % weight, mass and its centre (X105)
+Res = weightSum(Res,Fw,P);                       % weight, mass and its centre (X105)
 if hasZones(P), Res.zone = zoneResult(P,g,U); end   % laminate zones (X33): zone and resultants per element
 if strcmp(amode,'buckle'), Res.buck = plateBuckling(P,g,U,Kf,free); end   % linear buckling (reference = the static load case just solved)
 end

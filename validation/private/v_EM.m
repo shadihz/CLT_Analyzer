@@ -84,7 +84,7 @@ rows(end+1,:) = rec('EM16 a 3.1.1 model file opens unchanged (stored hash re-exp
 rows(end+1,:) = rec('EM17 plate Monte Carlo with self-weight and a random load scale: every sample equals the weight deflection plus the scaled load deflection (max relative error); per-sample path; the layup re-rank carries the weight (first-ply factor changes)',0, ...
     e17 + ~ok17,1e-8,sprintf('roadmap X105: error %.2g, path and re-rank %d',e17,ok17));
 % EM15 refusals
-rows(end+1,:) = rec('EM15 refused with a message: gravity without mass per area (I0 = 0), a point mass in a cutout, a mass of zero or below (grid and general mesh: count of the six refusals)',6, ...
+rows(end+1,:) = rec('EM15 refused with a message: gravity without mass per area (I0 = 0), a point mass in a cutout, a mass of zero or below (grid and general mesh), a total-mass patch on no material, dead weight without another load and above its critical value (count of the nine refusals)',9, ...
     emRefuse(a,ABD,As,I,g0),0,'roadmap X105');
 end
 
@@ -143,6 +143,14 @@ for k = 1:3
 end
 Ph = P; Ph.cut = [2 50 50 15 0]; Ph.map = [8 8 4 1.5]; Ph.masses = [50 50 1e-3];
 try, plateSolveHole(Ph); catch err, n = n + strcmp(err.identifier,'plateQuadAssemble:pointMass'); end
+Pc = setfield(P,'cut',[1 40 40 60 60]); Pc.mpatch = [1e-3 45 45 55 55 1];   % a total-mass patch inside the cutout covers no material
+try, plateSolve(Pc); catch err, n = n + strcmp(err.identifier,'plateSolve:mass'); end
+cb = struct('x1',{0,0},'y1',{0,0},'x2',{20,0},'y2',{0,0},'dof',{logical([0 1 1 1 1]),logical([1 0 0 0 0])},'row',{1,2});   % the EM13 column
+[ABDc,Asc] = blIso(7e4,0,0.5); Pb = emPlate(20,100,4,12,ABDc,Asc,cb,2.7e-9*[0.5 0 0.5^3/12]);
+Pb.grav = [0 -g0 0]; Pb.gravDead = true; Pb.analysis = 'buckle'; Pb.nmodes = 1;   % dead weight without another load; then above critical
+try, plateSolve(Pb); catch err, n = n + strcmp(err.identifier,'plateSolve:gravDead'); end
+Pb.grav = [0 -1e9*g0 0]; Pb.lines = [4 0 0 0 -1 0];
+try, plateSolve(Pb); catch err, n = n + strcmp(err.identifier,'plateSolve:gravDead'); end
 end
 
 function [e7,e10] = emTipMass(rho)

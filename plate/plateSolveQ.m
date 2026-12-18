@@ -21,7 +21,7 @@ m = nlImperfection(PQ,m,edof,@(Pb) plateEigQ(Pb).buck.W(:,1));   % initial imper
 [T,useT] = quadFrameT(st,nd);
 [U0,wP] = prescribedU(PQ.cons,fixed,owner,@(cs) quadConstraints(setfield(PQ,'cons',cs),m,nd,tol)); warnC = [warnC wP];   % rigid edge motion (X96), edge frames
 if useT, Kp = T'*K*T; Fp = T'*F; else, Kp = K; Fp = F; end
-if isfield(PQ,'trans') && any(info.Fw), PQ.trans.Fw = info.Fw; if useT, PQ.trans.Fw = T'*info.Fw; end, end   % the weight is a dead load in the transient (X105)
+PQ = deadInTrans(PQ,T'*info.Fw);                 % the weight is a dead load in the transient (X105; T is the identity without edge frames)
 free = find(~fixed);
 [K,Kp,sec] = quadSecant(PQ,K,Kp,Fp,free,edof,T,useT,U0);   % nonlinear in-plane shear without large deflection (X44): the secant stiffness
 [Kf,ks,inpl] = quadStab(PQ,K,Kp(free,free),free,nn);
@@ -37,7 +37,7 @@ Res.mesh = m; Res.U = U; Res.F = F; Res.edof = edof; Res.nodes = m.quads; Res.X 
 Res.u = U(1:5:end); Res.v = U(2:5:end); Res.w = U(3:5:end); Res.bx = U(4:5:end); Res.by = U(5:5:end);
 Res.nd = nd; Res.nfixed = nnz(fixed); Res.nmpc = 0; Res.active = true(m.E,1); Res.a = m.a; Res.b = m.b; Res.react = rea; Res.consRow = [PQ.cons.row];
 Res.sumLoad = [sum(F(1:5:end)) sum(F(2:5:end)) sum(F(3:5:end))]; Res.sumReact = sum(rea,1); Res.snap = info.snap; Res.quad = true; Res.warn = warnC;
-if any(info.Fw), Res.weight = weightSum(info.Fw,Res.X,Res.Y,PQ.grav); end   % weight, mass and its centre (X105)
+Res = weightSum(Res,info.Fw,PQ);                 % weight, mass and its centre (X105)
 Res = quadResultNL(Res,PQ,nlOn,nlinfo,sec);    % large deflection (Res.nl, Res.e6c) and nonlinear in-plane shear (Res.secant, X44)
 Res = quadGradients(Res,m);                    % gradient operators for the interlaminar recovery (left out on a 1 x 1 mesh)
 end
