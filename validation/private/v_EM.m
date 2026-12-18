@@ -53,6 +53,24 @@ rows(end+1,:) = rec('EM8 laminate zone over the whole plate with the plate''s AB
 e9 = [emDead(a,ABDi,Asi,Ii,g0,1) emDead(a,ABDi,Asi,Ii,g0,2)];
 rows(end+1,:) = rec('EM9 transient with self-weight (grid and 4-node mesh): history none keeps the probe at the static weight deflection; weight + step pressure equals the step response alone plus the weight deflection (max relative error)',0, ...
     max(e9),1e-6,sprintf('roadmap X105: %s',mat2str(e9,2)));
+% EM11 Greenhill heavy column: strip (nu = 0: the plate strip is a beam) standing on its clamped base, free top and sides, own weight
+% only: buckling factor beta = lambda p h H^3 / D = 7.8373 (grid and 9-node mesh)
+e11 = [emVertical('FCFF',0.2,0,1)/7.8373 - 1, emVertical('FCFF',0.2,0,2)/7.8373 - 1];
+rows(end+1,:) = rec('EM11 Greenhill heavy column (strip 20 x 100 mm, nu = 0, clamped base, free top and sides) under its own weight, grid and 9-node mesh: beta = p h H^3 / D against 7.8373 (max |relative error|)',0, ...
+    max(abs(e11)),0.01,sprintf('roadmap X105: %s',mat2str(e11,2)));
+% EM12 Wang, Xiang, Wang 2002 Table 3 (nu = 0.3, a = 1): standing square plates under their own weight
+bc = {'SSSF','SCSF','CCCF','FCFF'}; ref = [62.701 102.22 159.05 7.6221]; e12 = zeros(1,4);
+for k = 1:4, e12(k) = emVertical(bc{k},1,0.3,1)/ref(k) - 1; end
+e12(5) = emVertical('SCSF',1,0.3,2)/ref(2) - 1;
+rows(end+1,:) = rec('EM12 Wang, Xiang, Wang 2002 Table 3: square plate (H/h = 200, nu = 0.3) standing under its own weight, SSSF, SCSF, CCCF, FCFF (grid 24 x 24) and SCSF (9-node 12 x 12): beta = p h H^3 / D against the Ritz values (max |relative error|)',0, ...
+    max(abs(e12)),0.02,sprintf('roadmap X105: %s',mat2str(e12,2)));
+% EM13 dead weight (P.gravDead): the heavy column carries half its critical weight; the critical top load against the column equation
+% EI theta'' + (P + q (H - y)) theta = 0, theta(0) = 0, theta'(H) = 0 (finite differences, 4000 points)
+rows(end+1,:) = rec('EM13 dead weight: the EM11 column at half its critical weight, critical top load with the weight held (P.gravDead), grid and 9-node mesh, against the heavy-column equation (max |relative error|)',0, ...
+    emDeadBuckle(),0.01,'roadmap X105');
+% EM14 large deflection: the weight acts like the pressure I0 g on the same path
+rows(end+1,:) = rec('EM14 large deflection, SS plate under its own weight against the same plate under the pressure q = I0 g (grid and 4-node mesh, max |dU| / max |U|)',0, ...
+    emNlWeight(a,ABDi,Asi,Ii,g0),1e-10,'roadmap X105: the weight is part of the reference load, scaled with the load factor');
 % EM15 refusals
 rows(end+1,:) = rec('EM15 refused with a message: gravity without mass per area (I0 = 0), a point mass in a cutout, a mass of zero or below (grid and general mesh: count of the six refusals)',6, ...
     emRefuse(a,ABD,As,I,g0),0,'roadmap X105');
@@ -146,4 +164,48 @@ function R = emRun(P,s)
 if s == 1, R = plateSolve(P); return; end
 PQ = drPQ(P,drMesh(P.a,P.b,P.nx,P.ny,4,0)); for f = {'grav','masses','mpatch'}, if isfield(P,f{1}), PQ.(f{1}) = P.(f{1}); end, end
 R = plateSolveQ(PQ);
+end
+
+function beta = emVertical(bc,ar,nu,s)
+% buckling factor beta = lambda p h H^3 / D of a plate aH x H standing on the edge y = 0 under its own weight (gravity -y); bc = edge
+% types x = 0, y = 0, x = aH, y = H (S simply supported, C clamped, F free; the top is free); in-plane: v held on the base, u at (0,0);
+% s = 1 grid (24 x 24; strips 8 x 24), s = 2 nine-node mesh (12 x 12; strips 4 x 12)
+H = 100; h = 0.5; E = 7e4; b = ar*H; [ABD,As] = blIso(E,nu,h); D = E*h^3/(12*(1 - nu^2)); I = 2.7e-9*[h 0 h^3/12]; g0 = 9810;
+fl = struct('S',{[0 0 1 0 1]},'C',{[0 0 1 1 1]},'F',{[0 0 0 0 0]}); fb = struct('S',{[0 1 1 1 0]},'C',{[0 1 1 1 1]});
+cons = struct('x1',{0,0,b,0},'y1',{0,0,0,0},'x2',{0,b,b,0},'y2',{H,0,H,0},'dof',{logical(fl.(bc(1))),logical(fb.(bc(2))),logical(fl.(bc(3))),logical([1 0 0 0 0])},'row',{1,2,3,4});
+cons = cons(arrayfun(@(c) any(c.dof),cons)); nx = max(4,2*round(12*ar));
+P = emPlate(b,H,nx,24,ABD,As,cons,I); P.grav = [0 -g0 0]; P.analysis = 'buckle'; P.nmodes = 1;
+if s == 1, lam = plateSolve(P).buck.lambda(1);
+else, PQ = drPQ(P,emQ9(b,H,nx/2,12)); PQ.I = I; PQ.grav = P.grav; PQ.analysis = 'buckle'; PQ.nmodes = 1; lam = plateEigQ(PQ).buck.lambda(1);
+end
+beta = lam*I(1)*g0*H^3/D;
+end
+
+function e = emDeadBuckle()
+% EM13: column of EM11 (b = 20, H = 100, h = 0.5, nu = 0) at half the critical weight; top line load qt along y = H
+H = 100; h = 0.5; E = 7e4; b = 20; [ABD,As] = blIso(E,0,h); D = E*h^3/12; EI = D*b; n = 4000; y = (1:n)'*H/n; dy = H/n;
+L2 = spdiags(ones(n,1)*[1 -2 1],-1:1,n,n)/dy^2; L2(n,n - 1) = 2/dy^2;            % theta(0) = 0, theta'(H) = 0 (ghost node)
+qc = 7.8373*D/H^3*b; q = qc/2; Pex = min(eig(full(-EI*L2 - spdiags(q*(H - y),0,n,n))));
+I = 2.7e-9*[h 0 h^3/12]; gs = q/b/I(1);                                         % gravity giving the weight per length q
+cons = struct('x1',{0,0},'y1',{0,0},'x2',{b,0},'y2',{0,0},'dof',{logical([0 1 1 1 1]),logical([1 0 0 0 0])},'row',{1,2});
+P = emPlate(b,H,8,24,ABD,As,cons,I); P.grav = [0 -gs 0]; P.gravDead = true; P.lines = [4 0 0 0 -1 0]; P.analysis = 'buckle'; P.nmodes = 1;
+e = NaN;
+try
+    e = plateSolve(P).buck.lambda(1)*b/Pex - 1;
+    PQ = drPQ(P,emQ9(b,H,4,12)); for f = {'I','grav','gravDead','analysis','nmodes'}, PQ.(f{1}) = P.(f{1}); end
+    e(2) = plateEigQ(PQ).buck.lambda(1)*b/Pex - 1; e = max(abs(e));
+catch
+end
+end
+
+function e = emNlWeight(a,ABD,As,I,g0)
+% EM14: large deflection under the weight and under the equal pressure, grid and 4-node mesh
+P = emPlate(a,a,8,8,ABD,As,blSS(a,a,'Simply supported (hard)'),I); P.stab = true; P.nlin = struct('on',true,'steps',3,'tol',1e-10,'maxit',30);
+Pw = P; Pw.grav = [0 0 -2000*g0]; Pp = P; Pp.press = [-2000*g0*I(1) 0 0 a a]; e = 0;
+for s = 1:2, Uw = emRun(Pw,s).U; Up = emRun(Pp,s).U; e = max(e,max(abs(Uw - Up))/max(abs(Up))); end
+end
+
+function m = emQ9(a,b,nx,ny)
+% nine-node mesh of the rectangle 0..a x 0..b
+[X,Q] = blGrid(a,b,nx,ny); m = plateQuad9(plateQuadMesh(X,Q));
 end

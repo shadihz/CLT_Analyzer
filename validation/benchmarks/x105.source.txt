@@ -29,3 +29,14 @@ Closed forms (stage B):
   stage B code: stage A already put the patches and point masses into the mass matrix.
 - EM9: the weight is a dead load: the run starts at the static deflection under it, so with history none the probe stays there, and
   with a step load the response is the step response plus the weight deflection (linearity).
+
+Stage C:
+- EM11: Greenhill: a column clamped at its base, free at the top, under its own weight q per length buckles at q L^3 / EI = 7.8373
+  (Timoshenko, Gere 1961, sec. 2.10; Wang et al. 2002 Table 3, a = 1000, SCSF 7.8374). With nu = 0 a strip with free sides is a beam
+  (no anticlastic curvature), so beta = p h H^3 / D = 7.8373 for any width.
+- EM12: Wang, Xiang, Wang 2002 Table 3 (see above). Model: thin isotropic plate H/h = 200 (FSDT), v held along the base and u at one
+  base corner, so N_y = -p h (H - y) up to the Poisson restraint of the base (a local Nx); results within 1.4 % (grid 24 x 24) and
+  0.7 % (9-node 12 x 12).
+- EM13: column equation for theta = w' with weight q per length and top load P: EI theta'' + (P + q (H - y)) theta = 0, theta(0) = 0
+  (clamped base), theta'(H) = 0 (free top); P_cr = smallest eigenvalue of -EI D2 - q (H - y) by second-order finite differences, 4000
+  points (the same discretisation with P = 0 gives Greenhill's 7.8373 q to 1e-6). The plate carries q = qcr / 2 with P.gravDead.

@@ -912,3 +912,7 @@ EM7,closed form,0,cantilever strip with a tip mass: Euler-Bernoulli tip-mass fre
 EM8,internal consistency,0,zone with the plate's ABD and twice its inertias: frequencies / sqrt 2 (X105)
 EM9,internal consistency,0,transient starts in equilibrium under the weight; weight is a dead load (superposition) (X105)
 EM10,internal consistency,0,transient period of the tip-mass strip against 1 / f1 (X105)
+EM11,closed form,0,Greenhill heavy column (nu = 0 strip) under its own weight: beta 7.8373 (X105)
+EM12,published analytic,0,"Wang, Xiang, Wang 2002 Table 3: standing square plates under self-weight, SSSF SCSF CCCF FCFF (X105)"
+EM13,closed form,0,dead weight: critical top load of the half-loaded heavy column against the column equation (X105)
+EM14,internal consistency,0,large deflection under the weight equals the same path under the pressure I0 g (X105)
