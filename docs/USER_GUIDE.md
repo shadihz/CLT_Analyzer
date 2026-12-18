@@ -53,6 +53,12 @@ supports, loads and outline vertices with the mouse.
     where the moving supports carry their inertia). Where a rigid edge and another support hold the same node, the moved value
     is taken (a warning says so); two rigid edges cannot move one node to different places.
 - **Loads**: uniform pressure, point loads, patch loads and edge line loads; the in-plane loads of step 2 act on the plate edges.
+  **Weight and masses** (X105): tick *self-weight* and give the gravity vector [m/s2] (default gz = -9.81: the plate lies flat;
+  gy = -9.81: it stands on its edge y = 0 and its weight is an in-plane load, so the buckling analysis gives the critical multiple of
+  its own weight). The weight follows the ply densities (rho of the materials, also of laminate zones). The masses table takes point
+  masses [kg] and mass patches [kg/m2, or kg spread over the material inside the rectangle]: in statics they weigh m g (with gravity
+  on), in natural frequencies and the transient they are added mass. The transient starts at rest in equilibrium under the weight; the
+  load history acts on the other loads only. The report lists the weight, the mass and its centre.
 - **Solve**:
   - **Solve static: pressure and loads, with failure check**;
   - **Natural frequencies**; **Buckling load factor** (the factor multiplies all in-plane loads, or the rigid-edge

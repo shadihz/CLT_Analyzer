@@ -1,5 +1,14 @@
 # Change log (validation-relevant)
 
+## Unreleased
+- X105 (plan docs/plans/X105.md, group EM, GUI rows GV187-GV192): weight and mass loads in every plate FE analysis. Self-weight from
+  the ply densities with a gravity vector (P.grav), point masses (P.masses) and mass patches (P.mpatch) as consistent mass times the
+  gravity field in statics and as added mass in natural frequencies and the transient (which now starts in equilibrium under the
+  weight); grid, four-sided, exact hole / notch and free-outline meshes; laminate zones with their own density, now also in the modal
+  and transient analyses (row EI6 restated); buckling under self-weight (Greenhill 7.8373; Wang, Xiang, Wang 2002 Table 3 within
+  1.4 %) and with the weight held (P.gravDead); large deflection. GUI Loads tab, model files (written only when used: older files keep
+  their hash), report line, plate Monte Carlo (weight not scaled; per-sample path), layup re-rank (carries the weight).
+
 ## version 3.1.1 (2026-12-17): X98, X99 and the redesigned project page
 Added to 3.1.0 (tagged earlier the same day, the DD work and X102 below):
 - X99: rigid edges together with nonlinear in-plane shear, support inertia in the transient, order-free prescribed values.
