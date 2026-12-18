@@ -8,6 +8,8 @@
   and transient analyses (row EI6 restated); buckling under self-weight (Greenhill 7.8373; Wang, Xiang, Wang 2002 Table 3 within
   1.4 %) and with the weight held (P.gravDead); large deflection. GUI Loads tab, model files (written only when used: older files keep
   their hash), report line, plate Monte Carlo (weight not scaled; per-sample path), layup re-rank (carries the weight).
+- Proved: runAll(true) on fc789a4: runValidation 984 of 984, runSmokeTest 36 of 36, runBenchmarks 39 of 39, dependency check 1144
+  files, runGuiTest 188 of 188; pkgtool ALL CHECKS PASSED.
 
 ## version 3.1.1 (2026-12-17): X98, X99 and the redesigned project page
 Added to 3.1.0 (tagged earlier the same day, the DD work and X102 below):
