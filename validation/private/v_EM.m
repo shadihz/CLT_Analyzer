@@ -20,6 +20,10 @@ rows(end+1,:) = rec('EM2 the EM1 plate on the general meshes (8 x 8 nine-node, M
 % EM3 equilibrium: plate with a cutout, two point masses and a mass patch: the reactions carry the total weight
 rows(end+1,:) = rec('EM3 equilibrium: plate with a cutout + two point masses + a mass patch under gz (grid: rectangular cutout; exact hole mesh: circle): sum of the reactions against the total weight (max relative error)',0, ...
     emEquilibrium(a,ABD,As,I,g0),1e-9,'roadmap X105: grid weight I0 g (area outside the cutout) + m g + mu g (patch area); hole mesh: the element areas, patch over the whole plate');
+% EM3b a mass patch given as a total mass (sixth column 1) is spread over the material inside the rectangle (a cutout in it takes none)
+P = emPlate(a,a,20,20,ABD,As,blSS(a,a,'Simply supported (hard)'),I); P.grav = [0 0 -g0]; P.stab = true; P.cut = [1 40 40 60 60]; P.mpatch = [5e-3 20 20 80 80 1];
+rows(end+1,:) = rec('EM3b mass patch given as a total mass (5 kg over a rectangle with a cutout in it, grid): sum of the reactions against the plate weight plus 5 kg g (relative error)',0, ...
+    abs(plateSolve(P).sumReact(3)/(g0*(I(1)*(a^2 - 400) + 5e-3)) - 1),1e-9,'roadmap X105 (plan decision 4: spread over the material area)');
 % EM4 hanging strip clamped at its top edge, in-plane gravity: tip displacement against the closed form a22 I0 g L^2 / 2; and the
 % moment loads of an unsymmetric laminate sum to I1 g A
 [e4,e4b] = emHanging(g0,rho);
@@ -71,6 +75,14 @@ rows(end+1,:) = rec('EM13 dead weight: the EM11 column at half its critical weig
 % EM14 large deflection: the weight acts like the pressure I0 g on the same path
 rows(end+1,:) = rec('EM14 large deflection, SS plate under its own weight against the same plate under the pressure q = I0 g (grid and 4-node mesh, max |dU| / max |U|)',0, ...
     emNlWeight(a,ABDi,Asi,Ii,g0),1e-10,'roadmap X105: the weight is part of the reference load, scaled with the load factor');
+% EM16 model files: a saved 3.1.1 model opens with gravity off and no masses, re-exports with its stored input hash and gives a plate
+% input without the new fields; gravity and masses survive save and open and change the hash
+rows(end+1,:) = rec('EM16 a 3.1.1 model file opens unchanged (stored hash re-exported, gravity off, no masses, no new solver fields); gravity and masses survive export and import (1 = all)',1, ...
+    emFiles(),0,'roadmap X105: settings saved only when used');
+% EM17 modules: plate Monte Carlo (random load scale) does not scale the weight; the layup re-rank carries the weight
+[e17,ok17] = emModules();
+rows(end+1,:) = rec('EM17 plate Monte Carlo with self-weight and a random load scale: every sample equals the weight deflection plus the scaled load deflection (max relative error); per-sample path; the layup re-rank carries the weight (first-ply factor changes)',0, ...
+    e17 + ~ok17,1e-8,sprintf('roadmap X105: error %.2g, path and re-rank %d',e17,ok17));
 % EM15 refusals
 rows(end+1,:) = rec('EM15 refused with a message: gravity without mass per area (I0 = 0), a point mass in a cutout, a mass of zero or below (grid and general mesh: count of the six refusals)',6, ...
     emRefuse(a,ABD,As,I,g0),0,'roadmap X105');
@@ -208,4 +220,26 @@ end
 function m = emQ9(a,b,nx,ny)
 % nine-node mesh of the rectangle 0..a x 0..b
 [X,Q] = blGrid(a,b,nx,ny); m = plateQuad9(plateQuadMesh(X,Q));
+end
+
+function ok = emFiles()
+% EM16: the case-study model file dd_lamsearch_24ply_hole.mat (saved with 3.1.0, before X105)
+f = fullfile(fileparts(mfilename('fullpath')),'..','..','case_studies','dd_lamsearch_24ply_hole.mat'); M = loadModel(f);
+m = modelImportOld(modelNew(),M.inputs); in = modelExportOld(m); [m.res.R,m.res.L,m.res.M,m.res.H,m.res.F] = modelLaminate(m); P = modelPlateInput(m);
+ok = strcmp(modelHash(in),M.meta.hash) && ~m.plate.grav(1) && isempty(m.plate.masses) && ~any(isfield(P,{'grav','masses','mpatch'}));
+m.plate.grav = [1 0 -9.81 0]; m.plate.masses = {true,'Point mass',10,20,10,20,2,'kg'; true,'Mass patch',0,0,50,50,3,'kg'};
+in2 = modelExportOld(m); m2 = modelImportOld(modelNew(),in2);
+ok = ok && isequal(m2.plate.grav,m.plate.grav) && isequal(m2.plate.masses,m.plate.masses) && ~strcmp(modelHash(in2),M.meta.hash);
+end
+
+function [e,ok] = emModules()
+% EM17: GUI default model with gravity on and the pressure downwards; Monte Carlo with a lognormal load scale only
+m = modelNew(); [m.res.R,m.res.L,m.res.M,m.res.H,m.res.F] = modelLaminate(m); r = m.res; m.plate.p = -1e-3; m.plate.grav = [1 0 0 -9.81];
+P = modelPlateInput(m); rv = struct('kind','load','mat',[],'prop','','comp',[],'plies',[],'dist','lognormal','cov',0.10);
+Mc = plateMonteCarlo(P,r.M,r.L,r.H,r.F,rv,12,struct('out',{{'w'}},'seed',3));
+Pw = P; Pw.press = zeros(0,5); Pl = rmfield(P,'grav'); c = @(R) emCentre(R,P.a,P.b);
+wW = c(plateSolve(Pw)); wL = c(plateSolve(Pl)); s = Mc.X(:,1);
+e = max(abs(Mc.w - abs(wW + s*wL)))/abs(wL);
+m.loads = [100 0 0 0 0 0]; f1 = modelLayupFE(m,[0 90 90 0]); m.plate.grav(1) = 0; f0 = modelLayupFE(m,[0 90 90 0]);
+ok = strcmp(Mc.path,'per sample') && f1(2) ~= f0(2);
 end

@@ -1,5 +1,6 @@
 function l = plateInLoads(p,NM)
-% PLATEINLOADS  pressure, point loads, patch and edge line loads of the plate inputs, hygrothermal resultants NM (old GUI readLoads).
+% PLATEINLOADS  pressure, point loads, patch and edge line loads of the plate inputs, hygrothermal resultants NM (old GUI readLoads),
+% self-weight and masses (plateInMass, X105).
 % Module: gui (private)  |  used by: modelPlateInput
 dp = p.pointLoads;
 if isempty(dp), l.pts = zeros(0,7); else, l.pts = cell2mat(dp); end
@@ -18,4 +19,5 @@ for r = 1:size(dq,1)
     end
 end
 l.NM = NM;
+l = plateInMass(l,p);                                   % self-weight and masses (X105)
 end

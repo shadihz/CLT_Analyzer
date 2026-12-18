@@ -40,3 +40,14 @@ Stage C:
 - EM13: column equation for theta = w' with weight q per length and top load P: EI theta'' + (P + q (H - y)) theta = 0, theta(0) = 0
   (clamped base), theta'(H) = 0 (free top); P_cr = smallest eigenvalue of -EI D2 - q (H - y) by second-order finite differences, 4000
   points (the same discretisation with P = 0 gives Greenhill's 7.8373 q to 1e-6). The plate carries q = qcr / 2 with P.gravDead.
+
+Stage D (GUI, model files, modules):
+- GUI model: plate.grav = [on gx gy gz] [m/s2] (default [0 0 0 -9.81]), plate.masses rows {on, 'Point mass' | 'Mass patch', x1, y1,
+  x2, y2, mass, 'kg' | 'kg/m2'}; plateInMass converts (x 1e3 to mm/s2; kg x 1e-3 to tonne; kg/m2 x 1e-9 to tonne/mm2; a patch in kg is
+  a total mass, P.mpatch column 6 = 1, spread by the solver over the material inside the rectangle). Both are written to the model file
+  only when used (EM16: a 3.1.0 case-study file re-exports with its stored hash).
+- Plate Monte Carlo: the weight is not a random-scaled load (pmcScale scales pressure, patches, lines and point loads); with gravity
+  the per-sample path runs (the fast path assumes everything scales with the load factor). EM17: every sample equals w_weight +
+  s w_load at the centre (linear).
+- Layup re-rank (X32b): modelLayupFE keeps the plate's gravity and masses (plan decision 3), so the weight follows the layup.
+- Batch run (File > Batch run) analyses the laminate only; model files with gravity and masses open and run unchanged there.

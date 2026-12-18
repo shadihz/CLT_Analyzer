@@ -916,3 +916,6 @@ EM11,closed form,0,Greenhill heavy column (nu = 0 strip) under its own weight: b
 EM12,published analytic,0,"Wang, Xiang, Wang 2002 Table 3: standing square plates under self-weight, SSSF SCSF CCCF FCFF (X105)"
 EM13,closed form,0,dead weight: critical top load of the half-loaded heavy column against the column equation (X105)
 EM14,internal consistency,0,large deflection under the weight equals the same path under the pressure I0 g (X105)
+EM3b,internal consistency,0,mass patch given as a total mass spread over the material inside the rectangle (X105)
+EM16,regression,0,a 3.1.0 case-study model file opens unchanged with its stored hash; gravity and masses survive export and import (X105)
+EM17,internal consistency,0,plate Monte Carlo keeps the weight unscaled; layup re-rank carries the weight (X105)

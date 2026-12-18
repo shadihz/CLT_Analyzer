@@ -12,5 +12,7 @@ p.map = double(p.map); p.quad = double(p.quad); p.tri = double(p.tri);
 p.constraints = in.constraints; p.pointLoads = in.pointLoads; p.distLoads = in.distLoads; p.cutouts = cell(0,6);
 if isfield(in,'cutouts'), p.cutouts = in.cutouts; end
 p.zones = cell(0,7); if isfield(in,'zones'), p.zones = in.zones; end   % laminate zones (X33)
+p.grav = d.grav; if isfield(q,'grav'), p.grav = q.grav; end            % self-weight (X105)
+p.masses = cell(0,8); if isfield(in,'masses'), p.masses = in.masses; end   % point masses and mass patches (X105)
 if isfield(in,'trans'), p.trans = in.trans; end
 end

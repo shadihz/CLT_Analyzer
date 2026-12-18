@@ -16,5 +16,7 @@ if any(p.rigidDisp), in.plate.rigidDisp = p.rigidDisp; end   % rigid edge motion
 if any(p.railArm), in.plate.railArm = p.railArm; end         % rigid rail pin (X98), likewise
 in.constraints = p.constraints; in.pointLoads = p.pointLoads; in.distLoads = p.distLoads; in.cutouts = p.cutouts;
 if ~isempty(p.zones), in.zones = p.zones; end                 % laminate zones (X33) only when used: old inputs and their hash stay
+if p.grav(1), in.plate.grav = p.grav; end                    % self-weight (X105), likewise
+if ~isempty(p.masses), in.masses = p.masses; end              % point masses and mass patches (X105), likewise
 in.view = m.view;
 end

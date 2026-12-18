@@ -1,5 +1,5 @@
 function results = runGuiTest(verbose,group,~)
-% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV186). Needs a display.
+% RUNGUITEST  scripted test of the workflow GUI (CLT_Laminate_Analyzer, plan W2b; rows GV1-GV165, GV170-GV192). Needs a display.
 %   results = runGuiTest(verbose)  opens the workflow window, drives the controls by Tag; texts of the old v2 GUI are compared through
 %   the golden files in validation/golden/gui (recorded from it in plan W2b S8a). Closes only its own windows. Table: Test, Pass, Detail.
 %   results = runGuiTest(verbose,group)  runs one group of checks only, e.g. 'plateClickChecks'.
@@ -89,6 +89,7 @@ rows = [rows; studyChecks()];
 rows = [rows; scatterChecks()];
 rows = [rows; layupOptChecks()];
 rows = [rows; zoneChecks()];
+rows = [rows; massChecks()];
 rows = [rows; feRerankChecks()];
 rows = [rows; stackChecks()];
 rows = [rows; fileChecks()];
@@ -804,6 +805,31 @@ push1(tg('v3PlDelZone')); mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); draw
 m = getappdata(fig,'model'); m.plate.map(1) = 1; m.plate.cutouts = {true,'Circle',150,100,30,0}; setappdata(fig,'model',m); push1(tg('v3PlSolve'));
 okR = contains(st.Text,'Laminate zones work on the rectangular grid mesh only');
 rows(end+1,:) = check('GV179 laminate zones are saved with the model file and read back; the exact hole mesh refuses them',okF && okR,sprintf('file %d, refusal %d (%s)',okF,okR,st.Text));
+end
+
+function rows = massChecks()
+% GV187-GV192: self-weight and masses on Analysis > Plate > Loads (roadmap X105)
+rows = cell(0,3); [d,cS] = guiStubs(); [fig,c2,tg,st] = plateWin(); rp = @() plRep(fig); md = @() getappdata(fig,'model'); %#ok<ASGLU>
+box(tg('v3PlGrav'),true); on = md().plate.grav; box(tg('v3PlGrav'),false); off = md().plate.grav;
+rows(end+1,:) = check('GV187 the self-weight box and the gravity vector write plate.grav [on gx gy gz] (default gz = -9.81 m/s2); off, the model file has no gravity field', ...
+    isequal(on,[1 0 0 -9.81]) && off(1) == 0 && tg('v3PlGravZ').Value == -9.81 && ~isfield(modelExportOld(md()).plate,'grav'),mat2str(on));
+push1(tg('v3PlAddMass')); push1(tg('v3PlAddMassPatch')); push1(tg('v3PlAddMass')); setappdata(fig,'plSel_v3PlMass',3); push1(tg('v3PlDelMass'));
+m = md(); P = modelPlateInput(m); a = m.plate.a; b = m.plate.b;
+rows(end+1,:) = check('GV188 Add point mass / Add mass patch / Delete selected mass edit the masses table; the solver input gets masses [a/2 b/2 1 kg] in tonne and the patch 10 kg/m2 in tonne/mm2', ...
+    size(m.plate.masses,1) == 2 && isequal(P.masses,[a/2 b/2 1e-3]) && isequal(P.mpatch,[1e-8 0 0 a b 0]),mat2str(P.mpatch));
+box(tg('v3PlGrav'),true); push1(tg('v3PlSolve')); r = rp(); R = modelPlateSolve(md(),'static').Res;
+rows(end+1,:) = check('GV189 Solve with self-weight: the report gives the weight, the mass (plate and masses) and its centre; same weight as modelPlateSolve', ...
+    startsWith(st.Text,'Solved') && contains(r,'of which weight') && contains(r,sprintf('mass %.4g kg',R.weight.mass)),st.Text);
+push1(tg('v3PlModal')); f1 = md().res.plate.eig.val(1); P = modelPlateInput(md()); P.analysis = 'modal'; P.nmodes = 2; fS = plateSolve(P).modal.f(1);
+editCell(tg('v3PlMass'),1,1,false); editCell(tg('v3PlMass'),2,1,false); push1(tg('v3PlModal')); f0 = md().res.plate.eig.val(1);
+rows(end+1,:) = check('GV190 Natural frequencies with a point mass and a mass patch: the first frequency equals the solver''s and is below the plate''s own', ...
+    abs(f1/fS - 1) < 1e-10 && f1 < f0,sprintf('with masses %.5g Hz, solver %.5g, without %.5g',f1,fS,f0));
+editCell(tg('v3PlMass'),1,1,true); m = md(); fz = fullfile(d,'masses.mat'); setappdata(0,'cltGuiTestFile',fz); mi = tg('v3MenuSave'); mi.MenuSelectedFcn(mi,[]); drawnow;
+push1(tg('v3PlDelMass')); box(tg('v3PlGrav'),false); mi = tg('v3MenuOpen'); mi.MenuSelectedFcn(mi,[]); drawnow; m2 = md();
+rows(end+1,:) = check('GV191 gravity and masses are saved with the model file and read back',isequal(m2.plate.grav,m.plate.grav) && isequal(m2.plate.masses,m.plate.masses), ...
+    sprintf('%d mass rows',size(m2.plate.masses,1)));
+m = md(); m.res.M.rho(:) = 0; setappdata(fig,'model',m); push1(tg('v3PlSolve'));   % the laminate result without densities
+rows(end+1,:) = check('GV192 self-weight with a material without density: Solve is refused and the status names the density',contains(st.Text,'density'),st.Text);
 end
 
 function rows = feRerankChecks()
